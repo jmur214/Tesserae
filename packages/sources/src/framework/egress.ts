@@ -113,6 +113,15 @@ export class EgressGateway {
     this.investigated.delete(host.toLowerCase().replace(/\.$/, ''));
   }
 
+  /** Pause a host, for example one restored from the database after a restart. */
+  halt(host: string, reason: string): void {
+    this.halted.set(host.toLowerCase(), reason);
+  }
+
+  haltedHosts(): { host: string; reason: string }[] {
+    return [...this.halted].map(([host, reason]) => ({ host, reason }));
+  }
+
   isHalted(host: string): string | null {
     return this.halted.get(host.toLowerCase()) ?? null;
   }

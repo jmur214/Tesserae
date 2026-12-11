@@ -1,0 +1,39 @@
+/**
+ * The one process: stores, sample loading, live collection and the API.
+ *
+ *   TESSERAE_OFFLINE=1 (or --offline)   never contact any source
+ */
+import { SOURCES } from '@tesserae/sources';
+import { buildApp } from './app';
+import { ingestSamples } from './collector';
+import { readConfig } from './config';
+import { openStores } from './db';
+import { createGateway } from './gateway';
+import { Scheduler } from './scheduler';
+import { IntelStore } from './store';
+
+const config = readConfig({ ...process.env, ...(process.argv.includes('--offline') ? { TESSERAE_OFFLINE: '1' } : {}) });
+const stores = openStores(config.dataDir);
+const intel = new IntelStore(stores.intel);
+
+// Samples first: the app is complete before any network call is made.
+const report = ingestSamples(intel, SOURCES);
+console.log(`Samples: ${report.ingested} loaded, ${report.skipped} already current, ${report.failed.length} failed.`);
+for (const f of report.failed) console.log(`  ${f.sourceId}/${f.endpoint}: ${f.error}`);
+
+const gateway = config.offline ? null : createGateway();
+const scheduler = gateway ? new Scheduler(gateway, intel, SOURCES, { log: (m) => console.log(m) }) : null;
+
+const app = await buildApp({ config, stores, sources: SOURCES, gateway });
+await app.listen({ host: config.host, port: config.port });
+console.log(`Tesserae on http://${config.host === '::1' ? '[::1]' : config.host}:${config.port} · ${config.offline ? 'offline: samples only' : 'collecting live'}`);
+scheduler?.start();
+
+const shutdown = async () => {
+  scheduler?.stop();
+  await app.close();
+  stores.close();
+  process.exit(0);
+};
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());

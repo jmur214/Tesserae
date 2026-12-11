@@ -69,8 +69,10 @@ export const Redistribution = z.enum([
 export type Redistribution = z.infer<typeof Redistribution>;
 
 export const SourceStatus = z.enum(['live', 'changed', 'degraded', 'dead', 'unverified']);
+export type SourceStatus = z.infer<typeof SourceStatus>;
 
 export const StorageClass = z.enum(['reference', 'event', 'stream', 'history', 'derived']);
+export type StorageClass = z.infer<typeof StorageClass>;
 
 export const SourceManifest = z.object({
   /** Stable kebab-case ID. Never reused. */

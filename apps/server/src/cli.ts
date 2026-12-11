@@ -21,6 +21,7 @@ import {
   SHAPE_FIXTURES_DIR,
   SOURCES,
   captureEndpoint,
+  credentialsPresent,
   checkResult,
   endpointOf,
   fetchContext,
@@ -140,7 +141,7 @@ async function cmdCapture() {
   let failed = 0;
   for (const source of sources) {
     if (skip.has(source.manifest.id)) continue;
-    if (source.manifest.auth.kind !== 'none' && source.manifest.auth.env.some((k) => !process.env[k])) {
+    if (!credentialsPresent(source.manifest)) {
       console.log(`  – ${source.manifest.id}: needs ${source.manifest.auth.env.join(', ')}; skipped`);
       continue;
     }
@@ -194,7 +195,7 @@ async function cmdVerifyLive() {
   const wanted = args.length ? args.map(need) : SOURCES;
   let bad = 0;
   for (const source of wanted) {
-    if (source.manifest.auth.kind !== 'none' && source.manifest.auth.env.some((k) => !process.env[k])) {
+    if (!credentialsPresent(source.manifest)) {
       console.log(`– ${pad(source.manifest.id, 22)} needs ${source.manifest.auth.env.join(', ')}`);
       continue;
     }
