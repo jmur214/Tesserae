@@ -1,0 +1,72 @@
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.trigger {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.trigger::-webkit-details-marker {
+  display: none;
+}
+
+.trigger:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 200px;
+  display: grid;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-raised);
+}
+
+.popover button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.popover button span {
+  font-weight: 400;
+  color: var(--text-faint);
+  font-size: var(--fs-13);
+}
+
+.popover button:hover,
+.popover button:focus-visible {
+  background: var(--surface-hover);
+}
+
+@media (max-width: 720px) {
+  .word {
+    display: none;
+  }
+}

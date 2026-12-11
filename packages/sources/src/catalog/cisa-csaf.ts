@@ -1,5 +1,6 @@
-import { latest } from '@tesserae/core';
+import { entityId, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { note } from '../framework/normalise';
 import { collect, csvRows, json, text, toIso, unzip, zip } from '../formats';
 
 export interface CsafChange {
@@ -129,5 +130,35 @@ export const cisaCsaf = defineSource<CsafChange | CsafAdvisory>({
     const { records, rejected } = collect(files, ([, b]) => parseCsafDocument(json(b)));
     const newest = latest(records.map((r) => r.updated));
     return { records, rejected, dataTime: newest, newest };
+  },
+  normalise(endpoint, records) {
+    if (endpoint !== 'documents') return { entities: [], events: [], links: [] };
+    const docs = records as CsafAdvisory[];
+    return {
+      entities: docs.map((a) => ({
+        id: entityId('advisory', a.id),
+        kind: 'advisory',
+        label: a.title,
+        labelRank: 3,
+        searchTerms: a.vendors,
+        dataTime: a.updated,
+        body: { ...a },
+      })),
+      events: [],
+      links: docs.flatMap((a) => a.cves.map((c) => ({ from: entityId('advisory', a.id), relation: 'covers', to: entityId('cve', c) }))),
+    };
+  },
+  compare(subject, before, after) {
+    const a = after as unknown as CsafAdvisory;
+    const id = subject.id.slice('advisory:'.length);
+    if (!before) {
+      // The list holds the most recently changed documents, so "first seen" is often a revision.
+      const isNew = a.released && Date.parse(a.updated) - Date.parse(a.released) < 2 * 86_400_000;
+      if (!isNew) return [note('updated', `ICS advisory ${id} revised: ${a.title}.`, 'routine')];
+      const critical = (a.maxCvss ?? 0) >= 9;
+      return [note('added', `New ICS advisory ${id}: ${a.title}${critical ? ` (CVSS up to ${a.maxCvss!.toFixed(1)})` : ''}.`, critical ? 'elevated' : 'routine')];
+    }
+    const b = before as unknown as CsafAdvisory;
+    return b.updated !== a.updated ? [note('updated', `ICS advisory ${id} revised: ${a.title}.`, 'routine', b.updated, a.updated)] : [];
   },
 });

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "scales",
+  "url": "https://services.swpc.noaa.gov/products/noaa-scales.json",
+  "capturedAt": "2026-12-11T18:53:29.950Z",
+  "serverDate": "2026-12-11T18:53:26.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:52:41.000Z",
+  "route": "direct",
+  "file": "noaa-scales.json@20261211T185329Z",
+  "storedEncoding": "identity",
+  "sha256": "62b9f60238c8c5cfcd27f0dff1f4d42f58343d22d69993b5d198d5fa79fed61e",
+  "bytes": 1099,
+  "truncation": null,
+  "dataTime": "2026-12-11T18:52:00.000Z"
+}

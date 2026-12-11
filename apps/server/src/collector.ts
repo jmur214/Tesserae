@@ -9,14 +9,17 @@ import {
   checkResult,
   fetchContext,
   loadSample,
+  loadSampleHistory,
   resolveUrl,
   type CheckFailure,
   type DefinedSource,
   type EgressGateway,
   type Endpoint,
   type ParseResult,
+  type Sample,
 } from '@tesserae/sources';
-import type { IntelStore } from './store';
+import type { FusedStore } from './fused';
+import type { IntelStore, Outcome, StoredMode } from './store';
 
 export type Clock = () => Date;
 
@@ -32,75 +35,127 @@ export interface IngestReport {
   failed: { sourceId: string; endpoint: string; error: string }[];
 }
 
+interface Obtained {
+  mode: StoredMode;
+  body: Uint8Array;
+  contentType: string | null;
+  httpStatus: number | null;
+  obtainedAt: string;
+  lastModified: string | null;
+  url: string | null;
+}
+
 /**
- * Load stored samples for every endpoint that has no newer state. A sample
- * already loaded (same hash) is not loaded again; live data obtained after
- * the sample was captured is never replaced by it.
+ * Parse, check and store one response: raw bytes, the run, the endpoint's
+ * latest state and its normalised records. Throws only on a parse failure.
  */
-export function ingestSamples(store: IntelStore, sources: readonly DefinedSource[], now: Clock = () => new Date()): IngestReport {
+function storeResponse(
+  stores: { intel: IntelStore; fused: FusedStore },
+  source: DefinedSource,
+  endpoint: Endpoint,
+  got: Obtained,
+  startedAt: string,
+  now: Clock,
+): { outcome: Outcome } {
+  const id = source.manifest.id;
+  const obtainedAt = new Date(got.obtainedAt);
+  const result = source.parse(endpoint.name, got.body, { obtainedAt, lastModified: got.lastModified ? new Date(got.lastModified) : null });
+  const failures = checkResult(endpoint, result, { obtainedAt });
+  const rawSha256 = stores.intel.storeRaw(got.body, got.contentType, startedAt);
+  const keep = worthKeeping(endpoint, result, failures);
+  const baseline = !stores.intel.state(id, endpoint.name);
+
+  let normaliseError: string | null = null;
+  const runId = stores.intel.recordRun({
+    sourceId: id,
+    endpoint: endpoint.name,
+    mode: got.mode,
+    startedAt,
+    finishedAt: now().toISOString(),
+    outcome: failures.length ? 'flagged' : 'ok',
+    httpStatus: got.httpStatus,
+    records: result.records.length,
+    rejected: result.rejected.length,
+    sourceTotal: result.sourceTotal ?? null,
+    dataTime: result.dataTime,
+    obtainedAt: got.obtainedAt,
+    rawSha256,
+    url: got.url,
+    checks: failures,
+  });
+  if (keep) {
+    stores.intel.setState({ sourceId: id, endpoint: endpoint.name, mode: got.mode, runId, dataTime: result.dataTime, obtainedAt: got.obtainedAt, records: result.records });
+    if (source.normalise) {
+      try {
+        const normalised = source.normalise(endpoint.name, result.records, { obtainedAt, dataTime: result.dataTime });
+        stores.fused.apply(source, normalised, { endpoint: endpoint.name, mode: got.mode, runId, obtainedAt: got.obtainedAt, dataTime: result.dataTime, baseline });
+      } catch (e) {
+        // The endpoint state stands; the fused view keeps its previous records.
+        normaliseError = (e as Error).message;
+        stores.intel.flagRun(runId, { check: 'normalise', message: `Records stored, but not merged into the fused view: ${normaliseError}` });
+      }
+    }
+  }
+  return { outcome: failures.length || normaliseError ? 'flagged' : 'ok' };
+}
+
+/**
+ * Load stored samples for every endpoint that has no newer state: earlier
+ * captures first, then the current one, so the journal records the real
+ * changes between them. A sample already loaded (same hash) is not loaded
+ * again; live data obtained after a sample was captured is never replaced by it.
+ */
+export function ingestSamples(
+  stores: { intel: IntelStore; fused: FusedStore },
+  sources: readonly DefinedSource[],
+  now: Clock = () => new Date(),
+): IngestReport {
   const report: IngestReport = { ingested: 0, skipped: 0, failed: [] };
   for (const source of sources) {
     for (const endpoint of source.endpoints) {
       const id = source.manifest.id;
-      let sample;
+      let sequence: Sample[];
       try {
-        sample = loadSample(id, endpoint.name);
+        const current = loadSample(id, endpoint.name);
+        sequence = current ? [...loadSampleHistory(id, endpoint.name).filter((h) => h.meta.capturedAt < current.meta.capturedAt), current] : [];
       } catch (e) {
         report.failed.push({ sourceId: id, endpoint: endpoint.name, error: (e as Error).message });
         continue;
       }
-      if (!sample) continue;
-      const existing = store.state(id, endpoint.name);
-      if (existing && existing.mode === 'sample' && existing.raw_sha256 === sample.meta.sha256) {
-        report.skipped++;
-        continue;
-      }
-      if (existing && existing.mode === 'live' && existing.obtained_at >= sample.meta.capturedAt) {
-        report.skipped++;
-        continue;
-      }
-      const startedAt = now().toISOString();
-      try {
-        const obtainedAt = new Date(sample.meta.capturedAt);
-        const result = source.parse(endpoint.name, sample.body, {
-          obtainedAt,
-          lastModified: sample.meta.lastModified ? new Date(sample.meta.lastModified) : null,
-        });
-        const failures = checkResult(endpoint, result, { obtainedAt });
-        const rawSha256 = store.storeRaw(sample.body, sample.meta.contentType, startedAt);
-        const runId = store.recordRun({
-          sourceId: id,
-          endpoint: endpoint.name,
-          mode: 'sample',
-          startedAt,
-          finishedAt: now().toISOString(),
-          outcome: failures.length ? 'flagged' : 'ok',
-          httpStatus: sample.meta.httpStatus,
-          records: result.records.length,
-          rejected: result.rejected.length,
-          sourceTotal: result.sourceTotal ?? null,
-          dataTime: result.dataTime,
-          obtainedAt: sample.meta.capturedAt,
-          rawSha256,
-          url: sample.meta.url,
-          checks: failures,
-        });
-        if (worthKeeping(endpoint, result, failures)) {
-          store.setState({
-            sourceId: id,
-            endpoint: endpoint.name,
-            mode: 'sample',
-            runId,
-            dataTime: result.dataTime,
-            obtainedAt: sample.meta.capturedAt,
-            records: result.records,
-          });
+      for (const sample of sequence) {
+        const existing = stores.intel.state(id, endpoint.name);
+        if (existing && existing.mode === 'sample' && existing.raw_sha256 === sample.meta.sha256) {
+          report.skipped++;
+          continue;
         }
-        report.ingested++;
-      } catch (e) {
-        const error = (e as Error).message;
-        store.recordRun({ sourceId: id, endpoint: endpoint.name, mode: 'sample', startedAt, finishedAt: now().toISOString(), outcome: 'failed', error });
-        report.failed.push({ sourceId: id, endpoint: endpoint.name, error });
+        if (existing && existing.obtained_at >= sample.meta.capturedAt) {
+          report.skipped++;
+          continue;
+        }
+        const startedAt = now().toISOString();
+        try {
+          storeResponse(
+            stores,
+            source,
+            endpoint,
+            {
+              mode: 'sample',
+              body: sample.body,
+              contentType: sample.meta.contentType,
+              httpStatus: sample.meta.httpStatus,
+              obtainedAt: sample.meta.capturedAt,
+              lastModified: sample.meta.lastModified,
+              url: sample.meta.url,
+            },
+            startedAt,
+            now,
+          );
+          report.ingested++;
+        } catch (e) {
+          const error = (e as Error).message;
+          stores.intel.recordRun({ sourceId: id, endpoint: endpoint.name, mode: 'sample', startedAt, finishedAt: now().toISOString(), outcome: 'failed', error });
+          report.failed.push({ sourceId: id, endpoint: endpoint.name, error });
+        }
       }
     }
   }
@@ -110,7 +165,7 @@ export function ingestSamples(store: IntelStore, sources: readonly DefinedSource
 /** Fetch one endpoint live through the gateway and store the outcome. Never throws. */
 export async function collectLive(
   gateway: EgressGateway,
-  store: IntelStore,
+  stores: { intel: IntelStore; fused: FusedStore },
   source: DefinedSource,
   endpoint: Endpoint,
   now: Clock = () => new Date(),
@@ -122,35 +177,27 @@ export async function collectLive(
     url = await resolveUrl(endpoint, fetchContext(gateway, source, now()));
     const res = await gateway.fetch(id, url, { headers: endpoint.headers });
     url = res.url;
-    const obtainedAt = new Date(res.obtainedAt);
     const lm = res.headers['last-modified'];
-    const result = source.parse(endpoint.name, res.body, { obtainedAt, lastModified: lm ? new Date(lm) : null });
-    const failures = checkResult(endpoint, result, { obtainedAt });
-    const rawSha256 = store.storeRaw(res.body, res.contentType, res.obtainedAt);
-    const runId = store.recordRun({
-      sourceId: id,
-      endpoint: endpoint.name,
-      mode: 'live',
+    storeResponse(
+      stores,
+      source,
+      endpoint,
+      {
+        mode: 'live',
+        body: res.body,
+        contentType: res.contentType,
+        httpStatus: res.status,
+        obtainedAt: res.obtainedAt,
+        lastModified: lm && Number.isFinite(Date.parse(lm)) ? new Date(lm).toISOString() : null,
+        url,
+      },
       startedAt,
-      finishedAt: now().toISOString(),
-      outcome: failures.length ? 'flagged' : 'ok',
-      httpStatus: res.status,
-      records: result.records.length,
-      rejected: result.rejected.length,
-      sourceTotal: result.sourceTotal ?? null,
-      dataTime: result.dataTime,
-      obtainedAt: res.obtainedAt,
-      rawSha256,
-      url,
-      checks: failures,
-    });
-    if (worthKeeping(endpoint, result, failures)) {
-      store.setState({ sourceId: id, endpoint: endpoint.name, mode: 'live', runId, dataTime: result.dataTime, obtainedAt: res.obtainedAt, records: result.records });
-    }
+      now,
+    );
     return { ok: true };
   } catch (e) {
     const error = (e as Error).message;
-    store.recordRun({
+    stores.intel.recordRun({
       sourceId: id,
       endpoint: endpoint.name,
       mode: 'live',
@@ -165,7 +212,7 @@ export async function collectLive(
     if (e instanceof EgressError && e.code === 'http' && url) {
       const host = new URL(url.replace(/\{[A-Z0-9_]+\}/g, 'x')).hostname;
       const reason = gateway.isHalted(host);
-      if (reason) store.setHalted(host, reason, startedAt);
+      if (reason) stores.intel.setHalted(host, reason, startedAt);
     }
     return { ok: false, error };
   }

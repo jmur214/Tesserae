@@ -3,19 +3,19 @@
   "sourceId": "bleepingcomputer",
   "endpoint": "feed",
   "url": "https://www.bleepingcomputer.com/feed/",
-  "capturedAt": "2026-12-11T18:57:10.255Z",
-  "serverDate": "2026-12-11T18:57:10.000Z",
+  "capturedAt": "2026-12-11T20:03:43.258Z",
+  "serverDate": "2026-12-11T20:03:43.000Z",
   "httpStatus": 200,
   "contentType": "text/xml; charset=utf-8",
-  "lastModified": "2026-12-11T18:50:28.000Z",
+  "lastModified": "2026-12-11T19:58:30.000Z",
   "route": "direct",
   "file": "feed.xml",
   "storedEncoding": "identity",
-  "sha256": "40c0650a991020ef33aadfbfd7751f96c5a5ff9541407d7e517c5ad666a076ca",
-  "bytes": 9326,
+  "sha256": "c6d192d1e27c8dfe77d32f8336c7138c97fcacc443d8739415143dc2e1fb2fd4",
+  "bytes": 9390,
   "truncation": {
     "kept": "Headlines, links, dates and categories, verbatim. 16 elements carrying article text (description, summary, content) were removed.",
-    "original": "15 items, 13209 bytes"
+    "original": "15 items, 13202 bytes"
   },
-  "dataTime": "2026-12-11T18:20:25.000Z"
+  "dataTime": "2026-12-11T19:28:28.000Z"
 }

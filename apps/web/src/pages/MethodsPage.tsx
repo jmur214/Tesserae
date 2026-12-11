@@ -1,7 +1,10 @@
-import { EVIDENCE_KIND_LABEL, type EvidenceKind, type Severity } from '@tesserae/core';
+import { EVIDENCE_KIND_LABEL, type ApiRuleMethod, type EvidenceKind, type Severity } from '@tesserae/core';
+import { useMethods } from '../api';
 import { ModeBadge } from '../components/ModeBadge';
 import { Panel } from '../components/Panel';
 import { SeverityMark } from '../components/SeverityMark';
+import { DOMAIN_LABEL, DOMAIN_ORDER } from '../domains';
+import { setParam } from '../router';
 import p from './Page.module.css';
 import s from './MethodsPage.module.css';
 
@@ -89,8 +92,31 @@ export function MethodsPage() {
             </div>
           ))}
         </dl>
-        <p className={s.pending}>The rules that set each level are written here as they are built, from M1.</p>
       </Panel>
+
+      <Panel title="How the brief is put together">
+        <div className={s.body}>
+          <p>
+            <strong>Posture.</strong> A domain’s level is the highest level among the items its rules raise. A domain whose sources hold no
+            data is <em>not assessed</em>, never routine. The overall level is the highest domain level, and names the domains that set it.
+          </p>
+          <p>
+            <strong>Ranking.</strong> Items are ordered by level, then whether you watch them, then whether they are new since your last
+            visit, then by time. Within each level the domains take turns, so many items in one domain cannot bury another.
+          </p>
+          <p>
+            <strong>Since you last looked.</strong> A change is recorded when a newer reading of a source differs from the one before it. The
+            first reading of each source is the baseline and never counts as change. A visit ends after half an hour without opening the
+            brief.
+          </p>
+          <p>
+            <strong>Left out on purpose.</strong> When a rule leaves something out because it looks like a fault in the measurement, the list
+            and the domain’s limits say what was left out and why.
+          </p>
+        </div>
+      </Panel>
+
+      <RulesPanel />
 
       <Panel title="Kinds of evidence" subtitle="Findings count how many independent kinds support them, not how many sources.">
         <dl className={s.terms}>
@@ -103,7 +129,7 @@ export function MethodsPage() {
             </div>
           ))}
         </dl>
-        <p className={s.pending}>Corroboration across kinds, with base rates, arrives with the fusion work in M4.</p>
+        <p className={s.pending}>Corroboration across kinds, with base rates, arrives with the fusion work in M6.</p>
       </Panel>
 
       <Panel title="Limits that never change">
@@ -120,5 +146,58 @@ export function MethodsPage() {
         </div>
       </Panel>
     </div>
+  );
+}
+
+function Rule({ rule }: { rule: ApiRuleMethod }) {
+  return (
+    <article className={s.rule} id={`rule-${rule.id}`}>
+      <h3 className={s.ruleTitle}>{rule.title}</h3>
+      <div className={s.body}>
+        {rule.method.map((m) => (
+          <p key={m}>{m}</p>
+        ))}
+      </div>
+      <p className={s.ruleSources}>
+        Reads:{' '}
+        {rule.sources.map((src, i) => (
+          <span key={src.id}>
+            {i > 0 && ', '}
+            <button type="button" className="linklike" onClick={() => setParam('open', `source:${src.id}`)}>
+              {src.name}
+            </button>
+          </span>
+        ))}
+      </p>
+    </article>
+  );
+}
+
+/** The attention rules, from the text each rule carries in code: the description cannot drift from what runs. */
+function RulesPanel() {
+  const q = useMethods();
+  return (
+    <Panel
+      title="Attention rules"
+      subtitle="Every item on the brief names the rule that raised it. This text is the rule’s own description."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      <div className={s.rules}>
+        {DOMAIN_ORDER.map((d) => {
+          const rules = q.data?.rules.filter((r) => r.domain === d) ?? [];
+          if (!rules.length) return null;
+          return (
+            <section key={d} className={s.ruleGroup}>
+              <h3 className={s.ruleDomain}>{DOMAIN_LABEL[d]}</h3>
+              {rules.map((r) => (
+                <Rule key={r.id} rule={r} />
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    </Panel>
   );
 }

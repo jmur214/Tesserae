@@ -116,6 +116,49 @@ const INTEL_MIGRATIONS: string[] = [
     since         TEXT NOT NULL
   );
   `,
+  `
+  -- v2 (M1): normalised records, the change journal and event timing.
+  ALTER TABLE entities ADD COLUMN label_rank INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE entities ADD COLUMN search_text TEXT NOT NULL DEFAULT '';
+  CREATE INDEX entities_by_kind ON entities (kind);
+
+  ALTER TABLE claims ADD COLUMN endpoint TEXT;
+  ALTER TABLE claims ADD COLUMN mode TEXT;
+  ALTER TABLE claims ADD COLUMN obtained_at TEXT;
+  CREATE INDEX claims_by_source ON claims (source_id);
+
+  ALTER TABLE events ADD COLUMN type TEXT NOT NULL DEFAULT '';
+  ALTER TABLE events ADD COLUMN endpoint TEXT;
+  ALTER TABLE events ADD COLUMN mode TEXT;
+  -- When Tesserae first saw the event: the obtained time of the data that held it.
+  ALTER TABLE events ADD COLUMN first_seen TEXT;
+  ALTER TABLE events ADD COLUMN updated_at TEXT;
+  CREATE INDEX events_by_source ON events (source_id, time DESC);
+
+  -- Replaced by the journal: nothing was ever written to it.
+  DROP TABLE changes;
+
+  -- What changed, in plain words, and how much it matters. Written only after
+  -- an endpoint's first load, so a first load never floods "since you last looked".
+  CREATE TABLE journal (
+    id            INTEGER PRIMARY KEY,
+    at            TEXT NOT NULL,
+    subject_id    TEXT NOT NULL,
+    subject_kind  TEXT NOT NULL,
+    subject_label TEXT NOT NULL,
+    domain        TEXT NOT NULL,
+    source_id     TEXT NOT NULL,
+    mode          TEXT NOT NULL CHECK (mode IN ('live', 'sample')),
+    run_id        INTEGER,
+    field         TEXT NOT NULL,
+    before        TEXT,
+    after         TEXT,
+    summary       TEXT NOT NULL,
+    significance  TEXT NOT NULL CHECK (significance IN ('routine', 'elevated', 'high', 'severe'))
+  );
+  CREATE INDEX journal_by_time ON journal (at DESC);
+  CREATE INDEX journal_by_subject ON journal (subject_id);
+  `,
 ];
 
 const USER_MIGRATIONS: string[] = [
@@ -128,6 +171,18 @@ const USER_MIGRATIONS: string[] = [
   CREATE TABLE visits (
     id            INTEGER PRIMARY KEY,
     at            TEXT NOT NULL
+  );
+  `,
+  `
+  -- v2 (M1): a visit is a session; "since you last looked" reads from the end of the previous one.
+  ALTER TABLE visits ADD COLUMN last_seen TEXT;
+  UPDATE visits SET last_seen = at;
+
+  CREATE TABLE watches (
+    subject_id    TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL,
+    label         TEXT NOT NULL,
+    added_at      TEXT NOT NULL
   );
   `,
 ];

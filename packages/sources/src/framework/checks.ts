@@ -6,7 +6,7 @@
 import type { Endpoint, ParseResult } from './types';
 
 export interface CheckFailure {
-  check: 'empty' | 'rejected' | 'data-time' | 'recency' | 'future' | 'truncated';
+  check: 'empty' | 'rejected' | 'data-time' | 'recency' | 'future' | 'truncated' | 'normalise';
   message: string;
 }
 

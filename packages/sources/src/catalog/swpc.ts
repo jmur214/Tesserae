@@ -1,5 +1,7 @@
-import { iso, latest } from '@tesserae/core';
+import { entityId, iso, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { eventId, note, scaleSeverity } from '../framework/normalise';
+import type { EntityClaim } from '../framework/types';
 import { collect, json, num, str, text, toIso } from '../formats';
 
 export interface ScaleDay {
@@ -71,6 +73,12 @@ export interface Forecast3Day {
 export type SwpcRecord = ScaleDay | KpPoint | Alert | SolarWindPoint | MagPoint | FluxPoint | FlareStatus | Forecast3Day;
 
 const B = 'https://services.swpc.noaa.gov';
+
+const SCALE_NAMES = {
+  g: 'Geomagnetic storms (NOAA G scale)',
+  s: 'Solar radiation storms (NOAA S scale)',
+  r: 'Radio blackouts (NOAA R scale)',
+} as const;
 type Row = Record<string, unknown>;
 
 /** "2026 Dec 11 1230 UTC" */
@@ -247,5 +255,90 @@ export const swpc = defineSource<SwpcRecord>({
       default:
         throw new Error(`swpc: unknown endpoint ${endpoint}`);
     }
+  },
+  normalise(endpoint, records) {
+    if (endpoint === 'scales') {
+      const days = records as ScaleDay[];
+      const now = days.find((d) => d.offsetDays === 0);
+      if (!now) return { entities: [], events: [], links: [] };
+      const yesterday = days.find((d) => d.offsetDays === -1);
+      const ahead = days.filter((d) => d.offsetDays > 0).sort((a, b) => a.offsetDays - b.offsetDays);
+      const entities: EntityClaim[] = (['g', 's', 'r'] as const).map((k) => ({
+        id: entityId('spacewx', k.toUpperCase()),
+        kind: 'spacewx',
+        label: SCALE_NAMES[k],
+        labelRank: 3,
+        searchTerms: ['space weather', `${k.toUpperCase()} scale`],
+        dataTime: now.time,
+        body: {
+          scale: k.toUpperCase(),
+          level: now[k].scale,
+          text: now[k].text,
+          observedAt: now.time,
+          yesterday: yesterday ? yesterday[k].scale : null,
+          forecast: ahead.map((d) =>
+            k === 'g'
+              ? { date: d.time, level: d.g.scale, text: d.g.text }
+              : k === 'r'
+                ? { date: d.time, minorProb: d.r.minorProb, majorProb: d.r.majorProb }
+                : { date: d.time, prob: d.s.prob },
+          ),
+        },
+      }));
+      return { entities, events: [], links: [] };
+    }
+    if (endpoint === 'alerts') {
+      const alerts = records as Alert[];
+      return {
+        entities: [],
+        events: alerts.map((a) => {
+          const serial = /Serial Number:\s*(\d+)/.exec(a.message)?.[1];
+          const scale = /NOAA Scale:\s*([GSR])(\d)/.exec(a.message);
+          return {
+            id: eventId('swpc', `${a.code ?? a.productId}-${serial ?? a.issued}`),
+            type: 'alert',
+            domain: 'space' as const,
+            time: a.issued,
+            endTime: null,
+            title: a.headline ?? a.code ?? 'Space weather message',
+            location: null,
+            entities: scale ? [entityId('spacewx', scale[1]!)] : [],
+            body: {
+              code: a.code,
+              productId: a.productId,
+              serial: serial ?? null,
+              noaaScale: scale ? `${scale[1]}${scale[2]}` : null,
+              scaleLevel: scale ? Number(scale[2]) : null,
+              message: a.message,
+            },
+          };
+        }),
+        links: [],
+      };
+    }
+    return { entities: [], events: [], links: [] };
+  },
+  compare(subject, before, after) {
+    if (subject.kind === 'entity') {
+      const level = (v: unknown) => (typeof v === 'number' ? v : 0);
+      const b = level(before?.level);
+      const a = level(after.level);
+      if (!before || a === b) return [];
+      const name = `${String(after.scale)}${a}`;
+      return [
+        note(
+          'level',
+          a > b
+            ? `${String(subject.id.slice(8))} scale rose to ${name}${after.text ? ` (${String(after.text)})` : ''}, from ${String(after.scale)}${b}.`
+            : `${String(subject.id.slice(8))} scale eased to ${name}, from ${String(after.scale)}${b}.`,
+          a > b ? scaleSeverity(a) : 'routine',
+          b,
+          a,
+        ),
+      ];
+    }
+    if (before) return [];
+    const lvl = typeof after.scaleLevel === 'number' ? after.scaleLevel : 0;
+    return [note('added', `NOAA: ${String(after.title)}`, lvl >= 2 ? scaleSeverity(lvl) : 'routine')];
   },
 });

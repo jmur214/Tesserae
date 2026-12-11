@@ -4,11 +4,32 @@
         <title>The Record from Recorded Future News</title>
         <link>https://therecord.media/feed</link>
         
-        <lastBuildDate>Fri, 11 Dec 2026 16:28:00 GMT</lastBuildDate>
+        <lastBuildDate>Fri, 11 Dec 2026 19:44:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>The Record from Recorded Future News</generator>
         <language>en</language>
         <copyright>Copyright © 2026 | The Record from Recorded Future News</copyright>
+        <item>
+            <title><![CDATA[Think tank rejects idea of Cyber Force, saying it would ‘create new seams’]]></title>
+            <link>https://therecord.media/nasem-report-rejects-idea-cyber-force</link>
+            <guid>https://therecord.media/nasem-report-rejects-idea-cyber-force</guid>
+            <pubDate>Fri, 11 Dec 2026 19:44:00 GMT</pubDate>
+            
+            <category>Government</category>
+            <category>News</category>
+            <enclosure url="http://cms.therecord.media/uploads/cyber_patch_2026_c58865c630.jpg" length="0" type="image/jpg"/>
+        </item>
+        <item>
+            <title><![CDATA[US Labor Department coordinating with states after cyberattacks on unemployment systems]]></title>
+            <link>https://therecord.media/dept-of-labor-coordinating-with-states-unemployment-incident</link>
+            <guid>https://therecord.media/dept-of-labor-coordinating-with-states-unemployment-incident</guid>
+            <pubDate>Fri, 11 Dec 2026 18:55:00 GMT</pubDate>
+            
+            <category>Government</category>
+            <category>Cybercrime</category>
+            <category>News</category>
+            <enclosure url="http://cms.therecord.media/uploads/red_silk_927f94a0c5.jpg" length="0" type="image/jpg"/>
+        </item>
         <item>
             <title><![CDATA[Vulnerabilities in six countries’ immigration systems allow broad access to passports]]></title>
             <link>https://therecord.media/passport-systems-breached-hacked-researcher-eaton-zveare</link>
@@ -42,29 +63,5 @@
             <category>News</category>
             <enclosure url="http://cms.therecord.media/uploads/runa_45ec6d0053.jpg" length="0" type="image/jpg"/>
         </item>
-        <item>
-            <title><![CDATA[Cyberattack on Czech Interior Ministry disrupts public services nationwide]]></title>
-            <link>https://therecord.media/cyberattack-hits-czech-interior-ministry</link>
-            <guid>https://therecord.media/cyberattack-hits-czech-interior-ministry</guid>
-            <pubDate>Fri, 11 Dec 2026 11:30:00 GMT</pubDate>
-            
-            <category>News</category>
-            <category>Government</category>
-            <enclosure url="http://cms.therecord.media/uploads/Screenshot_2026_12_11_at_11_17_53_c9aa53533f.png" length="0" type="image/png"/>
-        </item>
-        <item>
-            <title><![CDATA[Researchers find novel Paragon spyware allowing unique ‘persistent’ snooping]]></title>
-            <link>https://therecord.media/researchers-find-novel-paragon-spyware-persistent-snooping-thailand</link>
-            <guid>https://therecord.media/researchers-find-novel-paragon-spyware-persistent-snooping-thailand</guid>
-            <pubDate>Thu, 10 Dec 2026 22:01:00 GMT</pubDate>
-            
-            <category>Cybercrime</category>
-            <category>Government</category>
-            <category>Leadership</category>
-            <category>Malware</category>
-            <category>News</category>
-            <category>Privacy</category>
-            <enclosure url="http://cms.therecord.media/uploads/iphone_1_5b8ae2e305.jpg" length="0" type="image/jpg"/>
-        </item>
     </channel>
-</rss><!-- generated at 2026-12-11T18:55:53.279Z -->
+</rss><!-- generated at 2026-12-11T20:02:53.386Z -->

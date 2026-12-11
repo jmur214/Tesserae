@@ -1,0 +1,170 @@
+/**
+ * Anything that opens in the detail panel: an entity with what each source
+ * says about it, or an event as its source reported it. Sources are shown
+ * side by side; nothing is averaged.
+ */
+import { KIND_LABEL, RULES, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader } from '@tesserae/analysis';
+import type { ApiChange, ApiItem, ApiItemLink, ApiStatement, Severity } from '@tesserae/core';
+import { SEVERITY_ORDER, parseEntityId } from '@tesserae/core';
+import type { CveRecord, KevRecord, LaunchRecord, SatcatRecord } from '@tesserae/sources';
+import type { Repos } from './repos';
+
+/** Which source speaks first about each kind of entity: the authoritative one. */
+const SOURCE_ORDER = ['cisa-kev', 'cve-list', 'epss', 'cisa-csaf', 'celestrak-satcat', 'celestrak-gp', 'launch-library', 'swpc'];
+const order = (id: string) => {
+  const i = SOURCE_ORDER.indexOf(id);
+  return i === -1 ? SOURCE_ORDER.length : i;
+};
+
+function summaryFor(kind: string, claims: Map<string, Record<string, unknown>>): string | null {
+  switch (kind) {
+    case 'cve': {
+      const kev = claims.get('cisa-kev') as unknown as KevRecord | undefined;
+      const cve = claims.get('cve-list') as unknown as CveRecord | undefined;
+      const top = cve?.cvss.reduce((m, c) => Math.max(m, c.baseScore), 0);
+      const parts = [
+        kev ? `On CISA’s exploited list since ${day(kev.dateAdded)} ${kev.dateAdded.slice(0, 4)}${kev.ransomwareUse === 'known' ? ', with known ransomware use' : ''}` : null,
+        top ? `CVSS ${top.toFixed(1)}` : null,
+        cve?.ssvc ? `CISA: exploitation ${cve.ssvc.exploitation}` : null,
+      ].filter(Boolean);
+      return parts.length ? parts.join(' · ') : null;
+    }
+    case 'sat': {
+      const s = claims.get('celestrak-satcat') as unknown as SatcatRecord | undefined;
+      if (!s) return null;
+      const type = { PAY: 'Payload', 'R/B': 'Rocket body', DEB: 'Debris', UNK: 'Unknown object' }[s.objectType] ?? s.objectType;
+      return [type, s.intlDes, s.launchDate ? `launched ${s.launchDate.slice(0, 10)}` : null, s.decayDate ? `re-entered ${s.decayDate.slice(0, 10)}` : 'in orbit']
+        .filter(Boolean)
+        .join(' · ');
+    }
+    case 'launch': {
+      const l = claims.get('launch-library') as unknown as LaunchRecord | undefined;
+      return l ? [l.status.name, l.provider, l.pad.location].filter(Boolean).join(' · ') : null;
+    }
+    case 'spacewx': {
+      const b = claims.get('swpc');
+      return b ? `${String(b.scale)}${String(b.level ?? '?')} now${b.text && b.text !== 'none' ? ` (${String(b.text)})` : ''}` : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function journalFor(repos: Repos, r: IntelReader, id: string, watched: boolean): ApiChange[] {
+  return repos.fused.journal({ subjectId: id, limit: 50 }).map((j) => {
+    const src = r.source(j.source_id);
+    return {
+      id: j.id,
+      at: j.at,
+      subjectId: j.subject_id,
+      subjectKind: j.subject_kind,
+      subjectLabel: j.subject_label,
+      domain: j.domain,
+      basis: src
+        ? { ...basisOf(src), mode: j.mode, obtainedAt: j.at }
+        : { sourceId: j.source_id, sourceName: j.source_id, mode: j.mode, dataTime: null, obtainedAt: j.at, stale: false },
+      summary: j.summary,
+      significance: j.significance,
+      watched,
+    };
+  });
+}
+
+function linksFor(repos: Repos, id: string): ApiItemLink[] {
+  const rows = repos.fused.links(id);
+  const other = rows.map((l) => (l.from_id === id ? l.to_id : l.from_id));
+  const labels = repos.fused.labels([...new Set(other)]);
+  return rows
+    .map((l): ApiItemLink => {
+      const out = l.from_id === id;
+      const target = out ? l.to_id : l.from_id;
+      const known = labels.get(target);
+      return {
+        id: target,
+        label: known?.label ?? null,
+        kind: known?.kind ?? parseEntityId(target)?.kind ?? 'unknown',
+        relation: l.relation,
+        direction: out ? 'out' : 'in',
+        sourceId: l.source_id,
+        time: l.data_time,
+      };
+    })
+    .sort((a, b) => (b.time ?? '').localeCompare(a.time ?? ''));
+}
+
+function attentionFor(r: IntelReader, id: string, watched: ReadonlySet<string>): ApiItem['attention'] {
+  return runRules({ r, watched, since: null }, RULES)
+    .flatMap((run) => run.items)
+    .filter((i) => i.subjectId === id || i.children.some((c) => c.subjectId === id))
+    .map((i) => ({ rule: i.rule, severity: i.severity, headline: i.headline }));
+}
+
+const maxSev = (xs: { severity: Severity }[]): Severity | null =>
+  xs.reduce<Severity | null>((m, x) => (!m || SEVERITY_ORDER[x.severity] > SEVERITY_ORDER[m] ? x.severity : m), null);
+
+export function buildItem(repos: Repos, r: IntelReader, id: string): ApiItem | null {
+  const watchedIds = repos.user.watchedIds();
+  const watched = watchedIds.has(id);
+
+  if (id.startsWith('event:')) {
+    const e = repos.fused.event(id);
+    if (!e) return null;
+    const src = r.source(e.source_id);
+    const body = JSON.parse(e.body) as Record<string, unknown>;
+    const { facts, url } = eventFacts(e.source_id, e.type, { time: e.time, endTime: e.end_time, body });
+    const statement: ApiStatement | null = src
+      ? { basis: { ...basisOf(src), mode: e.mode ?? src.mode }, licence: src.licence, url, facts }
+      : null;
+    const attention = attentionFor(r, id, watchedIds);
+    return {
+      id,
+      kind: e.type,
+      kindLabel: KIND_LABEL[e.type] ?? e.type,
+      label: e.title,
+      summary: null,
+      severity: maxSev(attention),
+      time: e.time,
+      location: e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null,
+      statements: statement ? [statement] : [],
+      links: linksFor(repos, id),
+      journal: journalFor(repos, r, id, watched),
+      watched,
+      attention,
+    };
+  }
+
+  const entity = repos.fused.entity(id);
+  if (!entity) return null;
+  const claims = repos.fused.claimsFor(id).sort((a, b) => order(a.source_id) - order(b.source_id));
+  const bodies = new Map(claims.map((c) => [c.source_id, JSON.parse(c.body) as Record<string, unknown>]));
+  const statements: ApiStatement[] = claims.flatMap((c) => {
+    const src = r.source(c.source_id);
+    if (!src) return [];
+    const { facts, url } = statementFacts(c.source_id, bodies.get(c.source_id)!);
+    return [
+      {
+        basis: { ...basisOf(src, { dataTime: c.data_time, obtainedAt: c.obtained_at }), mode: c.mode ?? src.mode },
+        licence: src.licence,
+        url,
+        facts,
+      },
+    ];
+  });
+  const attention = attentionFor(r, id, watchedIds);
+  const launch = bodies.get('launch-library') as unknown as LaunchRecord | undefined;
+  return {
+    id,
+    kind: entity.kind,
+    kindLabel: KIND_LABEL[entity.kind] ?? entity.kind,
+    label: entity.label,
+    summary: summaryFor(entity.kind, bodies),
+    severity: maxSev(attention),
+    time: launch?.net ?? null,
+    location: launch?.pad.lat !== null && launch?.pad.lat !== undefined && launch.pad.lon !== null ? { lat: launch.pad.lat, lon: launch.pad.lon } : null,
+    statements,
+    links: linksFor(repos, id),
+    journal: journalFor(repos, r, id, watched),
+    watched,
+    attention,
+  };
+}

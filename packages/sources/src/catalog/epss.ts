@@ -1,4 +1,6 @@
+import { entityId } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { formatProbability, note } from '../framework/normalise';
 import { collect, csv, maybeGunzip, num, text, toIso } from '../formats';
 import type { Subset, SubsetContext } from '../framework/types';
 
@@ -106,5 +108,35 @@ export const epss = defineSource<EpssRecord>({
       return { cveId: r.cve, epss: e, percentile: p };
     });
     return { records, rejected, dataTime: header.scoreDate, newest: header.scoreDate };
+  },
+  normalise(_endpoint, records, ctx) {
+    return {
+      entities: records.map((r) => ({
+        id: entityId('cve', r.cveId),
+        kind: 'cve',
+        label: r.cveId,
+        labelRank: 1,
+        dataTime: ctx.dataTime,
+        body: { epss: r.epss, percentile: r.percentile, scoreDate: ctx.dataTime },
+      })),
+      events: [],
+      links: [],
+    };
+  },
+  compare(subject, before, after) {
+    // Scores move a little every day. Only a move into a higher band is news.
+    if (!before) return [];
+    const b = Number(before.epss);
+    const a = Number(after.epss);
+    const id = subject.id.slice(4);
+    for (const [band, significance] of [
+      [0.5, 'elevated'],
+      [0.1, 'routine'],
+    ] as const) {
+      if (b < band && a >= band) {
+        return [note('epss', `Exploitation probability for ${id} rose from ${formatProbability(b)} to ${formatProbability(a)} (EPSS estimate).`, significance, b, a)];
+      }
+    }
+    return [];
   },
 });

@@ -6,9 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { SOURCES } from '../src/catalog';
 import { checkResult } from '../src/framework/checks';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { BUNDLED_SAMPLES_DIR, listSamples, loadSample, loadShapeFixture } from '../src/framework/samples';
+import { BUNDLED_SAMPLES_DIR, listSamples, loadSample, loadSampleHistory, loadShapeFixture } from '../src/framework/samples';
 
 for (const source of SOURCES) {
   const m = source.manifest;
@@ -28,6 +28,22 @@ for (const source of SOURCES) {
           // The parser is deterministic: it reads the same data time as at capture.
           expect(result.dataTime).toBe(sample.meta.dataTime);
         });
+
+        // Earlier captures, kept so a start from samples records real change between two of them.
+        const history = loadSampleHistory(m.id, endpoint.name);
+        if (history.length) {
+          it(`${endpoint.name}: its ${history.length} earlier ${history.length === 1 ? 'capture parses' : 'captures parse'}, pass every check and differ from the sample`, () => {
+            for (const h of history) {
+              const obtainedAt = new Date(h.meta.capturedAt);
+              const result = source.parse(endpoint.name, h.body, { obtainedAt, lastModified: h.meta.lastModified ? new Date(h.meta.lastModified) : null });
+              expect(checkResult(endpoint, result, { obtainedAt })).toEqual([]);
+              expect(result.dataTime).toBe(h.meta.dataTime);
+              expect(h.meta.capturedAt < sample.meta.capturedAt, 'older than the current sample').toBe(true);
+              expect(h.meta.sha256, 'an unchanged copy records nothing').not.toBe(sample.meta.sha256);
+              if (h.scope === 'bundled') expect(h.meta.route).not.toBe('intermediary');
+            }
+          });
+        }
       } else if (shape) {
         it(`${endpoint.name}: parses its shape fixture (local-only sample not present)`, () => {
           const result = source.parse(endpoint.name, shape, { obtainedAt: new Date(), lastModified: null });
@@ -63,9 +79,19 @@ describe('sample records', () => {
       const files = readdirSync(join(BUNDLED_SAMPLES_DIR, dir));
       const referenced = new Set(listSamples(dir).flatMap((x) => [x.meta.file, `${x.path.split('/').pop()}`]));
       const records = files.filter((f) => f.endsWith('.capture.json'));
-      const orphans = files.filter((f) => !f.endsWith('.capture.json') && !referenced.has(f) && f !== 'README.md');
+      const orphans = files.filter((f) => !f.endsWith('.capture.json') && !referenced.has(f) && f !== 'README.md' && f !== 'history');
       expect(orphans, `${dir}: files no capture record describes`).toEqual([]);
       expect(records.length, `${dir}: capture records`).toBeGreaterThan(0);
+
+      const hist = join(BUNDLED_SAMPLES_DIR, dir, 'history');
+      if (!existsSync(hist)) continue;
+      const histFiles = readdirSync(hist);
+      const described = new Set(
+        histFiles.filter((f) => f.endsWith('.capture.json')).map((f) => (JSON.parse(readFileSync(join(hist, f), 'utf8')) as { file: string }).file),
+      );
+      const histOrphans = histFiles.filter((f) => !f.endsWith('.capture.json') && !described.has(f));
+      expect(histOrphans, `${dir}/history: files no capture record describes`).toEqual([]);
+      expect([...described].filter((f) => !histFiles.includes(f)), `${dir}/history: records whose file is missing`).toEqual([]);
     }
   });
 

@@ -94,6 +94,14 @@ export class IntelStore {
     return Number(info.lastInsertRowid);
   }
 
+  /** Add a failed check to a run already recorded, and mark it flagged. */
+  flagRun(runId: number, failure: CheckFailure): void {
+    const row = this.db.prepare('SELECT checks FROM runs WHERE id = ?').get(runId) as { checks: string } | undefined;
+    if (!row) return;
+    const checks = [...(JSON.parse(row.checks) as CheckFailure[]), failure];
+    this.db.prepare("UPDATE runs SET checks = ?, outcome = CASE WHEN outcome = 'ok' THEN 'flagged' ELSE outcome END WHERE id = ?").run(JSON.stringify(checks), runId);
+  }
+
   /** Replace an endpoint's latest state. */
   setState(s: { sourceId: string; endpoint: string; mode: StoredMode; runId: number; dataTime: string | null; obtainedAt: string; records: unknown[] }): void {
     this.db

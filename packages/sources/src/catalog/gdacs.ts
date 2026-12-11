@@ -1,5 +1,6 @@
 import { latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { eventId, gdacsSeverity, note, within } from '../framework/normalise';
 import { collect, json, num, str, toIso } from '../formats';
 
 export interface GdacsRecord {
@@ -105,5 +106,47 @@ export const gdacs = defineSource<GdacsRecord>({
     });
     const newest = latest(c.records.map((r) => r.modified));
     return { ...c, dataTime: newest, newest };
+  },
+  normalise(_endpoint, records) {
+    return {
+      entities: [],
+      events: records.map((r) => ({
+        id: eventId('gdacs', `${r.eventType}-${r.eventId}`),
+        type: 'hazard',
+        domain: 'geo' as const,
+        time: r.from ?? r.modified ?? '',
+        endTime: r.to,
+        title: r.name.replace(/,(\s*,)+/g, ',').replace(/\s+/g, ' ').trim(),
+        location: r.lat !== null && r.lon !== null ? { lat: r.lat, lon: r.lon } : null,
+        entities: [],
+        body: {
+          eventType: r.eventType,
+          hazard: GDACS_TYPES[r.eventType] ?? r.eventType,
+          alertLevel: r.alertLevel,
+          alertScore: r.alertScore,
+          episodeId: r.episodeId,
+          countries: r.countries,
+          iso3: r.iso3,
+          severity: r.severity,
+          isCurrent: r.isCurrent,
+          modified: r.modified,
+          url: r.url,
+        },
+      })).filter((e) => e.time),
+      links: [],
+    };
+  },
+  compare(_subject, before, after, ctx) {
+    const level = String(after.alertLevel ?? '');
+    if (!before) {
+      // The list reaches back months; an old event appearing is not news. Its
+      // "modified" date is no guide: GDACS re-processes old events in batches.
+      const recent = within(String(after.endTime ?? after.time ?? ''), ctx.obtainedAt, 14 * 86_400);
+      return recent ? [note('added', `GDACS ${level} alert: ${String(after.title)}.`, gdacsSeverity(level))] : [];
+    }
+    if (before.alertLevel !== after.alertLevel) {
+      return [note('alertLevel', `GDACS alert for ${String(after.title)} is now ${level} (was ${String(before.alertLevel)}).`, gdacsSeverity(level), before.alertLevel, after.alertLevel)];
+    }
+    return [];
   },
 });

@@ -3,16 +3,16 @@
   "sourceId": "swpc",
   "endpoint": "xray",
   "url": "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json",
-  "capturedAt": "2026-12-11T18:53:35.639Z",
-  "serverDate": "2026-12-11T18:52:56.000Z",
+  "capturedAt": "2026-12-11T20:04:04.088Z",
+  "serverDate": "2026-12-11T20:03:56.000Z",
   "httpStatus": 200,
   "contentType": "application/json",
-  "lastModified": "2026-12-11T18:52:04.000Z",
+  "lastModified": "2026-12-11T20:03:16.000Z",
   "route": "direct",
   "file": "xrays-1-day.json.gz",
   "storedEncoding": "gzip",
-  "sha256": "87ebadec101cc957dff68e42cede5ce2ba48de439b533d2df026b38b6b6d9358",
-  "bytes": 654520,
+  "sha256": "d68b172e28c7add9901b65747a3202db99e92125f9d75cf4017b3bd297b3e85b",
+  "bytes": 655952,
   "truncation": null,
-  "dataTime": "2026-12-11T18:49:00.000Z"
+  "dataTime": "2026-12-11T20:01:00.000Z"
 }

@@ -1,0 +1,282 @@
+/**
+ * What each source says, as labelled facts for the detail panel. One
+ * function per source, so a fact is always attributed to the source that
+ * stated it, and an unknown is shown as unknown.
+ */
+import type { ApiFact } from '@tesserae/core';
+import type { CsafAdvisory, CveRecord, KevRecord, LaunchRecord, OmmRecord, SatcatRecord } from '@tesserae/sources';
+import { formatProbability } from '@tesserae/sources';
+
+type Body = Record<string, unknown>;
+
+export const KIND_LABEL: Record<string, string> = {
+  cve: 'Vulnerability',
+  sat: 'Satellite or object',
+  launch: 'Launch',
+  advisory: 'Industrial-control advisory',
+  spacewx: 'Space weather scale',
+  country: 'Country',
+  earthquake: 'Earthquake',
+  hazard: 'Disaster alert',
+  outage: 'Internet outage',
+  alert: 'Space weather message',
+  report: 'Report',
+  conflict: 'News-coded event',
+  source: 'Source',
+};
+
+const f = (label: string, value: ApiFact['value'] | undefined, format: ApiFact['format'] = 'text', extra: Partial<ApiFact> = {}): ApiFact => ({
+  label,
+  value: value === undefined || value === '' ? null : value,
+  format,
+  ...extra,
+});
+
+const OBJECT_TYPE: Record<string, string> = { PAY: 'Payload', 'R/B': 'Rocket body', DEB: 'Debris', UNK: 'Unknown' };
+const OPS_STATUS: Record<string, string> = {
+  '+': 'Operational',
+  '-': 'Not operational',
+  P: 'Partially operational',
+  B: 'Backup',
+  S: 'Spare',
+  X: 'Extended mission',
+  D: 'Decayed',
+  '?': 'Unknown',
+};
+
+/** Facts one source states about an entity, and the record's address at the source. */
+export function statementFacts(sourceId: string, body: Body): { facts: ApiFact[]; url: string | null } {
+  switch (sourceId) {
+    case 'cisa-kev': {
+      const k = body as unknown as KevRecord;
+      return {
+        url: `https://www.cve.org/CVERecord?id=${k.cveId}`,
+        facts: [
+          f('Name', k.name),
+          f('Vendor and product', `${k.vendor} ${k.product}`),
+          f('Added to the list', k.dateAdded, 'date'),
+          f('US federal remediation deadline', k.dueDate, 'date'),
+          f('Ransomware use', k.ransomwareUse === 'known' ? 'Known' : 'Not known', 'text', {
+            note: k.ransomwareUse === 'known' ? undefined : 'CISA writes “Unknown”: not known, which is not the same as “no”.',
+          }),
+          f('Summary', k.shortDescription, 'paragraph'),
+          f('Required action', k.requiredAction, 'paragraph'),
+          f('Weakness', k.cwes.length ? k.cwes : null, 'list'),
+        ],
+      };
+    }
+    case 'cve-list': {
+      const c = body as unknown as CveRecord & { referenceCount?: number };
+      const scores = c.cvss.map((s) => `${s.baseScore.toFixed(1)}${s.severity ? ` ${s.severity.toLowerCase()}` : ''} (CVSS ${s.version}, ${s.source})`);
+      const affected = c.affected
+        .map((a) => [a.vendor, a.product].filter((x) => x && x !== 'n/a').join(' ') || a.repo || a.packageName)
+        .filter((x): x is string => !!x);
+      return {
+        url: `https://www.cve.org/CVERecord?id=${c.cveId}`,
+        facts: [
+          f('Title', c.title),
+          f('State', c.state === 'PUBLISHED' ? 'Published' : c.state),
+          f('Assigned by', c.assigner),
+          f('Published', c.published, 'time'),
+          f('Last updated', c.updated, 'time'),
+          f('Severity scores', scores.length ? scores : null, 'list', { missing: 'Not scored in the record' }),
+          f('CISA assessment', c.ssvc ? `Exploitation ${c.ssvc.exploitation}, automatable ${c.ssvc.automatable}, technical impact ${c.ssvc.technicalImpact}` : null, 'text', {
+            missing: 'Not assessed yet',
+          }),
+          f('Affected', affected.length ? [...new Set(affected)].slice(0, 12) : null, 'list'),
+          f('Weakness', c.cwes.length ? c.cwes : null, 'list'),
+          f('Description', c.description, 'paragraph'),
+          f('References', c.referenceCount ?? c.references.length, 'number'),
+        ],
+      };
+    }
+    case 'epss':
+      return {
+        url: null,
+        facts: [
+          f('Exploitation probability, next 30 days', typeof body.epss === 'number' ? formatProbability(body.epss) : null, 'text', {
+            precision: 'estimate',
+            note: 'A model estimate, not an observation.',
+          }),
+          f('Percentile among scored CVEs', typeof body.percentile === 'number' ? Math.floor(body.percentile * 1000) / 10 : null, 'number', { unit: '%', digits: 1 }),
+          f('Score date', body.scoreDate as string | null, 'date'),
+        ],
+      };
+    case 'cisa-csaf': {
+      const a = body as unknown as CsafAdvisory;
+      return {
+        url: a.url,
+        facts: [
+          f('Title', a.title),
+          f('Released', a.released, 'date'),
+          f('Revised', a.updated, 'time'),
+          f('Vendors', a.vendors.length ? a.vendors : null, 'list'),
+          f('Highest CVSS', a.maxCvss, 'number', { digits: 1 }),
+          f('Vulnerabilities', a.cves.length ? a.cves : null, 'list'),
+        ],
+      };
+    }
+    case 'celestrak-satcat': {
+      const s = body as unknown as SatcatRecord;
+      return {
+        url: `https://celestrak.org/satcat/table-satcat.php?CATNR=${s.noradId}`,
+        facts: [
+          f('Catalogue number', String(s.noradId), 'mono'),
+          f('International designator', s.intlDes, 'mono'),
+          f('Type', OBJECT_TYPE[s.objectType] ?? s.objectType),
+          f('Status', s.opsStatus ? (OPS_STATUS[s.opsStatus] ?? s.opsStatus) : null, 'text', { missing: 'Not recorded' }),
+          f('Owner (CelesTrak code)', s.owner, 'mono'),
+          f('Launched', s.launchDate, 'date'),
+          f('Launch site (code)', s.launchSite, 'mono'),
+          f('Re-entered', s.decayDate, 'date', { missing: 'In orbit' }),
+          f('Period', s.periodMin, 'number', { unit: 'min', digits: 1 }),
+          f('Inclination', s.inclination, 'number', { unit: '°', digits: 1 }),
+          f('Apogee', s.apogeeKm, 'number', { unit: 'km', digits: 0 }),
+          f('Perigee', s.perigeeKm, 'number', { unit: 'km', digits: 0 }),
+          f('Radar cross-section', s.rcs, 'number', { unit: 'm²', digits: 2, missing: 'Not published' }),
+        ],
+      };
+    }
+    case 'celestrak-gp': {
+      const o = body as unknown as OmmRecord;
+      return {
+        url: `https://celestrak.org/NORAD/elements/gp.php?CATNR=${o.noradId}&FORMAT=json`,
+        facts: [
+          f('Element set epoch', o.epoch, 'time'),
+          f('Mean motion', o.meanMotion, 'number', { unit: 'rev/day', digits: 8 }),
+          f('Eccentricity', o.eccentricity, 'number', { digits: 7 }),
+          f('Inclination', o.inclination, 'number', { unit: '°', digits: 4 }),
+          f('Right ascension of ascending node', o.raan, 'number', { unit: '°', digits: 4 }),
+          f('Argument of perigee', o.argPericenter, 'number', { unit: '°', digits: 4 }),
+          f('Mean anomaly', o.meanAnomaly, 'number', { unit: '°', digits: 4 }),
+          f('Drag term (B*)', o.bstar, 'mono'),
+          f('Element set number', o.elementSetNo, 'number', { digits: 0 }),
+        ],
+      };
+    }
+    case 'launch-library': {
+      const l = body as unknown as LaunchRecord;
+      return {
+        url: `https://ll.thespacedevs.com/2.3.0/launches/${l.id}/`,
+        facts: [
+          f('Status', l.status.name),
+          f('No earlier than', l.net, 'time', { note: l.netPrecision ? `Precise to the ${l.netPrecision.toLowerCase()}.` : undefined }),
+          f('Window opens', l.windowStart, 'time'),
+          f('Window closes', l.windowEnd, 'time'),
+          f('Provider', l.provider),
+          f('Rocket', l.rocket),
+          f('Mission', l.mission.name),
+          f('Mission type', l.mission.type),
+          f('Target orbit', l.mission.orbit),
+          f('Pad', [l.pad.name, l.pad.location].filter(Boolean).join(', ') || null),
+          f('About the mission', l.mission.description, 'paragraph'),
+          f('Last updated by the source', l.lastUpdated, 'time'),
+        ],
+      };
+    }
+    case 'swpc': {
+      const level = body.level as number | null;
+      const forecast = (body.forecast as { date: string; level?: number | null; minorProb?: number | null; majorProb?: number | null; prob?: number | null }[]) ?? [];
+      const scale = String(body.scale ?? '');
+      const lines = forecast.map((d) =>
+        scale === 'G'
+          ? `${d.date.slice(0, 10)}: G${d.level ?? '?'}`
+          : scale === 'R'
+            ? `${d.date.slice(0, 10)}: R1–R2 ${d.minorProb ?? '?'}%, R3+ ${d.majorProb ?? '?'}%`
+            : `${d.date.slice(0, 10)}: S1+ ${d.prob ?? '?'}%`,
+      );
+      return {
+        url: 'https://www.swpc.noaa.gov/noaa-scales-explanation',
+        facts: [
+          f('Level now', level === null ? null : `${scale}${level}${body.text && body.text !== 'none' ? ` (${String(body.text)})` : ''}`),
+          f('Observed', body.observedAt as string, 'time'),
+          f('Yesterday’s maximum', body.yesterday === null || body.yesterday === undefined ? null : `${scale}${String(body.yesterday)}`),
+          f('Forecast', lines.length ? lines : null, 'list', { precision: 'estimate' }),
+        ],
+      };
+    }
+    default:
+      return { url: null, facts: Object.entries(body).slice(0, 12).map(([k, v]) => f(k, typeof v === 'object' ? JSON.stringify(v) : (v as string | number | null))) };
+  }
+}
+
+/** Facts an event's source states, and its address at the source. */
+export function eventFacts(sourceId: string, type: string, ev: { time: string; endTime: string | null; body: Body }): { facts: ApiFact[]; url: string | null } {
+  const b = ev.body;
+  switch (type) {
+    case 'earthquake':
+      return {
+        url: (b.url as string) ?? null,
+        facts: [
+          f('Magnitude', b.magnitude as number | null, 'number', { digits: 1, note: b.magnitudeType ? `Type ${String(b.magnitudeType)}.` : undefined }),
+          f('Origin time', ev.time, 'time'),
+          f('Where', b.place as string | null),
+          f('Depth', b.depthKm as number | null, 'number', { unit: 'km', digits: 0 }),
+          f('PAGER impact alert', b.pagerAlert as string | null, 'text', { missing: 'None issued' }),
+          f('Oceanic large-event flag', b.tsunamiFlag ? 'Set' : 'Not set', 'text', { note: 'USGS sets this for large oceanic events. It is not a tsunami warning.' }),
+          f('Review status', b.reviewStatus as string | null),
+          f('Updated by USGS', b.updated as string | null, 'time'),
+        ],
+      };
+    case 'hazard':
+      return {
+        url: (b.url as string) ?? null,
+        facts: [
+          f('Hazard', b.hazard as string),
+          f('Alert level', b.alertLevel as string),
+          f('Severity, as GDACS states it', b.severity as string | null),
+          f('Countries', b.countries as string | null),
+          f('From', ev.time, 'time'),
+          f('To', ev.endTime, 'time'),
+          f('Current', b.isCurrent ? 'Yes' : 'No'),
+          f('Updated by GDACS', b.modified as string | null, 'time'),
+        ],
+      };
+    case 'outage':
+      return {
+        url: 'https://ioda.inetintel.cc.gatech.edu/',
+        facts: [
+          f('Where', b.place as string),
+          f('Signal', b.signal as string),
+          f('Began', ev.time, 'time'),
+          f('Ended', ev.endTime, 'time', { missing: 'Under way when last seen' }),
+          f('Last seen', b.lastSeen as string, 'time'),
+          f('IODA score', b.score as number | null, 'number', { digits: 0, note: 'IODA’s own magnitude score. Scores are not comparable across signals.' }),
+        ],
+      };
+    case 'alert':
+      return {
+        url: 'https://www.swpc.noaa.gov/products/alerts-watches-and-warnings',
+        facts: [
+          f('Issued', ev.time, 'time'),
+          f('Message code', b.code as string | null, 'mono'),
+          f('NOAA scale', b.noaaScale as string | null, 'text', { missing: 'None stated' }),
+          f('Message', b.message as string, 'paragraph'),
+        ],
+      };
+    case 'report':
+      return {
+        url: (b.url as string) ?? null,
+        facts: [
+          f('Publisher', b.publisher as string),
+          f('Published', b.dated ? ev.time : null, 'time', { missing: 'Not dated by the feed' }),
+          f('Categories', (b.categories as string[])?.length ? (b.categories as string[]) : null, 'list'),
+        ],
+      };
+    case 'conflict':
+      return {
+        url: (b.url as string) ?? null,
+        facts: [
+          f('Action, as coded', b.action as string | null, 'text', { note: `CAMEO code ${String(b.eventCode)}. Machine-coded from news text.` }),
+          f('Actors', [b.actor1, b.actor2].filter(Boolean) as string[], 'list', { missing: 'Not identified' }),
+          f('Where, as coded', b.place as string | null, 'text', { note: b.geoPrecision ? `Placed at ${String(b.geoPrecision)} level.` : undefined }),
+          f('Processed by GDELT', ev.time, 'time'),
+          f('Said to have happened on', b.eventDate as string | null, 'date'),
+          f('Articles', b.articles as number | null, 'number', { digits: 0 }),
+          f('Sources', b.sources as number | null, 'number', { digits: 0 }),
+        ],
+      };
+    default:
+      return { url: null, facts: [] };
+  }
+}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { latest } from '@tesserae/core';
+import { entityId, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { note } from '../framework/normalise';
 import { collect, json, toIso } from '../formats';
 
 const Raw = z.object({
@@ -97,5 +98,44 @@ export const cisaKev = defineSource<KevRecord>({
       newest: latest(records.map((r) => r.dateAdded)),
       sourceTotal: raw.count,
     };
+  },
+  normalise(_endpoint, records, ctx) {
+    return {
+      entities: records.map((r) => ({
+        id: entityId('cve', r.cveId),
+        kind: 'cve',
+        label: r.name || r.cveId,
+        labelRank: 3,
+        searchTerms: [r.vendor, r.product],
+        dataTime: ctx.dataTime,
+        body: { ...r },
+      })),
+      events: [],
+      links: [],
+    };
+  },
+  compare(subject, before, after) {
+    const a = after as unknown as KevRecord;
+    if (!before) {
+      const rw = a.ransomwareUse === 'known';
+      return [
+        note(
+          'added',
+          `Added to CISA’s exploited list: ${a.vendor} ${a.product}${rw ? ', with known ransomware use' : ''}.`,
+          rw ? 'high' : 'elevated',
+          undefined,
+          a.dateAdded,
+        ),
+      ];
+    }
+    const b = before as unknown as KevRecord;
+    const out = [];
+    if (b.ransomwareUse !== 'known' && a.ransomwareUse === 'known') {
+      out.push(note('ransomwareUse', `CISA now lists known ransomware use for ${subject.id.slice(4)}.`, 'high', b.ransomwareUse, a.ransomwareUse));
+    }
+    if (b.dueDate !== a.dueDate) {
+      out.push(note('dueDate', `CISA moved the US federal remediation deadline for ${subject.id.slice(4)}.`, 'routine', b.dueDate, a.dueDate));
+    }
+    return out;
   },
 });

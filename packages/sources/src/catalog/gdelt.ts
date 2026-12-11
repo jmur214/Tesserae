@@ -1,5 +1,6 @@
 import { iso, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { eventId } from '../framework/normalise';
 import { collect, csvRows, num, str, text, unzip } from '../formats';
 
 export interface GdeltFile {
@@ -32,6 +33,28 @@ export interface GdeltEvent {
   geo: { type: number | null; name: string | null; country: string | null; lat: number | null; lon: number | null };
   sourceUrl: string | null;
 }
+
+export type GdeltRecord = GdeltFile | GdeltEvent;
+
+/** CAMEO root codes for the conflict classes, in plain words. */
+export const CAMEO_ROOT: Record<string, string> = {
+  '14': 'Protest',
+  '15': 'Show of force',
+  '16': 'Reduced relations',
+  '17': 'Coercion',
+  '18': 'Assault',
+  '19': 'Fighting',
+  '20': 'Mass violence',
+};
+
+/** How precisely GDELT placed the event: a country centroid is not a location. */
+const GEO_TYPE: Record<number, string> = {
+  1: 'country',
+  2: 'US state',
+  3: 'US city',
+  4: 'city',
+  5: 'region',
+};
 
 /** GDELT stamps files as YYYYMMDDHHMMSS (UTC). */
 export function gdeltTime(stamp: string): string | null {
@@ -133,5 +156,42 @@ export const gdeltEvents = defineSource<GdeltFile | GdeltEvent>({
     });
     const t = latest(c.records.map((r) => r.added));
     return { ...c, dataTime: t, newest: t };
+  },
+  normalise(endpoint, records) {
+    if (endpoint !== 'export') return { entities: [], events: [], links: [] };
+    // Only material conflict is kept: the rest is too voluminous and too noisy to store.
+    const events = (records as GdeltRecord[]).filter(
+      (r): r is GdeltEvent => r.kind === 'event' && r.quadClass === 4 && r.geo.lat !== null && r.geo.lon !== null && !(r.geo.lat === 0 && r.geo.lon === 0),
+    );
+    return {
+      entities: [],
+      events: events.map((r) => ({
+        id: eventId('gdelt-events', r.id),
+        type: 'conflict',
+        domain: 'geo' as const,
+        time: r.added,
+        endTime: null,
+        title: `${CAMEO_ROOT[r.rootCode] ?? `CAMEO ${r.rootCode}`} reported${r.geo.name ? ` in ${r.geo.name}` : ''}`,
+        location: { lat: r.geo.lat!, lon: r.geo.lon! },
+        entities: [],
+        body: {
+          eventCode: r.eventCode,
+          rootCode: r.rootCode,
+          action: CAMEO_ROOT[r.rootCode] ?? null,
+          eventDate: r.eventDate,
+          actor1: r.actor1.name,
+          actor2: r.actor2.name,
+          goldstein: r.goldstein,
+          mentions: r.mentions,
+          sources: r.sources,
+          articles: r.articles,
+          avgTone: r.avgTone,
+          place: r.geo.name,
+          geoPrecision: GEO_TYPE[r.geo.type ?? 0] ?? null,
+          url: r.sourceUrl,
+        },
+      })),
+      links: [],
+    };
   },
 });

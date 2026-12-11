@@ -1,4 +1,4 @@
-import type { SourceManifest } from '@tesserae/core';
+import type { Domain, EvidenceKind, Severity, SourceManifest } from '@tesserae/core';
 
 export type BodyFormat = 'json' | 'ndjson' | 'csv' | 'xml' | 'text' | 'zip';
 
@@ -109,4 +109,85 @@ export interface SourceModule<R = unknown> {
   manifest: SourceManifest;
   endpoints: Endpoint[];
   parse(endpoint: string, body: Uint8Array, ctx: ParseContext): ParseResult<R>;
+  /** Turn parsed records into entities, claims and events. Absent: the source only feeds its endpoint state. */
+  normalise?(endpoint: string, records: R[], ctx: NormaliseContext): Normalised;
+  /**
+   * Decide which differences are worth journaling, in plain words. Called for
+   * a claim or event this source has stated before (`before` set) or is
+   * stating for the first time (`before` null). Returns [] for noise.
+   * For a claim, `before` and `after` are claim bodies; for an event, the
+   * body plus its `title`, `time` and `endTime`.
+   */
+  compare?(subject: Subject, before: Record<string, unknown> | null, after: Record<string, unknown>, ctx: NormaliseContext): JournalNote[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Normalised output                                                   */
+/* ------------------------------------------------------------------ */
+
+export interface NormaliseContext {
+  obtainedAt: Date;
+  /** The response's own data time. */
+  dataTime: string | null;
+}
+
+/** What one source says about one entity, keyed by the entity's official ID. */
+export interface EntityClaim {
+  /** `kind:value`, built with entityId() from @tesserae/core. */
+  id: string;
+  kind: string;
+  /** Display name. Never used to merge. */
+  label: string;
+  /**
+   * Which source's label wins when several name the same entity: higher
+   * wins. 1 is a bare identifier, 2 a name from a secondary source, 3 the
+   * authoritative name (for example the catalogue's own).
+   */
+  labelRank: 1 | 2 | 3;
+  /** Extra words to find the entity by: vendor, product, country. */
+  searchTerms?: string[];
+  /** The record's own time, where it has one; otherwise the response's. */
+  dataTime: string | null;
+  body: Record<string, unknown>;
+}
+
+export interface EventRecord {
+  /** `event:<source>:<the source's own event ID>` */
+  id: string;
+  /** earthquake, hazard, outage, alert, report, conflict… */
+  type: string;
+  domain: Domain;
+  /** Defaults to the source's evidence kind. */
+  evidenceKind?: EvidenceKind;
+  time: string;
+  endTime: string | null;
+  title: string;
+  location: { lat: number; lon: number } | null;
+  /** Entities the event is about, by ID (CVEs mentioned, the country affected). */
+  entities: string[];
+  body: Record<string, unknown>;
+}
+
+export interface Normalised {
+  entities: EntityClaim[];
+  events: EventRecord[];
+  /** Relations between entities or events, attributed to this source. */
+  links: { from: string; relation: string; to: string }[];
+  /**
+   * The response lists every event still under way, so a stored open event
+   * it no longer lists has ended (at its body's `lastSeen`).
+   */
+  complete?: boolean;
+}
+
+export type Subject = { kind: 'entity'; id: string; entityKind: string } | { kind: 'event'; id: string; type: string };
+
+/** One journal line: what changed, in plain words, and how much it matters. */
+export interface JournalNote {
+  /** `added`, `removed`, or the field that changed. */
+  field: string;
+  before?: unknown;
+  after?: unknown;
+  summary: string;
+  significance: Severity;
 }

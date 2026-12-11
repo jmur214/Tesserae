@@ -10,22 +10,23 @@ import { loadDotEnv, readConfig } from './config';
 import { openStores } from './db';
 import { createGateway } from './gateway';
 import { Scheduler } from './scheduler';
-import { IntelStore } from './store';
+import { reposFor } from './repos';
 
 loadDotEnv();
 const config = readConfig({ ...process.env, ...(process.argv.includes('--offline') ? { TESSERAE_OFFLINE: '1' } : {}) });
 const stores = openStores(config.dataDir);
-const intel = new IntelStore(stores.intel);
+const repos = reposFor(stores);
 
 // Samples first: the app is complete before any network call is made.
-const report = ingestSamples(intel, SOURCES);
-console.log(`Samples: ${report.ingested} loaded, ${report.skipped} already current, ${report.failed.length} failed.`);
+const started = Date.now();
+const report = ingestSamples(repos, SOURCES);
+console.log(`Samples: ${report.ingested} loaded, ${report.skipped} already current, ${report.failed.length} failed (${((Date.now() - started) / 1000).toFixed(1)} s).`);
 for (const f of report.failed) console.log(`  ${f.sourceId}/${f.endpoint}: ${f.error}`);
 
 const gateway = config.offline ? null : createGateway();
-const scheduler = gateway ? new Scheduler(gateway, intel, SOURCES, { log: (m) => console.log(m) }) : null;
+const scheduler = gateway ? new Scheduler(gateway, repos, SOURCES, { log: (m) => console.log(m) }) : null;
 
-const app = await buildApp({ config, stores, sources: SOURCES, gateway });
+const app = await buildApp({ config, stores, repos, sources: SOURCES, gateway });
 await app.listen({ host: config.host, port: config.port });
 console.log(`Tesserae on http://${config.host === '::1' ? '[::1]' : config.host}:${config.port} · ${config.offline ? 'offline: samples only' : 'collecting live'}`);
 scheduler?.start();

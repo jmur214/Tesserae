@@ -3,7 +3,7 @@
   "sourceId": "cisa-csaf",
   "endpoint": "documents",
   "url": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/",
-  "capturedAt": "2026-12-11T18:51:35.602Z",
+  "capturedAt": "2026-12-11T20:03:12.579Z",
   "serverDate": null,
   "httpStatus": 200,
   "contentType": "application/zip",

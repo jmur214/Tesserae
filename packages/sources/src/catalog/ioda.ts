@@ -1,5 +1,6 @@
-import { iso, latest } from '@tesserae/core';
+import { entityId, iso, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { eventId, note } from '../framework/normalise';
 import { collect, json, num, str } from '../formats';
 
 export interface OutageEvent {
@@ -16,6 +17,14 @@ export interface OutageEvent {
   score: number | null;
   method: string | null;
 }
+
+/** What each IODA data source measures, in plain words. */
+export const IODA_SIGNALS: Record<string, string> = {
+  bgp: 'routing data (BGP)',
+  'ping-slash24': 'active probing',
+  'merit-nt': 'the network telescope',
+  gtr: 'Google traffic',
+};
 
 const API = 'https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events';
 /** A week holds about 330 country and 1,000 region events. A full page means some were cut off. */
@@ -88,5 +97,45 @@ export const ioda = defineSource<OutageEvent>({
     });
     const t = latest(c.records.map((r) => r.end));
     return { ...c, dataTime: t, newest: t };
+  },
+  normalise(_endpoint, records, ctx) {
+    const until = Date.parse(ctx.dataTime ?? ctx.obtainedAt.toISOString());
+    return {
+      entities: [],
+      events: records.map((o) => {
+        // An outage still under way ends at the window's edge: the query's "until".
+        const ongoing = until - Date.parse(o.end) <= 15 * 60_000;
+        const where = o.name ?? o.entityCode;
+        return {
+          id: eventId('ioda', `${o.location}:${o.datasource}:${Date.parse(o.start) / 1000}`),
+          type: 'outage',
+          domain: 'geo' as const,
+          time: o.start,
+          endTime: ongoing ? null : o.end,
+          title: `Internet outage in ${where}, seen in ${IODA_SIGNALS[o.datasource] ?? o.datasource}`,
+          location: null,
+          entities: o.entityType === 'country' && /^[A-Z]{2}$/.test(o.entityCode) ? [entityId('country', o.entityCode)] : [],
+          body: {
+            entityType: o.entityType,
+            entityCode: o.entityCode,
+            place: where,
+            datasource: o.datasource,
+            signal: IODA_SIGNALS[o.datasource] ?? o.datasource,
+            score: o.score,
+            method: o.method,
+            durationSeconds: o.durationSeconds,
+            lastSeen: o.end,
+            ongoing,
+          },
+        };
+      }),
+      links: [],
+      complete: true,
+    };
+  },
+  compare(_subject, before, after) {
+    // Telescope-only detections are too noisy to journal (see the traps above).
+    if (before || after.datasource === 'merit-nt' || after.entityType !== 'country') return [];
+    return [note('added', String(after.title), 'routine')];
   },
 });

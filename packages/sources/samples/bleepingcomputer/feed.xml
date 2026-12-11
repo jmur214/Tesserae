@@ -11,11 +11,25 @@
 
         <link>https://www.bleepingcomputer.com/</link>
         
-        <pubDate>Fri, 11 Dec 2026 18:50:28 GMT</pubDate>
+        <pubDate>Fri, 11 Dec 2026 19:58:30 GMT</pubDate>
         <generator>https://www.bleepingcomputer.com/</generator>
         <language>en</language>
         <atom:link href="https://www.bleepingcomputer.com/feed/" rel="self" type="application/rss+xml" />
         
+ <item>
+        <title>Logitech Harmony cloud outage leaves TV remotes unusable for days</title>
+        <link>https://www.bleepingcomputer.com/news/technology/logitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days/</link>
+        <pubDate>Fri, 11 Dec 2026 14:28:28 -0500</pubDate>
+        <dc:creator>Lawrence Abrams</dc:creator>
+        
+        <category><![CDATA[Technology]]></category>
+
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/technology/logitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days/</guid>
+        
+ </item>
+
  <item>
         <title>Czech government shuts down IT systems to contain cyberattack</title>
         <link>https://www.bleepingcomputer.com/news/security/czech-government-shuts-down-it-systems-to-contain-cyberattack/</link>
@@ -185,18 +199,6 @@
         <category><![CDATA[Security]]></category>
 
         <guid>https://www.bleepingcomputer.com/news/security/shinyhunters-fbi-breach-exposed-sensitive-data-of-at-least-100-000-people/</guid>
-        
- </item>
-
- <item>
-        <title>Threat hunting with Wazuh: Finding threats that evade detection</title>
-        <link>https://www.bleepingcomputer.com/news/security/threat-hunting-with-wazuh-finding-threats-that-evade-detection/</link>
-        <pubDate>Thu, 10 Dec 2026 12:28:06 -0500</pubDate>
-        <dc:creator>Sponsored by Wazuh</dc:creator>
-        
-        <category><![CDATA[Security]]></category>
-
-        <guid>https://www.bleepingcomputer.com/news/security/threat-hunting-with-wazuh-finding-threats-that-evade-detection/</guid>
         
  </item>
 

@@ -1,5 +1,6 @@
-import { alpha5ToNumber, iso, latest } from '@tesserae/core';
+import { alpha5ToNumber, entityId, iso, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { note, within } from '../framework/normalise';
 import type { HostPolicy } from '../framework/egress';
 import { collect, csv, json, num, str, text, toIso } from '../formats';
 
@@ -210,6 +211,23 @@ export const celestrakGp = defineSource<OmmRecord | TleRecord>({
     const newest = notAhead(records.map((r) => r.epoch));
     return { records, rejected, dataTime: newest, newest };
   },
+  normalise(endpoint, records) {
+    // The two-line copy repeats the stations group; the JSON is the record.
+    if (endpoint === 'stations-tle') return { entities: [], events: [], links: [] };
+    return {
+      entities: (records as OmmRecord[]).map((r) => ({
+        id: entityId('sat', String(r.noradId)),
+        kind: 'sat',
+        label: r.name,
+        labelRank: 2,
+        searchTerms: r.intlDes ? [r.intlDes] : [],
+        dataTime: r.epoch,
+        body: { ...r },
+      })),
+      events: [],
+      links: [],
+    };
+  },
 });
 
 /* ------------------------------------------------------------------ */
@@ -309,5 +327,31 @@ export const celestrakSatcat = defineSource<SatcatRecord>({
       dataTime: ctx.lastModified ? iso(ctx.lastModified) : newestLaunch,
       newest: newestLaunch,
     };
+  },
+  normalise(_endpoint, records, ctx) {
+    return {
+      entities: records.map((r) => ({
+        id: entityId('sat', String(r.noradId)),
+        kind: 'sat',
+        label: r.name,
+        labelRank: 3,
+        searchTerms: [r.intlDes, r.owner].filter((x): x is string => !!x),
+        dataTime: ctx.dataTime,
+        body: { ...r },
+      })),
+      events: [],
+      links: [],
+    };
+  },
+  compare(_subject, before, after, ctx) {
+    const a = after as unknown as SatcatRecord;
+    if (!before) {
+      // Only an object launched recently is a new arrival; anything else is a wider capture.
+      return within(a.launchDate, ctx.obtainedAt, 60 * 86_400)
+        ? [note('added', `Catalogued: ${a.name}${a.intlDes ? ` (${a.intlDes})` : ''}, launched ${a.launchDate!.slice(0, 10)}.`, 'routine')]
+        : [];
+    }
+    const b = before as unknown as SatcatRecord;
+    return !b.decayDate && a.decayDate ? [note('decayDate', `Re-entered: ${a.name} (${a.noradId}), ${a.decayDate.slice(0, 10)}.`, 'routine', null, a.decayDate)] : [];
   },
 });

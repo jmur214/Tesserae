@@ -1,6 +1,6 @@
 import { SourceManifest } from '@tesserae/core';
 import type { HostPolicy } from './egress';
-import type { Endpoint, ParseContext, ParseResult, SourceModule } from './types';
+import type { Endpoint, JournalNote, NormaliseContext, Normalised, ParseContext, ParseResult, SourceModule, Subject } from './types';
 
 export interface SourceDefinition<R> {
   manifest: SourceManifest;
@@ -8,6 +8,8 @@ export interface SourceDefinition<R> {
   /** Per-host request policies, from the source's published usage rules. */
   hostPolicies?: Record<string, HostPolicy>;
   parse(endpoint: string, body: Uint8Array, ctx: ParseContext): ParseResult<R>;
+  normalise?(endpoint: string, records: R[], ctx: NormaliseContext): Normalised;
+  compare?(subject: Subject, before: Record<string, unknown> | null, after: Record<string, unknown>, ctx: NormaliseContext): JournalNote[];
 }
 
 export interface DefinedSource<R = unknown> extends SourceModule<R> {
@@ -28,7 +30,14 @@ export function defineSource<R>(def: SourceDefinition<R>): DefinedSource<R> {
       }
     }
   }
-  return { manifest, endpoints: def.endpoints, hostPolicies: def.hostPolicies ?? {}, parse: def.parse };
+  return {
+    manifest,
+    endpoints: def.endpoints,
+    hostPolicies: def.hostPolicies ?? {},
+    parse: def.parse,
+    normalise: def.normalise,
+    compare: def.compare,
+  };
 }
 
 /** Error thrown by parsers of sources not yet built against a real capture. */

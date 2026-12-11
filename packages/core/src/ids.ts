@@ -27,6 +27,8 @@ export const ENTITY_KINDS = [
   'advisory',
   'product',
   'actor',
+  /** A NOAA space-weather scale: spacewx:G, spacewx:S, spacewx:R. */
+  'spacewx',
 ] as const;
 
 export type EntityKind = (typeof ENTITY_KINDS)[number];
@@ -53,6 +55,7 @@ function normaliseValue(kind: EntityKind, value: string): string {
     case 'attack':
     case 'country':
     case 'advisory':
+    case 'spacewx':
       return v.toUpperCase();
     case 'sat': {
       // The catalogue number is the identity. An international designator

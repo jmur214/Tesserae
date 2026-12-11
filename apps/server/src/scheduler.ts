@@ -6,6 +6,7 @@
  */
 import { credentialsPresent, listSamples, type DefinedSource, type EgressGateway, type Endpoint } from '@tesserae/sources';
 import { collectLive, type Clock } from './collector';
+import type { FusedStore } from './fused';
 import type { IntelStore } from './store';
 
 export interface SchedulerOptions {
@@ -30,21 +31,21 @@ export class Scheduler {
 
   constructor(
     private readonly gateway: EgressGateway,
-    private readonly store: IntelStore,
+    private readonly stores: { intel: IntelStore; fused: FusedStore },
     sources: readonly DefinedSource[],
     opts: SchedulerOptions = {},
   ) {
     this.now = opts.now ?? (() => new Date());
     this.log = opts.log ?? (() => {});
     this.tickMs = opts.tickMs ?? 30_000;
-    for (const h of store.haltedHosts()) gateway.halt(h.host, h.reason);
+    for (const h of stores.intel.haltedHosts()) gateway.halt(h.host, h.reason);
     for (const source of sources) {
       if (source.manifest.status === 'dead' || !credentialsPresent(source.manifest)) continue;
       const captured = new Map(listSamples(source.manifest.id).map((s) => [s.meta.endpoint, Date.parse(s.meta.capturedAt)]));
       for (const endpoint of source.endpoints) {
         if (endpoint.captureOnly) continue;
         const every = source.manifest.cadence.fetchEverySeconds * 1000;
-        const last = store.lastLiveAttempt(source.manifest.id, endpoint.name);
+        const last = stores.intel.lastLiveAttempt(source.manifest.id, endpoint.name);
         const since = Math.max(last ? Date.parse(last) : 0, captured.get(endpoint.name) ?? 0);
         this.jobs.push({ source, endpoint, dueAt: since ? since + every : 0 });
       }
@@ -73,7 +74,7 @@ export class Scheduler {
         if (job.dueAt > this.now().getTime()) continue;
         const hosts = job.source.manifest.hosts;
         if (hosts.length && hosts.every((h) => this.gateway.isHalted(h))) continue;
-        const res = await collectLive(this.gateway, this.store, job.source, job.endpoint, this.now);
+        const res = await collectLive(this.gateway, this.stores, job.source, job.endpoint, this.now);
         ran++;
         job.dueAt = this.now().getTime() + job.source.manifest.cadence.fetchEverySeconds * 1000;
         this.log(`${res.ok ? 'collected' : 'failed'} ${job.source.manifest.id}/${job.endpoint.name}${res.error ? `: ${res.error}` : ''}`);

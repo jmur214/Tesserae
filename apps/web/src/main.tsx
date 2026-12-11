@@ -7,10 +7,16 @@ import '@fontsource/source-code-pro/400.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { setNonce } from 'get-nonce';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { PrefsProvider } from './prefs';
+
+// The dialog library writes one <style> element for its scroll lock; the
+// page's nonce lets the content policy allow it and nothing else inline.
+const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content;
+if (nonce && nonce !== '__CSP_NONCE__') setNonce(nonce);
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -4,8 +4,9 @@
  * Only the headline, link, date, categories and identifiers found in the
  * text are kept for display. Article bodies are never stored or shown.
  */
-import { extractCveIds, latest, type SourceManifest } from '@tesserae/core';
+import { entityId, extractCveIds, latest, type SourceManifest } from '@tesserae/core';
 import { defineSource, type DefinedSource } from '../framework/define';
+import { eventId, note, shortHash } from '../framework/normalise';
 import type { Subset } from '../framework/types';
 import { collect, text, toIso, xml } from '../formats';
 
@@ -168,6 +169,23 @@ function defineFeed(spec: FeedSpec): DefinedSource<FeedItem> {
       const c = parseFeed(body);
       const newest = latest(c.records.map((r) => r.published));
       return { ...c, dataTime: newest, newest };
+    },
+    normalise(_endpoint, records, ctx) {
+      const events = records.map((r) => ({
+        id: eventId(spec.id, shortHash(r.id)),
+        type: 'report',
+        domain: 'cyber' as const,
+        time: r.published ?? ctx.dataTime ?? ctx.obtainedAt.toISOString(),
+        endTime: null,
+        title: r.title,
+        location: null,
+        entities: r.cves.map((c) => entityId('cve', c)),
+        body: { url: r.url, categories: r.categories, guid: r.id, publisher: spec.provider, dated: r.published !== null },
+      }));
+      return { entities: [], events, links: events.flatMap((e) => e.entities.map((to) => ({ from: e.id, relation: 'mentions', to }))) };
+    },
+    compare(_subject, before, after) {
+      return before ? [] : [note('added', `${spec.provider}: ${String(after.title ?? '')}`, 'routine')];
     },
   });
 }

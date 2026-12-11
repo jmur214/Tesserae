@@ -3,16 +3,16 @@
   "sourceId": "swpc",
   "endpoint": "flares",
   "url": "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json",
-  "capturedAt": "2026-12-11T18:53:37.583Z",
-  "serverDate": "2026-12-11T18:53:36.000Z",
+  "capturedAt": "2026-12-11T20:04:06.028Z",
+  "serverDate": "2026-12-11T20:03:36.000Z",
   "httpStatus": 200,
   "contentType": "application/json",
-  "lastModified": "2026-12-11T18:52:58.000Z",
+  "lastModified": "2026-12-11T20:03:17.000Z",
   "route": "direct",
   "file": "xray-flares-latest.json",
   "storedEncoding": "identity",
-  "sha256": "fde2a12dfa7c3b226e478d6a912160613ccbf1805d9bf65ad58fc6a427a9bb27",
-  "bytes": 453,
+  "sha256": "02e57c8b6d16a622198f89aa29e8d2f84b30cf6a57c615fb1b4d18c2c59f533f",
+  "bytes": 420,
   "truncation": null,
-  "dataTime": "2026-12-11T18:50:00.000Z"
+  "dataTime": "2026-12-11T20:01:00.000Z"
 }

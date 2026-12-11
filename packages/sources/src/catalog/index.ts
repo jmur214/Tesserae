@@ -54,3 +54,19 @@ export {
   swpc,
   usgsEarthquakes,
 };
+
+export type { KevRecord } from './cisa-kev';
+export type { CveRecord, CvssScore, SsvcAssessment } from './cve-list';
+export type { EpssRecord } from './epss';
+export type { CsafAdvisory, CsafChange } from './cisa-csaf';
+export type { FeedItem } from './feeds';
+export type { OutageEvent } from './ioda';
+export type { OmmRecord, TleRecord, SatcatRecord } from './celestrak';
+export type { ScaleDay, KpPoint, Alert as SwpcAlert, SwpcRecord } from './swpc';
+export type { LaunchRecord } from './launch-library';
+export type { QuakeRecord } from './usgs';
+export type { GdacsRecord } from './gdacs';
+export { GDACS_TYPES } from './gdacs';
+export type { GdeltEvent, GdeltFile, GdeltRecord } from './gdelt';
+export { CAMEO_ROOT } from './gdelt';
+export { IODA_SIGNALS } from './ioda';

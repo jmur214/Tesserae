@@ -72,6 +72,10 @@
   --problem: #9e1520;
   --problem-bg: #fae0e2;
 
+  /* One data hue for charts (validated against both surfaces); a lighter step for unfinished periods. */
+  --data: #0f7c9c;
+  --data-soft: color-mix(in oklab, var(--data) 38%, var(--surface));
+
   --sidebar-w: 232px;
   --topbar-h: 56px;
   --content-max: 1180px;
@@ -117,4 +121,7 @@
   --live-bg: #163126;
   --problem: #f68a91;
   --problem-bg: #3a171b;
+
+  --data: #3fa3c6;
+  --data-soft: color-mix(in oklab, var(--data) 40%, var(--surface));
 }

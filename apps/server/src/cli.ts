@@ -3,8 +3,9 @@
  *
  *   list                         every source, its status and its samples
  *   samples                      every stored sample and what it holds
- *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b]
- *                                fetch live and store as a sample
+ *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b] [--keep-previous]
+ *                                fetch live and store as a sample; with --keep-previous the
+ *                                sample it replaces moves to history/ (one is kept)
  *   import <source> <endpoint> <file> --url <url> [--headers <curl -D file>]
  *          [--route direct|mirror|intermediary] [--scope bundled|local]
  *                                store a response captured some other way
@@ -52,6 +53,7 @@ const { positionals, values } = parseArgs({
     headers: { type: 'string' },
     route: { type: 'string' },
     notes: { type: 'string' },
+    'keep-previous': { type: 'boolean' },
   },
 });
 
@@ -152,7 +154,11 @@ async function cmdCapture() {
       if (only && endpoint.name !== only) continue;
       try {
         const out = await withRetry(`${source.manifest.id}/${endpoint.name}`, () =>
-          captureEndpoint(gateway, source, endpoint.name, { scope: scopeArg(), keepCves: relatedCves(source.manifest.id) }),
+          captureEndpoint(gateway, source, endpoint.name, {
+            scope: scopeArg(),
+            keepCves: relatedCves(source.manifest.id),
+            keepPrevious: values['keep-previous'] ? 1 : undefined,
+          }),
         );
         summarise(source, endpoint.name, out.meta, out.result.records.length, out.result.rejected.length);
         const failures = checkResult(endpoint, out.result, { obtainedAt: new Date(out.meta.capturedAt) });

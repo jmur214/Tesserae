@@ -1,5 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
-import type { ApiHealth, ApiSourceDetail, ApiSources } from '@tesserae/core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  ApiAttentionList,
+  ApiChanges,
+  ApiHealth,
+  ApiItem,
+  ApiMethods,
+  ApiPosture,
+  ApiSearch,
+  ApiSourceDetail,
+  ApiSources,
+  ApiTrends,
+  ApiUpcoming,
+  ApiWatches,
+} from '@tesserae/core';
 
 export class ApiError extends Error {
   constructor(
@@ -22,6 +35,44 @@ export const useSources = () => useQuery({ queryKey: ['sources'], queryFn: () =>
 
 export const useSource = (id: string | null) =>
   useQuery({ queryKey: ['source', id], queryFn: () => get<ApiSourceDetail>(`/api/sources/${id}`), enabled: !!id });
+
+const BRIEF_REFRESH = 5 * 60_000;
+
+export const usePosture = () => useQuery({ queryKey: ['brief', 'posture'], queryFn: () => get<ApiPosture>('/api/brief/posture'), refetchInterval: BRIEF_REFRESH });
+export const useAttention = () =>
+  useQuery({ queryKey: ['brief', 'attention'], queryFn: () => get<ApiAttentionList>('/api/brief/attention'), refetchInterval: BRIEF_REFRESH });
+export const useChanges = (all = false) =>
+  useQuery({ queryKey: ['brief', 'changes', all], queryFn: () => get<ApiChanges>(`/api/brief/changes${all ? '?all=1' : ''}`), refetchInterval: BRIEF_REFRESH });
+export const useUpcoming = () => useQuery({ queryKey: ['brief', 'upcoming'], queryFn: () => get<ApiUpcoming>('/api/brief/upcoming'), refetchInterval: BRIEF_REFRESH });
+export const useTrends = () => useQuery({ queryKey: ['brief', 'trends'], queryFn: () => get<ApiTrends>('/api/brief/trends'), refetchInterval: BRIEF_REFRESH });
+export const useMethods = () => useQuery({ queryKey: ['methods'], queryFn: () => get<ApiMethods>('/api/methods'), staleTime: Infinity });
+export const useWatches = () => useQuery({ queryKey: ['watches'], queryFn: () => get<ApiWatches>('/api/watches') });
+
+export const useItem = (id: string | null) =>
+  useQuery({ queryKey: ['item', id], queryFn: () => get<ApiItem>(`/api/items/${encodeURIComponent(id!)}`), enabled: !!id, retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });
+
+export const useSearch = (q: string) =>
+  useQuery({ queryKey: ['search', q], queryFn: () => get<ApiSearch>(`/api/search?q=${encodeURIComponent(q)}`), enabled: q.length >= 2, staleTime: 60_000, placeholderData: (prev) => prev });
+
+async function send(method: 'POST' | 'PUT' | 'DELETE', path: string): Promise<void> {
+  const res = await fetch(path, { method, credentials: 'same-origin' });
+  if (!res.ok) throw new ApiError(res.status, `${path} answered ${res.status}`);
+}
+
+/** Marks the start (or continuation) of a visit, so "since you last looked" knows where to begin. */
+export const recordVisit = () => send('POST', '/api/visit');
+
+export function useWatchToggle(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (watch: boolean) => send(watch ? 'PUT' : 'DELETE', `/api/watches/${encodeURIComponent(id)}`),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['watches'] });
+      void qc.invalidateQueries({ queryKey: ['item', id] });
+      void qc.invalidateQueries({ queryKey: ['brief'] });
+    },
+  });
+}
 
 export async function signIn(passphrase: string): Promise<boolean> {
   const res = await fetch('/api/session', {

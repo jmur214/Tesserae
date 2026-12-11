@@ -46,6 +46,8 @@
 }
 
 .menu {
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -61,30 +63,34 @@
 }
 
 .option {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+  display: grid;
+  gap: 1px;
   padding: 8px 10px;
   border-radius: var(--radius-s);
   cursor: pointer;
+  min-width: 0;
 }
 
 .option[aria-selected='true'] {
   background: var(--accent-soft);
 }
 
-.optionKind {
-  font-weight: 600;
-}
-
 .optionValue {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-13);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.optionKind {
+  color: var(--text-faint);
+  font-size: var(--fs-13);
+}
+
+.empty {
+  padding: 10px;
+  font-size: var(--fs-14);
+  color: var(--text-muted);
 }
 
 .hint {

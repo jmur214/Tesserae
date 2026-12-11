@@ -1,17 +1,20 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { ApiHealth, ApiMode, ApiSources } from '@tesserae/core';
 import { getSource, type DefinedSource, type EgressGateway } from '@tesserae/sources';
 import type { Config } from './config';
 import type { Stores } from './db';
-import { passphraseGate, securityHeaders } from './security';
+import { issueNonce, passphraseGate, sameOriginWrites, securityHeaders } from './security';
+import type { Repos } from './repos';
+import { briefRoutes } from './routes';
 import { describeSource, describeSourceDetail } from './status';
-import { IntelStore } from './store';
 
 export interface AppDeps {
   config: Config;
   stores: Stores;
+  repos: Repos;
   sources: readonly DefinedSource[];
   /** Null when offline: nothing can leave the process. */
   gateway: EgressGateway | null;
@@ -20,13 +23,14 @@ export interface AppDeps {
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
-  const { config, stores, sources, gateway } = deps;
+  const { config, stores, repos, sources, gateway } = deps;
   const now = deps.now ?? (() => new Date());
-  const intel = new IntelStore(stores.intel);
+  const intel = repos.intel;
   const startedAt = now().toISOString();
 
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
   securityHeaders(app);
+  sameOriginWrites(app);
   if (config.passphrase) passphraseGate(app, config.passphrase, stores.user);
 
   app.get('/api/health', async (): Promise<ApiHealth> => {
@@ -50,12 +54,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return describeSourceDetail(source, intel, gateway, now(), config.offline);
   });
 
+  briefRoutes(app, { repos, sources, gateway, config, now });
+
   if (existsSync(config.webDist)) {
-    await app.register(fastifyStatic, { root: config.webDist, wildcard: false, index: ['index.html'] });
+    // The page is sent by hand so each response carries its own style nonce.
+    // Read on each request (it is under 1 KB) so a rebuild never leaves the server pointing at old assets.
+    const sendPage = (req: FastifyRequest, reply: FastifyReply) => {
+      const page = readFileSync(join(config.webDist, 'index.html'), 'utf8');
+      return reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(page.replaceAll('__CSP_NONCE__', issueNonce(req)));
+    };
+    await app.register(fastifyStatic, { root: config.webDist, wildcard: false, index: false, allowedPath: (path) => path !== '/index.html' });
+    app.get('/', sendPage);
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) return reply.code(404).send({ error: 'not-found' });
+      // A missing script or stylesheet is a 404, never the page in its place.
+      if (req.url.startsWith('/assets/')) return reply.code(404).type('text/plain').send('Not found');
       // Client-side routes all load the same page.
-      return reply.type('text/html').sendFile('index.html');
+      return sendPage(req, reply);
     });
   } else {
     app.setNotFoundHandler((req, reply) => {

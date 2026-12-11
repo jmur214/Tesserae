@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · no application code exists yet*
+*Plan v1 · 2026-12-11 · Status: M0 and M1 complete; M2 is next*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -584,6 +584,26 @@ A thin slice through the whole architecture, a few high-value sources per domain
 - Disabling any one source degrades only its own panel.
 - In sample mode the Brief is fully populated and visibly marked.
 
+**Outcome (2026-12-11)**
+
+All four checks pass in the offline browser run, at 1440×900 and 390×844.
+Building the rules against real captured data turned up two traps, now
+handled and written into Methods:
+
+- IODA's outage feed sometimes reports dozens of countries starting an
+  outage in the same five-minute interval from one signal (62 countries at
+  04:50 UTC on 10 December). Unrelated networks do not fail in step, so
+  such a cluster is left out unless a second signal agrees, and the brief
+  says what it left out.
+- GDACS re-processes old events in batches, which moves their "modified"
+  date. Recency is judged on the event's own end date, so a two-month-old
+  earthquake is not raised as new.
+
+Two security fixes also came out of this milestone. Writes now refuse
+cross-site requests, which blocks request forgery against the loopback
+server. The content policy now issues a per-response nonce, so the dialog
+library's one style element is allowed and nothing else inline is.
+
 ### M2 · Vulnerability intelligence
 
 **Build**
@@ -790,6 +810,8 @@ a Methods entry and at least one fusion rule that uses it.
 | One failing source must not blank the app | One query and error boundary per panel. Query keys include the view, so a view never receives another view's data. |
 | The environment may block sources | Mirrors and the capture commands (3.1). Live verification on your machine. |
 | Rejected looks | Design language (section 5) and the two-second check. |
+| A source can report an artefact of its own measurement (found in M1) | Rules look for patterns no real event produces, such as many countries failing in the same five minutes, and leave them out with a stated note. |
+| A "modified" date can move when nothing happened (found in M1) | Recency is judged on the event's own time, never on when the record was last touched. |
 
 ---
 

@@ -1,0 +1,29 @@
+.basis {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.source {
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration-color: var(--border-strong);
+}
+
+.source:hover {
+  color: var(--accent);
+}
+
+.stale {
+  color: var(--sev-high-text);
+  font-weight: 600;
+}
+
+.list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

@@ -1,0 +1,52 @@
+import type { ApiAttention, Domain, EvidenceKind } from '@tesserae/core';
+import type { IntelReader } from '../reader';
+
+export interface RuleContext {
+  r: IntelReader;
+  /** Subjects you watch: highlighted and ranked up. */
+  watched: ReadonlySet<string>;
+  /** When you last looked. Null on a first visit. */
+  since: string | null;
+  /**
+   * Record something a rule deliberately left out, and why. Shown with the
+   * list and the domain's posture, so nothing disappears silently.
+   */
+  note?: (text: string) => void;
+}
+
+/**
+ * A named, documented rule that raises attention items. Its `method` text is
+ * what the Methods page shows, so the rule and its description live together.
+ */
+export interface Rule {
+  id: string;
+  domain: Domain;
+  title: string;
+  /** Plain-language method: what it reads, what it raises and at what severity, and its limits. */
+  method: string[];
+  sources: string[];
+  run(ctx: RuleContext): ApiAttention[];
+}
+
+type Draft = Omit<ApiAttention, 'isNew' | 'watched' | 'firstSeen' | 'children' | 'evidenceKinds'> & {
+  children?: ApiAttention['children'];
+  evidenceKinds?: EvidenceKind[];
+};
+
+/** Fill in what every attention item carries: novelty, watch state, evidence kinds. */
+export function finish(ctx: RuleContext, d: Draft): ApiAttention {
+  const children = d.children ?? [];
+  const ids = [d.subjectId, ...children.map((c) => c.subjectId)];
+  const firstSeen = ids.map((id) => ctx.r.firstNoted(id)).filter((t): t is string => !!t).sort().at(-1) ?? null;
+  const kinds = d.evidenceKinds ?? [
+    ...new Set(d.reasons.map((reason) => ctx.r.source(reason.basis.sourceId)?.evidenceKind).filter((k): k is EvidenceKind => !!k)),
+  ];
+  return {
+    ...d,
+    children,
+    evidenceKinds: kinds,
+    firstSeen,
+    isNew: !!(firstSeen && ctx.since && firstSeen > ctx.since),
+    watched: ids.some((id) => ctx.watched.has(id)),
+  };
+}

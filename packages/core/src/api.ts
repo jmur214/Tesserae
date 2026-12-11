@@ -2,7 +2,8 @@
  * Shapes the server sends and the web app reads. One definition for both,
  * so a field cannot mean one thing on one side and another on the other.
  */
-import type { Domain, EvidenceKind, Mode, Redistribution, SourceStatus } from './schema';
+import type { Recognised } from './ids';
+import type { Domain, EvidenceKind, Mode, Precision, Redistribution, Severity, SourceStatus } from './schema';
 
 /**
  * How current an endpoint is, from weakest to strongest:
@@ -100,4 +101,261 @@ export interface ApiHealth {
   startedAt: string;
   version: string;
   sources: { total: number; byMode: Record<ApiMode, number> };
+}
+
+/* ------------------------------------------------------------------ */
+/* Provenance as the UI shows it                                       */
+/* ------------------------------------------------------------------ */
+
+/** Where a figure or statement came from and how current it is. */
+export interface ApiBasis {
+  sourceId: string;
+  sourceName: string;
+  mode: ApiMode;
+  /** The data's own time. */
+  dataTime: string | null;
+  /** When it was fetched, or captured for a sample. */
+  obtainedAt: string | null;
+  stale: boolean;
+}
+
+/* ------------------------------------------------------------------ */
+/* The brief                                                           */
+/* ------------------------------------------------------------------ */
+
+/** One reason an item needs attention, with the source that supports it. */
+export interface ApiReason {
+  text: string;
+  basis: ApiBasis;
+}
+
+export interface ApiAttention {
+  /** Stable key: the rule and the subject. */
+  key: string;
+  /** What to open in the detail panel. */
+  subjectId: string;
+  domain: Domain;
+  severity: Severity;
+  headline: string;
+  reasons: ApiReason[];
+  /** Distinct kinds of evidence behind the item (the fusion count arrives in M6). */
+  evidenceKinds: EvidenceKind[];
+  /** When it happened, by the data's own time. */
+  time: string;
+  /** When Tesserae first saw it. Null when it came with the first load. */
+  firstSeen: string | null;
+  /** First seen after your last visit. */
+  isNew: boolean;
+  watched: boolean;
+  /** The rule that raised it, as named on the Methods page. */
+  rule: string;
+  /** Items grouped under this one (for example several additions to one list). */
+  children: { subjectId: string; label: string; detail: string | null; time: string }[];
+}
+
+export interface ApiDomainPosture {
+  domain: Domain;
+  /** Null when no source for the domain has any data: "not assessed", never routine. */
+  level: Severity | null;
+  /** One sentence naming the level and what drives it. */
+  sentence: string;
+  drivers: { key: string; subjectId: string; headline: string; severity: Severity }[];
+  basis: ApiBasis[];
+  /** Plain notes on what the assessment could not see. */
+  gaps: string[];
+}
+
+export interface ApiPosture {
+  /** `sentence` is the posture in a few words; `detail` names what leads it. */
+  overall: { level: Severity | null; sentence: string; detail: string | null; domains: Domain[] };
+  domains: ApiDomainPosture[];
+  /** The assessment is made as of each source's data; this is the newest of them. */
+  asOf: string | null;
+  sampleOnly: boolean;
+}
+
+export interface ApiAttentionList {
+  items: ApiAttention[];
+  /** Domains whose rules could not run, with why. The rest of the list stands. */
+  failed: { domain: Domain; error: string }[];
+  /** What a rule left out on purpose, and why: for example a pattern that points at the instrument. */
+  notes: { domain: Domain; rule: string; text: string }[];
+}
+
+export interface ApiChange {
+  id: number;
+  at: string;
+  subjectId: string;
+  subjectKind: string;
+  subjectLabel: string;
+  domain: Domain;
+  basis: ApiBasis;
+  summary: string;
+  significance: Severity;
+  watched: boolean;
+}
+
+export interface ApiChanges {
+  /** When you last looked. Null on a first visit. */
+  since: string | null;
+  /** When the journal begins: changes before it cannot be known. */
+  journalStart: string | null;
+  /** Changes at elevated significance or above, and every change to something you watch. */
+  notable: ApiChange[];
+  /** Routine changes, counted by source. */
+  routine: { sourceId: string; sourceName: string; count: number; examples: ApiChange[] }[];
+  total: number;
+  sampleOnly: boolean;
+}
+
+export interface ApiUpcomingItem {
+  key: string;
+  subjectId: string | null;
+  kind: 'launch' | 'forecast' | 'deadline';
+  domain: Domain;
+  /** Start of the item, by the data's own time. */
+  time: string;
+  /** How precisely the time is known, in the source's words ("Hour", "Day"). */
+  timePrecision: string | null;
+  title: string;
+  detail: string | null;
+  basis: ApiBasis;
+}
+
+export interface ApiUpcoming {
+  from: string;
+  to: string;
+  items: ApiUpcomingItem[];
+  failed: { domain: Domain; error: string }[];
+}
+
+export interface ApiTrend {
+  key: string;
+  domain: Domain;
+  title: string;
+  /** What one bar or point counts. */
+  unit: string;
+  /** "Weekly, last 26 weeks". */
+  window: string;
+  series: { start: string; value: number; partial: boolean }[];
+  latest: { label: string; value: number } | null;
+  /** A baseline from the same data, stated with its window. Null when the data cannot support one. */
+  baseline: { label: string; value: number } | null;
+  note: string | null;
+  basis: ApiBasis;
+  method: string;
+}
+
+export interface ApiTrends {
+  trends: ApiTrend[];
+  failed: { key: string; error: string }[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Items: anything that can open in the detail panel                   */
+/* ------------------------------------------------------------------ */
+
+export type ApiFactFormat = 'text' | 'time' | 'date' | 'number' | 'percent' | 'url' | 'mono' | 'list' | 'paragraph';
+
+export interface ApiFact {
+  label: string;
+  /** Null shows as "Not stated" (or the fact's own `missing` text): unknown is a value, never a blank. */
+  value: string | number | string[] | null;
+  format: ApiFactFormat;
+  precision?: Precision;
+  /** Digits after the point for numbers. */
+  digits?: number;
+  unit?: string;
+  missing?: string;
+  note?: string;
+}
+
+/** What one source says about the item. */
+export interface ApiStatement {
+  basis: ApiBasis;
+  licence: string;
+  /** Link to the record at the source, where it has one. */
+  url: string | null;
+  facts: ApiFact[];
+}
+
+export interface ApiItemLink {
+  id: string;
+  label: string | null;
+  kind: string;
+  relation: string;
+  direction: 'out' | 'in';
+  sourceId: string;
+  time: string | null;
+}
+
+export interface ApiItem {
+  id: string;
+  kind: string;
+  /** "Vulnerability", "Earthquake", "Satellite"… */
+  kindLabel: string;
+  label: string;
+  /** One line under the title: the most important fact. */
+  summary: string | null;
+  severity: Severity | null;
+  time: string | null;
+  location: { lat: number; lon: number } | null;
+  statements: ApiStatement[];
+  links: ApiItemLink[];
+  journal: ApiChange[];
+  watched: boolean;
+  /** Attention rules that currently raise this item. */
+  attention: { rule: string; severity: Severity; headline: string }[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Search and watches                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface ApiSearchResult {
+  id: string;
+  kind: string;
+  kindLabel: string;
+  label: string;
+  /** How many sources hold a claim about it. */
+  sources: number;
+  match: 'id' | 'name';
+}
+
+export interface ApiSearch {
+  query: string;
+  recognised: Recognised[];
+  results: ApiSearchResult[];
+  /** True when the query is an identifier that no source has said anything about. */
+  unknownId: boolean;
+}
+
+export interface ApiWatch {
+  subjectId: string;
+  kind: string;
+  label: string;
+  addedAt: string;
+  /** The newest journal entry about it. */
+  latest: ApiChange | null;
+}
+
+export interface ApiWatches {
+  watches: ApiWatch[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Methods                                                             */
+/* ------------------------------------------------------------------ */
+
+/** An attention rule as the Methods page shows it: the same text the rule carries in code. */
+export interface ApiRuleMethod {
+  id: string;
+  domain: Domain;
+  title: string;
+  method: string[];
+  sources: { id: string; name: string }[];
+}
+
+export interface ApiMethods {
+  rules: ApiRuleMethod[];
 }

@@ -1,0 +1,102 @@
+/** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
+import { KIND_LABEL, RULES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import type { ApiAttentionList, ApiChanges, ApiItem, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
+import { recognise } from '@tesserae/core';
+import type { DefinedSource, EgressGateway } from '@tesserae/sources';
+import type { FastifyInstance } from 'fastify';
+import type { Config } from './config';
+import { buildItem } from './items';
+import { StoreReader } from './reader';
+import type { Repos } from './repos';
+
+export function briefRoutes(
+  app: FastifyInstance,
+  deps: { repos: Repos; sources: readonly DefinedSource[]; gateway: EgressGateway | null; config: Config; now: () => Date },
+): void {
+  const { repos, sources, gateway, config, now } = deps;
+  const reader = (t = now()) => new StoreReader(repos, sources, gateway, t, config.offline);
+  const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t) });
+
+  app.post('/api/visit', async () => {
+    const t = now();
+    return repos.user.visit(t);
+  });
+
+  app.get('/api/brief/posture', async (): Promise<ApiPosture> => {
+    const ctx = ruleContext(now());
+    return posture(ctx.r, runRules(ctx));
+  });
+
+  app.get('/api/brief/attention', async (): Promise<ApiAttentionList> => attention(ruleContext(now())));
+
+  app.get<{ Querystring: { all?: string } }>('/api/brief/changes', async (req): Promise<ApiChanges> => {
+    const t = now();
+    const since = req.query.all === '1' ? null : repos.user.lastLooked(t);
+    return changes(reader(t), { since, watched: repos.user.watchedIds() });
+  });
+
+  app.get('/api/brief/upcoming', async (): Promise<ApiUpcoming> => upcoming(reader()));
+
+  app.get('/api/brief/trends', async (): Promise<ApiTrends> => trends(reader()));
+
+  app.get<{ Params: { id: string } }>('/api/items/:id', async (req, reply): Promise<ApiItem | void> => {
+    const item = buildItem(repos, reader(), req.params.id);
+    if (!item) return reply.code(404).send({ error: 'unknown-item', id: req.params.id });
+    return item;
+  });
+
+  app.get<{ Querystring: { q?: string } }>('/api/search', async (req): Promise<ApiSearch> => {
+    const query = (req.query.q ?? '').slice(0, 200);
+    const recognised = recognise(query);
+    const results: ApiSearchResult[] = [];
+    const seen = new Set<string>();
+    const add = (id: string, kind: string, label: string, claims: number, match: ApiSearchResult['match']) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      results.push({ id, kind, kindLabel: KIND_LABEL[kind] ?? kind, label, sources: claims, match });
+    };
+    for (const rec of recognised) {
+      const e = repos.fused.entity(rec.id);
+      if (e) add(e.id, e.kind, e.label, repos.fused.claimsFor(e.id).length, 'id');
+    }
+    for (const hit of repos.fused.search(query, 20)) add(hit.id, hit.kind, hit.label, hit.claims, 'name');
+    const exact = recognised.filter((r) => r.confidence === 'exact');
+    return { query, recognised, results, unknownId: exact.length > 0 && !exact.some((r) => seen.has(r.id)) && results.length === 0 };
+  });
+
+  app.get('/api/methods', async (): Promise<ApiMethods> => ({
+    rules: RULES.map((r) => ({
+      id: r.id,
+      domain: r.domain,
+      title: r.title,
+      method: r.method,
+      sources: r.sources.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
+    })),
+  }));
+
+  app.get('/api/watches', async (): Promise<ApiWatches> => {
+    const r = reader();
+    const all = changes(r, { since: null, watched: repos.user.watchedIds() });
+    return {
+      watches: repos.user.watches().map((w) => ({
+        subjectId: w.subject_id,
+        kind: w.kind,
+        label: w.label,
+        addedAt: w.added_at,
+        latest: all.notable.find((c) => c.subjectId === w.subject_id) ?? null,
+      })),
+    };
+  });
+
+  app.put<{ Params: { id: string } }>('/api/watches/:id', async (req, reply) => {
+    const id = req.params.id;
+    const known = id.startsWith('event:') ? repos.fused.event(id) : id.startsWith('source:') ? null : repos.fused.entity(id);
+    if (!known) return reply.code(404).send({ error: 'unknown-item', id });
+    const label = 'title' in known ? known.title : known.label;
+    const kind = 'type' in known ? known.type : known.kind;
+    repos.user.watch(id, kind, label, now().toISOString());
+    return { watched: true };
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/watches/:id', async (req) => ({ watched: false, removed: repos.user.unwatch(req.params.id) }));
+}

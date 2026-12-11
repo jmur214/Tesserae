@@ -5,7 +5,7 @@ two things at once: a **briefing** (what needs attention, and why) and an
 **analyst tool** (search, investigate, pivot, watch, export). It is built for
 one person, running on their own machine.
 
-![The Sources page, offline, showing stored samples](docs/screenshots/m0/sources-desktop.png)
+![The Brief, offline, built from stored samples of real data](docs/screenshots/m1/brief-desktop.png)
 
 ## Limits that never change
 
@@ -21,19 +21,42 @@ one person, running on their own machine.
 
 ## Status
 
-Milestone M0, foundations, is complete:
+Milestones M0 (foundations) and M1 (briefing v1) are complete.
 
-- 23 sources registered for M1: CISA KEV, CVE records, EPSS, CISA advisories,
-  ten security news feeds, IODA, Cloudflare Radar (needs a token), CelesTrak
-  elements and catalogue, NOAA space weather, Launch Library, USGS, GDACS
-  and GDELT.
-- Real samples captured for all of them except Cloudflare Radar, each with a
-  record of when, how and from where it was captured, and anything left out.
-- A server with a run ledger, sample loading, a polite scheduler and an API;
-  a web app with the design system, the app shell, the Sources and Methods
-  pages, and honest placeholders for the screens that come next.
-- Tests: unit, a contract test over every sample, and an offline browser run
-  that fails on any request to anything but the app itself.
+**The Brief** answers the main questions from 23 sources across cyber,
+geopolitics and space:
+
+- Posture overall and per domain, with the items that drive it.
+- A ranked "needs attention" list. Each item gives its reasons, its
+  sources and their data times, and the named rule that raised it.
+- What changed since your last visit, and what is due in the next 48 hours.
+- First trends: additions to CISA's exploited list against a 26-week median,
+  daily earthquakes, and the planetary K index against the storm threshold.
+
+**The analyst tool** so far:
+
+- Search from anywhere (press `/`). It finds what the sources hold and
+  recognises identifiers without contacting them.
+- A detail panel for any item, with each source's statement side by side.
+- A watchlist: a watched item is ranked up.
+- CSV and JSON export of any list.
+- Every source has a health page, and every rule its method on the Methods
+  page.
+
+**What the rules leave out.** When a rule leaves something out on purpose,
+the brief says so. For example, IODA sometimes reports dozens of countries
+starting an outage in the same five minutes. Those are left out unless a
+second signal agrees.
+
+**Built in M0, underneath all of this:**
+
+- Real samples for every source except Cloudflare Radar, which needs a
+  token. Each records when, how and from where it was captured.
+- A run ledger, a polite scheduler, and an egress gateway that allows only
+  the source hosts.
+- Tests: unit tests, a contract test over every sample, and an offline
+  browser run on desktop and phone that fails on any request to anything
+  but the app itself.
 
 The full plan, with milestones M0 to M9, is in [docs/PLAN.md](docs/PLAN.md).
 Every source, what it returns by default and its traps are in
@@ -73,6 +96,7 @@ loopback without one. Other settings and optional keys are listed in
 | `pnpm typecheck`, `pnpm lint` | Types and lint across the workspace |
 | `pnpm sources` | Every source, its status and its samples |
 | `pnpm capture <source\|all> [endpoint]` | Fetch live and store as a sample |
+| `pnpm capture <source> --keep-previous` | The same, keeping the sample it replaces in `history/`, so changes between captures can be tested |
 | `pnpm verify-live [source …]` | Fetch live, parse and check; stores nothing |
 | `pnpm check-samples` | Parse and check every stored sample |
 
@@ -82,7 +106,9 @@ TypeScript end to end in one Node process: collectors, scheduler and API
 (Fastify), with SQLite in two files: `intel.db`, which can be rebuilt from
 the sources at any time, and `user.db`, which holds what only you can make.
 The web app is React with CSS modules, bundled fonts and no third-party
-requests; the server sends a content policy that allows its own origin only.
+requests. The server sends a content policy that allows its own origin only,
+with a per-response nonce for the one style element the dialogs need, and it
+refuses writes from other sites.
 Every request out of the process goes through one gateway whose allowlist is
 built from the source manifests.
 

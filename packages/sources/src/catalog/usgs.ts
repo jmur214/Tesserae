@@ -1,5 +1,6 @@
 import { iso, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { eventId, note, pagerSeverity } from '../framework/normalise';
 import { collect, json, num, str } from '../formats';
 
 export interface QuakeRecord {
@@ -25,6 +26,12 @@ export interface QuakeRecord {
 type Feature = { id: string; properties: Record<string, unknown>; geometry: { coordinates: number[] } };
 
 const B = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary';
+
+/** "M5.1 earthquake, 238 km W of Adak, Alaska". Magnitude to one decimal, as USGS reports it. */
+export function quakeTitle(q: Pick<QuakeRecord, 'magnitude' | 'magnitudeType' | 'place'>): string {
+  const m = q.magnitude === null ? 'Earthquake' : `M${q.magnitude.toFixed(1)} earthquake`;
+  return q.place ? `${m}, ${q.place}` : m;
+}
 
 export const usgsEarthquakes = defineSource<QuakeRecord>({
   manifest: {
@@ -81,5 +88,47 @@ export const usgsEarthquakes = defineSource<QuakeRecord>({
       } satisfies QuakeRecord;
     });
     return { ...c, dataTime: iso(raw.metadata.generated), newest: latest(c.records.map((r) => r.time)), sourceTotal: raw.metadata.count };
+  },
+  normalise(_endpoint, records) {
+    return {
+      entities: [],
+      events: records.map((q) => ({
+        id: eventId('usgs-earthquakes', q.id),
+        type: 'earthquake',
+        domain: 'geo' as const,
+        time: q.time,
+        endTime: null,
+        title: quakeTitle(q),
+        location: { lat: q.lat, lon: q.lon },
+        entities: [],
+        body: {
+          magnitude: q.magnitude,
+          magnitudeType: q.magnitudeType,
+          place: q.place,
+          depthKm: q.depthKm,
+          pagerAlert: q.pagerAlert,
+          tsunamiFlag: q.tsunami,
+          significance: q.significance,
+          reviewStatus: q.reviewStatus,
+          url: q.url,
+          updated: q.updated,
+        },
+      })),
+      links: [],
+    };
+  },
+  compare(_subject, before, after) {
+    const pager = (v: unknown) => (typeof v === 'string' ? v : null);
+    if (!before) return [note('added', String(after.title), pagerSeverity(pager(after.pagerAlert)))];
+    const out = [];
+    if (pager(before.pagerAlert) !== pager(after.pagerAlert) && after.pagerAlert) {
+      out.push(note('pagerAlert', `USGS PAGER alert for ${String(after.title)} is now ${String(after.pagerAlert)}.`, pagerSeverity(pager(after.pagerAlert)), before.pagerAlert, after.pagerAlert));
+    }
+    const bm = Number(before.magnitude);
+    const am = Number(after.magnitude);
+    if (Number.isFinite(bm) && Number.isFinite(am) && Math.abs(am - bm) >= 0.3) {
+      out.push(note('magnitude', `Magnitude revised from ${bm.toFixed(1)} to ${am.toFixed(1)}: ${String(after.place ?? '')}.`, 'routine', bm, am));
+    }
+    return out;
   },
 });

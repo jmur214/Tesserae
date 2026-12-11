@@ -1,5 +1,6 @@
-import { latest } from '@tesserae/core';
+import { entityId, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { note } from '../framework/normalise';
 import { collect, json, num, str, toIso } from '../formats';
 
 export interface LaunchRecord {
@@ -109,5 +110,49 @@ export const launchLibrary = defineSource<LaunchRecord>({
       newest: endpoint === 'previous' ? latest(c.records.map((r) => r.net)) : updated,
       sourceTotal: raw.count,
     };
+  },
+  normalise(_endpoint, records) {
+    return {
+      entities: records.map((l) => ({
+        id: entityId('launch', l.id),
+        kind: 'launch',
+        label: l.name,
+        labelRank: 3,
+        searchTerms: [l.provider, l.rocket, l.mission.name, l.pad.location].filter((x): x is string => !!x),
+        dataTime: l.lastUpdated,
+        body: { ...l },
+      })),
+      events: [],
+      links: records.flatMap((l) =>
+        l.pad.countryCode && /^[A-Z]{2}$/.test(l.pad.countryCode)
+          ? [{ from: entityId('launch', l.id), relation: 'launches-from', to: entityId('country', l.pad.countryCode) }]
+          : [],
+      ),
+    };
+  },
+  compare(_subject, before, after) {
+    const a = after as unknown as LaunchRecord;
+    if (!before) {
+      return ['Go', 'TBD', 'TBC'].includes(a.status.abbrev) ? [note('added', `Newly listed launch: ${a.name}, no earlier than ${a.net.slice(0, 16).replace('T', ' ')} UTC.`, 'routine')] : [];
+    }
+    const b = before as unknown as LaunchRecord;
+    const out = [];
+    if (b.status.abbrev !== a.status.abbrev) {
+      const failed = /fail/i.test(a.status.abbrev);
+      out.push(
+        note(
+          'status',
+          a.status.abbrev === 'Success' ? `Launched: ${a.name}.` : failed ? `${a.status.name}: ${a.name}.` : `${a.name} is now “${a.status.name}”.`,
+          failed ? 'elevated' : 'routine',
+          b.status.abbrev,
+          a.status.abbrev,
+        ),
+      );
+    }
+    const shift = Date.parse(a.net) - Date.parse(b.net);
+    if (Math.abs(shift) >= 3_600_000 && !['Success', 'Failure', 'Partial Failure'].includes(a.status.abbrev)) {
+      out.push(note('net', `${a.name} moved ${shift > 0 ? 'later' : 'earlier'}, to no earlier than ${a.net.slice(0, 16).replace('T', ' ')} UTC.`, 'routine', b.net, a.net));
+    }
+    return out;
   },
 });

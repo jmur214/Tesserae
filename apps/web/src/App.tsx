@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { ApiError, signIn, useSources } from './api';
+import { ApiError, signIn, useItem, useSources } from './api';
 import { DetailPanel } from './components/DetailPanel';
+import { ItemDetail } from './components/ItemDetail';
 import { Shell } from './components/Shell';
 import { BriefPage } from './pages/BriefPage';
 import { MethodsPage } from './pages/MethodsPage';
@@ -31,17 +32,19 @@ function Route({ path }: { path: string }) {
   );
 }
 
-/** Whatever is open in the detail panel, from ?open=<kind>:<id>. */
+/** Whatever is open in the detail panel, from ?open=<id>: a source, or any item a list points to. */
 function OpenItem() {
   const { search } = useLocation();
   const open = search.get('open');
-  const [kind, ...rest] = (open ?? '').split(':');
-  const id = rest.join(':');
+  const isSource = !!open?.startsWith('source:');
+  const sourceId = isSource ? open!.slice('source:'.length) : null;
   const { data } = useSources();
-  const name = kind === 'source' ? data?.sources.find((x) => x.id === id)?.name : undefined;
+  const item = useItem(open && !isSource ? open : null);
+  const title = isSource ? (data?.sources.find((x) => x.id === sourceId)?.name ?? sourceId) : (item.data?.label ?? open);
+  const kicker = isSource ? 'Source' : (item.data?.kindLabel ?? 'Item');
   return (
-    <DetailPanel open={!!open} onClose={() => setParam('open', null)} kicker={kind === 'source' ? 'Source' : 'Item'} title={name ?? id}>
-      {kind === 'source' && id ? <SourceDetail id={id} /> : <p>Nothing to show for “{open}”.</p>}
+    <DetailPanel open={!!open} onClose={() => setParam('open', null)} kicker={kicker} title={title ?? ''}>
+      {isSource && sourceId ? <SourceDetail id={sourceId} /> : open ? <ItemDetail id={open} /> : null}
     </DetailPanel>
   );
 }

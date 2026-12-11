@@ -30,6 +30,8 @@ export default defineConfig({
       TESSERAE_OFFLINE: '1',
       TESSERAE_PORT: String(PORT),
       TESSERAE_DATA_DIR: dataDir,
+      // Bundled samples only, so the tests and screenshots show what a fresh clone shows.
+      TESSERAE_LOCAL_SAMPLES: join(dataDir, 'no-local-samples'),
       TESSERAE_WEB_DIST: resolve(import.meta.dirname, 'dist'),
     },
   },

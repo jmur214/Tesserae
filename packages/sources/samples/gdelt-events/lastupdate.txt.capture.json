@@ -3,16 +3,16 @@
   "sourceId": "gdelt-events",
   "endpoint": "lastupdate",
   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt",
-  "capturedAt": "2026-12-11T18:53:46.818Z",
-  "serverDate": "2026-12-11T18:53:46.000Z",
+  "capturedAt": "2026-12-11T20:04:18.923Z",
+  "serverDate": "2026-12-11T20:04:18.000Z",
   "httpStatus": 200,
   "contentType": "text/plain",
-  "lastModified": "2026-12-11T18:51:07.000Z",
+  "lastModified": "2026-12-11T19:50:05.000Z",
   "route": "direct",
   "file": "lastupdate.txt",
   "storedEncoding": "identity",
-  "sha256": "ccedf2019a89a34c9c704f2a893cf0097bc3694ff19d4b8748aeac679f79477f",
-  "bytes": 320,
+  "sha256": "4ae51f7861a308edb4ae496bd15318db6a6198a9ddbb03ee8475bd4557fb6613",
+  "bytes": 321,
   "truncation": null,
-  "dataTime": "2026-12-11T19:00:00.000Z"
+  "dataTime": "2026-12-11T20:00:00.000Z"
 }

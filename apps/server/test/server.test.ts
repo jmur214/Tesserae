@@ -1,11 +1,23 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ApiSourceDetail, ApiSources } from '@tesserae/core';
 import { EgressGateway, SOURCES, type DefinedSource } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { collectLive, ingestSamples } from '../src/collector';
 import { readConfig } from '../src/config';
 import { memoryStores, type Stores } from '../src/db';
-import { IntelStore } from '../src/store';
+import { reposFor } from '../src/repos';
+
+// Bundled samples only, as in CI and a fresh clone: local-only samples never reach these tests.
+const previousLocal = process.env.TESSERAE_LOCAL_SAMPLES;
+beforeAll(() => {
+  process.env.TESSERAE_LOCAL_SAMPLES = join(tmpdir(), 'tesserae-no-local-samples');
+});
+afterAll(() => {
+  if (previousLocal === undefined) delete process.env.TESSERAE_LOCAL_SAMPLES;
+  else process.env.TESSERAE_LOCAL_SAMPLES = previousLocal;
+});
 
 const open: Stores[] = [];
 afterEach(() => {
@@ -16,7 +28,8 @@ function setup(env: Record<string, string> = {}) {
   const stores = memoryStores();
   open.push(stores);
   const config = { ...readConfig({ TESSERAE_OFFLINE: '1', TESSERAE_WEB_DIST: '/nonexistent', ...env }) };
-  return { stores, config, intel: new IntelStore(stores.intel) };
+  const repos = reposFor(stores);
+  return { stores, config, repos, intel: repos.intel };
 }
 
 describe('configuration', () => {
@@ -32,15 +45,15 @@ describe('configuration', () => {
 
 describe('offline start', () => {
   it('loads every sample, and lists every source as sample or not yet captured', async () => {
-    const { stores, config, intel } = setup();
-    const report = ingestSamples(intel, SOURCES);
+    const { stores, config, repos } = setup();
+    const report = ingestSamples(repos, SOURCES);
     expect(report.failed).toEqual([]);
     expect(report.ingested).toBeGreaterThan(30);
 
     // A second start loads nothing again.
-    expect(ingestSamples(intel, SOURCES).ingested).toBe(0);
+    expect(ingestSamples(repos, SOURCES).ingested).toBe(0);
 
-    const app = await buildApp({ config, stores, sources: SOURCES, gateway: null });
+    const app = await buildApp({ config, stores, repos, sources: SOURCES, gateway: null });
     const res = await app.inject('/api/sources');
     expect(res.statusCode).toBe(200);
     const body = res.json<ApiSources>();
@@ -50,6 +63,11 @@ describe('offline start', () => {
       if (s.id === 'cloudflare-radar') {
         expect(s.mode).toBe('none');
         expect(s.auth.configured).toBe(false);
+        continue;
+      }
+      if (s.licence.redistribution !== 'bundled') {
+        // Its captures may not be shared, so a clone has none until you capture your own.
+        expect(s.mode, s.id).toBe('none');
         continue;
       }
       expect(s.mode, s.id).toBe('sample');
@@ -63,9 +81,9 @@ describe('offline start', () => {
   });
 
   it('serves a source in detail with its traps and run ledger', async () => {
-    const { stores, config, intel } = setup();
-    ingestSamples(intel, SOURCES);
-    const app = await buildApp({ config, stores, sources: SOURCES, gateway: null });
+    const { stores, config, repos } = setup();
+    ingestSamples(repos, SOURCES);
+    const app = await buildApp({ config, stores, repos, sources: SOURCES, gateway: null });
     const res = await app.inject('/api/sources/celestrak-gp');
     const d = res.json<ApiSourceDetail>();
     expect(d.traps.some((t) => t.includes('100000'))).toBe(true);
@@ -78,8 +96,8 @@ describe('offline start', () => {
 
 describe('security', () => {
   it('sends a policy that allows only the app’s own origin', async () => {
-    const { stores, config } = setup();
-    const app = await buildApp({ config, stores, sources: SOURCES, gateway: null });
+    const { stores, config, repos } = setup();
+    const app = await buildApp({ config, stores, repos, sources: SOURCES, gateway: null });
     const res = await app.inject('/api/health');
     const csp = String(res.headers['content-security-policy']);
     expect(csp).toContain("default-src 'self'");
@@ -90,8 +108,8 @@ describe('security', () => {
   });
 
   it('requires a passphrase session for the API when one is set', async () => {
-    const { stores, config } = setup({ TESSERAE_PASSPHRASE: 'correct horse battery' });
-    const app = await buildApp({ config, stores, sources: SOURCES, gateway: null });
+    const { stores, config, repos } = setup({ TESSERAE_PASSPHRASE: 'correct horse battery' });
+    const app = await buildApp({ config, stores, repos, sources: SOURCES, gateway: null });
     expect((await app.inject('/api/sources')).statusCode).toBe(401);
     expect((await app.inject('/api/health')).statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: '/api/session', payload: { passphrase: 'wrong' } })).statusCode).toBe(401);
@@ -107,8 +125,8 @@ describe('security', () => {
 
 describe('failure containment', () => {
   it('records a failed live fetch and keeps the last good state', async () => {
-    const { stores, config, intel } = setup();
-    ingestSamples(intel, SOURCES);
+    const { stores, config, repos, intel } = setup();
+    ingestSamples(repos, SOURCES);
     const usgs = SOURCES.find((s) => s.manifest.id === 'usgs-earthquakes') as DefinedSource;
     const before = intel.state('usgs-earthquakes', 'm45-week');
 
@@ -117,12 +135,12 @@ describe('failure containment', () => {
       fetchImpl: (async () => new Response('<html>Service Unavailable</html>', { status: 503 })) as never,
     });
     gateway.register(usgs.manifest, { 'earthquake.usgs.gov': { minIntervalMs: 0 } });
-    const res = await collectLive(gateway, intel, usgs, usgs.endpoints[0]!);
+    const res = await collectLive(gateway, repos, usgs, usgs.endpoints[0]!);
     expect(res.ok).toBe(false);
     expect(intel.lastRun('usgs-earthquakes', 'm45-week')).toMatchObject({ mode: 'live', outcome: 'failed', http_status: 503 });
     expect(intel.state('usgs-earthquakes', 'm45-week')).toEqual(before);
 
-    const app = await buildApp({ config: { ...config, offline: false }, stores, sources: SOURCES, gateway });
+    const app = await buildApp({ config: { ...config, offline: false }, stores, repos, sources: SOURCES, gateway });
     const s = (await app.inject('/api/sources')).json<ApiSources>().sources.find((x) => x.id === 'usgs-earthquakes')!;
     expect(s.endpoints[0]!.mode).toBe('sample');
     expect(s.endpoints[0]!.lastRun).toMatchObject({ outcome: 'failed' });
@@ -130,14 +148,14 @@ describe('failure containment', () => {
   });
 
   it('never replaces state with an empty response from an endpoint that should not be empty', async () => {
-    const { intel } = setup();
-    ingestSamples(intel, SOURCES);
+    const { repos, intel } = setup();
+    ingestSamples(repos, SOURCES);
     const usgs = SOURCES.find((s) => s.manifest.id === 'usgs-earthquakes') as DefinedSource;
     const before = intel.state('usgs-earthquakes', 'm45-week');
     const empty = JSON.stringify({ type: 'FeatureCollection', metadata: { generated: Date.now(), count: 0 }, features: [] });
     const gateway = new EgressGateway({ env: {}, fetchImpl: (async () => new Response(empty, { status: 200 })) as never });
     gateway.register(usgs.manifest, { 'earthquake.usgs.gov': { minIntervalMs: 0 } });
-    await collectLive(gateway, intel, usgs, usgs.endpoints[0]!);
+    await collectLive(gateway, repos, usgs, usgs.endpoints[0]!);
     expect(intel.lastRun('usgs-earthquakes', 'm45-week')).toMatchObject({ outcome: 'flagged', records: 0 });
     expect(intel.state('usgs-earthquakes', 'm45-week')).toEqual(before);
   });

@@ -3,16 +3,16 @@
   "sourceId": "usgs-earthquakes",
   "endpoint": "m45-week",
   "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
-  "capturedAt": "2026-12-11T18:53:44.361Z",
-  "serverDate": "2026-12-11T18:53:37.000Z",
+  "capturedAt": "2026-12-11T20:03:56.265Z",
+  "serverDate": "2026-12-11T20:03:37.000Z",
   "httpStatus": 200,
   "contentType": "application/json; charset=utf-8",
-  "lastModified": "2026-12-11T18:53:37.000Z",
+  "lastModified": "2026-12-11T20:03:37.000Z",
   "route": "direct",
   "file": "4.5_week.geojson",
   "storedEncoding": "identity",
-  "sha256": "70ee922a41f6ae6fce9837a72e5401934884ab8d09e3f81176017f4dd58c1285",
-  "bytes": 68220,
+  "sha256": "af9a76dbf973614b1e8d7d41e0f9bcab29c0c668e3e5145b1b6f834625843672",
+  "bytes": 68906,
   "truncation": null,
-  "dataTime": "2026-12-11T18:53:37.000Z"
+  "dataTime": "2026-12-11T20:03:37.000Z"
 }

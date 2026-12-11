@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "sans-isc",
+  "endpoint": "feed",
+  "url": "https://isc.sans.edu/rssfeed_full.xml",
+  "capturedAt": "2026-12-11T18:57:09.062Z",
+  "serverDate": "2026-12-11T18:57:08.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml; charset=utf-8",
+  "lastModified": "2026-12-11T18:54:43.000Z",
+  "route": "direct",
+  "file": "feed.xml@20261211T185709Z",
+  "storedEncoding": "identity",
+  "sha256": "7d697ec376f9296351979a412c3299ab46c1c0261785fe8d78f237d1fd825955",
+  "bytes": 4156,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 21 elements carrying article text (description, summary, content) were removed.",
+    "original": "10 items, 408346 bytes"
+  },
+  "dataTime": "2026-12-11T12:37:07.000Z"
+}

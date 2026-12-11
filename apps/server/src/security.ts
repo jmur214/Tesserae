@@ -9,29 +9,69 @@ import type { DB } from './db';
 /**
  * Nothing loads from any other origin: no fonts, map tiles, scripts or
  * analytics. Workers come from blob: because the map library starts them so.
+ * The page itself gets a fresh nonce on every response, so the one <style>
+ * element the dialog library writes (its scroll lock) is allowed and
+ * nothing else inline is.
  */
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
+export function contentSecurityPolicy(nonce?: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    nonce ? `style-src 'self' 'nonce-${nonce}'` : "style-src 'self'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY = contentSecurityPolicy();
+
+const nonces = new WeakMap<FastifyRequest, string>();
+
+/** A nonce for this response only. Never reused, never cached. */
+export function issueNonce(req: FastifyRequest): string {
+  const n = randomBytes(18).toString('base64');
+  nonces.set(req, n);
+  return n;
+}
 
 export function securityHeaders(app: FastifyInstance): void {
-  app.addHook('onSend', async (_req, reply) => {
-    reply.header('content-security-policy', CONTENT_SECURITY_POLICY);
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('content-security-policy', contentSecurityPolicy(nonces.get(req)));
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
     reply.header('cross-origin-opener-policy', 'same-origin');
     reply.header('cross-origin-resource-policy', 'same-origin');
     reply.header('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  });
+}
+
+/**
+ * Requests that change something must come from this app's own pages.
+ * Browsers say where a request came from (Sec-Fetch-Site, Origin); another
+ * site's page could otherwise send a plain POST to a server on loopback.
+ * Tools that send neither header, such as curl, are not browsers and pass.
+ */
+export function sameOriginWrites(app: FastifyInstance): void {
+  app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
+    const site = req.headers['sec-fetch-site'];
+    const origin = req.headers.origin;
+    const hostOf = (o: string) => {
+      try {
+        return new URL(o).host;
+      } catch {
+        return null;
+      }
+    };
+    // Host only, not scheme: behind a TLS proxy the server itself sees plain HTTP.
+    const crossSite = (site !== undefined && site !== 'same-origin' && site !== 'none') || (origin !== undefined && hostOf(origin) !== req.headers.host);
+    if (crossSite) return reply.code(403).send({ error: 'cross-site-request', message: 'Changes are accepted only from this app’s own pages.' });
   });
 }
 

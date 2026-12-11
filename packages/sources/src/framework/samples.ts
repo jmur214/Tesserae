@@ -100,16 +100,74 @@ export function listSamples(sourceId: string): { scope: SampleScope; meta: Captu
 export function loadSample(sourceId: string, endpoint: string): Sample | null {
   const entry = listSamples(sourceId).find((s) => s.meta.endpoint === endpoint);
   if (!entry) return null;
-  const stored = readFileSync(entry.path);
-  const body = entry.meta.storedEncoding === 'gzip' ? gunzipSync(stored) : stored;
+  return readVerified(entry.scope, entry.meta, entry.path);
+}
+
+/**
+ * Earlier captures of an endpoint, oldest first. They live in a `history/`
+ * folder beside the current sample, named `<sample>@<capture time>`, and are
+ * loaded before it so the change journal records what really changed
+ * between two real captures.
+ */
+export function loadSampleHistory(sourceId: string, endpoint: string): Sample[] {
+  const out: Sample[] = [];
+  for (const scope of ['bundled', 'local'] as const) {
+    const dir = join(dirFor(scope, sourceId), 'history');
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.capture.json')) continue;
+      const meta = CaptureMeta.parse(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+      if (meta.endpoint !== endpoint) continue;
+      out.push(readVerified(scope, meta, join(dir, meta.file)));
+    }
+  }
+  return out.sort((a, b) => a.meta.capturedAt.localeCompare(b.meta.capturedAt));
+}
+
+function readVerified(scope: SampleScope, meta: CaptureMeta, path: string): Sample {
+  const stored = readFileSync(path);
+  const body = meta.storedEncoding === 'gzip' ? gunzipSync(stored) : stored;
   const actual = sha256(body);
-  if (actual !== entry.meta.sha256) {
+  if (actual !== meta.sha256) {
     throw new Error(
-      `Sample ${sourceId}/${endpoint} does not match its recorded hash (expected ${entry.meta.sha256}, got ${actual}). ` +
+      `Sample ${meta.sourceId}/${meta.endpoint} (${path}) does not match its recorded hash (expected ${meta.sha256}, got ${actual}). ` +
         'Samples are byte-exact: something rewrote this file.',
     );
   }
-  return { scope: entry.scope, meta: entry.meta, body: new Uint8Array(body), path: entry.path };
+  return { scope, meta, body: new Uint8Array(body), path };
+}
+
+/**
+ * Move an endpoint's current sample into its history folder before a new
+ * capture replaces it. Keeps at most `keep` earlier captures.
+ */
+export function archiveSample(scope: SampleScope, sourceId: string, endpoint: string, keep = 1): string | null {
+  const dir = dirFor(scope, sourceId);
+  if (!existsSync(dir)) return null;
+  const recordFile = readdirSync(dir).find((f) => {
+    if (!f.endsWith('.capture.json')) return false;
+    return CaptureMeta.parse(JSON.parse(readFileSync(join(dir, f), 'utf8'))).endpoint === endpoint;
+  });
+  if (!recordFile) return null;
+  const meta = CaptureMeta.parse(JSON.parse(readFileSync(join(dir, recordFile), 'utf8')));
+  const hist = join(dir, 'history');
+  mkdirSync(hist, { recursive: true });
+  const stamp = meta.capturedAt.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const sampleName = recordFile.slice(0, -'.capture.json'.length);
+  const file = `${sampleName}@${stamp}${meta.storedEncoding === 'gzip' ? '.gz' : ''}`;
+  writeFileSync(join(hist, file), readFileSync(join(dir, meta.file)));
+  writeFileSync(join(hist, `${sampleName}@${stamp}.capture.json`), JSON.stringify({ ...meta, file }, null, 2) + '\n');
+  // Trim to the newest `keep` earlier captures of this endpoint.
+  const older = readdirSync(hist)
+    .filter((f) => f.endsWith('.capture.json'))
+    .map((f) => ({ f, meta: CaptureMeta.parse(JSON.parse(readFileSync(join(hist, f), 'utf8'))) }))
+    .filter((x) => x.meta.endpoint === endpoint)
+    .sort((a, b) => b.meta.capturedAt.localeCompare(a.meta.capturedAt));
+  for (const x of older.slice(keep)) {
+    rmSync(join(hist, x.f), { force: true });
+    rmSync(join(hist, x.meta.file), { force: true });
+  }
+  return join(hist, file);
 }
 
 /** Bodies above this size are stored gzip-compressed. Hash and size refer to the decoded body. */

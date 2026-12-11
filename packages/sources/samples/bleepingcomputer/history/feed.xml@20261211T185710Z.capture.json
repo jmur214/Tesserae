@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "bleepingcomputer",
+  "endpoint": "feed",
+  "url": "https://www.bleepingcomputer.com/feed/",
+  "capturedAt": "2026-12-11T18:57:10.255Z",
+  "serverDate": "2026-12-11T18:57:10.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml; charset=utf-8",
+  "lastModified": "2026-12-11T18:50:28.000Z",
+  "route": "direct",
+  "file": "feed.xml@20261211T185710Z",
+  "storedEncoding": "identity",
+  "sha256": "40c0650a991020ef33aadfbfd7751f96c5a5ff9541407d7e517c5ad666a076ca",
+  "bytes": 9326,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 16 elements carrying article text (description, summary, content) were removed.",
+    "original": "15 items, 13209 bytes"
+  },
+  "dataTime": "2026-12-11T18:20:25.000Z"
+}

@@ -7,7 +7,7 @@
  */
 import type { DefinedSource } from './define';
 import type { EgressGateway } from './egress';
-import { type CaptureMeta, type SampleScope, writeSample } from './samples';
+import { type CaptureMeta, type SampleScope, archiveSample, writeSample } from './samples';
 import type { AssembleContext, Endpoint, FetchContext, ParseResult } from './types';
 
 export function defaultScope(source: DefinedSource): SampleScope {
@@ -44,6 +44,11 @@ export interface CaptureOptions {
   scope?: SampleScope;
   /** CVE IDs other bundled samples mention, kept when a subset is taken. */
   keepCves?: ReadonlySet<string>;
+  /**
+   * Keep this many earlier captures in history/ before replacing the sample,
+   * so a start from samples can record real change between two captures.
+   */
+  keepPrevious?: number;
 }
 
 export async function captureEndpoint(
@@ -69,6 +74,7 @@ export async function captureEndpoint(
       notes: a.notes,
       scope: opts.scope,
       keepCves: opts.keepCves,
+      keepPrevious: opts.keepPrevious,
     });
   }
   const url = await resolveUrl(endpoint, ctx);
@@ -83,6 +89,7 @@ export async function captureEndpoint(
     route: 'direct',
     scope: opts.scope,
     keepCves: opts.keepCves,
+    keepPrevious: opts.keepPrevious,
   });
 }
 
@@ -98,6 +105,7 @@ export interface ImportInfo {
   notes?: string;
   scope?: SampleScope;
   keepCves?: ReadonlySet<string>;
+  keepPrevious?: number;
 }
 
 export function importCapture(source: DefinedSource, endpointName: string, received: Uint8Array, info: ImportInfo): CaptureOutcome {
@@ -121,6 +129,8 @@ export function importCapture(source: DefinedSource, endpointName: string, recei
     obtainedAt: new Date(info.capturedAt),
     lastModified: info.lastModified ? new Date(info.lastModified) : null,
   });
+  // Only a capture that parsed moves the current sample into history.
+  if (info.keepPrevious) archiveSample(scope, source.manifest.id, endpointName, info.keepPrevious);
   const meta = writeSample(
     scope,
     {
