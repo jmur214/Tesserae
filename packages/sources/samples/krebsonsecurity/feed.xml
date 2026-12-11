@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Krebs on Security</title>
+	<atom:link href="https://krebsonsecurity.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://krebsonsecurity.com</link>
+	
+	<lastBuildDate>Fri, 11 Dec 2026 13:53:45 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=6.6.9</generator>
+	<item>
+		<title>Sanctioned Exchange Cryptomus Rebrands, Embraces Botnet Model</title>
+		<link>https://krebsonsecurity.com/2026/12/sanctioned-exchange-cryptomus-rebrands-embraces-botnet-model/</link>
+					<comments>https://krebsonsecurity.com/2026/12/sanctioned-exchange-cryptomus-rebrands-embraces-botnet-model/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Fri, 11 Dec 2026 13:07:34 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Breadcrumbs]]></category>
+		<category><![CDATA[Latest Warnings]]></category>
+		<category><![CDATA[Ne'er-Do-Well News]]></category>
+		<category><![CDATA[Russia's War on Ukraine]]></category>
+		<category><![CDATA[Web Fraud 2.0]]></category>
+		<category><![CDATA[Certa Payments]]></category>
+		<category><![CDATA[Cryptomus]]></category>
+		<category><![CDATA[DomainTools.com]]></category>
+		<category><![CDATA[Enigmoss]]></category>
+		<category><![CDATA[Eranet International Ltd]]></category>
+		<category><![CDATA[Global Domain Group LLC]]></category>
+		<category><![CDATA[Heleket]]></category>
+		<category><![CDATA[Richard Sanders]]></category>
+		<category><![CDATA[Tavrion]]></category>
+		<category><![CDATA[TRM Labs]]></category>
+		<category><![CDATA[Xeltox Enterprises]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74753</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/12/sanctioned-exchange-cryptomus-rebrands-embraces-botnet-model/feed/</wfw:commentRss>
+			<slash:comments>2</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Microsoft Patches 1,300+ Flaws, Warns of Exchange Zero-Day</title>
+		<link>https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/</link>
+					<comments>https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Wed, 09 Dec 2026 00:42:14 +0000</pubDate>
+				<category><![CDATA[Latest Warnings]]></category>
+		<category><![CDATA[The Coming Storm]]></category>
+		<category><![CDATA[Time to Patch]]></category>
+		<category><![CDATA[Chris Goettl]]></category>
+		<category><![CDATA[CVE-2026-139934]]></category>
+		<category><![CDATA[CVE-2026-145693]]></category>
+		<category><![CDATA[CVE-2026-145705]]></category>
+		<category><![CDATA[CVE-2026-42897]]></category>
+		<category><![CDATA[iisbleed]]></category>
+		<category><![CDATA[Ivanti]]></category>
+		<category><![CDATA[microsoft]]></category>
+		<category><![CDATA[Patch Tuesday December 2026]]></category>
+		<category><![CDATA[sans internet storm center]]></category>
+		<category><![CDATA[Satnam Narang]]></category>
+		<category><![CDATA[Tenable]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74762</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/feed/</wfw:commentRss>
+			<slash:comments>12</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Lawmakers Probe Data Security at ID Verification Firms</title>
+		<link>https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/</link>
+					<comments>https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Wed, 02 Dec 2026 15:17:48 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Data Breaches]]></category>
+		<category><![CDATA[The Coming Storm]]></category>
+		<category><![CDATA[Clear Secure]]></category>
+		<category><![CDATA[Craig Allen Keefner]]></category>
+		<category><![CDATA[id.me]]></category>
+		<category><![CDATA[idscan.net]]></category>
+		<category><![CDATA[Intellicheck]]></category>
+		<category><![CDATA[Nexus]]></category>
+		<category><![CDATA[Persona Identities]]></category>
+		<category><![CDATA[The Industry Group]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74306</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/feed/</wfw:commentRss>
+			<slash:comments>30</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>CTO of &#8216;RansomwareHelp&#8217; Indicted for Wire Fraud</title>
+		<link>https://krebsonsecurity.com/2026/11/cto-of-ransomwarehelp-indicted-for-wire-fraud/</link>
+					<comments>https://krebsonsecurity.com/2026/11/cto-of-ransomwarehelp-indicted-for-wire-fraud/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Sat, 21 Nov 2026 00:36:39 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Ne'er-Do-Well News]]></category>
+		<category><![CDATA[Ransomware]]></category>
+		<category><![CDATA[Web Fraud 2.0]]></category>
+		<category><![CDATA[Juan Ricardo Palacio Escobar]]></category>
+		<category><![CDATA[LockBit]]></category>
+		<category><![CDATA[Paul Ihme]]></category>
+		<category><![CDATA[ransomwarehelp.com]]></category>
+		<category><![CDATA[Soteria]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74696</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/11/cto-of-ransomwarehelp-indicted-for-wire-fraud/feed/</wfw:commentRss>
+			<slash:comments>17</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Attackers Used Optimizely to A/B Test Malware on Top Websites</title>
+		<link>https://krebsonsecurity.com/2026/11/attackers-used-optimizely-to-a-b-test-malware-on-top-websites/</link>
+					<comments>https://krebsonsecurity.com/2026/11/attackers-used-optimizely-to-a-b-test-malware-on-top-websites/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 02:52:04 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Data Breaches]]></category>
+		<category><![CDATA[Security Tools]]></category>
+		<category><![CDATA[Web Fraud 2.0]]></category>
+		<category><![CDATA[content security policy]]></category>
+		<category><![CDATA[Coruna]]></category>
+		<category><![CDATA[crawler.ninja]]></category>
+		<category><![CDATA[DarkSword]]></category>
+		<category><![CDATA[DecryptAds]]></category>
+		<category><![CDATA[Infoblox]]></category>
+		<category><![CDATA[javascript]]></category>
+		<category><![CDATA[Optimizely]]></category>
+		<category><![CDATA[Report URI]]></category>
+		<category><![CDATA[Scott Helme]]></category>
+		<category><![CDATA[Zach Edwards]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74672</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/11/attackers-used-optimizely-to-a-b-test-malware-on-top-websites/feed/</wfw:commentRss>
+			<slash:comments>25</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Who Runs the Ransomware Group Qilin?</title>
+		<link>https://krebsonsecurity.com/2026/11/who-runs-the-ransomware-group-qilin/</link>
+					<comments>https://krebsonsecurity.com/2026/11/who-runs-the-ransomware-group-qilin/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Wed, 11 Nov 2026 18:06:01 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Breadcrumbs]]></category>
+		<category><![CDATA[Ne'er-Do-Well News]]></category>
+		<category><![CDATA[Ransomware]]></category>
+		<category><![CDATA[Aleksey Mikhailovich Yakovtsev]]></category>
+		<category><![CDATA[aleksey1990yakov@mail.ru]]></category>
+		<category><![CDATA[Alexbigboss44]]></category>
+		<category><![CDATA[Constella Intelligence]]></category>
+		<category><![CDATA[Flashpoint]]></category>
+		<category><![CDATA[Haise]]></category>
+		<category><![CDATA[Intel 471]]></category>
+		<category><![CDATA[IntelHawk]]></category>
+		<category><![CDATA[Leo Bogod]]></category>
+		<category><![CDATA[mail-30a@mail.ru]]></category>
+		<category><![CDATA[NCC Group]]></category>
+		<category><![CDATA[Qilin]]></category>
+		<category><![CDATA[RAMP]]></category>
+		<category><![CDATA[Rjun]]></category>
+		<category><![CDATA[SpyCloud]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74550</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/11/who-runs-the-ransomware-group-qilin/feed/</wfw:commentRss>
+			<slash:comments>29</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Microsoft Fixes Nearly 1,100 Security Vulnerabilities</title>
+		<link>https://krebsonsecurity.com/2026/11/microsoft-fixes-nearly-1100-security-vulnerabilities/</link>
+					<comments>https://krebsonsecurity.com/2026/11/microsoft-fixes-nearly-1100-security-vulnerabilities/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Tue, 10 Nov 2026 21:55:03 +0000</pubDate>
+				<category><![CDATA[Latest Warnings]]></category>
+		<category><![CDATA[Security Tools]]></category>
+		<category><![CDATA[Time to Patch]]></category>
+		<category><![CDATA[adobe]]></category>
+		<category><![CDATA[Chris Goettl]]></category>
+		<category><![CDATA[CVE-2026-124194]]></category>
+		<category><![CDATA[CVE-2026-125350]]></category>
+		<category><![CDATA[google]]></category>
+		<category><![CDATA[Ivanti]]></category>
+		<category><![CDATA[Lee Neely]]></category>
+		<category><![CDATA[microsoft]]></category>
+		<category><![CDATA[Microsoft Office]]></category>
+		<category><![CDATA[Microsoft Outlook]]></category>
+		<category><![CDATA[Mozilla]]></category>
+		<category><![CDATA[SANS Institute]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74619</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/11/microsoft-fixes-nearly-1100-security-vulnerabilities/feed/</wfw:commentRss>
+			<slash:comments>27</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Want to Rent an Internet Address at the White House?</title>
+		<link>https://krebsonsecurity.com/2026/11/want-to-rent-an-internet-address-at-the-white-house/</link>
+					<comments>https://krebsonsecurity.com/2026/11/want-to-rent-an-internet-address-at-the-white-house/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Thu, 05 Nov 2026 04:36:17 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Latest Warnings]]></category>
+		<category><![CDATA[AS2650]]></category>
+		<category><![CDATA[Ben Brundage]]></category>
+		<category><![CDATA[Infoblox]]></category>
+		<category><![CDATA[King Servers]]></category>
+		<category><![CDATA[Layer3 Intel]]></category>
+		<category><![CDATA[residential proxies]]></category>
+		<category><![CDATA[Spur]]></category>
+		<category><![CDATA[Synthient]]></category>
+		<category><![CDATA[Vladimir Fomenko]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74588</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/11/want-to-rent-an-internet-address-at-the-white-house/feed/</wfw:commentRss>
+			<slash:comments>47</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Tech Firms Dismantle Botnet That Turned 1.3M TV Boxes Into Proxies</title>
+		<link>https://krebsonsecurity.com/2026/11/tech-firms-dismantle-botnet-that-turned-1-3m-tv-boxes-into-proxies/</link>
+					<comments>https://krebsonsecurity.com/2026/11/tech-firms-dismantle-botnet-that-turned-1-3m-tv-boxes-into-proxies/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Tue, 03 Nov 2026 02:24:31 +0000</pubDate>
+				<category><![CDATA[A Little Sunshine]]></category>
+		<category><![CDATA[Internet of Things (IoT)]]></category>
+		<category><![CDATA[Ne'er-Do-Well News]]></category>
+		<category><![CDATA[Web Fraud 2.0]]></category>
+		<category><![CDATA[Alarum Technologies]]></category>
+		<category><![CDATA[AppSalt]]></category>
+		<category><![CDATA[Ben Brundage]]></category>
+		<category><![CDATA[BMW/IPWeb]]></category>
+		<category><![CDATA[EarnFM]]></category>
+		<category><![CDATA[GaGaNode]]></category>
+		<category><![CDATA[google]]></category>
+		<category><![CDATA[Google Threat Intelligence Group]]></category>
+		<category><![CDATA[Honeygain]]></category>
+		<category><![CDATA[Jaguar]]></category>
+		<category><![CDATA[Kimwolf]]></category>
+		<category><![CDATA[LINKFOG]]></category>
+		<category><![CDATA[MECOOL]]></category>
+		<category><![CDATA[Motion Picture Association]]></category>
+		<category><![CDATA[NetNut]]></category>
+		<category><![CDATA[Skyworth Technology]]></category>
+		<category><![CDATA[Source]]></category>
+		<category><![CDATA[Superbox]]></category>
+		<category><![CDATA[Synthient]]></category>
+		<category><![CDATA[Traffmonetizer]]></category>
+		<category><![CDATA[XCPE botnet]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74548</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/11/tech-firms-dismantle-botnet-that-turned-1-3m-tv-boxes-into-proxies/feed/</wfw:commentRss>
+			<slash:comments>20</slash:comments>
+		
+		
+			</item>
+		<item>
+		<title>Widespread PHP Flaw May Cause Many Site Outages Today</title>
+		<link>https://krebsonsecurity.com/2026/10/widespread-php-flaw-may-cause-many-site-outages-today/</link>
+					<comments>https://krebsonsecurity.com/2026/10/widespread-php-flaw-may-cause-many-site-outages-today/#comments</comments>
+		
+		<dc:creator><![CDATA[BrianKrebs]]></dc:creator>
+		<pubDate>Wed, 21 Oct 2026 15:26:07 +0000</pubDate>
+				<category><![CDATA[Latest Warnings]]></category>
+		<category><![CDATA[Security Tools]]></category>
+		<category><![CDATA[The Coming Storm]]></category>
+		<category><![CDATA[Time to Patch]]></category>
+		<category><![CDATA[CVE-2026-109618]]></category>
+		<category><![CDATA[CVE-2026-109619]]></category>
+		<category><![CDATA[Drupal]]></category>
+		<category><![CDATA[Joomla]]></category>
+		<category><![CDATA[Magento]]></category>
+		<category><![CDATA[OpenAI]]></category>
+		<category><![CDATA[PHP vulnerability]]></category>
+		<category><![CDATA[Wiz]]></category>
+		<category><![CDATA[wordpress]]></category>
+		<guid isPermaLink="false">https://krebsonsecurity.com/?p=74522</guid>
+
+					
+										
+					
+					<wfw:commentRss>https://krebsonsecurity.com/2026/10/widespread-php-flaw-may-cause-many-site-outages-today/feed/</wfw:commentRss>
+			<slash:comments>10</slash:comments>
+		
+		
+			</item>
+	</channel>
+</rss>
+
+<!--
+Performance optimized by W3 Total Cache. Learn more: https://www.boldgrid.com/w3-total-cache/?utm_source=w3tc&utm_medium=footer_comment&utm_campaign=free_plugin
+
+Object Caching 21/23 objects using Memcached
+Page Caching using Memcached (User agent is rejected) 
+Database Caching using Memcached
+
+Served from: krebsonsecurity.com @ 2026-12-11 13:47:18 by W3 Total Cache
+-->

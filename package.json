@@ -1,0 +1,36 @@
+{
+  "name": "tesserae",
+  "private": true,
+  "description": "Open-source intelligence platform for cyber, geopolitics and space.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm -r --filter ./apps/* run build",
+    "start": "pnpm --filter @tesserae/server start",
+    "start:offline": "pnpm --filter @tesserae/server start -- --offline",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:contract": "vitest run --project contract",
+    "e2e": "pnpm build && pnpm --filter @tesserae/web e2e",
+    "capture": "pnpm --filter @tesserae/server cli capture",
+    "verify-live": "pnpm --filter @tesserae/server cli verify-live",
+    "sources": "pnpm --filter @tesserae/server cli list",
+    "check-samples": "pnpm --filter @tesserae/server cli check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^17.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+    <channel>
+        <title>The Record from Recorded Future News</title>
+        <link>https://therecord.media/feed</link>
+        
+        <lastBuildDate>Fri, 11 Dec 2026 16:28:00 GMT</lastBuildDate>
+        <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
+        <generator>The Record from Recorded Future News</generator>
+        <language>en</language>
+        <copyright>Copyright © 2026 | The Record from Recorded Future News</copyright>
+        <item>
+            <title><![CDATA[Vulnerabilities in six countries’ immigration systems allow broad access to passports]]></title>
+            <link>https://therecord.media/passport-systems-breached-hacked-researcher-eaton-zveare</link>
+            <guid>https://therecord.media/passport-systems-breached-hacked-researcher-eaton-zveare</guid>
+            <pubDate>Fri, 11 Dec 2026 16:28:00 GMT</pubDate>
+            
+            <category>Government</category>
+            <category>News</category>
+            <enclosure url="http://cms.therecord.media/uploads/passport_kit_formerly_convertkit_unsplash_5b58a920c0.jpg" length="0" type="image/jpg"/>
+        </item>
+        <item>
+            <title><![CDATA[Key cyber nominees clear Senate panel but face hurdles to confirmation]]></title>
+            <link>https://therecord.media/key-cyber-nominees-clear-senate-panel</link>
+            <guid>https://therecord.media/key-cyber-nominees-clear-senate-panel</guid>
+            <pubDate>Fri, 11 Dec 2026 15:19:00 GMT</pubDate>
+            
+            <category>Government</category>
+            <category>Leadership</category>
+            <category>News</category>
+            <category>News Briefs</category>
+            <enclosure url="http://cms.therecord.media/uploads/losapio_november_2026_hearing_f0f07d7cff.png" length="0" type="image/png"/>
+        </item>
+        <item>
+            <title><![CDATA[Consumer gift card balances are vanishing amid a wave of cyberattacks]]></title>
+            <link>https://therecord.media/runa-britain-gift-card-cyberattacks</link>
+            <guid>https://therecord.media/runa-britain-gift-card-cyberattacks</guid>
+            <pubDate>Fri, 11 Dec 2026 14:11:00 GMT</pubDate>
+            
+            <category>Industry</category>
+            <category>Cybercrime</category>
+            <category>News</category>
+            <enclosure url="http://cms.therecord.media/uploads/runa_45ec6d0053.jpg" length="0" type="image/jpg"/>
+        </item>
+        <item>
+            <title><![CDATA[Cyberattack on Czech Interior Ministry disrupts public services nationwide]]></title>
+            <link>https://therecord.media/cyberattack-hits-czech-interior-ministry</link>
+            <guid>https://therecord.media/cyberattack-hits-czech-interior-ministry</guid>
+            <pubDate>Fri, 11 Dec 2026 11:30:00 GMT</pubDate>
+            
+            <category>News</category>
+            <category>Government</category>
+            <enclosure url="http://cms.therecord.media/uploads/Screenshot_2026_12_11_at_11_17_53_c9aa53533f.png" length="0" type="image/png"/>
+        </item>
+        <item>
+            <title><![CDATA[Researchers find novel Paragon spyware allowing unique ‘persistent’ snooping]]></title>
+            <link>https://therecord.media/researchers-find-novel-paragon-spyware-persistent-snooping-thailand</link>
+            <guid>https://therecord.media/researchers-find-novel-paragon-spyware-persistent-snooping-thailand</guid>
+            <pubDate>Thu, 10 Dec 2026 22:01:00 GMT</pubDate>
+            
+            <category>Cybercrime</category>
+            <category>Government</category>
+            <category>Leadership</category>
+            <category>Malware</category>
+            <category>News</category>
+            <category>Privacy</category>
+            <enclosure url="http://cms.therecord.media/uploads/iphone_1_5b8ae2e305.jpg" length="0" type="image/jpg"/>
+        </item>
+    </channel>
+</rss><!-- generated at 2026-12-11T18:55:53.279Z -->

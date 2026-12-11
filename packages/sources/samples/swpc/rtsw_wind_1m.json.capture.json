@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "wind",
+  "url": "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json",
+  "capturedAt": "2026-12-11T18:53:33.638Z",
+  "serverDate": "2026-12-11T18:53:01.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:52:41.000Z",
+  "route": "direct",
+  "file": "rtsw_wind_1m.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "331698e2c9a905c56a3d49a098e0ba5ee5ed5f4eeda5425a47ab309f6c9e73c2",
+  "bytes": 2797598,
+  "truncation": null,
+  "dataTime": "2026-12-11T18:49:00.000Z"
+}

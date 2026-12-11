@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Captured samples are byte-exact: no line-ending conversion, ever.
+packages/sources/samples/** -text
+packages/sources/test/fixtures/** -text
+*.gz binary
+*.zip binary

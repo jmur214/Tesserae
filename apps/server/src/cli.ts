@@ -1,0 +1,314 @@
+/**
+ * Command line for sources and samples.
+ *
+ *   list                         every source, its status and its samples
+ *   samples                      every stored sample and what it holds
+ *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b]
+ *                                fetch live and store as a sample
+ *   import <source> <endpoint> <file> --url <url> [--headers <curl -D file>]
+ *          [--route direct|mirror|intermediary] [--scope bundled|local]
+ *                                store a response captured some other way
+ *   verify-live [source ...]     fetch live, parse and check; stores nothing
+ *   check                        parse and check every stored sample
+ *   shapes                       write shape fixtures from local-only samples
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import {
+  type CaptureMeta,
+  EgressError,
+  SHAPE_FIXTURES_DIR,
+  SOURCES,
+  captureEndpoint,
+  checkResult,
+  endpointOf,
+  fetchContext,
+  formatAge,
+  getSource,
+  importCapture,
+  listSamples,
+  loadSample,
+  resolveUrl,
+  shapeOfJson,
+  shapeOfXml,
+  type DefinedSource,
+  type SampleScope,
+} from '@tesserae/sources';
+import { extractCveIds } from '@tesserae/core';
+import { gzipSync } from 'node:zlib';
+import { createGateway } from './gateway';
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    scope: { type: 'string' },
+    skip: { type: 'string' },
+    url: { type: 'string' },
+    headers: { type: 'string' },
+    route: { type: 'string' },
+    notes: { type: 'string' },
+  },
+});
+
+const [command, ...args] = positionals;
+
+function need(id: string | undefined): DefinedSource {
+  const s = id ? getSource(id) : undefined;
+  if (!s) {
+    console.error(`Unknown source "${id ?? ''}". Known: ${SOURCES.map((x) => x.manifest.id).join(', ')}`);
+    process.exit(2);
+  }
+  return s;
+}
+
+function scopeArg(): SampleScope | undefined {
+  if (!values.scope) return undefined;
+  if (values.scope !== 'bundled' && values.scope !== 'local') throw new Error('--scope must be bundled or local');
+  return values.scope;
+}
+
+const pad = (s: string, n: number) => (s.length >= n ? s : s + ' '.repeat(n - s.length));
+
+/** CVE IDs mentioned by other bundled samples, so subsets of related sources join up. */
+function relatedCves(exceptSource: string): Set<string> {
+  const ids = new Set<string>();
+  const add = (sourceId: string, endpoint: string) => {
+    if (sourceId === exceptSource) return;
+    const sample = loadSample(sourceId, endpoint);
+    if (!sample || sample.scope !== 'bundled') return;
+    const src = need(sourceId);
+    const res = src.parse(endpoint, sample.body, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: null });
+    for (const r of res.records) for (const id of extractCveIds(JSON.stringify(r))) ids.add(id);
+  };
+  add('cisa-kev', 'catalog');
+  add('cisa-csaf', 'documents');
+  add('cve-list', 'delta');
+  return ids;
+}
+
+/** Retry only when the connection drops. HTTP errors are never retried. */
+async function withRetry<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof EgressError && e.code === 'network' && attempt < 3) {
+        console.log(`  ${label}: connection dropped (${e.message}); retrying in 8 s`);
+        await new Promise((r) => setTimeout(r, 8_000));
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
+/** Read a `curl -D` header dump: the last response block wins (proxies add their own). */
+function readCurlHeaders(path: string): { status: number; headers: Record<string, string> } {
+  const blocks = readFileSync(path, 'utf8')
+    .split(/\r?\n\r?\n/)
+    .map((b) => b.trim())
+    .filter((b) => /^HTTP\/\S+ \d{3}/.test(b));
+  const last = blocks.at(-1);
+  if (!last) throw new Error(`${path} holds no HTTP response headers`);
+  const [statusLine, ...lines] = last.split(/\r?\n/);
+  const status = Number(/^HTTP\/\S+ (\d{3})/.exec(statusLine ?? '')?.[1]);
+  const headers: Record<string, string> = {};
+  for (const l of lines) {
+    const i = l.indexOf(':');
+    if (i > 0) headers[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim();
+  }
+  return { status, headers };
+}
+
+const isoOrNull = (v: string | undefined) => (v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+
+function summarise(source: DefinedSource, endpoint: string, meta: CaptureMeta, records: number, rejected: number) {
+  const trunc = meta.truncation ? ` · subset: ${meta.truncation.kept}` : '';
+  console.log(
+    `  ✓ ${source.manifest.id}/${endpoint}: ${records} records, ${rejected} rejected, data time ${meta.dataTime ?? 'none'}, ` +
+      `${(meta.bytes / 1024).toFixed(0)} KB${trunc}`,
+  );
+}
+
+async function cmdCapture() {
+  const target = args[0];
+  const only = args[1];
+  const skip = new Set((values.skip ?? '').split(',').filter(Boolean));
+  const gateway = createGateway();
+  const sources = target === 'all' ? SOURCES : [need(target)];
+  let failed = 0;
+  for (const source of sources) {
+    if (skip.has(source.manifest.id)) continue;
+    if (source.manifest.auth.kind !== 'none' && source.manifest.auth.env.some((k) => !process.env[k])) {
+      console.log(`  – ${source.manifest.id}: needs ${source.manifest.auth.env.join(', ')}; skipped`);
+      continue;
+    }
+    for (const endpoint of source.endpoints) {
+      if (only && endpoint.name !== only) continue;
+      try {
+        const out = await withRetry(`${source.manifest.id}/${endpoint.name}`, () =>
+          captureEndpoint(gateway, source, endpoint.name, { scope: scopeArg(), keepCves: relatedCves(source.manifest.id) }),
+        );
+        summarise(source, endpoint.name, out.meta, out.result.records.length, out.result.rejected.length);
+        const failures = checkResult(endpoint, out.result, { obtainedAt: new Date(out.meta.capturedAt) });
+        for (const f of failures) console.log(`    ! ${f.check}: ${f.message}`);
+      } catch (e) {
+        failed++;
+        console.log(`  ✗ ${source.manifest.id}/${endpoint.name}: ${(e as Error).message}`);
+      }
+    }
+  }
+  process.exitCode = failed ? 1 : 0;
+}
+
+function cmdImport() {
+  const [sourceId, endpointName, file] = args;
+  const source = need(sourceId);
+  if (!endpointName || !file) throw new Error('usage: import <source> <endpoint> <file> --url <url> [--headers <file>]');
+  endpointOf(source, endpointName);
+  if (!values.url) throw new Error('--url is required: the exact request that produced this file');
+  const route = (values.route ?? 'direct') as CaptureMeta['route'];
+  const h = values.headers ? readCurlHeaders(values.headers) : null;
+  const serverDate = isoOrNull(h?.headers.date);
+  const out = importCapture(source, endpointName, new Uint8Array(readFileSync(file)), {
+    url: values.url,
+    // Without headers, the file's own time is all we have: say so.
+    capturedAt: serverDate ?? new Date().toISOString(),
+    serverDate,
+    httpStatus: h?.status ?? 200,
+    contentType: h?.headers['content-type'] ?? null,
+    lastModified: isoOrNull(h?.headers['last-modified']),
+    route,
+    scope: scopeArg(),
+    keepCves: relatedCves(source.manifest.id),
+    notes: [values.notes, h ? `Captured with curl; capture time is the server's Date header.` : 'Imported without headers: capture time is the import time.']
+      .filter(Boolean)
+      .join(' '),
+  });
+  summarise(source, endpointName, out.meta, out.result.records.length, out.result.rejected.length);
+}
+
+async function cmdVerifyLive() {
+  const gateway = createGateway();
+  const wanted = args.length ? args.map(need) : SOURCES;
+  let bad = 0;
+  for (const source of wanted) {
+    if (source.manifest.auth.kind !== 'none' && source.manifest.auth.env.some((k) => !process.env[k])) {
+      console.log(`– ${pad(source.manifest.id, 22)} needs ${source.manifest.auth.env.join(', ')}`);
+      continue;
+    }
+    for (const endpoint of source.endpoints) {
+      if (endpoint.captureOnly) continue;
+      const label = `${source.manifest.id}/${endpoint.name}`;
+      try {
+        const ctx = fetchContext(gateway, source, new Date());
+        const url = await resolveUrl(endpoint, ctx);
+        const res = await withRetry(label, () => gateway.fetch(source.manifest.id, url, { headers: endpoint.headers }));
+        const obtainedAt = new Date(res.obtainedAt);
+        const lm = res.headers['last-modified'];
+        const result = source.parse(endpoint.name, res.body, { obtainedAt, lastModified: lm ? new Date(lm) : null });
+        const failures = checkResult(endpoint, result, { obtainedAt });
+        const age = result.dataTime ? formatAge((obtainedAt.getTime() - Date.parse(result.dataTime)) / 1000) : 'no data time';
+        console.log(`${failures.length ? '!' : '✓'} ${pad(label, 34)} ${pad(String(result.records.length), 7)} records · data ${age} old`);
+        for (const f of failures) console.log(`    ${f.check}: ${f.message}`);
+        if (failures.length) bad++;
+      } catch (e) {
+        bad++;
+        console.log(`✗ ${pad(label, 34)} ${(e as Error).message}`);
+      }
+    }
+  }
+  process.exitCode = bad ? 1 : 0;
+}
+
+function cmdList() {
+  for (const s of SOURCES) {
+    const m = s.manifest;
+    const samples = listSamples(m.id);
+    const sampleText = samples.length
+      ? samples.map((x) => `${x.meta.endpoint}(${x.scope === 'bundled' ? 'B' : 'L'})`).join(' ')
+      : 'no samples';
+    console.log(`${pad(m.id, 20)} ${pad(m.milestone, 3)} ${pad(m.status, 12)} ${pad(m.licence.redistribution, 10)} ${sampleText}`);
+  }
+}
+
+function cmdSamples() {
+  for (const s of SOURCES) {
+    for (const x of listSamples(s.manifest.id)) {
+      const m = x.meta;
+      console.log(
+        `${pad(`${m.sourceId}/${m.endpoint}`, 34)} ${pad(x.scope, 8)} captured ${m.capturedAt.slice(0, 16)}Z · data ${m.dataTime?.slice(0, 16) ?? 'none'} · ` +
+          `${(m.bytes / 1024).toFixed(0)} KB${m.truncation ? ' · subset' : ''}`,
+      );
+    }
+  }
+}
+
+function cmdCheck() {
+  let bad = 0;
+  for (const s of SOURCES) {
+    for (const x of listSamples(s.manifest.id)) {
+      const sample = loadSample(s.manifest.id, x.meta.endpoint)!;
+      const endpoint = endpointOf(s, x.meta.endpoint);
+      const obtainedAt = new Date(sample.meta.capturedAt);
+      const result = s.parse(endpoint.name, sample.body, {
+        obtainedAt,
+        lastModified: sample.meta.lastModified ? new Date(sample.meta.lastModified) : null,
+      });
+      const failures = checkResult(endpoint, result, { obtainedAt });
+      console.log(`${failures.length ? '!' : '✓'} ${pad(`${s.manifest.id}/${endpoint.name}`, 34)} ${result.records.length} records`);
+      for (const f of failures) console.log(`    ${f.check}: ${f.message}`);
+      if (failures.length) bad++;
+    }
+  }
+  process.exitCode = bad ? 1 : 0;
+}
+
+/** Shape fixtures let CI test parsers of sources whose samples cannot be committed. */
+function cmdShapes() {
+  for (const s of SOURCES) {
+    for (const x of listSamples(s.manifest.id)) {
+      if (x.scope !== 'local') continue;
+      const endpoint = endpointOf(s, x.meta.endpoint);
+      const sample = loadSample(s.manifest.id, endpoint.name)!;
+      let shaped: string;
+      if (endpoint.format === 'json') shaped = JSON.stringify(shapeOfJson(JSON.parse(new TextDecoder().decode(sample.body))), null, 1);
+      else if (endpoint.format === 'xml') shaped = shapeOfXml(new TextDecoder().decode(sample.body));
+      else {
+        console.log(`  – ${s.manifest.id}/${endpoint.name}: no shape writer for ${endpoint.format}`);
+        continue;
+      }
+      const dir = join(SHAPE_FIXTURES_DIR, s.manifest.id);
+      mkdirSync(dir, { recursive: true });
+      const bytes = new TextEncoder().encode(shaped);
+      const name = `${endpoint.name}.${endpoint.format}.shape${bytes.byteLength > 256 * 1024 ? '.gz' : ''}`;
+      writeFileSync(join(dir, name), bytes.byteLength > 256 * 1024 ? gzipSync(bytes, { level: 9 }) : bytes);
+      // The parser must still accept the fixture.
+      const res = s.parse(endpoint.name, bytes, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: null });
+      console.log(`  ✓ ${s.manifest.id}/${basename(name)}: ${res.records.length} records parse from the shape`);
+    }
+  }
+}
+
+const commands: Record<string, () => unknown> = {
+  list: cmdList,
+  samples: cmdSamples,
+  capture: cmdCapture,
+  import: cmdImport,
+  'verify-live': cmdVerifyLive,
+  check: cmdCheck,
+  shapes: cmdShapes,
+};
+
+const run = command ? commands[command] : undefined;
+if (!run) {
+  console.error(`usage: cli <${Object.keys(commands).join('|')}> ...`);
+  process.exit(2);
+}
+try {
+  await run();
+} catch (e) {
+  console.error((e as Error).message);
+  process.exit(1);
+}

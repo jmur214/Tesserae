@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "the-record",
+  "endpoint": "feed",
+  "url": "https://therecord.media/feed",
+  "capturedAt": "2026-12-11T18:57:11.501Z",
+  "serverDate": "2026-12-11T18:57:11.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml",
+  "lastModified": null,
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "4f8285c9679a844f2f32bd6b7bb0b2b0c5155d2643413028e2e3f9f25c635de1",
+  "bytes": 4033,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 6 elements carrying article text (description, summary, content) were removed.",
+    "original": "5 items, 5372 bytes"
+  },
+  "dataTime": "2026-12-11T16:28:00.000Z"
+}

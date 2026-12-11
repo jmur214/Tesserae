@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "celestrak-gp",
+  "endpoint": "weather",
+  "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=json",
+  "capturedAt": "2026-12-11T18:30:52.000Z",
+  "serverDate": "2026-12-11T18:30:52.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json; charset=UTF-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "weather.json",
+  "storedEncoding": "identity",
+  "sha256": "fd2a9909c0a06153725df1f59d1bc067310f3c21283a14132f4fbcf81c19fb06",
+  "bytes": 30873,
+  "truncation": null,
+  "dataTime": "2026-12-11T14:03:11.871Z",
+  "notes": "Captured with curl; capture time is the server's Date header."
+}

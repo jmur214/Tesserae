@@ -1,0 +1,242 @@
+/**
+ * The egress gateway: the only code allowed to open an outbound connection.
+ *
+ * - Allowlist: a source may contact only the hosts its manifest names.
+ *   Redirects are followed by hand so every hop is checked.
+ * - Rate budget per host, from each source's stated limits.
+ * - Halt on error for sources that block clients who retry (CelesTrak).
+ * - Investigation guard: a host under investigation can never be contacted,
+ *   whichever source asks (PLAN.md, section 3.5).
+ * - Secrets are filled into URLs at the last moment and never appear in
+ *   anything returned for storage or logging.
+ */
+import { EnvHttpProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici';
+import type { SourceManifest } from '@tesserae/core';
+
+export interface HostPolicy {
+  /** Minimum gap between requests to this host. */
+  minIntervalMs: number;
+  /** Hard cap per rolling hour. */
+  maxPerHour?: number;
+  /** Stop contacting the host after any HTTP error until reset by a person. */
+  haltOnHttpError?: boolean;
+}
+
+export const DEFAULT_HOST_POLICY: HostPolicy = { minIntervalMs: 1000 };
+
+export type EgressErrorCode =
+  | 'host-not-allowed'
+  | 'investigated-host'
+  | 'rate-limited'
+  | 'halted'
+  | 'missing-secret'
+  | 'http'
+  | 'network';
+
+export class EgressError extends Error {
+  constructor(
+    readonly code: EgressErrorCode,
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'EgressError';
+  }
+}
+
+export interface EgressResponse {
+  status: number;
+  contentType: string | null;
+  /** The responding server's Date header, as ISO. */
+  serverDate: string | null;
+  headers: Record<string, string>;
+  body: Uint8Array;
+  /** The final URL, with secrets replaced by their placeholders. */
+  url: string;
+  obtainedAt: string;
+}
+
+export interface EgressOptions {
+  userAgent?: string;
+  /** Override for tests. */
+  fetchImpl?: typeof undiciFetch;
+  env?: NodeJS.ProcessEnv;
+  timeoutMs?: number;
+}
+
+const DEFAULT_USER_AGENT = 'Mozilla/5.0 (compatible; osint-collector/0.1; receive-only)';
+const PLACEHOLDER = /\{([A-Z][A-Z0-9_]*)\}/g;
+/** Query parameters that make a redirect URL a short-lived credential (S3, GitHub release assets). */
+const SIGNED_QUERY = /[?&][^=&]*(token|key|sig|signature|credential|expires|policy)[^=&]*=/i;
+
+export class EgressGateway {
+  private readonly hostSources = new Map<string, Set<string>>();
+  private readonly policies = new Map<string, HostPolicy>();
+  private readonly history = new Map<string, number[]>();
+  private readonly halted = new Map<string, string>();
+  private readonly investigated = new Set<string>();
+  private readonly dispatcher: Dispatcher | undefined;
+  private readonly userAgent: string;
+  private readonly fetchImpl: typeof undiciFetch;
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly timeoutMs: number;
+
+  constructor(opts: EgressOptions = {}) {
+    this.env = opts.env ?? process.env;
+    this.userAgent = opts.userAgent ?? this.env.TESSERAE_USER_AGENT ?? DEFAULT_USER_AGENT;
+    this.fetchImpl = opts.fetchImpl ?? undiciFetch;
+    this.timeoutMs = opts.timeoutMs ?? 90_000;
+    const proxied = this.env.HTTPS_PROXY ?? this.env.https_proxy;
+    this.dispatcher = proxied ? new EnvHttpProxyAgent() : undefined;
+  }
+
+  register(manifest: SourceManifest, policies: Record<string, HostPolicy> = {}): void {
+    for (const host of manifest.hosts) {
+      const key = host.toLowerCase();
+      if (!this.hostSources.has(key)) this.hostSources.set(key, new Set());
+      this.hostSources.get(key)!.add(manifest.id);
+      const p = policies[host];
+      if (p) this.policies.set(key, p);
+    }
+  }
+
+  allowedHosts(): string[] {
+    return [...this.hostSources.keys()].sort();
+  }
+
+  /** Mark a host as under investigation. Nothing may contact it or its subdomains. */
+  guardInvestigatedHost(host: string): void {
+    this.investigated.add(host.toLowerCase().replace(/\.$/, ''));
+  }
+
+  releaseInvestigatedHost(host: string): void {
+    this.investigated.delete(host.toLowerCase().replace(/\.$/, ''));
+  }
+
+  isHalted(host: string): string | null {
+    return this.halted.get(host.toLowerCase()) ?? null;
+  }
+
+  resetHalt(host: string): void {
+    this.halted.delete(host.toLowerCase());
+  }
+
+  /** Check a URL against every rule without contacting anything. */
+  check(sourceId: string, url: string): void {
+    const host = new URL(url).hostname.toLowerCase();
+    for (const h of this.investigated) {
+      if (host === h || host.endsWith('.' + h)) {
+        throw new EgressError('investigated-host', `Refused: ${host} is under investigation and must never be contacted.`);
+      }
+    }
+    const sources = this.hostSources.get(host);
+    if (!sources?.has(sourceId)) {
+      throw new EgressError('host-not-allowed', `Refused: source "${sourceId}" may not contact ${host}.`);
+    }
+    const why = this.halted.get(host);
+    if (why) throw new EgressError('halted', `Halted: ${host} is paused after an error (${why}). A person must reset it.`);
+  }
+
+  /** Fill `{ENV}` placeholders. Returns the request URL and the storable one. */
+  fillSecrets(template: string): { request: string; stored: string } {
+    const request = template.replace(PLACEHOLDER, (_, name: string) => {
+      const v = this.env[name];
+      if (!v) throw new EgressError('missing-secret', `This request needs ${name}, which is not set.`);
+      return encodeURIComponent(v);
+    });
+    return { request, stored: template };
+  }
+
+  async fetch(
+    sourceId: string,
+    urlTemplate: string,
+    init: { headers?: Record<string, string>; accept?: string } = {},
+  ): Promise<EgressResponse> {
+    const { request, stored } = this.fillSecrets(urlTemplate);
+    let current = request;
+    let storedCurrent = stored;
+
+    for (let hop = 0; hop < 6; hop++) {
+      this.check(sourceId, current);
+      const host = new URL(current).hostname.toLowerCase();
+      await this.takeBudget(host);
+
+      const headers: Record<string, string> = {
+        'user-agent': this.userAgent,
+        accept: init.accept ?? '*/*',
+        'accept-encoding': 'gzip, br',
+      };
+      for (const [k, v] of Object.entries(init.headers ?? {})) {
+        headers[k.toLowerCase()] = v.replace(PLACEHOLDER, (_, name: string) => {
+          const s = this.env[name];
+          if (!s) throw new EgressError('missing-secret', `This request needs ${name}, which is not set.`);
+          return s;
+        });
+      }
+
+      let res: Awaited<ReturnType<typeof undiciFetch>>;
+      try {
+        res = await this.fetchImpl(current, {
+          headers,
+          redirect: 'manual',
+          signal: AbortSignal.timeout(this.timeoutMs),
+          ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
+        });
+      } catch (err) {
+        throw new EgressError('network', `Could not reach ${host}: ${(err as Error).message}`);
+      }
+
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        const next = new URL(res.headers.get('location')!, current).toString();
+        await res.body?.cancel();
+        current = next;
+        // A redirect target is a fresh URL from the server: it carries no placeholders.
+        storedCurrent = SIGNED_QUERY.test(new URL(next).search) ? next.split('?')[0] + '?[signed]' : next;
+        continue;
+      }
+
+      const body = new Uint8Array(await res.arrayBuffer());
+      const obtainedAt = new Date().toISOString();
+      const serverDateHeader = res.headers.get('date');
+      const serverDate = serverDateHeader ? new Date(serverDateHeader).toISOString() : null;
+      const headerRecord: Record<string, string> = {};
+      res.headers.forEach((v, k) => {
+        if (!/^(set-cookie|authorization)$/i.test(k)) headerRecord[k] = v;
+      });
+
+      if (res.status >= 400) {
+        if (this.policies.get(host)?.haltOnHttpError) {
+          this.halted.set(host, `HTTP ${res.status} at ${obtainedAt}`);
+        }
+        throw new EgressError('http', `${host} answered HTTP ${res.status}.`, res.status);
+      }
+
+      return {
+        status: res.status,
+        contentType: res.headers.get('content-type'),
+        serverDate,
+        headers: headerRecord,
+        body,
+        url: storedCurrent,
+        obtainedAt,
+      };
+    }
+    throw new EgressError('network', 'Too many redirects.');
+  }
+
+  private async takeBudget(host: string): Promise<void> {
+    const policy = this.policies.get(host) ?? DEFAULT_HOST_POLICY;
+    const now = Date.now();
+    const times = (this.history.get(host) ?? []).filter((t) => now - t < 3_600_000);
+    if (policy.maxPerHour !== undefined && times.length >= policy.maxPerHour) {
+      throw new EgressError('rate-limited', `Hourly budget for ${host} is spent (${policy.maxPerHour} per hour).`);
+    }
+    const last = times.at(-1);
+    if (last !== undefined) {
+      const wait = last + policy.minIntervalMs - now;
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    }
+    times.push(Date.now());
+    this.history.set(host, times);
+  }
+}

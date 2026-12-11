@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "alerts",
+  "url": "https://services.swpc.noaa.gov/products/alerts.json",
+  "capturedAt": "2026-12-11T18:53:32.580Z",
+  "serverDate": "2026-12-11T18:53:00.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:52:30.000Z",
+  "route": "direct",
+  "file": "alerts.json",
+  "storedEncoding": "identity",
+  "sha256": "308cad57445204e1a8ec3a8a061a18ded55189e6464fca6c33b0ef8ad7ce5633",
+  "bytes": 22460,
+  "truncation": null,
+  "dataTime": "2026-12-11T09:48:23.803Z"
+}

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "celestrak-gp",
+  "endpoint": "amateur",
+  "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=json",
+  "capturedAt": "2026-12-11T18:24:08.000Z",
+  "serverDate": "2026-12-11T18:24:08.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json; charset=UTF-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "amateur.json",
+  "storedEncoding": "identity",
+  "sha256": "dc7ed272249058d5f4cf8b56f84249e164f137a4f8cc441272e77b3a6f5ac49a",
+  "bytes": 40724,
+  "truncation": null,
+  "dataTime": "2026-12-11T13:13:35.999Z",
+  "notes": "Captured with curl; capture time is the server's Date header."
+}

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "the-hacker-news",
+  "endpoint": "feed",
+  "url": "https://feeds.feedburner.com/TheHackersNews",
+  "capturedAt": "2026-12-11T18:57:14.181Z",
+  "serverDate": "2026-12-11T18:57:14.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml; charset=utf-8",
+  "lastModified": "2026-12-11T18:21:25.000Z",
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "95a2daf9d7bfa8d4157f67a88d19449f784ebe1edd3a911a0121848c96fdb0cb",
+  "bytes": 37804,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 51 elements carrying article text (description, summary, content) were removed.",
+    "original": "50 items, 59669 bytes"
+  },
+  "dataTime": "2026-12-11T16:41:37.000Z"
+}

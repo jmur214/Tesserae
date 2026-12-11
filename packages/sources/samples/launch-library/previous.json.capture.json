@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "launch-library",
+  "endpoint": "previous",
+  "url": "https://ll.thespacedevs.com/2.3.0/launches/previous/?limit=30&mode=normal",
+  "capturedAt": "2026-12-11T18:53:43.950Z",
+  "serverDate": "2026-12-11T18:53:43.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "previous.json",
+  "storedEncoding": "identity",
+  "sha256": "257698d15b4568fa75db31c4e4f4018e5e433695d8dcf2058c3218373b7e35e0",
+  "bytes": 276002,
+  "truncation": null,
+  "dataTime": "2026-12-11T15:59:53.000Z"
+}

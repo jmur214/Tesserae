@@ -197,7 +197,7 @@ covers only Feodo Tracker, SSLBL and YARAify.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. Re-checked directly: events come back in no order (neither by start nor by score), and include events that began before the requested window. |
+| IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. Re-checked directly: with no entity type, a 7-day request holds thousands of network-level events and comes back oldest first, so a limit of 500 returned only events that began before the window. Fetched per entity type instead: about 330 country and 1,000 region events a week. A full page is flagged as cut off. |
 | OONI | Censorship incidents and measurements | Keyless, rate-limited | To settle | Live (D) | Not for bulk pulls. |
 | Cloudflare Radar | Outage annotations, routing hijacks and leaks | Free token | Yes (CC BY-NC 4.0, attribution) | Live (S) | The bundled offline sample for this panel. |
 | RIPEstat, RIS Live | Routing and network lookups, live routing stream | Keyless | To settle | Live (D) | 8 concurrent requests. Identify the app in a parameter. |
@@ -209,7 +209,7 @@ covers only Feodo Tracker, SSLBL and YARAify.
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
 | Have I Been Pwned breach catalogue | Breach list | Keyless | Yes (CC BY 4.0) | Live (D) | **Sorted alphabetically by name.** Sort on the added date. Descriptions are HTML: render as text. 1,060 breaches. |
-| News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only | Live (D) | Publisher terms not individually read. Timestamps carry mixed time-zone offsets: normalise to UTC before sorting. |
+| News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only: bundled samples have the elements carrying article text removed, the rest verbatim; at most 200 items. NCSC (Open Government Licence) is bundled whole. | Live (D) | Publisher terms not individually read. Timestamps carry mixed time-zone offsets and RFC 2822 zone names (GMT): normalise to UTC before sorting. Microsoft's feed holds about 5,900 items. |
 
 **CISA's advisories feed refuses automated clients** (its bot protection
 returned "Access Denied" on a direct fetch, while CISA's KEV file on the same

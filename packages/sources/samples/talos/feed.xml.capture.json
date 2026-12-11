@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "talos",
+  "endpoint": "feed",
+  "url": "https://blog.talosintelligence.com/rss/",
+  "capturedAt": "2026-12-11T18:57:20.096Z",
+  "serverDate": "2026-12-11T18:57:20.000Z",
+  "httpStatus": 200,
+  "contentType": "application/rss+xml; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "f2bb7610169c206fb4baed5df45442bceab44e98ba5ed6af543836e30fe7d4f6",
+  "bytes": 9897,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 31 elements carrying article text (description, summary, content) were removed.",
+    "original": "15 items, 599428 bytes"
+  },
+  "dataTime": "2026-12-11T01:30:30.000Z"
+}

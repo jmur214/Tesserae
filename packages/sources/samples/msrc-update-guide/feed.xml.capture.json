@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "msrc-update-guide",
+  "endpoint": "feed",
+  "url": "https://api.msrc.microsoft.com/update-guide/rss",
+  "capturedAt": "2026-12-11T18:57:17.490Z",
+  "serverDate": "2026-12-11T18:57:16.000Z",
+  "httpStatus": 200,
+  "contentType": "application/rss+xml",
+  "lastModified": "2026-12-11T08:04:17.000Z",
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "ac755fe2cdd7404ff451affa4635fbc60a44b1843981921bc4497c1fc0b70e72",
+  "bytes": 108540,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 201 elements carrying article text (description, summary, content) were removed. Only the first 200 of 5946 items were kept, in the feed's own order.",
+    "original": "5946 items, 3388894 bytes"
+  },
+  "dataTime": "2026-12-11T09:06:13.000Z"
+}

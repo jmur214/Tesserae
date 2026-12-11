@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "cisa-csaf",
+  "endpoint": "documents",
+  "url": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/",
+  "capturedAt": "2026-12-11T18:51:35.602Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "recent-documents.zip",
+  "storedEncoding": "identity",
+  "sha256": "b6e1f9017efbee7891966a5ee7c4bd4ffdab7d79a57657e6b3c0b1d27d46de61",
+  "bytes": 118969,
+  "truncation": null,
+  "dataTime": "2026-12-10T06:00:00.000Z",
+  "notes": "The 25 most recently changed documents listed in changes.csv, each byte-exact; the zip container is ours."
+}

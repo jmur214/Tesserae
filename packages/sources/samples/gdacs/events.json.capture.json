@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "gdacs",
+  "endpoint": "events",
+  "url": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF",
+  "capturedAt": "2026-12-11T18:53:46.324Z",
+  "serverDate": "2026-12-11T18:53:45.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "events.json",
+  "storedEncoding": "identity",
+  "sha256": "2492d0934c0d3f3f6885590d4a5bc8bf00b8634f4ed83abf1b7bbcdb7088027f",
+  "bytes": 110981,
+  "truncation": null,
+  "dataTime": "2026-12-11T06:02:50.000Z"
+}

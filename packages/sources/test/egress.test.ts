@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { EgressError, EgressGateway } from '../src/framework/egress';
+import type { SourceManifest } from '@tesserae/core';
+
+const manifest = (id: string, hosts: string[]) => ({ id, hosts }) as unknown as SourceManifest;
+
+type Call = { url: string; headers: Record<string, string> };
+
+function fakeFetch(routes: Record<string, () => Response>, calls: Call[] = []) {
+  return (async (url: string, init: { headers: Record<string, string> }) => {
+    calls.push({ url, headers: init.headers });
+    const route = routes[url];
+    if (!route) throw new TypeError(`fetch failed: no route for ${url}`);
+    return route();
+  }) as never;
+}
+
+const ok = (body = '{}', headers: Record<string, string> = {}) => () =>
+  new Response(body, { status: 200, headers: { date: 'Fri, 11 Dec 2026 18:00:00 GMT', ...headers } });
+
+function gateway(routes: Record<string, () => Response>, calls?: Call[], env: Record<string, string> = {}) {
+  const g = new EgressGateway({ fetchImpl: fakeFetch(routes, calls), env });
+  g.register(manifest('a', ['data.example.org']), { 'data.example.org': { minIntervalMs: 0 } });
+  g.register(manifest('b', ['other.example.org']), { 'other.example.org': { minIntervalMs: 0, haltOnHttpError: true } });
+  return g;
+}
+
+describe('egress gateway', () => {
+  it('lets a source reach only the hosts its own manifest lists', async () => {
+    const g = gateway({ 'https://data.example.org/x': ok(), 'https://other.example.org/x': ok() });
+    await expect(g.fetch('a', 'https://data.example.org/x')).resolves.toMatchObject({ status: 200 });
+    await expect(g.fetch('a', 'https://other.example.org/x')).rejects.toMatchObject({ code: 'host-not-allowed' });
+    await expect(g.fetch('a', 'https://evil.example.net/x')).rejects.toMatchObject({ code: 'host-not-allowed' });
+    expect(g.allowedHosts()).toEqual(['data.example.org', 'other.example.org']);
+  });
+
+  it('checks every redirect hop against the allowlist', async () => {
+    const calls: Call[] = [];
+    const g = gateway(
+      {
+        'https://data.example.org/r': () => new Response(null, { status: 302, headers: { location: 'https://evil.example.net/steal' } }),
+      },
+      calls,
+    );
+    await expect(g.fetch('a', 'https://data.example.org/r')).rejects.toMatchObject({ code: 'host-not-allowed' });
+    expect(calls.map((c) => c.url)).toEqual(['https://data.example.org/r']);
+  });
+
+  it('never contacts a host under investigation, or any of its subdomains', async () => {
+    const calls: Call[] = [];
+    const g = gateway({ 'https://data.example.org/x': ok() }, calls);
+    g.guardInvestigatedHost('example.org');
+    await expect(g.fetch('a', 'https://data.example.org/x')).rejects.toMatchObject({ code: 'investigated-host' });
+    expect(calls).toHaveLength(0);
+    g.releaseInvestigatedHost('example.org');
+    await expect(g.fetch('a', 'https://data.example.org/x')).resolves.toMatchObject({ status: 200 });
+  });
+
+  it('halts a strict host after an HTTP error until a person resets it', async () => {
+    const calls: Call[] = [];
+    const g = gateway({ 'https://other.example.org/x': () => new Response('no', { status: 403 }) }, calls);
+    await expect(g.fetch('b', 'https://other.example.org/x')).rejects.toMatchObject({ code: 'http', status: 403 });
+    await expect(g.fetch('b', 'https://other.example.org/x')).rejects.toMatchObject({ code: 'halted' });
+    expect(calls).toHaveLength(1);
+    expect(g.isHalted('other.example.org')).toMatch(/HTTP 403/);
+    g.resetHalt('other.example.org');
+    expect(g.isHalted('other.example.org')).toBeNull();
+  });
+
+  it('does not halt on a dropped connection', async () => {
+    const g = gateway({});
+    await expect(g.fetch('b', 'https://other.example.org/x')).rejects.toMatchObject({ code: 'network' });
+    expect(g.isHalted('other.example.org')).toBeNull();
+  });
+
+  it('fills keys for the request but never stores them', async () => {
+    const calls: Call[] = [];
+    const g = gateway({ 'https://data.example.org/x?key=s3cr%2Bt': ok() }, calls, { API_KEY: 's3cr+t' });
+    const res = await g.fetch('a', 'https://data.example.org/x?key={API_KEY}');
+    expect(calls[0]!.url).toBe('https://data.example.org/x?key=s3cr%2Bt');
+    expect(res.url).toBe('https://data.example.org/x?key={API_KEY}');
+    expect(JSON.stringify(res)).not.toContain('s3cr');
+  });
+
+  it('refuses a request whose key is not set', async () => {
+    const g = gateway({});
+    await expect(g.fetch('a', 'https://data.example.org/x?key={API_KEY}')).rejects.toBeInstanceOf(EgressError);
+    await expect(g.fetch('a', 'https://data.example.org/x?key={API_KEY}')).rejects.toMatchObject({ code: 'missing-secret' });
+  });
+
+  it('stores signed redirect targets without their signature', async () => {
+    const g = gateway({
+      'https://data.example.org/asset': () =>
+        new Response(null, { status: 302, headers: { location: 'https://data.example.org/blob?X-Amz-Signature=abc&X-Amz-Expires=300' } }),
+      'https://data.example.org/blob?X-Amz-Signature=abc&X-Amz-Expires=300': ok('zip'),
+    });
+    const res = await g.fetch('a', 'https://data.example.org/asset');
+    expect(res.url).toBe('https://data.example.org/blob?[signed]');
+  });
+
+  it('drops cookies and credentials from returned headers, keeps the server date', async () => {
+    const g = gateway({ 'https://data.example.org/x': ok('{}', { 'set-cookie': 'id=1', 'last-modified': 'Fri, 11 Dec 2026 07:33:39 GMT' }) });
+    const res = await g.fetch('a', 'https://data.example.org/x');
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(res.headers['last-modified']).toBeDefined();
+    expect(res.serverDate).toBe('2026-12-11T18:00:00.000Z');
+  });
+
+  it('enforces an hourly budget', async () => {
+    const g = new EgressGateway({ fetchImpl: fakeFetch({ 'https://data.example.org/x': ok() }), env: {} });
+    g.register(manifest('a', ['data.example.org']), { 'data.example.org': { minIntervalMs: 0, maxPerHour: 2 } });
+    await g.fetch('a', 'https://data.example.org/x');
+    await g.fetch('a', 'https://data.example.org/x');
+    await expect(g.fetch('a', 'https://data.example.org/x')).rejects.toMatchObject({ code: 'rate-limited' });
+  });
+});

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "google-threat-intel",
+  "endpoint": "feed",
+  "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v",
+  "capturedAt": "2026-12-11T18:57:15.604Z",
+  "serverDate": "2026-12-11T18:57:15.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml; charset=utf-8",
+  "lastModified": "2026-12-11T16:26:08.000Z",
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "ccd6cf0919f180369595474f5d887df3f9829e1ae98318638de9531c7ba26cde",
+  "bytes": 20346,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 41 elements carrying article text (description, summary, content) were removed.",
+    "original": "20 items, 1830578 bytes"
+  },
+  "dataTime": "2026-12-10T10:00:00.000Z"
+}

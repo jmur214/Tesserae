@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "launch-library",
+  "endpoint": "upcoming",
+  "url": "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=30&mode=normal",
+  "capturedAt": "2026-12-11T18:53:41.562Z",
+  "serverDate": "2026-12-11T18:53:41.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "upcoming.json",
+  "storedEncoding": "identity",
+  "sha256": "62eea41f9c2ecf883d24c41dbc5f8598b885399fd443bb000111565269f95ae3",
+  "bytes": 290526,
+  "truncation": null,
+  "dataTime": "2026-12-11T15:59:53.000Z"
+}

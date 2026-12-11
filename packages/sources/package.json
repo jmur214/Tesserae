@@ -1,0 +1,25 @@
+{
+  "name": "@tesserae/sources",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./framework": "./src/framework/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tesserae/core": "workspace:*",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "papaparse": "^5.7.1",
+    "undici": "^7.30.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.2"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "krebsonsecurity",
+  "endpoint": "feed",
+  "url": "https://krebsonsecurity.com/feed/",
+  "capturedAt": "2026-12-11T18:57:12.721Z",
+  "serverDate": "2026-12-11T18:47:21.000Z",
+  "httpStatus": 200,
+  "contentType": "application/rss+xml; charset=UTF-8",
+  "lastModified": "2026-12-11T13:53:45.000Z",
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "501c19c196060135dd22dde575f12405d3a5e25c6073adc34494eef98a1101b1",
+  "bytes": 15572,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 21 elements carrying article text (description, summary, content) were removed.",
+    "original": "10 items, 120977 bytes"
+  },
+  "dataTime": "2026-12-11T13:07:34.000Z"
+}

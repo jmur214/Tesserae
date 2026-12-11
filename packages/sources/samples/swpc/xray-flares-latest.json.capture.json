@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "flares",
+  "url": "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json",
+  "capturedAt": "2026-12-11T18:53:37.583Z",
+  "serverDate": "2026-12-11T18:53:36.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:52:58.000Z",
+  "route": "direct",
+  "file": "xray-flares-latest.json",
+  "storedEncoding": "identity",
+  "sha256": "fde2a12dfa7c3b226e478d6a912160613ccbf1805d9bf65ad58fc6a427a9bb27",
+  "bytes": 453,
+  "truncation": null,
+  "dataTime": "2026-12-11T18:50:00.000Z"
+}

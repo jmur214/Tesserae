@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "celestrak-satcat",
+  "endpoint": "satcat",
+  "url": "https://celestrak.org/pub/satcat.csv",
+  "capturedAt": "2026-12-11T18:26:03.000Z",
+  "serverDate": "2026-12-11T18:26:03.000Z",
+  "httpStatus": 200,
+  "contentType": "application/octet-stream",
+  "lastModified": "2026-12-11T07:33:39.000Z",
+  "route": "direct",
+  "file": "satcat.csv.gz",
+  "storedEncoding": "gzip",
+  "sha256": "6310abd1dee0abc29ee4e8b7592265fc2b583edf8d64dcafe4e3ec05abe203df",
+  "bytes": 6825300,
+  "truncation": null,
+  "dataTime": "2026-12-11T07:33:39.000Z",
+  "notes": "Captured with curl; capture time is the server's Date header."
+}

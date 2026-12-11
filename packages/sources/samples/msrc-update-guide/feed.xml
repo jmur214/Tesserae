@@ -1,0 +1,7756 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss
+  version="2.0">
+  <channel>
+    <title>MSRC Security Update Guide</title>
+    <link>https://msrc.microsoft.com/update-guide/</link>
+    
+    <lastBuildDate>Fri, 11 Dec 2026 08:04:14 Z</lastBuildDate>
+    <item
+      Revision="4.0000000000">
+      <guid
+        isPermaLink="false">CVE-2023-50387</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-50387</link>
+      <category>CVE</category>
+      <title>CVE-2023-50387 MITRE: CVE-2023-50387 DNSSEC verification complexity can be exploited to exhaust CPU resources and stall DNS resolvers</title>
+      
+      <pubDate>Fri, 11 Dec 2026 01:06:13 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145713</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145713</link>
+      <category>CVE</category>
+      <title>CVE-2026-145713 Microsoft AutoUpdate (MAU) Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145712</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145712</link>
+      <category>CVE</category>
+      <title>CVE-2026-145712 Windows Distributed File System (DFS) Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145711</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145711</link>
+      <category>CVE</category>
+      <title>CVE-2026-145711 Windows Admin Center Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139933</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139933</link>
+      <category>CVE</category>
+      <title>CVE-2026-139933 Microsoft Teams SDK Spoofing Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">ADV260002</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/ADV260002</link>
+      <category>ADV</category>
+      <title>ADV260002 Microsoft guidance on email spoofing through Exchange Online inbound connector configurations</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105519</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519</link>
+      <category>CVE</category>
+      <title>CVE-2026-105519 Microsoft Internet Information Services Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145693</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693</link>
+      <category>CVE</category>
+      <title>CVE-2026-145693 Microsoft Exchange Server Spoofing Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-118155</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118155</link>
+      <category>CVE</category>
+      <title>CVE-2026-118155 Microsoft Exchange Server Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-118158</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118158</link>
+      <category>CVE</category>
+      <title>CVE-2026-118158 Microsoft Exchange Server Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132569</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132569</link>
+      <category>CVE</category>
+      <title>CVE-2026-132569 Microsoft Exchange Server Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132570</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132570</link>
+      <category>CVE</category>
+      <title>CVE-2026-132570 Microsoft Exchange Server Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132571</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132571</link>
+      <category>CVE</category>
+      <title>CVE-2026-132571 Microsoft Exchange Server Information Disclosure Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132572</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132572</link>
+      <category>CVE</category>
+      <title>CVE-2026-132572 Microsoft Exchange Server Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132573</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132573</link>
+      <category>CVE</category>
+      <title>CVE-2026-132573 Microsoft Exchange Server Spoofing Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132575</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132575</link>
+      <category>CVE</category>
+      <title>CVE-2026-132575 Microsoft Exchange Server Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132576</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132576</link>
+      <category>CVE</category>
+      <title>CVE-2026-132576 Microsoft Exchange Server Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132577</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132577</link>
+      <category>CVE</category>
+      <title>CVE-2026-132577 Microsoft Exchange Server Denial of Service Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-132578</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132578</link>
+      <category>CVE</category>
+      <title>CVE-2026-132578 Microsoft Exchange Server Spoofing Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139917</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139917</link>
+      <category>CVE</category>
+      <title>CVE-2026-139917 Microsoft Exchange Server Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139921</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139921</link>
+      <category>CVE</category>
+      <title>CVE-2026-139921 Microsoft Exchange Server Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Thu, 10 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-122215</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122215</link>
+      <category>CVE</category>
+      <title>CVE-2026-122215 Windows Cryptographic Services Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Wed, 09 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-142748</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748</link>
+      <category>CVE</category>
+      <title>CVE-2026-142748 .NET Framework Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Wed, 09 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136558</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136558</link>
+      <category>CVE</category>
+      <title>CVE-2026-136558 Microsoft Azure Kubernetes Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Wed, 09 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145696</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145696</link>
+      <category>CVE</category>
+      <title>CVE-2026-145696 Windows Host Guardian Service Tampering Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145697</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145697</link>
+      <category>CVE</category>
+      <title>CVE-2026-145697 Windows Storage Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145698</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145698</link>
+      <category>CVE</category>
+      <title>CVE-2026-145698 Windows Update Stack Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109458</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109458</link>
+      <category>CVE</category>
+      <title>CVE-2026-109458 Windows Parental Controls Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139913</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139913</link>
+      <category>CVE</category>
+      <title>CVE-2026-139913 Windows Workstation Service Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-128173</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-128173</link>
+      <category>CVE</category>
+      <title>CVE-2026-128173 Microsoft Exchange Online Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-70061</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-70061</link>
+      <category>CVE</category>
+      <title>CVE-2026-70061 Windows iSCSI Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-58648</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-58648</link>
+      <category>CVE</category>
+      <title>CVE-2026-58648 Microsoft SQL Server Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-85937</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85937</link>
+      <category>CVE</category>
+      <title>CVE-2026-85937 Windows Maps Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-85944</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85944</link>
+      <category>CVE</category>
+      <title>CVE-2026-85944 Windows Maps Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-87703</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-87703</link>
+      <category>CVE</category>
+      <title>CVE-2026-87703 Windows Maps Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-125568</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125568</link>
+      <category>CVE</category>
+      <title>CVE-2026-125568 Microsoft Defender for Identity Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-145709</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145709</link>
+      <category>CVE</category>
+      <title>CVE-2026-145709 Windows Fax and Scan Service Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135333</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135333</link>
+      <category>CVE</category>
+      <title>CVE-2026-135333 Microsoft Office SharePoint Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144362</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144362</link>
+      <category>CVE</category>
+      <title>CVE-2026-144362 Visual Studio Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144363</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144363</link>
+      <category>CVE</category>
+      <title>CVE-2026-144363 Windows VBScript Engine Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134145</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134145</link>
+      <category>CVE</category>
+      <title>CVE-2026-134145 PowerShellGet Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134146</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134146</link>
+      <category>CVE</category>
+      <title>CVE-2026-134146 Windows Remote Access Connection Manager Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134147</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134147</link>
+      <category>CVE</category>
+      <title>CVE-2026-134147 Windows Smart Card Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134149</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134149</link>
+      <category>CVE</category>
+      <title>CVE-2026-134149 Windows Server Gateway Health Monitoring Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134150</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134150</link>
+      <category>CVE</category>
+      <title>CVE-2026-134150 Microsoft Local Security Authority (LSA) Server Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134151</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134151</link>
+      <category>CVE</category>
+      <title>CVE-2026-134151 Windows Secure Socket Tunneling Protocol (SSTP) Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134152</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134152</link>
+      <category>CVE</category>
+      <title>CVE-2026-134152 Windows Active Directory Lightweight Directory Services Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134153</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134153</link>
+      <category>CVE</category>
+      <title>CVE-2026-134153 Windows Secure Socket Tunneling Protocol (SSTP) Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134155</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134155</link>
+      <category>CVE</category>
+      <title>CVE-2026-134155 Windows Remote Access Connection Manager Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134156</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134156</link>
+      <category>CVE</category>
+      <title>CVE-2026-134156 Windows App Client for Windows Desktop Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134157</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134157</link>
+      <category>CVE</category>
+      <title>CVE-2026-134157 Windows Image Acquisition Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134158</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134158</link>
+      <category>CVE</category>
+      <title>CVE-2026-134158 Windows Routing and Remote Access Service (RRAS) Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134160</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134160</link>
+      <category>CVE</category>
+      <title>CVE-2026-134160 Windows Storage Spaces Controller Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134161</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134161</link>
+      <category>CVE</category>
+      <title>CVE-2026-134161 Windows Hyper-V Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-134162</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-134162</link>
+      <category>CVE</category>
+      <title>CVE-2026-134162 Windows IP Routing Management Snapin Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135302</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135302</link>
+      <category>CVE</category>
+      <title>CVE-2026-135302 Microsoft Windows Search Component Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135303</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135303</link>
+      <category>CVE</category>
+      <title>CVE-2026-135303 Windows Universal Plug and Play (UPnP) Device Host Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135304</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135304</link>
+      <category>CVE</category>
+      <title>CVE-2026-135304 Windows iSCSI Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135305</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135305</link>
+      <category>CVE</category>
+      <title>CVE-2026-135305 Windows Fax and Scan Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135306</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135306</link>
+      <category>CVE</category>
+      <title>CVE-2026-135306 Windows iSCSI Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135307</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135307</link>
+      <category>CVE</category>
+      <title>CVE-2026-135307 Windows Work Folders Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135308</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135308</link>
+      <category>CVE</category>
+      <title>CVE-2026-135308 Windows Kernel Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135309</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135309</link>
+      <category>CVE</category>
+      <title>CVE-2026-135309 Windows Fax and Scan Service Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135312</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135312</link>
+      <category>CVE</category>
+      <title>CVE-2026-135312 Windows Narrator Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135313</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135313</link>
+      <category>CVE</category>
+      <title>CVE-2026-135313 Windows Message Queuing Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135314</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135314</link>
+      <category>CVE</category>
+      <title>CVE-2026-135314 Windows Storage Spaces Controller Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135315</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135315</link>
+      <category>CVE</category>
+      <title>CVE-2026-135315 Microsoft Windows Storage Port Driver Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135317</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135317</link>
+      <category>CVE</category>
+      <title>CVE-2026-135317 Windows App Client for Windows Desktop Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135318</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135318</link>
+      <category>CVE</category>
+      <title>CVE-2026-135318 Windows SMB Client Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135319</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135319</link>
+      <category>CVE</category>
+      <title>CVE-2026-135319 Windows SMB Client Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135321</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135321</link>
+      <category>CVE</category>
+      <title>CVE-2026-135321 Windows File Server Resource Management Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135322</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135322</link>
+      <category>CVE</category>
+      <title>CVE-2026-135322 Windows Routing and Remote Access Service (RRAS) Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135323</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135323</link>
+      <category>CVE</category>
+      <title>CVE-2026-135323 Windows SMB Client Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135324</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135324</link>
+      <category>CVE</category>
+      <title>CVE-2026-135324 Windows SMB Client Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135325</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135325</link>
+      <category>CVE</category>
+      <title>CVE-2026-135325 Windows SMB Client Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135326</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135326</link>
+      <category>CVE</category>
+      <title>CVE-2026-135326 Windows Device Association Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135327</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135327</link>
+      <category>CVE</category>
+      <title>CVE-2026-135327 Windows Hyper-V Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136563</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136563</link>
+      <category>CVE</category>
+      <title>CVE-2026-136563 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136564</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136564</link>
+      <category>CVE</category>
+      <title>CVE-2026-136564 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136565</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136565</link>
+      <category>CVE</category>
+      <title>CVE-2026-136565 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136566</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136566</link>
+      <category>CVE</category>
+      <title>CVE-2026-136566 Visual Studio Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136567</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136567</link>
+      <category>CVE</category>
+      <title>CVE-2026-136567 NuGet Client Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136568</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136568</link>
+      <category>CVE</category>
+      <title>CVE-2026-136568 ASP.NET Core Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136569</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136569</link>
+      <category>CVE</category>
+      <title>CVE-2026-136569 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136570</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136570</link>
+      <category>CVE</category>
+      <title>CVE-2026-136570 .NET Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136571</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136571</link>
+      <category>CVE</category>
+      <title>CVE-2026-136571 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136572</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136572</link>
+      <category>CVE</category>
+      <title>CVE-2026-136572 ASP.NET Core Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136573</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136573</link>
+      <category>CVE</category>
+      <title>CVE-2026-136573 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136574</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136574</link>
+      <category>CVE</category>
+      <title>CVE-2026-136574 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136575</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136575</link>
+      <category>CVE</category>
+      <title>CVE-2026-136575 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136576</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136576</link>
+      <category>CVE</category>
+      <title>CVE-2026-136576 Visual Studio Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136577</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136577</link>
+      <category>CVE</category>
+      <title>CVE-2026-136577 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136578</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136578</link>
+      <category>CVE</category>
+      <title>CVE-2026-136578 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136579</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136579</link>
+      <category>CVE</category>
+      <title>CVE-2026-136579 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136580</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136580</link>
+      <category>CVE</category>
+      <title>CVE-2026-136580 ASP.NET Core Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136581</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136581</link>
+      <category>CVE</category>
+      <title>CVE-2026-136581 ASP.NET Core Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137220</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137220</link>
+      <category>CVE</category>
+      <title>CVE-2026-137220 Windows Routing and Remote Access Service (RRAS) Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137222</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137222</link>
+      <category>CVE</category>
+      <title>CVE-2026-137222 Windows Network Diagnostics Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137223</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137223</link>
+      <category>CVE</category>
+      <title>CVE-2026-137223 Windows Remote Access Connection Manager Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137225</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137225</link>
+      <category>CVE</category>
+      <title>CVE-2026-137225 Windows Background Intelligent Transfer Service (BITS) Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137226</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137226</link>
+      <category>CVE</category>
+      <title>CVE-2026-137226 Windows Storage Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139922</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139922</link>
+      <category>CVE</category>
+      <title>CVE-2026-139922 Microsoft QUIC Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139923</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139923</link>
+      <category>CVE</category>
+      <title>CVE-2026-139923 Windows Kernel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139924</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139924</link>
+      <category>CVE</category>
+      <title>CVE-2026-139924 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139925</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139925</link>
+      <category>CVE</category>
+      <title>CVE-2026-139925 Visual Studio Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139926</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139926</link>
+      <category>CVE</category>
+      <title>CVE-2026-139926 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139927</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139927</link>
+      <category>CVE</category>
+      <title>CVE-2026-139927 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141565</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141565</link>
+      <category>CVE</category>
+      <title>CVE-2026-141565 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141566</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141566</link>
+      <category>CVE</category>
+      <title>CVE-2026-141566 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141567</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141567</link>
+      <category>CVE</category>
+      <title>CVE-2026-141567 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141568</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141568</link>
+      <category>CVE</category>
+      <title>CVE-2026-141568 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141569</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141569</link>
+      <category>CVE</category>
+      <title>CVE-2026-141569 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144359</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144359</link>
+      <category>CVE</category>
+      <title>CVE-2026-144359 Visual Studio Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144364</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144364</link>
+      <category>CVE</category>
+      <title>CVE-2026-144364 Windows App Client for Windows Desktop Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144367</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144367</link>
+      <category>CVE</category>
+      <title>CVE-2026-144367 Windows Hyper-V Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144368</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144368</link>
+      <category>CVE</category>
+      <title>CVE-2026-144368 Windows Hyper-V Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144369</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144369</link>
+      <category>CVE</category>
+      <title>CVE-2026-144369 Windows Hyper-V Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-144371</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-144371</link>
+      <category>CVE</category>
+      <title>CVE-2026-144371 Windows Hyper-V Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-128145</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-128145</link>
+      <category>CVE</category>
+      <title>CVE-2026-128145 .NET Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139920</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139920</link>
+      <category>CVE</category>
+      <title>CVE-2026-139920 Microsoft Teams SDK Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-128305</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-128305</link>
+      <category>CVE</category>
+      <title>CVE-2026-128305 Windows Distributed File System (DFS) Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-122599</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122599</link>
+      <category>CVE</category>
+      <title>CVE-2026-122599 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-122613</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122613</link>
+      <category>CVE</category>
+      <title>CVE-2026-122613 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-122637</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122637</link>
+      <category>CVE</category>
+      <title>CVE-2026-122637 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-122753</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122753</link>
+      <category>CVE</category>
+      <title>CVE-2026-122753 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-122960</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122960</link>
+      <category>CVE</category>
+      <title>CVE-2026-122960 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-124208</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-124208</link>
+      <category>CVE</category>
+      <title>CVE-2026-124208 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-125150</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125150</link>
+      <category>CVE</category>
+      <title>CVE-2026-125150 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-125153</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125153</link>
+      <category>CVE</category>
+      <title>CVE-2026-125153 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-125555</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125555</link>
+      <category>CVE</category>
+      <title>CVE-2026-125555 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-126513</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-126513</link>
+      <category>CVE</category>
+      <title>CVE-2026-126513 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-128158</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-128158</link>
+      <category>CVE</category>
+      <title>CVE-2026-128158 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-129191</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-129191</link>
+      <category>CVE</category>
+      <title>CVE-2026-129191 Microsoft Office Word Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135334</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135334</link>
+      <category>CVE</category>
+      <title>CVE-2026-135334 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135335</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135335</link>
+      <category>CVE</category>
+      <title>CVE-2026-135335 Microsoft Office Excel Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135336</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135336</link>
+      <category>CVE</category>
+      <title>CVE-2026-135336 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135337</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135337</link>
+      <category>CVE</category>
+      <title>CVE-2026-135337 Microsoft Office SharePoint Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135338</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135338</link>
+      <category>CVE</category>
+      <title>CVE-2026-135338 Microsoft Office PowerPoint Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135339</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135339</link>
+      <category>CVE</category>
+      <title>CVE-2026-135339 Microsoft Office Word Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135340</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135340</link>
+      <category>CVE</category>
+      <title>CVE-2026-135340 Microsoft Office Word Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135341</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135341</link>
+      <category>CVE</category>
+      <title>CVE-2026-135341 Microsoft Office Word Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135342</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135342</link>
+      <category>CVE</category>
+      <title>CVE-2026-135342 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135343</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135343</link>
+      <category>CVE</category>
+      <title>CVE-2026-135343 Microsoft Office Word Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135344</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135344</link>
+      <category>CVE</category>
+      <title>CVE-2026-135344 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135346</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135346</link>
+      <category>CVE</category>
+      <title>CVE-2026-135346 Windows Storport Miniport Driver Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135347</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135347</link>
+      <category>CVE</category>
+      <title>CVE-2026-135347 Windows PowerShell Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135349</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135349</link>
+      <category>CVE</category>
+      <title>CVE-2026-135349 Windows Server Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135350</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135350</link>
+      <category>CVE</category>
+      <title>CVE-2026-135350 Windows Remote Access Connection Manager Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135351</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135351</link>
+      <category>CVE</category>
+      <title>CVE-2026-135351 Universal Plug and Play (upnp.dll) Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135352</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135352</link>
+      <category>CVE</category>
+      <title>CVE-2026-135352 Microsoft QUIC Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135353</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135353</link>
+      <category>CVE</category>
+      <title>CVE-2026-135353 Windows OLE Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-135354</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135354</link>
+      <category>CVE</category>
+      <title>CVE-2026-135354 Windows Storage Spaces Controller Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136557</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136557</link>
+      <category>CVE</category>
+      <title>CVE-2026-136557 Windows EAPHost Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136561</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136561</link>
+      <category>CVE</category>
+      <title>CVE-2026-136561 Microsoft Office SharePoint Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-136562</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136562</link>
+      <category>CVE</category>
+      <title>CVE-2026-136562 Microsoft Office SharePoint Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137204</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137204</link>
+      <category>CVE</category>
+      <title>CVE-2026-137204 Windows Message Queuing Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137205</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137205</link>
+      <category>CVE</category>
+      <title>CVE-2026-137205 Windows Client for NFS Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137206</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137206</link>
+      <category>CVE</category>
+      <title>CVE-2026-137206 Windows RNDIS Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137207</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137207</link>
+      <category>CVE</category>
+      <title>CVE-2026-137207 Windows Distributed Transaction Coordinator Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137208</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137208</link>
+      <category>CVE</category>
+      <title>CVE-2026-137208 Windows Telephony Service Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137209</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137209</link>
+      <category>CVE</category>
+      <title>CVE-2026-137209 Server for NFS Denial of Service Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137210</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137210</link>
+      <category>CVE</category>
+      <title>CVE-2026-137210 Quality Windows Audio/Video Experience (QWAVE) service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137211</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137211</link>
+      <category>CVE</category>
+      <title>CVE-2026-137211 Windows Work Folder Service Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137212</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137212</link>
+      <category>CVE</category>
+      <title>CVE-2026-137212 Storage Spaces Controller Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137213</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137213</link>
+      <category>CVE</category>
+      <title>CVE-2026-137213 Windows Kernel Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137214</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137214</link>
+      <category>CVE</category>
+      <title>CVE-2026-137214 Windows Work Folder Service Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137215</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137215</link>
+      <category>CVE</category>
+      <title>CVE-2026-137215 Windows RNDIS Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137216</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137216</link>
+      <category>CVE</category>
+      <title>CVE-2026-137216 Windows NFC Class Extension Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137227</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137227</link>
+      <category>CVE</category>
+      <title>CVE-2026-137227 Windows NVMe over Fabrics Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137228</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137228</link>
+      <category>CVE</category>
+      <title>CVE-2026-137228 Windows Remote Access Connection Manager Tampering Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-137229</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-137229</link>
+      <category>CVE</category>
+      <title>CVE-2026-137229 Windows Enhanced Storage Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139914</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139914</link>
+      <category>CVE</category>
+      <title>CVE-2026-139914 Windows NTFS Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-139915</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139915</link>
+      <category>CVE</category>
+      <title>CVE-2026-139915 Microsoft Management Infrastructure Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141570</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141570</link>
+      <category>CVE</category>
+      <title>CVE-2026-141570 Microsoft Office Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141571</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141571</link>
+      <category>CVE</category>
+      <title>CVE-2026-141571 Microsoft Office SharePoint Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141572</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141572</link>
+      <category>CVE</category>
+      <title>CVE-2026-141572 Microsoft Office SharePoint Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141573</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141573</link>
+      <category>CVE</category>
+      <title>CVE-2026-141573 Microsoft Office Project Server Spoofing Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141574</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141574</link>
+      <category>CVE</category>
+      <title>CVE-2026-141574 Microsoft Office Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141575</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141575</link>
+      <category>CVE</category>
+      <title>CVE-2026-141575 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141576</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141576</link>
+      <category>CVE</category>
+      <title>CVE-2026-141576 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141577</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141577</link>
+      <category>CVE</category>
+      <title>CVE-2026-141577 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141578</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141578</link>
+      <category>CVE</category>
+      <title>CVE-2026-141578 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141579</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141579</link>
+      <category>CVE</category>
+      <title>CVE-2026-141579 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141580</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141580</link>
+      <category>CVE</category>
+      <title>CVE-2026-141580 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141581</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141581</link>
+      <category>CVE</category>
+      <title>CVE-2026-141581 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141582</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141582</link>
+      <category>CVE</category>
+      <title>CVE-2026-141582 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141583</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141583</link>
+      <category>CVE</category>
+      <title>CVE-2026-141583 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141584</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141584</link>
+      <category>CVE</category>
+      <title>CVE-2026-141584 Microsoft Graphics Component Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141586</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141586</link>
+      <category>CVE</category>
+      <title>CVE-2026-141586 Microsoft Office Excel Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141649</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141649</link>
+      <category>CVE</category>
+      <title>CVE-2026-141649 Microsoft Office Word Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141650</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141650</link>
+      <category>CVE</category>
+      <title>CVE-2026-141650 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141651</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141651</link>
+      <category>CVE</category>
+      <title>CVE-2026-141651 Microsoft Office Elevation of Privilege Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141652</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141652</link>
+      <category>CVE</category>
+      <title>CVE-2026-141652 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141653</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141653</link>
+      <category>CVE</category>
+      <title>CVE-2026-141653 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141654</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141654</link>
+      <category>CVE</category>
+      <title>CVE-2026-141654 Microsoft Office Outlook Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141655</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141655</link>
+      <category>CVE</category>
+      <title>CVE-2026-141655 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141656</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141656</link>
+      <category>CVE</category>
+      <title>CVE-2026-141656 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141657</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141657</link>
+      <category>CVE</category>
+      <title>CVE-2026-141657 Microsoft Office Outlook Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141658</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141658</link>
+      <category>CVE</category>
+      <title>CVE-2026-141658 Microsoft Office Outlook Information Disclosure Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-141659</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-141659</link>
+      <category>CVE</category>
+      <title>CVE-2026-141659 Microsoft Office PowerPoint Remote Code Execution Vulnerability</title>
+      
+      <pubDate>Tue, 08 Dec 2026 08:00:00 -0800</pubDate>
+    </item>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+  </channel>
+</rss>

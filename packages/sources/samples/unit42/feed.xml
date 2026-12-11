@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:dcterms="http://purl.org/dc/terms/"
+>
+
+<channel>
+	<title>Unit 42</title>
+	<atom:link href="https://unit42.paloaltonetworks.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://unit42.paloaltonetworks.com/</link>
+	
+	<lastBuildDate>Fri, 11 Dec 2026 18:48:24 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://unit42.paloaltonetworks.com/wp-content/uploads/2024/06/icon-Unit42-180x180-1.png</url>
+	<title>Unit 42</title>
+	<link>https://unit42.paloaltonetworks.com/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>NemesIIS: Critical Unauthenticated Vulnerabilities in Microsoft IIS, ASP.NET Actively Exploited (Updated Dec 11)</title>
+		<link>https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/</link>
+		
+		<dc:creator><![CDATA[Unit 42]]></dc:creator>
+		<pubDate>Fri, 11 Dec 2026 18:38:29 +0000</pubDate>
+				<category><![CDATA[High Profile Threats]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[.NET Framework]]></category>
+		<category><![CDATA[HTTP]]></category>
+		<category><![CDATA[Remote Code Execution]]></category>
+		<category><![CDATA[web server]]></category>
+		<category><![CDATA[Windows]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=191085</guid>
+
+					
+		
+		
+		
+		<readTime>13</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/06_Vulnerabilities_1920x900-6-300x300.jpg</featuredImage>
+		<dcterms:extent>13</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/06_Vulnerabilities_1920x900-6.jpg" type="image/jpeg"  length="1645038"/>
+			</item>
+		<item>
+		<title>How Agentic AI Is Changing the Healthcare Cyberthreat Landscape</title>
+		<link>https://unit42.paloaltonetworks.com/agentic-ai-healthcare-landscape/</link>
+		
+		<dc:creator><![CDATA[Kathi Whitbey]]></dc:creator>
+		<pubDate>Wed, 09 Dec 2026 17:40:58 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[Healthcare]]></category>
+		<category><![CDATA[IoT Security]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=191098</guid>
+
+					
+		
+		
+		
+		<readTime>5</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/12_Myth-Busting_Category_1505x922-1-300x300.jpg</featuredImage>
+		<dcterms:extent>5</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/12_Myth-Busting_Category_1505x922-1.jpg" type="image/jpeg"  length="1079026"/>
+			</item>
+		<item>
+		<title>Palo Alto Networks AI Security Research Accepted to the NeurIPS 2026 Main Conference</title>
+		<link>https://unit42.paloaltonetworks.com/neurips-conference-ai-security-research/</link>
+		
+		<dc:creator><![CDATA[Hongliang Liu, Yuhao Wu and Tony Li]]></dc:creator>
+		<pubDate>Mon, 07 Dec 2026 23:00:42 +0000</pubDate>
+				<category><![CDATA[Conference]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[LLM]]></category>
+		<category><![CDATA[neural networks]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190995</guid>
+
+					
+		
+		
+		
+		<readTime>4</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/08_General_Category_1505x922-1-300x300.jpg</featuredImage>
+		<dcterms:extent>4</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/08_General_Category_1505x922-1.jpg" type="image/jpeg"  length="975494"/>
+			</item>
+		<item>
+		<title>The Risk of Consumer-to-Corporate Re-Sent Emails</title>
+		<link>https://unit42.paloaltonetworks.com/resent-email-phishing-bypass/</link>
+		
+		<dc:creator><![CDATA[Roni Yehanov]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 23:00:13 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[cryptographic]]></category>
+		<category><![CDATA[metadata]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190876</guid>
+
+					
+		
+		
+		
+		<readTime>10</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/07_email_compromise_Category_1920x900-300x300.jpg</featuredImage>
+		<dcterms:extent>10</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/07_email_compromise_Category_1920x900.jpg" type="image/jpeg"  length="973578"/>
+			</item>
+		<item>
+		<title>Perspectives on the Cryptographic Threat Horizon</title>
+		<link>https://unit42.paloaltonetworks.com/cryptographic-threat-horizon/</link>
+		
+		<dc:creator><![CDATA[Rikki George]]></dc:creator>
+		<pubDate>Wed, 02 Dec 2026 23:00:38 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[cryptographic]]></category>
+		<category><![CDATA[encryption]]></category>
+		<category><![CDATA[Frontier AI]]></category>
+		<category><![CDATA[Quantum Computing]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190855</guid>
+
+					
+		
+		
+		
+		<readTime>7</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/09_Listicle_Category_1505x922-1-300x300.jpg</featuredImage>
+		<dcterms:extent>7</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/09_Listicle_Category_1505x922-1.jpg" type="image/jpeg"  length="708952"/>
+			</item>
+		<item>
+		<title>Neural Override: The Evolution of a Python RAT That Uses AI to Plan Its Own Attacks and Target SCADA Systems</title>
+		<link>https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/</link>
+		
+		<dc:creator><![CDATA[Asher Davila, Chris Navarrete and Doel Santos]]></dc:creator>
+		<pubDate>Wed, 02 Dec 2026 15:00:42 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[API]]></category>
+		<category><![CDATA[DDoS attacks]]></category>
+		<category><![CDATA[ICS]]></category>
+		<category><![CDATA[neural networks]]></category>
+		<category><![CDATA[Operational Technology]]></category>
+		<category><![CDATA[Python]]></category>
+		<category><![CDATA[Telegram]]></category>
+		<category><![CDATA[Windows]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190752</guid>
+
+					
+		
+		
+		
+		<readTime>10</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/AdobeStock_799983387-1-1-300x300.jpg</featuredImage>
+		<dcterms:extent>10</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/12/AdobeStock_799983387-1-1-scaled.jpg" type="image/jpeg"  length="503127"/>
+			</item>
+		<item>
+		<title>Pushing the Boundaries of PPL: EDR Tampering via PPLhost</title>
+		<link>https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/</link>
+		
+		<dc:creator><![CDATA[Eli Birkan]]></dc:creator>
+		<pubDate>Tue, 01 Dec 2026 23:00:43 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[EDR]]></category>
+		<category><![CDATA[LSASS]]></category>
+		<category><![CDATA[Mimikatz]]></category>
+		<category><![CDATA[PLLhost]]></category>
+		<category><![CDATA[Proof of Concept]]></category>
+		<category><![CDATA[Protected Process Light]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190403</guid>
+
+					
+		
+		
+		
+		<readTime>10</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/04_Malware_Category_1920x900-8-300x300.jpg</featuredImage>
+		<dcterms:extent>10</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/04_Malware_Category_1920x900-8.jpg" type="image/jpeg"  length="1400619"/>
+			</item>
+		<item>
+		<title>Incident Response at a Tipping Point: Why Agentic Attacks Demand Faster Decisions</title>
+		<link>https://unit42.paloaltonetworks.com/incident-response-tipping-point/</link>
+		
+		<dc:creator><![CDATA[Andy Piazza]]></dc:creator>
+		<pubDate>Tue, 01 Dec 2026 21:45:59 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[Frontier AI]]></category>
+		<category><![CDATA[incident response]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189936</guid>
+
+					
+		
+		
+		
+		<readTime>4</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/03_Interview_Category_1505x922-1-300x300.jpg</featuredImage>
+		<dcterms:extent>4</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/03_Interview_Category_1505x922-1.jpg" type="image/jpeg"  length="913936"/>
+			</item>
+		<item>
+		<title>The Evolution of CyberAv3ngers Water and Wastewater Systems Targeting</title>
+		<link>https://unit42.paloaltonetworks.com/cyberav3ngers-ics-attacks/</link>
+		
+		<dc:creator><![CDATA[Unit 42]]></dc:creator>
+		<pubDate>Mon, 30 Nov 2026 22:00:04 +0000</pubDate>
+				<category><![CDATA[Nation-State Cyberattacks]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[CyberAv3ngers]]></category>
+		<category><![CDATA[MFA]]></category>
+		<category><![CDATA[node]]></category>
+		<category><![CDATA[Operational Technology]]></category>
+		<category><![CDATA[RDP]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190246</guid>
+
+					
+		
+		
+		
+		<readTime>12</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/08_Cybercrime_Category_1920x900-1-300x300.jpg</featuredImage>
+		<dcterms:extent>12</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/08_Cybercrime_Category_1920x900-1.jpg" type="image/jpeg"  length="1259355"/>
+			</item>
+		<item>
+		<title>The AI Threat Horizon: Why Speed, Edge AI and Baselines Are Our Best Defense</title>
+		<link>https://unit42.paloaltonetworks.com/ai-threat-horizon/</link>
+		
+		<dc:creator><![CDATA[Yoni Allon]]></dc:creator>
+		<pubDate>Wed, 25 Nov 2026 15:00:09 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[endpoint]]></category>
+		<category><![CDATA[real-time detection]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190215</guid>
+
+					
+		
+		
+		
+		<readTime>4</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/05_Opinion_Category_1505x922-300x300.jpg</featuredImage>
+		<dcterms:extent>4</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/05_Opinion_Category_1505x922.jpg" type="image/jpeg"  length="481462"/>
+			</item>
+		<item>
+		<title>NGINX HTTP/2 Use-After-Free: CVE-2026-123633</title>
+		<link>https://unit42.paloaltonetworks.com/cve-2026-123633-nginx-http2-vulnerability/</link>
+		
+		<dc:creator><![CDATA[Bon Berry]]></dc:creator>
+		<pubDate>Tue, 24 Nov 2026 23:00:14 +0000</pubDate>
+				<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[CVE-2026-123633]]></category>
+		<category><![CDATA[memN0ps]]></category>
+		<category><![CDATA[NGINX]]></category>
+		<category><![CDATA[Proxy]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190150</guid>
+
+					
+		
+		
+		
+		<readTime>10</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Security-Technology_Category_1920x900-300x300.jpg</featuredImage>
+		<dcterms:extent>10</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Security-Technology_Category_1920x900.jpg" type="image/jpeg"  length="954235"/>
+			</item>
+		<item>
+		<title>Recent Trends and Tactics of Agentic AI Attacks</title>
+		<link>https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/</link>
+		
+		<dc:creator><![CDATA[Noa Dekel and Tom Fakterman]]></dc:creator>
+		<pubDate>Tue, 24 Nov 2026 15:00:19 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[AI agents]]></category>
+		<category><![CDATA[Credential Harvesting]]></category>
+		<category><![CDATA[Lateral Movement]]></category>
+		<category><![CDATA[privilege escalation]]></category>
+		<category><![CDATA[Reconnaissance]]></category>
+		<category><![CDATA[Remote Access Trojan]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190007</guid>
+
+					
+		
+		
+		
+		<readTime>17</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/AdobeStock_260323351-2-300x300.jpeg</featuredImage>
+		<dcterms:extent>17</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/AdobeStock_260323351-2.jpeg" type="image/jpeg"  length="845233"/>
+			</item>
+		<item>
+		<title>Dialing for Data: Inside the Com’s High-Profile Heists</title>
+		<link>https://unit42.paloaltonetworks.com/com-affiliate-vishing-attacks/</link>
+		
+		<dc:creator><![CDATA[Unit 42]]></dc:creator>
+		<pubDate>Fri, 20 Nov 2026 22:00:25 +0000</pubDate>
+				<category><![CDATA[Cybercrime]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[Bling Libra]]></category>
+		<category><![CDATA[browser extension]]></category>
+		<category><![CDATA[Extortion]]></category>
+		<category><![CDATA[social engineering]]></category>
+		<category><![CDATA[Vishing]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189953</guid>
+
+					
+		
+		
+		
+		<readTime>11</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/12_Cybercrime_Category_1920x900-300x300.jpg</featuredImage>
+		<dcterms:extent>11</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/12_Cybercrime_Category_1920x900.jpg" type="image/jpeg"  length="852737"/>
+			</item>
+		<item>
+		<title>Borrowed Code, Real Consequences: What OPTIMJACK Teaches Us</title>
+		<link>https://unit42.paloaltonetworks.com/optimjack-supply-chain-attack/</link>
+		
+		<dc:creator><![CDATA[Sherrod DeGrippo]]></dc:creator>
+		<pubDate>Tue, 17 Nov 2026 20:43:14 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[JavaScript]]></category>
+		<category><![CDATA[malicious injection attack]]></category>
+		<category><![CDATA[payload]]></category>
+		<category><![CDATA[software supply-chain attack]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189918</guid>
+
+					
+		
+		
+		
+		<readTime>3</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/09_Opinion_Category_1505x922-300x300.jpg</featuredImage>
+		<dcterms:extent>3</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/09_Opinion_Category_1505x922.jpg" type="image/jpeg"  length="566151"/>
+			</item>
+		<item>
+		<title>QUIC and Covert: Novel HTTP/3-Powered RATs Target Southeast Asian Governments</title>
+		<link>https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments/</link>
+		
+		<dc:creator><![CDATA[Tom Fakterman]]></dc:creator>
+		<pubDate>Mon, 16 Nov 2026 23:00:55 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[backdoor]]></category>
+		<category><![CDATA[Credential Harvesting]]></category>
+		<category><![CDATA[data exfiltration]]></category>
+		<category><![CDATA[DLL Sideloading]]></category>
+		<category><![CDATA[phishing]]></category>
+		<category><![CDATA[shellcode]]></category>
+		<category><![CDATA[TGR-STA-0049]]></category>
+		<category><![CDATA[XOR]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189752</guid>
+
+					
+		
+		
+		
+		<readTime>26</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Nation-State-cyberattacks_1920x900-3-300x300.jpg</featuredImage>
+		<dcterms:extent>26</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Nation-State-cyberattacks_1920x900-3.jpg" type="image/jpeg"  length="1508396"/>
+			</item>
+	</channel>
+</rss>

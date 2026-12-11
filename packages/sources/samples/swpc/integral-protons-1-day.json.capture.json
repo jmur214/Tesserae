@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "protons",
+  "url": "https://services.swpc.noaa.gov/json/goes/primary/integral-protons-1-day.json",
+  "capturedAt": "2026-12-11T18:53:36.605Z",
+  "serverDate": "2026-12-11T18:53:21.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:52:55.000Z",
+  "route": "direct",
+  "file": "integral-protons-1-day.json",
+  "storedEncoding": "identity",
+  "sha256": "e324e8fee1f081e6d0160b10c3a037eda09b42750b99d2222b79c9fed4e55d1e",
+  "bytes": 241451,
+  "truncation": null,
+  "dataTime": "2026-12-11T18:45:00.000Z"
+}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "ncsc-uk",
+  "endpoint": "feed",
+  "url": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml",
+  "capturedAt": "2026-12-11T18:57:07.520Z",
+  "serverDate": "2026-12-11T18:57:07.000Z",
+  "httpStatus": 200,
+  "contentType": "application/rss+xml; charset=utf-8",
+  "lastModified": "2026-12-11T15:49:22.000Z",
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "93a953a4fbe486268c6ea0ec6041f94d308db5d18147b3c8b32ee7c0130a3698",
+  "bytes": 11672,
+  "truncation": null,
+  "dataTime": "2026-12-09T12:00:00.000Z"
+}

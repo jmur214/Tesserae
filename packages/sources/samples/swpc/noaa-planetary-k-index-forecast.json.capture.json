@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "kp-forecast",
+  "url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json",
+  "capturedAt": "2026-12-11T18:53:31.612Z",
+  "serverDate": "2026-12-11T18:53:31.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:53:05.000Z",
+  "route": "direct",
+  "file": "noaa-planetary-k-index-forecast.json",
+  "storedEncoding": "identity",
+  "sha256": "b6542ba89b2aec296243d51695765e53a33297fb30444d290009590dc067d93a",
+  "bytes": 6905,
+  "truncation": null,
+  "dataTime": "2026-12-11T15:00:00.000Z"
+}

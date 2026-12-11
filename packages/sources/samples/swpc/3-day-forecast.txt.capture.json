@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "forecast",
+  "url": "https://services.swpc.noaa.gov/text/3-day-forecast.txt",
+  "capturedAt": "2026-12-11T18:53:38.596Z",
+  "serverDate": "2026-12-11T18:53:00.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-11T18:52:34.000Z",
+  "route": "direct",
+  "file": "3-day-forecast.txt",
+  "storedEncoding": "identity",
+  "sha256": "a4af74fb06a576195aa711e0596318de6237c4bf76f04edebbdc7e21a16d7246",
+  "bytes": 1891,
+  "truncation": null,
+  "dataTime": "2026-12-11T12:30:00.000Z"
+}

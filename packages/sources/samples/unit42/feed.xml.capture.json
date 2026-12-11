@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "unit42",
+  "endpoint": "feed",
+  "url": "https://unit42.paloaltonetworks.com/feed/",
+  "capturedAt": "2026-12-11T18:57:18.799Z",
+  "serverDate": "2026-12-11T18:57:18.000Z",
+  "httpStatus": 200,
+  "contentType": "application/rss+xml; charset=UTF-8",
+  "lastModified": "2026-12-11T18:48:24.000Z",
+  "route": "direct",
+  "file": "feed.xml",
+  "storedEncoding": "identity",
+  "sha256": "07445b14fa3798286156b4a7e808fdcaa6d534b3042243e442dfff043e960949",
+  "bytes": 17354,
+  "truncation": {
+    "kept": "Headlines, links, dates and categories, verbatim. 16 elements carrying article text (description, summary, content) were removed.",
+    "original": "15 items, 23950 bytes"
+  },
+  "dataTime": "2026-12-11T18:38:29.000Z"
+}

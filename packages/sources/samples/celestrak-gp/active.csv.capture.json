@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "celestrak-gp",
+  "endpoint": "active",
+  "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv",
+  "capturedAt": "2026-12-11T18:31:23.000Z",
+  "serverDate": "2026-12-11T18:31:23.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=UTF-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "active.csv.gz",
+  "storedEncoding": "gzip",
+  "sha256": "47ff4cc4ae0102d2bd79a0e5948d87cceefe15ffda14283b2d1a6c14fa4960f1",
+  "bytes": 2534833,
+  "truncation": null,
+  "dataTime": "2026-12-11T17:37:27.979Z",
+  "notes": "Captured with curl; capture time is the server's Date header."
+}

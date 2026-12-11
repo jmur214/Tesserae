@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"
+        xmlns:content="http://purl.org/rss/1.0/modules/content/"
+        xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+        xmlns:dc="http://purl.org/dc/elements/1.1/"
+        xmlns:atom="http://www.w3.org/2005/Atom"
+        >
+
+<channel>
+        <title>BleepingComputer</title>
+
+        <link>https://www.bleepingcomputer.com/</link>
+        
+        <pubDate>Fri, 11 Dec 2026 18:50:28 GMT</pubDate>
+        <generator>https://www.bleepingcomputer.com/</generator>
+        <language>en</language>
+        <atom:link href="https://www.bleepingcomputer.com/feed/" rel="self" type="application/rss+xml" />
+        
+ <item>
+        <title>Czech government shuts down IT systems to contain cyberattack</title>
+        <link>https://www.bleepingcomputer.com/news/security/czech-government-shuts-down-it-systems-to-contain-cyberattack/</link>
+        <pubDate>Fri, 11 Dec 2026 13:20:25 -0500</pubDate>
+        <dc:creator>Bill Toulas</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <category><![CDATA[Government]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/czech-government-shuts-down-it-systems-to-contain-cyberattack/</guid>
+        
+ </item>
+
+ <item>
+        <title>Unpatched critical orjson Python library flaws allow code execution</title>
+        <link>https://www.bleepingcomputer.com/news/security/unpatched-critical-orjson-python-library-flaws-allow-code-execution/</link>
+        <pubDate>Fri, 11 Dec 2026 12:48:35 -0500</pubDate>
+        <dc:creator>Bill Toulas</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/unpatched-critical-orjson-python-library-flaws-allow-code-execution/</guid>
+        
+ </item>
+
+ <item>
+        <title>FL Studio tells users 'please update' to fix code execution flaw</title>
+        <link>https://www.bleepingcomputer.com/news/security/fl-studio-tells-users-please-update-to-fix-code-execution-flaw/</link>
+        <pubDate>Fri, 11 Dec 2026 12:30:58 -0500</pubDate>
+        <dc:creator>Ax Sharma</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/fl-studio-tells-users-please-update-to-fix-code-execution-flaw/</guid>
+        
+ </item>
+
+ <item>
+        <title>Police seize Chaos ransomware sites, confirm link to BlackSuit</title>
+        <link>https://www.bleepingcomputer.com/news/security/police-seize-chaos-ransomware-sites-confirm-link-to-blacksuit/</link>
+        <pubDate>Fri, 11 Dec 2026 12:09:20 -0500</pubDate>
+        <dc:creator>Lawrence Abrams</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/police-seize-chaos-ransomware-sites-confirm-link-to-blacksuit/</guid>
+        
+ </item>
+
+ <item>
+        <title>Telecom is a Production System: Closing the Enterprise Security Blind Spot</title>
+        <link>https://www.bleepingcomputer.com/news/security/telecom-is-a-production-system-closing-the-enterprise-security-blind-spot/</link>
+        <pubDate>Fri, 11 Dec 2026 10:01:11 -0500</pubDate>
+        <dc:creator>Sponsored by Cape</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/telecom-is-a-production-system-closing-the-enterprise-security-blind-spot/</guid>
+        
+ </item>
+
+ <item>
+        <title>GitHub says hackers breached 4,300 internal repos in May incident</title>
+        <link>https://www.bleepingcomputer.com/news/security/github-says-hackers-breached-4-300-internal-repos-in-may-incident/</link>
+        <pubDate>Fri, 11 Dec 2026 05:58:58 -0500</pubDate>
+        <dc:creator>Sergiu Gatlan</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/github-says-hackers-breached-4-300-internal-repos-in-may-incident/</guid>
+        
+ </item>
+
+ <item>
+        <title>F5 warns of BIG-IP APM, AI security zero-days exploited in attacks</title>
+        <link>https://www.bleepingcomputer.com/news/security/f5-patches-big-ip-apm-ai-security-flaws-exploited-as-zero-days/</link>
+        <pubDate>Fri, 11 Dec 2026 04:34:17 -0500</pubDate>
+        <dc:creator>Sergiu Gatlan</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/f5-patches-big-ip-apm-ai-security-flaws-exploited-as-zero-days/</guid>
+        
+ </item>
+
+ <item>
+        <title>Microsoft confirms Windows Hello issues after December updates</title>
+        <link>https://www.bleepingcomputer.com/news/microsoft/microsoft-confirms-windows-hello-issues-after-december-updates/</link>
+        <pubDate>Fri, 11 Dec 2026 03:23:15 -0500</pubDate>
+        <dc:creator>Sergiu Gatlan</dc:creator>
+        
+        <category><![CDATA[Microsoft]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/microsoft/microsoft-confirms-windows-hello-issues-after-december-updates/</guid>
+        
+ </item>
+
+ <item>
+        <title>Hackers reportedly breach US Cyber Command, target Pentagon</title>
+        <link>https://www.bleepingcomputer.com/news/security/hackers-reportedly-breach-us-cyber-command-target-pentagon/</link>
+        <pubDate>Fri, 11 Dec 2026 02:04:46 -0500</pubDate>
+        <dc:creator>Sergiu Gatlan</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/hackers-reportedly-breach-us-cyber-command-target-pentagon/</guid>
+        
+ </item>
+
+ <item>
+        <title>Exposed ransomware server reveals 238 compromised FortiGate firewalls</title>
+        <link>https://www.bleepingcomputer.com/news/security/exposed-ransomware-server-reveals-238-compromised-fortigate-firewalls/</link>
+        <pubDate>Thu, 10 Dec 2026 18:15:51 -0500</pubDate>
+        <dc:creator>Lawrence Abrams</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/exposed-ransomware-server-reveals-238-compromised-fortigate-firewalls/</guid>
+        
+ </item>
+
+ <item>
+        <title>New Palo Alto Networks PAN-OS flaw actively targeted in attacks</title>
+        <link>https://www.bleepingcomputer.com/news/security/new-palo-alto-networks-pan-os-flaw-actively-targeted-in-attacks/</link>
+        <pubDate>Thu, 10 Dec 2026 17:37:40 -0500</pubDate>
+        <dc:creator>Bill Toulas</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/new-palo-alto-networks-pan-os-flaw-actively-targeted-in-attacks/</guid>
+        
+ </item>
+
+ <item>
+        <title>New TurnTag ICS malware changed settings in attacks on water utilities</title>
+        <link>https://www.bleepingcomputer.com/news/security/new-turntag-ics-malware-changed-settings-in-attacks-on-water-utilities/</link>
+        <pubDate>Thu, 10 Dec 2026 16:38:10 -0500</pubDate>
+        <dc:creator>Bill Toulas</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/new-turntag-ics-malware-changed-settings-in-attacks-on-water-utilities/</guid>
+        
+ </item>
+
+ <item>
+        <title>Microsoft releases emergency patch for new IIS zero-day exploited in attacks</title>
+        <link>https://www.bleepingcomputer.com/news/security/microsoft-releases-emergency-patch-for-new-iis-zero-day-exploited-in-attacks/</link>
+        <pubDate>Thu, 10 Dec 2026 15:18:19 -0500</pubDate>
+        <dc:creator>Lawrence Abrams</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <category><![CDATA[Microsoft]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/microsoft-releases-emergency-patch-for-new-iis-zero-day-exploited-in-attacks/</guid>
+        
+ </item>
+
+ <item>
+        <title>ShinyHunters FBI breach exposed sensitive data of at least 100,000 people</title>
+        <link>https://www.bleepingcomputer.com/news/security/shinyhunters-fbi-breach-exposed-sensitive-data-of-at-least-100-000-people/</link>
+        <pubDate>Thu, 10 Dec 2026 14:39:59 -0500</pubDate>
+        <dc:creator>Lawrence Abrams</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/shinyhunters-fbi-breach-exposed-sensitive-data-of-at-least-100-000-people/</guid>
+        
+ </item>
+
+ <item>
+        <title>Threat hunting with Wazuh: Finding threats that evade detection</title>
+        <link>https://www.bleepingcomputer.com/news/security/threat-hunting-with-wazuh-finding-threats-that-evade-detection/</link>
+        <pubDate>Thu, 10 Dec 2026 12:28:06 -0500</pubDate>
+        <dc:creator>Sponsored by Wazuh</dc:creator>
+        
+        <category><![CDATA[Security]]></category>
+
+        <guid>https://www.bleepingcomputer.com/news/security/threat-hunting-with-wazuh-finding-threats-that-evade-detection/</guid>
+        
+ </item>
+
+</channel>
+</rss>

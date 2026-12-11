@@ -1,0 +1,144 @@
+/**
+ * Capturing real samples.
+ *
+ * `captureEndpoint` fetches through the egress gateway and stores the body
+ * byte-exact with its capture record. `importCapture` records a response
+ * obtained some other way (for example with curl), saying so in its route.
+ */
+import type { DefinedSource } from './define';
+import type { EgressGateway } from './egress';
+import { type CaptureMeta, type SampleScope, writeSample } from './samples';
+import type { AssembleContext, Endpoint, FetchContext, ParseResult } from './types';
+
+export function defaultScope(source: DefinedSource): SampleScope {
+  return source.manifest.licence.redistribution === 'bundled' ? 'bundled' : 'local';
+}
+
+export function endpointOf(source: DefinedSource, name: string): Endpoint {
+  const e = source.endpoints.find((x) => x.name === name);
+  if (!e) throw new Error(`${source.manifest.id} has no endpoint "${name}". It has: ${source.endpoints.map((x) => x.name).join(', ')}`);
+  return e;
+}
+
+export function fetchContext(gateway: EgressGateway, source: DefinedSource, now: Date): AssembleContext {
+  const fetchBytes = async (url: string) => (await gateway.fetch(source.manifest.id, url)).body;
+  return {
+    now,
+    secret: (name) => process.env[name],
+    fetchBytes,
+    fetchText: async (url) => new TextDecoder().decode(await fetchBytes(url)),
+  };
+}
+
+export async function resolveUrl(endpoint: Endpoint, ctx: FetchContext): Promise<string> {
+  return typeof endpoint.url === 'string' ? endpoint.url : await endpoint.url(ctx);
+}
+
+export interface CaptureOutcome {
+  meta: CaptureMeta;
+  result: ParseResult;
+}
+
+export interface CaptureOptions {
+  now?: Date;
+  scope?: SampleScope;
+  /** CVE IDs other bundled samples mention, kept when a subset is taken. */
+  keepCves?: ReadonlySet<string>;
+}
+
+export async function captureEndpoint(
+  gateway: EgressGateway,
+  source: DefinedSource,
+  endpointName: string,
+  opts: CaptureOptions = {},
+): Promise<CaptureOutcome> {
+  const endpoint = endpointOf(source, endpointName);
+  const now = opts.now ?? new Date();
+  const ctx = fetchContext(gateway, source, now);
+  if (endpoint.assemble) {
+    const capturedAt = new Date().toISOString();
+    const a = await endpoint.assemble(ctx);
+    return importCapture(source, endpointName, a.body, {
+      url: a.url,
+      capturedAt,
+      serverDate: null,
+      httpStatus: 200,
+      contentType: 'application/zip',
+      lastModified: null,
+      route: 'direct',
+      notes: a.notes,
+      scope: opts.scope,
+      keepCves: opts.keepCves,
+    });
+  }
+  const url = await resolveUrl(endpoint, ctx);
+  const res = await gateway.fetch(source.manifest.id, url, { headers: endpoint.headers });
+  return importCapture(source, endpointName, res.body, {
+    url: res.url,
+    capturedAt: res.obtainedAt,
+    serverDate: res.serverDate,
+    httpStatus: res.status,
+    contentType: res.contentType,
+    lastModified: res.headers['last-modified'] ? new Date(res.headers['last-modified']).toISOString() : null,
+    route: 'direct',
+    scope: opts.scope,
+    keepCves: opts.keepCves,
+  });
+}
+
+export interface ImportInfo {
+  url: string;
+  capturedAt: string;
+  serverDate: string | null;
+  httpStatus: number;
+  contentType: string | null;
+  lastModified: string | null;
+  route: CaptureMeta['route'];
+  truncation?: CaptureMeta['truncation'];
+  notes?: string;
+  scope?: SampleScope;
+  keepCves?: ReadonlySet<string>;
+}
+
+export function importCapture(source: DefinedSource, endpointName: string, received: Uint8Array, info: ImportInfo): CaptureOutcome {
+  const endpoint = endpointOf(source, endpointName);
+  const scope = info.scope ?? defaultScope(source);
+  if (info.route === 'intermediary' && scope === 'bundled') {
+    throw new Error('Captures made through an intermediary are not byte-exact and may be stale. They are never bundled.');
+  }
+  // A body too large to commit is reduced to a recorded subset, bundled samples only.
+  let body = received;
+  let truncation = info.truncation ?? null;
+  if (scope === 'bundled' && endpoint.bundleSubset && !truncation) {
+    const sub = endpoint.bundleSubset(received, { keepCves: info.keepCves ?? new Set() });
+    if (sub) {
+      body = sub.body;
+      truncation = { kept: sub.kept, original: sub.original };
+    }
+  }
+  // Parse first: a capture that does not parse is not stored.
+  const result = source.parse(endpointName, body, {
+    obtainedAt: new Date(info.capturedAt),
+    lastModified: info.lastModified ? new Date(info.lastModified) : null,
+  });
+  const meta = writeSample(
+    scope,
+    {
+      sourceId: source.manifest.id,
+      endpoint: endpointName,
+      url: info.url,
+      capturedAt: info.capturedAt,
+      serverDate: info.serverDate,
+      httpStatus: info.httpStatus,
+      contentType: info.contentType,
+      lastModified: info.lastModified,
+      route: info.route,
+      truncation,
+      dataTime: result.dataTime,
+      ...(info.notes ? { notes: info.notes } : {}),
+    },
+    endpoint.sample,
+    body,
+  );
+  return { meta, result };
+}

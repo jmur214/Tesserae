@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Runtime data (collected intelligence, raw responses, user data)
+data/
+
+# Samples that may not be redistributed: captured locally, never committed
+local-samples/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Test output
+test-results/
+playwright-report/
+apps/web/e2e/__screenshots__/
+
+.DS_Store

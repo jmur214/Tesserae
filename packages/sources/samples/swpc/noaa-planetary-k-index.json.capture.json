@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "kp",
+  "url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+  "capturedAt": "2026-12-11T18:53:30.581Z",
+  "serverDate": "2026-12-11T18:52:52.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-11T18:52:30.000Z",
+  "route": "direct",
+  "file": "noaa-planetary-k-index.json",
+  "storedEncoding": "identity",
+  "sha256": "2e7b4a70dd58276b67517bdb0ff7438ca9ca4695ae9ad9766f5bac5f6c99b5c6",
+  "bytes": 4788,
+  "truncation": null,
+  "dataTime": "2026-12-11T15:00:00.000Z"
+}

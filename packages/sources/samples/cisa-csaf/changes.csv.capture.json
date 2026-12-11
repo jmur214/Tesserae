@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "cisa-csaf",
+  "endpoint": "changes",
+  "url": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/changes.csv",
+  "capturedAt": "2026-12-11T18:51:35.532Z",
+  "serverDate": "2026-12-11T18:51:35.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "changes.csv",
+  "storedEncoding": "identity",
+  "sha256": "4d120287559ccca6ecec4887c6f6b4324209e8dd47e9ae63ba2db5f8b06a6cd2",
+  "bytes": 234404,
+  "truncation": null,
+  "dataTime": "2026-12-10T06:00:00.000Z"
+}
