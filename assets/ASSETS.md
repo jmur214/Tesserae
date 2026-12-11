@@ -9,7 +9,9 @@ where it came from and the terms it is used under.
 | Country boundaries, 1:50m | [Natural Earth](https://www.naturalearthdata.com/) admin-0 countries, version 5.2.0-pre | Public domain ([terms](https://www.naturalearthdata.com/about/terms-of-use/)) | `assets/basemap/countries-50m.geojson`, derived by `scripts/build-basemap.mjs`; provenance and hashes in `countries-50m.source.json` |
 | Source Sans 3, Source Serif 4, Source Code Pro | Adobe, via the `@fontsource` packages | SIL Open Font License 1.1 | npm dependencies of `apps/web`, emitted as files by the build |
 | Interface icons | [Lucide](https://lucide.dev/) via `lucide-react` | ISC | npm dependency, compiled into the bundle |
-| Globe imagery | Not bundled yet | | The globe (M3) is planned to be drawn from the Natural Earth vectors above, so it needs no imagery host. NASA Blue Marble remains an option if its host is allowed. |
+| Globe | The Natural Earth countries above | Public domain | No imagery is bundled. The Orbit screen paints the same `countries-50m.geojson` into a texture in the browser, with a 30° graticule, and shades night from the Sun's position at the clock time. NASA Blue Marble was planned, but its host is not reachable from the build environment; it remains an option. |
+| Space weather effects | [NOAA Space Weather Scales](https://www.swpc.noaa.gov/noaa-scales-explanation), read 2026-12-11 | US government work (public domain) | Quoted word for word in `packages/sources/src/catalog/noaa-scale-effects.ts`. The page was read through a web-fetch service because www.swpc.noaa.gov is not reachable from the build environment; where NOAA's alert messages repeat a line, the words match. |
+| Owner codes | [CelesTrak SATCAT sources](https://celestrak.org/satcat/sources.php), read 2026-12-11 | CelesTrak's terms | `packages/sources/src/catalog/satcat-codes.ts`, the code-to-name table only |
 
 ## Notes on the basemap
 

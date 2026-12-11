@@ -21,10 +21,10 @@ one person, running on their own machine.
 
 ## Status
 
-Milestones M0 (foundations), M1 (briefing v1) and M2 (vulnerability
-intelligence) are complete.
+Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
+intelligence) and M3 (space) are complete.
 
-**The Brief** answers the main questions from 23 sources across cyber,
+**The Brief** answers the main questions from 31 sources across cyber,
 geopolitics and space:
 
 - Posture overall and per domain, with the items that drive it.
@@ -51,11 +51,35 @@ records, EPSS, NVD, Metasploit, nuclei, PoC-in-GitHub and OSV.
 
 ![The Cyber screen, offline, from stored samples](docs/screenshots/m2/cyber-desktop.png)
 
+**The Orbit screen** is a 3D globe of every object whose elements are held
+(16,968 in the samples), propagated with SGP4 in the browser. One clock drives everything: scrub
+it, play it fast, or go back to the sample's time. Find any object by
+catalogue number, and replay a close approach with the live separation
+beside both predictions: CelesTrak's, from its whole-catalogue screening,
+and Tesserae's own, from newer elements. The two differ and both are shown.
+
+![A close approach replayed on the Orbit screen](docs/screenshots/m3/orbit-replay-desktop.png)
+
+**The Space screen** leads with what needs attention, then:
+
+- Space weather: NOAA's R, S and G scales now and for three days, with
+  NOAA's own words for what each level does and the forecasters' reasons.
+- Radio passes for an RTL-SDR over your receiver: rise, peak and set, a sky
+  plot, the frequency with its Doppler shift, and the evidence that the
+  satellite is actually transmitting there, ranked operator first. Your
+  location stays in the browser.
+- Close approaches, launches with their stated time precision, re-entries,
+  and objects that stay together without being recorded as docked.
+
+![The Space screen, offline, from stored samples](docs/screenshots/m3/space-desktop.png)
+
 **The analyst tool** so far:
 
 - Search from anywhere (press `/`). It finds what the sources hold and
   recognises identifiers without contacting them.
 - A detail panel for any item, with each source's statement side by side.
+  A satellite's panel adds its orbit, raw elements to copy, its downlinks
+  and its close approaches.
 - A watchlist: a watched item is ranked up.
 - CSV and JSON export of any list.
 - Every source has a health page, and every rule its method on the Methods

@@ -8,7 +8,7 @@ export type { FeedItem } from './catalog/feeds';
 export type { OutageEvent } from './catalog/ioda';
 export type { OmmRecord, SatcatRecord, TleRecord } from './catalog/celestrak';
 export { parseTle, tleChecksum, validateTleLine, CONJUNCTION_OBJECTS_MAX } from './catalog/celestrak';
-export type { SwpcRecord, ScaleDay, KpPoint, Alert, SolarWindPoint, FluxPoint, FlareStatus, Forecast3Day } from './catalog/swpc';
+export type { SwpcRecord, ScaleDay, KpPoint, Alert, SolarWindPoint, MagPoint, FluxPoint, FlareStatus, Forecast3Day } from './catalog/swpc';
 export type { LaunchRecord } from './catalog/launch-library';
 export type { QuakeRecord } from './catalog/usgs';
 export type { GdacsRecord } from './catalog/gdacs';

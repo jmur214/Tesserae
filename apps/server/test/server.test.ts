@@ -104,6 +104,8 @@ describe('security', () => {
     expect(csp).toContain("connect-src 'self'");
     expect(csp).not.toMatch(/https?:/);
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+    // The pass planner may ask this device for its location; no embedded page may, and nothing else is allowed.
+    expect(res.headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=(self), payment=(), usb=()');
     await app.close();
   });
 

@@ -98,7 +98,7 @@ function quakesDaily(r: IntelReader): ApiTrend | null {
   };
 }
 
-function kp3h(r: IntelReader): ApiTrend | null {
+export function kp3h(r: IntelReader): ApiTrend | null {
   const src = r.source('swpc');
   const st = r.endpoint<KpPoint>('swpc', 'kp');
   if (!src || !st || !st.records.length) return null;

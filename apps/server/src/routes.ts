@@ -1,6 +1,6 @@
 /** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
-import { KIND_LABEL, RULES, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
-import type { ApiAttentionList, ApiChanges, ApiItem, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
+import { KIND_LABEL, RULES, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import type { ApiAttentionList, ApiChanges, ApiItem, ApiLaunches, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiSpaceWeather, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
 import { recognise } from '@tesserae/core';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
@@ -44,6 +44,9 @@ export function briefRoutes(
   app.get('/api/brief/upcoming', async (): Promise<ApiUpcoming> => upcoming(reader()));
 
   app.get('/api/brief/trends', async (): Promise<ApiTrends> => trends(reader()));
+
+  app.get('/api/space/weather', async (): Promise<ApiSpaceWeather> => spaceWeather(reader()));
+  app.get('/api/space/launches', async (): Promise<ApiLaunches> => launches(reader()));
 
   app.get<{ Params: { id: string } }>('/api/items/:id', async (req, reply): Promise<ApiItem | void> => {
     const t = now();

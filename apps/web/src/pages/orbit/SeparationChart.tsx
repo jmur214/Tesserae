@@ -56,7 +56,8 @@ export function SeparationChart({ a, b, tca }: { a: Orbit; b: Orbit; tca: number
           </g>
         ))}
         {[-120, -60, 0, 60, 120].map((sec) => (
-          <text key={sec} x={x(tca + sec * 1000)} y={H - 8} textAnchor="middle" className={s.tick}>
+          // The last label ends at the plot's edge so it is never clipped.
+          <text key={sec} x={x(tca + sec * 1000)} y={H - 8} textAnchor={sec === 120 ? 'end' : 'middle'} className={s.tick}>
             {sec === 0 ? 'closest' : `${sec > 0 ? '+' : ''}${sec} s`}
           </text>
         ))}

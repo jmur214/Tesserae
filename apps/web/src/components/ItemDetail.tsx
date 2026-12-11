@@ -10,6 +10,7 @@ import { SeverityMark } from './SeverityMark';
 import { TimeText } from './TimeText';
 import { WatchButton } from './WatchButton';
 import { VulnUrgency } from './vuln/VulnUrgency';
+import { OrbitDetail } from './orbit/OrbitDetail';
 import s from './ItemDetail.module.css';
 
 const RELATION: Record<string, { out: string; in: string }> = {
@@ -99,6 +100,8 @@ function Body({ item }: { item: ApiItem }) {
       </div>
 
       {item.vuln && <VulnUrgency v={item.vuln} />}
+
+      {item.orbit && <OrbitDetail o={item.orbit} id={Number(item.id.slice('sat:'.length))} />}
 
       {item.attention.length > 0 && (
         <section className={s.raised} aria-label="On the brief">

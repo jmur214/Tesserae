@@ -27,6 +27,7 @@ import type {
   ApiDownlink,
   ApiElements,
   ApiFrequencyEvidence,
+  ApiMeanElements,
   ApiOrbitCatalog,
   ApiOrbitDetail,
   ApiOwnApproach,
@@ -422,7 +423,15 @@ export function radioTarget(r: IntelReader, ix: OrbitIndex, t: RadioTarget): Api
     downlinks: t.downlinks.map((d) => downlinkOf(d, tx, obs)),
     heard: obs.length ? { count: obs.length, latest: obs.map((o) => o.end).sort().at(-1) ?? null, stations: new Set(obs.map((o) => o.station)).size } : null,
     elementsHeld: ix.held.has(t.noradId),
+    mean: meanOf(ix.held.get(t.noradId)),
   };
+}
+
+/** The held element set, without the bookkeeping fields: what the browser needs to predict passes. */
+function meanOf(e: ReturnType<HeldElements['get']>): ApiMeanElements | null {
+  if (!e) return null;
+  const { noradId, name, intlDes, epoch, epochText, meanMotion, eccentricity, inclination, raan, argPericenter, meanAnomaly, bstar, meanMotionDot, meanMotionDdot, elementSetNo, revAtEpoch } = e;
+  return { noradId, name, intlDes, epoch, epochText, meanMotion, eccentricity, inclination, raan, argPericenter, meanAnomaly, bstar, meanMotionDot, meanMotionDdot, elementSetNo, revAtEpoch };
 }
 
 /* ------------------------------------------------------------------ */
@@ -556,6 +565,7 @@ export class OrbitService {
       .map((s) => basisOf(s));
     return {
       targets: RADIO_TARGETS.map((t) => radioTarget(r, ix, t)),
+      elementsObtained: ix.elementsObtained,
       rtlSdr: RTL_SDR_RANGE,
       bases,
       notes: [

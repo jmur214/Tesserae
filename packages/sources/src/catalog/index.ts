@@ -109,3 +109,5 @@ export { impliedEpoch } from './socrates';
 export type { RadioTarget, Downlink, OperatorStatement } from './radio-list';
 export { RADIO_TARGETS, RADIO_IDS, CREWED_STATIONS, RTL_SDR_RANGE } from './radio-list';
 export { OWNER_NAMES, OWNER_CODES_SOURCE } from './satcat-codes';
+export type { ScaleEffect, ScaleEffectArea } from './noaa-scale-effects';
+export { SCALE_EFFECTS, SCALE_EFFECTS_SOURCE, SCALE_TITLES, SCALE_MEASURE, scaleEffect } from './noaa-scale-effects';

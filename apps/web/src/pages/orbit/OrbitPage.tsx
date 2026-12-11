@@ -1,25 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Search, X } from 'lucide-react';
-import type { ApiOwnFigure } from '@tesserae/core';
+import type { ApiApproaches, ApiOwnFigure } from '@tesserae/core';
 import { ecfToGeodetic, epochMs, fromElements, gmst, norm, stateAt, temeToEcf, type Orbit } from '@tesserae/orbit';
 import { useApproaches, useBasemap, useOrbitCatalog } from '../../api';
 import { Basis } from '../../components/Basis';
 import { ClockBar, clockText } from '../../components/ClockBar';
 import { Panel } from '../../components/Panel';
 import { decode, type CatalogObject } from '../../orbit/catalog';
+import { dayTime, TYPE_LABEL } from '../../orbit/format';
 import { backToNow, configure, setSpeed, setTime, useClock } from '../../orbit/clock';
 import { CATEGORY_COLOUR, type Category, type GlobeStats } from '../../orbit/globe';
 import { usePrefs } from '../../prefs';
-import { setParam } from '../../router';
+import { setParam, useLocation } from '../../router';
 import { Globe } from './Globe';
 import { SeparationChart } from './SeparationChart';
 import s from './Orbit.module.css';
 
-export const TYPE_LABEL: Record<string, string> = { PAY: 'Payload', 'R/B': 'Rocket body', DEB: 'Debris', UNK: 'Unknown object' };
 const km = (x: number) => (x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString('en-GB'));
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "15 Dec 15:30:51" from an ISO time, UTC, to the second or finer as given. */
-export const dayTime = (iso: string, digits = 0) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(11, digits ? 20 + digits : 19)}`;
 
 export interface ReplayTarget {
   a: number;
@@ -30,6 +27,24 @@ export interface ReplayTarget {
   tca: number;
   theirs: { tca: string; km: number } | null;
   ours: ApiOwnFigure | null;
+}
+
+/** A pair to replay, from CelesTrak's list or Tesserae's own screening. */
+function replayFor(a: number, b: number, d: ApiApproaches): ReplayTarget | null {
+  const x = d.socrates?.items.find((i) => (i.a.noradId === a && i.b.noradId === b) || (i.a.noradId === b && i.b.noradId === a));
+  if (x) {
+    return {
+      a: x.a.noradId,
+      b: x.b.noradId,
+      aName: x.a.name,
+      bName: x.b.name,
+      tca: x.ours ? epochMs(x.ours.tca) : epochMs(x.tca),
+      theirs: { tca: x.tca, km: x.rangeKm },
+      ours: x.ours,
+    };
+  }
+  const o = d.screening.approaches.find((i) => (i.primary.noradId === a && i.secondary.noradId === b) || (i.primary.noradId === b && i.secondary.noradId === a));
+  return o ? { a: o.primary.noradId, b: o.secondary.noradId, aName: o.primary.name, bName: o.secondary.name, tca: epochMs(o.tca), theirs: null, ours: o } : null;
 }
 
 function useOrbitOf(o: CatalogObject | null): Orbit | null {
@@ -209,6 +224,26 @@ export default function OrbitPage() {
     setSpeed(1);
     setFocus((f) => ({ id: r.a, nonce: (f?.nonce ?? 0) + 1 }));
   };
+  // A link from elsewhere starts a replay (?replay=25544-12465) or finds an object (?sat=25544) once the data is here.
+  const { search } = useLocation();
+  const wanted = search.get('replay');
+  const wantedSat = search.get('sat');
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (wantedSat && handled.current !== `sat:${wantedSat}` && objects.length) {
+      handled.current = `sat:${wantedSat}`;
+      const o = byId.get(Number(wantedSat));
+      setParam('sat', null, { replace: true });
+      if (o) queueMicrotask(() => find(o));
+      return;
+    }
+    if (!wanted || handled.current === wanted || !objects.length || !appr.data) return;
+    handled.current = wanted;
+    const [a, b] = wanted.split('-').map(Number);
+    const target = a && b && byId.has(a) && byId.has(b) ? replayFor(a, b, appr.data) : null;
+    setParam('replay', null, { replace: true });
+    if (target) queueMicrotask(() => startReplay(target));
+  });
   const stopReplay = () => {
     setReplay(null);
     setSelected([]);

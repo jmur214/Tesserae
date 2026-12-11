@@ -16,6 +16,8 @@ import p from './pages/Page.module.css';
 
 // The globe pulls in three.js: loaded only when the Orbit screen opens.
 const OrbitPage = lazy(() => import('./pages/orbit/OrbitPage'));
+// The pass planner pulls in SGP4: loaded only when the Space screen opens.
+const SpacePage = lazy(() => import('./pages/space/SpacePage'));
 
 function Route({ path }: { path: string }) {
   if (path === '/') return <BriefPage />;
@@ -28,6 +30,12 @@ function Route({ path }: { path: string }) {
   if (path === '/sources') return <SourcesPage />;
   if (path === '/methods') return <MethodsPage />;
   if (path === '/cyber') return <CyberPage />;
+  if (path === '/space')
+    return (
+      <Suspense fallback={<p className={p.muted}>Loading…</p>}>
+        <SpacePage />
+      </Suspense>
+    );
   const screen = screenFor(path);
   if (screen?.path === '/investigate') return <InvestigatePage screen={screen} />;
   if (screen) return <ScreenPage screen={screen} />;

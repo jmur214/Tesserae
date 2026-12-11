@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0, M1 and M2 complete; M3 is next*
+*Plan v1 · 2026-12-11 · Status: M0 to M3 complete; M4 is next*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -703,6 +703,76 @@ Deferred, with the reason:
   and recorded, not assumed).
 - Every frequency in the planner has a source and a check date.
 
+**Outcome (2026-12-11)**
+
+Four of the five checks pass as written; the frame rate is measured, but not
+on a laptop.
+
+- **Reference vectors.** All 710 published states in the SGP4 verification
+  set match to within 1 mm in position and 10 µm/s in velocity; the worst
+  position error is 0.117 mm.
+- **Closest-approach time.** Times keep their fraction of a second to the
+  microsecond. A regression test checks the refined time against a 1 µs scan
+  and shows that rounding it to the second would move the objects more than
+  5 km relative to each other.
+- **Passes.** Skyfield, an independent tool, predicted 55 complete passes of
+  7 radio satellites over Greenwich in the 24 hours from 19:00 UTC on
+  11 December. Tesserae finds the same 55. Worst differences are 0.15 s for
+  rise and set, 0.11 s for the peak, 0.0025° in elevation and 0.019° in
+  azimuth. The stated tolerance is 1 s and 0.05°.
+- **Frame rate.** The globe draws all 16,968 element sets held. Measured at
+  19 to 24 frames a second in headless Chromium with software rendering
+  (SwiftShader), which is a worst case. It has not been measured on a laptop
+  with a graphics chip, so "smooth on a laptop" is not yet shown. The screen
+  shows its own frame rate, so you can read it on yours.
+- **Frequencies.** Every downlink shows its evidence, each with a date: the
+  operator's statement and the day it was checked, SatNOGS receptions, or the
+  database entry's own edit date. A test fails if any downlink lacks one.
+
+What building against real data changed:
+
+- **CelesTrak's figure and ours differ, and both are shown.** For the ISS and
+  an old SL-3 rocket body on 15 December, CelesTrak predicts 0.303 km at
+  15:30:51.166; Tesserae, from element sets 15 to 22 hours newer, finds 0.842 km at
+  15:30:50.272947. For RS-44 and a debris object they agree closely (0.685
+  and 0.675 km). For the ISS and STARLINK-5490 Tesserae finds no approach
+  within 100 km at CelesTrak's time; Starlink satellites manoeuvre on their
+  own, so the elements may simply differ. The screen says the figures come
+  from different element sets and that neither is a collision probability.
+- **The catalogue does not record every docking.** The screening found
+  Progress MS-36 within 0.3 km of the ISS over a whole orbit, which a docked
+  vehicle does, but the catalogue does not record it as docked. It is shown
+  as "stays together, not recorded as docked", not as an approach.
+- **Most of CelesTrak's close approaches involve objects not in the active
+  file.** Debris and rocket bodies are fetched one at a time (up to 8), so
+  Tesserae can put its own figure beside CelesTrak's.
+- **The ISS's packet downlink moved.** The operator (ARISS) says 437.825 MHz;
+  the crowd-edited database still marks 145.825 MHz active. The planner ranks
+  the operator first and shows the older frequency as not in use.
+- **Launch Library's upcoming list keeps launches that have flown.** Three
+  already-successful launches were in it; they are now dropped from "next".
+- **Geolocation was blocked by Tesserae's own security header.** The browser
+  test of "Use this device's location" failed because the permissions policy
+  denied geolocation to every page. It is now allowed for the app's own pages
+  only, and the location still never leaves the browser: the test checks
+  every request for it.
+
+Deviations and what is not done, with the reason:
+
+- **No Blue Marble imagery.** The globe paints the bundled Natural Earth
+  countries into a texture instead, because NASA's imagery host is not
+  reachable from the build environment.
+- **NOAA's scale descriptions were read through a web-fetch service**,
+  because www.swpc.noaa.gov is not reachable here (the data host is). The
+  text is quoted word for word and matches NOAA's own alert messages where
+  they overlap.
+- **Manoeuvres are not detected.** That needs each object's element history.
+  Tesserae keeps only what it has collected itself, and Space-Track's history
+  needs an account (key 3 in section 10).
+- **Purpose is not shown.** The public catalogue has owner, type and launch,
+  but no purpose field; a source for it has not been chosen.
+- **Launch sites and hazard areas** wait for the map in M5.
+
 ### M4 · Threat landscape, investigate and pivot
 
 **Build**
@@ -898,4 +968,6 @@ None of these block M0.
 4. **Access to the sources.** Done for M1 on 2026-12-11, through a separate
    "Tesserae" environment so your other repositories are unaffected. Later
    milestones will ask for more hosts as they start.
-5. **Receiver location**, when M3 starts. It stays on your machine.
+5. **Receiver location.** No longer needed from you: set it in the pass
+   planner on the Space screen, or let the browser ask your device. It is kept
+   in that browser only and never sent to the server.

@@ -4,11 +4,12 @@
  * (packages/sources/samples/celestrak-socrates/sort-minRange.csv, line 402),
  * the catalogue rows for docked vehicles (ORBIT_TYPE DOC), and the radio list.
  */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ApiApproaches, ApiAttentionList, ApiItem, ApiOrbitCatalog, ApiRadio, ApiReentries } from '@tesserae/core';
+import type { ApiApproaches, ApiAttentionList, ApiItem, ApiLaunches, ApiOrbitCatalog, ApiRadio, ApiReentries, ApiSpaceWeather } from '@tesserae/core';
 import { SOURCES } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
@@ -148,5 +149,81 @@ describe('orbit API on the bundled samples', () => {
     expect(item.reasons).toHaveLength(2);
     expect(item.reasons[0]!.basis.sourceId).toBe('celestrak-socrates');
     expect(item.reasons[1]!.basis.sourceId).toBe('celestrak-gp');
+  });
+});
+
+/*
+ * The Space screen. Expected values are read from the SWPC and Launch
+ * Library samples: noaa-scales.json, 3-day-forecast.txt, alerts.json,
+ * the real-time solar wind and GOES files, upcoming.json and previous.json.
+ */
+describe('space screen API on the bundled samples', () => {
+  it('gives NOAA’s scales, forecast and the forecasters’ own reasoning', async () => {
+    const w = await get<ApiSpaceWeather>('/api/space/weather');
+    expect(w.observedAt).toBe('2026-12-11T20:02:00.000Z');
+    expect(w.scales.map((x) => `${x.scale}${x.level}`)).toEqual(['R0', 'S0', 'G0']);
+    // Level 0 states no effects: none are invented for it.
+    expect(w.scales.every((x) => x.effect === null)).toBe(true);
+    expect(w.scales.find((x) => x.scale === 'G')!.rationale).toBe(
+      'No G1 (Minor) or greater geomagnetic storms are expected. No significant transient or recurrent solar wind features are forecast.',
+    );
+    expect(w.scales.find((x) => x.scale === 'R')!.rationale).toBe('There is a slight chance for R1-R2 (Minor-Moderate) radio blackouts through 13 Dec.');
+    expect(w.forecast.map((f) => f.rMinorPct)).toEqual([20, 15, 15]);
+    expect(w.forecast.map((f) => f.sPct)).toEqual([1, 1, 1]);
+    expect(w.forecastIssued).toBe('2026-12-11T12:30:00.000Z');
+    expect(w.basis?.mode).toBe('sample');
+  });
+
+  it('quotes NOAA’s stated effects word for word, for every level of every scale', async () => {
+    const w = await get<ApiSpaceWeather>('/api/space/weather');
+    expect(w.effects.levels).toHaveLength(15);
+    const g1 = w.effects.levels.find((e) => e.scale === 'G' && e.level === 1)!;
+    expect(g1.effects.find((x) => x.area === 'Spacecraft operations')!.text).toBe('Minor impact on satellite operations possible.');
+    // The same words NOAA put in its own alert of 1 December (WATA20, serial 1141).
+    const watch = JSON.parse(readFileSync(join(import.meta.dirname, '../../../packages/sources/samples/swpc/alerts.json'), 'utf8')) as { message: string }[];
+    expect(watch.some((a) => a.message.includes('Spacecraft - Minor impact on satellite operations possible.'))).toBe(true);
+    const r3 = w.effects.levels.find((e) => e.scale === 'R' && e.level === 3)!;
+    expect(r3.measure).toBe('X1 (10⁻⁴)');
+    expect(w.effects.source.url).toBe('https://www.swpc.noaa.gov/noaa-scales-explanation');
+  });
+
+  it('gives the conditions behind the scales with their own times, and NOAA’s messages with stated impacts', async () => {
+    const w = await get<ApiSpaceWeather>('/api/space/weather');
+    expect(w.conditions.map((c) => [c.key, c.value])).toEqual([
+      ['wind', '437 km/s'],
+      ['bz', '+3.2 nT'],
+      ['xray', 'B3.9'],
+      // 0.2198 pfu at 19:55 in the sample, to two significant figures.
+      ['protons', '0.22 pfu'],
+    ]);
+    for (const c of w.conditions) expect(c.time).toBeTruthy();
+    expect(w.alerts).toHaveLength(9);
+    expect(w.alerts[0]!.issued).toBe('2026-12-11T09:48:23.803Z');
+    const warn = w.alerts.find((a) => a.code === 'WARK04')!;
+    expect(warn.impacts).toEqual([
+      'Area of impact primarily poleward of 65 degrees Geomagnetic Latitude.',
+      'Induced Currents - Weak power grid fluctuations can occur.',
+      'Aurora - Aurora may be visible at high latitudes such as Canada and Alaska.',
+    ]);
+    expect(w.kp?.series.length).toBeGreaterThan(50);
+  });
+
+  it('lists launches to come without the ones that have already flown, and recent ones newest first', async () => {
+    const l = await get<ApiLaunches>('/api/space/launches');
+    expect(l.upcoming.some((x) => ['Success', 'Failure', 'Partial Failure'].includes(x.status.abbrev))).toBe(false);
+    expect(l.upcoming[0]!.name).toBe('Electron | BlackSky Gen-3 6');
+    expect(l.upcoming[0]!.netPrecision).toBe('Hour');
+    expect(l.recent[0]!.name).toBe('Falcon 9 Block 5 | NROL-53');
+    const nets = l.recent.map((x) => x.net);
+    expect(nets).toEqual([...nets].sort().reverse());
+    expect(l.upcoming[0]!.subjectId).toMatch(/^launch:/);
+  });
+
+  it('gives the pass planner the held elements and the time they were obtained', async () => {
+    const r = await get<ApiRadio>('/api/orbit/radio');
+    expect(r.elementsObtained).toBe('2026-12-11T18:31:23.000Z');
+    const iss = r.targets.find((t) => t.noradId === 25544)!;
+    expect(iss.mean?.epochText).toBe('2026-12-11T10:52:33.963168');
+    expect(r.targets.filter((t) => t.mean === null).map((t) => t.name)).toEqual([]);
   });
 });

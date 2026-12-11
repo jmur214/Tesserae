@@ -362,22 +362,29 @@ silently omit them. The modern record format (OMM) is the only complete one.
 |---|---|---|---|---|---|
 | CelesTrak GP | Orbital elements | Keyless | Yes, small and attributed (no licence text; underlying data is cleared for redistribution with citation) | Changed (D) | Re-checked directly: **6 of the 18 objects in the space-stations group are missing from the two-line format, including the crewed Soyuz MS-29, Crew Dragon 13 and Shenzhou-24.** Connections from this build environment drop intermittently at the network level. **Default format is CSV since 2026-05.** Ask for CSV or JSON explicitly. Data changes 2–3 times a day. One download per update is enforced: a repeat gets a 403, and repeated errors or more than 100 MB/day gets the address blocked. On any non-200, stop and raise a source alert. Epoch has microseconds and no time-zone suffix. |
 | CelesTrak SATCAT | Owner, type, status, launch, decay, size, orbit | Keyless | Yes, as above | Live (D) | 6.8 MB CSV, updated once or twice a day. Owner and launch-site codes are CelesTrak's own tables, not ISO codes. Re-checked directly: 71,619 rows, highest number 101,643, nothing between 70000 and 99999. One debris name is shared by 3,532 objects. Radar cross-section is empty for 54% of rows. |
-| CelesTrak SOCRATES | Catalog-wide close approaches; cross-check for our own screening | Keyless | Yes, small extract | Live (D) | 22 MB CSV. Seven days ahead, active payloads against everything, under 5 km. Fetch at most daily, compressed. It publishes a maximum probability figure, which we will not display as ours. |
+| CelesTrak SOCRATES | Catalog-wide close approaches; cross-check for our own screening | Keyless | Yes, small extract | Live (D) | 22 MB CSV. Seven days ahead, active payloads against everything, under 5 km. Fetch at most daily, compressed. It publishes a maximum probability figure, which we will not display as ours. Re-checked directly: 192,871 rows on 2026-12-11; the sample keeps 532 of them byte-identical (the 400 closest, and every row with a crewed station or a radio satellite). Each row carries the age of both element sets, which is how their epochs are shown. Many of its objects are debris and rocket bodies that the "active" elements file does not hold: Tesserae fetches up to 8 of those, one request each, to compute its own figure. |
 | Space-Track | Element history, decay and re-entry messages, public conjunction messages | Free account | Elements, catalogue and decay data: yes, with citation. Conjunction messages: local only. | Live (S) | Strict per-class limits (elements hourly, history once ever, conjunction messages 3/day). Re-entry latitude and longitude mean the 10 km altitude point, not impact. Above 99999 use OMM. |
 | TraCSS open data | Elements and operator ephemerides with planned manoeuvres | Keyless | To settle | Unverified (S) | Found during this check, not fetched. Worth a spike in M3. |
-| SatNOGS DB | Transmitters and frequencies per satellite | Keyless | Yes (CC BY-SA 4.0, attribution, share-alike) | Live (D) | `alive` and `status` are crowd-edited and can be years stale. Never the only evidence that a satellite is transmitting. |
-| SatNOGS Network | Recent good observations as evidence a satellite is being heard | Keyless: 60 requests/hour | Yes, as above | Live (D) | Filter is `norad_cat_id`. The database's parameter name is silently ignored here and returns unfiltered rows. |
-| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day, so the same launch appears in both "previous" and "upcoming" (re-checked directly): de-duplicate by ID. The response shape depends on the `mode` parameter. The development mirror is weeks stale: schema tests only. These look like the prototype's "oldest records" and "mode" lessons. |
+| SatNOGS DB | Transmitters and frequencies per satellite | Keyless | Yes (CC BY-SA 4.0, attribution, share-alike) | Live (D) | `alive` and `status` are crowd-edited and can be years stale. Never the only evidence that a satellite is transmitting. Re-checked directly: it still marks the ISS's 145.825 MHz packet downlink active, though ARISS moved packet to 437.825 MHz. One request per satellite. |
+| SatNOGS Network | Recent good observations as evidence a satellite is being heard | Keyless: 60 requests/hour | Yes, as above | Live (D) | Filter is `norad_cat_id`. The database's parameter name is silently ignored here and returns unfiltered rows. Re-checked directly: an observation names its transmitter by the database's UUID, which is how a reception is tied to one frequency. Only "good" observations count as evidence. |
+| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day, so the same launch appears in both "previous" and "upcoming" (re-checked directly): de-duplicate by ID. The response shape depends on the `mode` parameter. The development mirror is weeks stale: schema tests only. These look like the prototype's "oldest records" and "mode" lessons. Re-checked directly: the upcoming list also kept three launches that had already flown and succeeded, so anything with a final status is dropped from "next". Times carry a precision (second, hour, day, month) that the app respects instead of showing a false minute. Launch sites, pads and maps are not used yet. |
 | NOAA SWPC | Space-weather scales, alerts, K index, solar wind, X-ray and proton flux, aurora, forecasts | Keyless | Yes (US government work) | Changed (D) | Re-checked directly: the old solar-wind files return 404; the replacement mixes SOLAR-1 (active), ACE and IMAP. On 2026-03-31 several files changed from header-row arrays to lists of objects, which looks like the prototype's "rows to labelled records" lesson. The old solar-wind files are gone; the replacements keep 24 hours, mix spacecraft, and must be filtered on `active`. Field is `Kp` in one file and `kp` in another. |
 | NASA DONKI | Flares, mass ejections, storms, notifications | Keyless at the CCMC host | Yes (US government work) | Changed (S/D) | Host moved on 2026-09-30; the old one no longer connects. An empty list is a valid "no events", so health checks must use a busy endpoint. |
 | GFZ Kp | Definitive K index | Keyless | Yes (CC BY 4.0) | Live (S) | |
 | Aerospace CORDS, ESA re-entry portal | Re-entry predictions | Web page; free account | No: link out | Live (D/S) | |
 | ARISS status page, AMSAT status | Current ISS and amateur-satellite modes and frequencies | Web pages | No: cite and date | Live (S) | The authority for what is actually switched on. |
 
-Space-weather effects on satellites, navigation and radio will be quoted from
-NOAA's published scale descriptions, which were captured verbatim during this
-check. Nothing in those scales covers VHF or UHF downlinks, so the pass planner
-will not claim an effect there.
+Space-weather effects on satellites, navigation and radio are quoted from
+NOAA's published scale descriptions, all 15 levels, word for word, in
+`packages/sources/src/catalog/noaa-scale-effects.ts`. www.swpc.noaa.gov is
+not reachable from the build environment (services.swpc.noaa.gov is), so the
+page was read through a web-fetch service on 2026-12-11; where NOAA's own
+alert messages repeat a line, the words match. Nothing in those scales covers
+VHF or UHF downlinks, so the pass planner claims no effect there.
+
+Two reference tables are kept as code, each with the page and the day it was
+read: CelesTrak's owner codes (`satcat-codes.ts`) and the operators' own
+statements of what is switched on (`radio-list.ts`, from ARISS and AMSAT).
 
 ### What the RTL-SDR can hear (checked late 2026)
 
@@ -563,9 +570,9 @@ tested there without help:
 
 Allowed for this project's build environment on 2026-12-11, and re-checked
 directly: CelesTrak, NOAA SWPC, Launch Library, USGS, GDACS, IODA, CISA (KEV
-file only) and the news feeds. Later milestones will need more hosts (SatNOGS,
-the NASA services, abuse.ch and others). They will be listed when each
-milestone starts.
+file only) and the news feeds. SatNOGS DB and Network were added for M3 the
+same day. Later milestones will need more hosts (the NASA services, abuse.ch
+and others). They will be listed when each milestone starts.
 
 Captures made through a web-fetch intermediary are not byte-exact and were
 seen to be up to several weeks old. They are acceptable for learning a

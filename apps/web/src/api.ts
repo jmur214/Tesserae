@@ -8,6 +8,7 @@ import type {
   ApiChanges,
   ApiHealth,
   ApiItem,
+  ApiLaunches,
   ApiMethods,
   ApiPosture,
   ApiSearch,
@@ -15,6 +16,7 @@ import type {
   ApiSources,
   ApiTrends,
   ApiSpaceSoftware,
+  ApiSpaceWeather,
   ApiTier,
   ApiUpcoming,
   ApiVendor,
@@ -95,6 +97,8 @@ export const useApproaches = () =>
     refetchInterval: (q) => (q.state.data?.screening.status === 'running' ? 3_000 : BRIEF_REFRESH),
   });
 export const useReentries = () => useQuery({ queryKey: ['orbit', 'reentries'], queryFn: () => get<ApiReentries>('/api/orbit/reentries'), refetchInterval: BRIEF_REFRESH });
+export const useSpaceWeather = () => useQuery({ queryKey: ['space', 'weather'], queryFn: () => get<ApiSpaceWeather>('/api/space/weather'), refetchInterval: BRIEF_REFRESH });
+export const useLaunches = () => useQuery({ queryKey: ['space', 'launches'], queryFn: () => get<ApiLaunches>('/api/space/launches'), refetchInterval: BRIEF_REFRESH });
 export const useRadio = () => useQuery({ queryKey: ['orbit', 'radio'], queryFn: () => get<ApiRadio>('/api/orbit/radio'), refetchInterval: BRIEF_REFRESH });
 
 export const useItem = (id: string | null) =>

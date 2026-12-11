@@ -18,7 +18,7 @@ export const SCREENS: Screen[] = [
   { path: '/orbit', label: 'Orbit', icon: Orbit, group: 'overview', purpose: 'A 3D globe of tracked objects with one clock, close approaches and their replay.', domains: ['space'] },
   { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', purpose: 'Vulnerabilities by urgency, with the evidence for each, what moved this week, space software and vendors.', domains: ['cyber'] },
   { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', arrives: 'M5', purpose: 'Instability, interference, hazards, sanctions and warnings by country.', domains: ['geo'] },
-  { path: '/space', label: 'Space', icon: Satellite, group: 'domains', arrives: 'M3', purpose: 'Space weather, launches, the catalogue, close approaches and space-software vulnerabilities.', domains: ['space'] },
+  { path: '/space', label: 'Space', icon: Satellite, group: 'domains', purpose: 'Space weather with NOAA’s stated effects, radio passes over your receiver, close approaches, launches, re-entries and space software.', domains: ['space'] },
   { path: '/investigate', label: 'Investigate', icon: Search, group: 'work', arrives: 'M4', purpose: 'A dossier for any indicator, built from stored sources only. Nothing contacts the thing being investigated.' },
   { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', arrives: 'M4', purpose: 'Evidence, notes and exports for the things you are tracking.' },
   { path: '/sources', label: 'Sources', icon: Database, group: 'reference', purpose: 'Health, mode, data time and licence of every source.' },

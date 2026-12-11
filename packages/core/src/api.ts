@@ -704,11 +704,135 @@ export interface ApiRadioTarget {
   downlinks: ApiDownlink[];
   heard: { count: number; latest: string | null; stations: number } | null;
   elementsHeld: boolean;
+  /** The element set held, for pass prediction in the browser. Null when none is held. */
+  mean: ApiMeanElements | null;
+}
+
+/** Mean elements in the OMM keyword set, as SGP4 reads them (the orbit package's MeanElements). */
+export interface ApiMeanElements {
+  noradId: number;
+  name: string;
+  intlDes: string | null;
+  epoch: string;
+  epochText: string | null;
+  meanMotion: number;
+  eccentricity: number;
+  inclination: number;
+  raan: number;
+  argPericenter: number;
+  meanAnomaly: number;
+  bstar: number;
+  meanMotionDot: number;
+  meanMotionDdot: number;
+  elementSetNo: number | null;
+  revAtEpoch: number | null;
 }
 
 export interface ApiRadio {
   targets: ApiRadioTarget[];
+  /** When the element sets were obtained: a sample's clock starts here. */
+  elementsObtained: string | null;
   rtlSdr: { lowHz: number; highHz: number };
   bases: ApiBasis[];
+  notes: string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Space weather and launches                                          */
+/* ------------------------------------------------------------------ */
+
+export type ApiScaleKey = 'G' | 'S' | 'R';
+
+/** NOAA's own statement of what a scale level does, quoted word for word. */
+export interface ApiScaleEffect {
+  scale: ApiScaleKey;
+  level: number;
+  description: string;
+  effects: { area: string; text: string }[];
+  measure: string;
+  frequency: string;
+}
+
+export interface ApiScaleNow {
+  scale: ApiScaleKey;
+  title: string;
+  /** Null when NOAA states no level. */
+  level: number | null;
+  /** NOAA's word for it ("none", "minor"). */
+  text: string | null;
+  /** The highest level observed in the previous 24 hours. */
+  yesterday: number | null;
+  /** NOAA's stated effects for the level in force; null at level 0. */
+  effect: ApiScaleEffect | null;
+  /** The forecasters' reasoning for this scale, from the 3-day forecast. */
+  rationale: string | null;
+}
+
+export interface ApiScaleForecastDay {
+  date: string;
+  g: { level: number | null; text: string | null };
+  /** Percent chance of R1–R2 and of R3 or more. */
+  rMinorPct: number | null;
+  rMajorPct: number | null;
+  /** Percent chance of S1 or more. */
+  sPct: number | null;
+}
+
+export interface ApiSpaceAlert {
+  id: string;
+  issued: string;
+  code: string | null;
+  serial: string | null;
+  headline: string;
+  noaaScale: string | null;
+  /** NOAA's "Potential Impacts" lines from the message itself, verbatim. */
+  impacts: string[];
+  message: string;
+}
+
+export interface ApiCondition {
+  key: string;
+  label: string;
+  value: string;
+  time: string | null;
+  /** What the value means, against NOAA's thresholds where there is one. */
+  note: string | null;
+}
+
+export interface ApiSpaceWeather {
+  observedAt: string | null;
+  scales: ApiScaleNow[];
+  forecast: ApiScaleForecastDay[];
+  forecastIssued: string | null;
+  kp: ApiTrend | null;
+  conditions: ApiCondition[];
+  alerts: ApiSpaceAlert[];
+  /** Days of messages shown, counted back from when the data was obtained. */
+  alertDays: number;
+  effects: { source: { name: string; url: string; readOn: string; licence: string }; levels: ApiScaleEffect[] };
+  basis: ApiBasis | null;
+}
+
+export interface ApiLaunch {
+  id: string;
+  subjectId: string | null;
+  name: string;
+  net: string;
+  netPrecision: string | null;
+  windowStart: string | null;
+  windowEnd: string | null;
+  status: { abbrev: string; name: string };
+  provider: string | null;
+  rocket: string | null;
+  mission: { name: string | null; type: string | null; orbit: string | null; description: string | null };
+  pad: { name: string | null; location: string | null; countryCode: string | null };
+  lastUpdated: string | null;
+}
+
+export interface ApiLaunches {
+  upcoming: ApiLaunch[];
+  recent: ApiLaunch[];
+  upcomingBasis: ApiBasis | null;
+  recentBasis: ApiBasis | null;
   notes: string[];
 }

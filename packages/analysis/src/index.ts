@@ -9,3 +9,4 @@ export * from './trends';
 export * from './describe';
 export * from './vulns';
 export * from './orbit';
+export * from './space';
