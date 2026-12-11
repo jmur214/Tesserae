@@ -1,9 +1,10 @@
-/** Space attention rules for M1: space weather now and ahead, and launch outcomes. */
+/** Space attention rules: space weather now and ahead, close approaches to crewed stations, and launch outcomes. */
 import type { ApiAttention } from '@tesserae/core';
 import { scaleSeverity, type LaunchRecord } from '@tesserae/sources';
 import { basisOf } from '../reader';
 import { DAY, HOUR, ageSeconds, day } from '../text';
 import { finish, type Rule } from './types';
+import { crewedApproaches } from '../orbit';
 
 export interface ScaleBody {
   scale: 'G' | 'S' | 'R';
@@ -147,4 +148,4 @@ export const launchFailures: Rule = {
   },
 };
 
-export const SPACE_RULES: Rule[] = [spaceWeatherNow, stormForecast, spaceWeatherAlerts, launchFailures];
+export const SPACE_RULES: Rule[] = [spaceWeatherNow, stormForecast, spaceWeatherAlerts, crewedApproaches, launchFailures];

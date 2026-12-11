@@ -308,6 +308,8 @@ export interface ApiItem {
   attention: { rule: string; severity: Severity; headline: string }[];
   /** For a vulnerability: its urgency tier, reasons and what is not assessed. */
   vuln?: ApiVulnDetail;
+  /** For a satellite or other orbiting object: its elements and what follows from them. */
+  orbit?: ApiOrbitDetail;
 }
 
 /* ------------------------------------------------------------------ */
@@ -490,4 +492,223 @@ export interface ApiMethods {
   /** How the tiers are worked out, paragraph by paragraph. */
   vulnMethod: string[];
   vulnSources: { id: string; name: string }[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Space: orbits, close approaches, re-entries, radio                  */
+/* ------------------------------------------------------------------ */
+
+/** The elements held for one object, and its orbit's shape at their epoch. */
+export interface ApiElements {
+  noradId: number;
+  name: string;
+  /** Epoch exactly as published: microseconds, UTC, no zone suffix. */
+  epochText: string;
+  /** Which download carried it: a group name or "conjunction-objects". */
+  group: string;
+  perigeeKm: number;
+  apogeeKm: number;
+  periodMin: number;
+  inclinationDeg: number;
+  eccentricity: number;
+  /** The record in CCSDS OMM keywords, values as published apart from number formatting. */
+  omm: [string, string][];
+  /** Byte-exact two-line set, when the object is in a group published that way. */
+  tle: [string, string] | null;
+  /** Why SGP4 refuses these elements at their own epoch, if it does. */
+  sgp4Error: string | null;
+  basis: ApiBasis;
+}
+
+export interface ApiOrbitDetail {
+  elements: ApiElements | null;
+  /** Why there are no elements: decayed, or not in any group Tesserae downloads. */
+  noElements: string | null;
+  owner: { code: string; name: string | null } | null;
+  radio: ApiRadioTarget | null;
+  /** Close approaches involving this object, from CelesTrak and from Tesserae's own screening. */
+  approaches: ApiSocratesApproach[];
+  own: ApiOwnApproach[];
+  coLocated: ApiCoLocated[];
+}
+
+/** One side of a predicted approach. */
+export interface ApiApproachSide {
+  noradId: number;
+  name: string;
+  /** CelesTrak's operational status code, where SOCRATES gives one. */
+  status: string | null;
+  /** The element-set epoch the prediction started from (to 0.001 day for SOCRATES). */
+  elementsEpoch: string | null;
+  /** Object type from the catalogue: PAY, R/B, DEB, UNK. */
+  type: string | null;
+}
+
+/** Tesserae's own closest approach for a pair: time held to the microsecond, distances in km. */
+export interface ApiOwnFigure {
+  tca: string;
+  missKm: number;
+  speedKmS: number;
+  radialKm: number;
+  alongKm: number;
+  crossKm: number;
+  epochs: [string, string];
+}
+
+export interface ApiSocratesApproach {
+  key: string;
+  why: 'crewed' | 'watched' | 'radio' | 'closest';
+  a: ApiApproachSide;
+  b: ApiApproachSide;
+  /** CelesTrak's closest-approach time, to the millisecond as published. */
+  tca: string;
+  rangeKm: number;
+  speedKmS: number;
+  /** Tesserae's own figure from the elements it holds, or which objects it lacks. */
+  ours: ApiOwnFigure | null;
+  oursMissing: number[];
+}
+
+export interface ApiOwnApproach extends ApiOwnFigure {
+  key: string;
+  primary: { noradId: number; name: string };
+  secondary: { noradId: number; name: string; type: string | null };
+  heightKm: number;
+}
+
+/** Objects that never separate: docked, berthed or flying in formation. */
+export interface ApiCoLocated {
+  primary: { noradId: number; name: string };
+  secondary: { noradId: number; name: string; type: string | null };
+  /** Largest separation over the first orbit of the window. */
+  maxKm: number;
+  /** Largest over the whole window: growth here is the published elements diverging, not motion. */
+  driftKm: number;
+  /** Does the satellite catalogue itself record the object as docked to this primary? */
+  catalogueDocked: boolean;
+}
+
+export interface ApiScreening {
+  status: 'ready' | 'running' | 'waiting' | 'no-elements' | 'failed';
+  /** The window screened; it follows the elements, not the clock, once they are too old to look ahead. */
+  window: { from: string; to: string } | null;
+  windowNote: string | null;
+  thresholdKm: number;
+  primaries: { noradId: number; name: string }[];
+  /** Element sets screened against. */
+  held: number;
+  /** How many passed the altitude filter and were stepped through the window. */
+  stepped: number;
+  failed: number;
+  computedAt: string | null;
+  durationMs: number | null;
+  approaches: ApiOwnApproach[];
+  coLocated: ApiCoLocated[];
+  basis: ApiBasis | null;
+  error: string | null;
+  method: string[];
+  gaps: string[];
+}
+
+export interface ApiApproaches {
+  socrates: {
+    basis: ApiBasis;
+    /** The span of closest-approach times in the list. */
+    window: { from: string; to: string } | null;
+    rows: number;
+    /** The bundled sample is a subset of the full list; it says what it kept. */
+    subset: string | null;
+    items: ApiSocratesApproach[];
+  } | null;
+  screening: ApiScreening;
+}
+
+/** Compact elements for every object held, for the globe. One array per object, in `fields` order. */
+export interface ApiOrbitCatalog {
+  basis: ApiBasis | null;
+  catalogBasis: ApiBasis | null;
+  count: number;
+  fields: string[];
+  rows: (string | number | null)[][];
+  crewed: number[];
+  radio: number[];
+  watched: number[];
+  /** CelesTrak's owner codes that appear in the rows, with their names. */
+  owners: Record<string, string>;
+  /** When the group downloads were obtained: where a sample's clock starts. */
+  elementsObtained: string | null;
+  /** What the catalogue does not hold, in a sentence. */
+  notHeld: string;
+}
+
+export interface ApiReentry {
+  noradId: number;
+  name: string;
+  type: string;
+  owner: { code: string; name: string | null } | null;
+  launchDate: string | null;
+  decayDate: string;
+}
+
+export interface ApiLowOrbit {
+  noradId: number;
+  name: string;
+  type: string | null;
+  perigeeKm: number;
+  apogeeKm: number;
+  epochText: string;
+}
+
+export interface ApiReentries {
+  basis: ApiBasis | null;
+  /** Decay dates the catalogue records in this span. */
+  window: { from: string; to: string } | null;
+  recent: ApiReentry[];
+  elementsBasis: ApiBasis | null;
+  low: ApiLowOrbit[];
+  lowNote: string;
+}
+
+/** One reason to believe a downlink frequency, strongest first: operator, then heard, then listed. */
+export interface ApiFrequencyEvidence {
+  kind: 'operator' | 'heard' | 'listed';
+  by: string;
+  url: string | null;
+  said: string | null;
+  /** The date the evidence carries: the operator's date, the latest reception, the listing's last edit. */
+  date: string | null;
+  checkedOn: string | null;
+  /** Does this evidence say the downlink is in use? Null when it does not say. */
+  inUse: boolean | null;
+}
+
+export interface ApiDownlink {
+  hz: number;
+  highHz: number | null;
+  mode: string;
+  use: string;
+  /** The strongest evidence: what the frequency is ranked by. */
+  rank: 'operator' | 'heard' | 'listed';
+  /** What the strongest evidence says about use now. */
+  inUse: boolean | null;
+  inRtlSdrRange: boolean;
+  evidence: ApiFrequencyEvidence[];
+}
+
+export interface ApiRadioTarget {
+  noradId: number;
+  name: string;
+  geostationary: boolean;
+  /** Tesserae's suggestion, labelled as one. */
+  antenna: string;
+  downlinks: ApiDownlink[];
+  heard: { count: number; latest: string | null; stations: number } | null;
+  elementsHeld: boolean;
+}
+
+export interface ApiRadio {
+  targets: ApiRadioTarget[];
+  rtlSdr: { lowHz: number; highHz: number };
+  bases: ApiBasis[];
+  notes: string[];
 }

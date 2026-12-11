@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "celestrak-gp",
+  "endpoint": "conjunction-objects",
+  "url": "https://celestrak.org/NORAD/elements/gp.php",
+  "capturedAt": "2026-12-11T22:36:25.654Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": null,
+  "lastModified": null,
+  "route": "direct",
+  "file": "conjunction-objects.zip",
+  "storedEncoding": "identity",
+  "sha256": "0b854f176e4d496e03c8b87f9c8f4abc0e6ab6963283e0179816343eb9dfe74c",
+  "bytes": 3641,
+  "truncation": null,
+  "dataTime": "2026-12-11T11:29:39.312Z",
+  "notes": "7 objects fetched one request each with curl between 22:20 and 22:36 UTC on 2026-12-11, about 10 s apart, byte-exact; the zip container is ours. They are the first 8 objects the endpoint chooses from the bundled close-approach list (12465 30082 18783 54332 54522 61572 57726 54443); 57726 failed five times with dropped connections and is absent. The app's own capture failed on the same dropped connections. Imported without headers: capture time is the import time."
+}

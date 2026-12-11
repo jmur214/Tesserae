@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ApiApproaches,
   ApiAttentionList,
+  ApiOrbitCatalog,
+  ApiRadio,
+  ApiReentries,
   ApiChanges,
   ApiHealth,
   ApiItem,
@@ -18,6 +22,7 @@ import type {
   ApiVulnTrend,
   ApiWatches,
 } from '@tesserae/core';
+import type { GeoJson } from './orbit/globe';
 
 export class ApiError extends Error {
   constructor(
@@ -78,6 +83,19 @@ export const useVulnTrending = () =>
 export const useVendors = () =>
   useQuery({ queryKey: ['vulns', 'vendors'], queryFn: () => get<{ vendors: ApiVendor[]; note: string }>('/api/vulns/vendors?limit=12'), refetchInterval: BRIEF_REFRESH });
 export const useSpaceSoftware = () => useQuery({ queryKey: ['vulns', 'space'], queryFn: () => get<ApiSpaceSoftware>('/api/vulns/space'), refetchInterval: BRIEF_REFRESH });
+
+/* Space */
+export const useOrbitCatalog = () => useQuery({ queryKey: ['orbit', 'catalog'], queryFn: () => get<ApiOrbitCatalog>('/api/orbit/catalog'), staleTime: 10 * 60_000, refetchInterval: 30 * 60_000 });
+export const useBasemap = () => useQuery({ queryKey: ['basemap'], queryFn: () => get<GeoJson>('/api/basemap/countries'), staleTime: Infinity });
+export const useApproaches = () =>
+  useQuery({
+    queryKey: ['orbit', 'approaches'],
+    queryFn: () => get<ApiApproaches>('/api/orbit/approaches'),
+    // Screening runs in the background on the server: look again until it is done.
+    refetchInterval: (q) => (q.state.data?.screening.status === 'running' ? 3_000 : BRIEF_REFRESH),
+  });
+export const useReentries = () => useQuery({ queryKey: ['orbit', 'reentries'], queryFn: () => get<ApiReentries>('/api/orbit/reentries'), refetchInterval: BRIEF_REFRESH });
+export const useRadio = () => useQuery({ queryKey: ['orbit', 'radio'], queryFn: () => get<ApiRadio>('/api/orbit/radio'), refetchInterval: BRIEF_REFRESH });
 
 export const useItem = (id: string | null) =>
   useQuery({ queryKey: ['item', id], queryFn: () => get<ApiItem>(`/api/items/${encodeURIComponent(id!)}`), enabled: !!id, retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });

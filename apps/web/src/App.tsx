@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { ApiError, signIn, useItem, useSources } from './api';
 import { DetailPanel } from './components/DetailPanel';
 import { ItemDetail } from './components/ItemDetail';
@@ -14,8 +14,17 @@ import { setParam, useLocation } from './router';
 import { SCREENS, screenFor } from './screens';
 import p from './pages/Page.module.css';
 
+// The globe pulls in three.js: loaded only when the Orbit screen opens.
+const OrbitPage = lazy(() => import('./pages/orbit/OrbitPage'));
+
 function Route({ path }: { path: string }) {
   if (path === '/') return <BriefPage />;
+  if (path === '/orbit')
+    return (
+      <Suspense fallback={<p className={p.muted}>Loading the globe…</p>}>
+        <OrbitPage />
+      </Suspense>
+    );
   if (path === '/sources') return <SourcesPage />;
   if (path === '/methods') return <MethodsPage />;
   if (path === '/cyber') return <CyberPage />;

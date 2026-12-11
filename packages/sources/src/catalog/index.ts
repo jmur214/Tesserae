@@ -13,6 +13,8 @@ import { ioda } from './ioda';
 import { launchLibrary } from './launch-library';
 import { nvd } from './nvd';
 import { osv } from './osv';
+import { satnogsDb, satnogsNetwork } from './satnogs';
+import { socrates } from './socrates';
 import { swpc } from './swpc';
 import { usgsEarthquakes } from './usgs';
 
@@ -32,6 +34,9 @@ export const SOURCES: DefinedSource[] = [
   cloudflareRadar,
   celestrakGp,
   celestrakSatcat,
+  socrates,
+  satnogsDb,
+  satnogsNetwork,
   swpc,
   launchLibrary,
   usgsEarthquakes,
@@ -64,6 +69,9 @@ export {
   nvd,
   osv,
   pocInGithub,
+  satnogsDb,
+  satnogsNetwork,
+  socrates,
   swpc,
   usgsEarthquakes,
 };
@@ -95,3 +103,9 @@ export { GDACS_TYPES } from './gdacs';
 export type { GdeltEvent, GdeltFile, GdeltRecord } from './gdelt';
 export { CAMEO_ROOT } from './gdelt';
 export { IODA_SIGNALS } from './ioda';
+export type { SatnogsTransmitter, SatnogsObservation } from './satnogs';
+export type { SocratesRecord, SocratesObject } from './socrates';
+export { impliedEpoch } from './socrates';
+export type { RadioTarget, Downlink, OperatorStatement } from './radio-list';
+export { RADIO_TARGETS, RADIO_IDS, CREWED_STATIONS, RTL_SDR_RANGE } from './radio-list';
+export { OWNER_NAMES, OWNER_CODES_SOURCE } from './satcat-codes';

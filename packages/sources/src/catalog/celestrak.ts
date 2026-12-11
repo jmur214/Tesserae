@@ -2,7 +2,17 @@ import { alpha5ToNumber, entityId, iso, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
 import { note, within } from '../framework/normalise';
 import type { HostPolicy } from '../framework/egress';
-import { collect, csv, json, num, str, text, toIso } from '../formats';
+import { collect, csv, json, num, str, text, toIso, unzip, zip } from '../formats';
+import type { AssembleContext, Assembled } from '../framework/types';
+
+function jsonOrNothing(b: Uint8Array): Record<string, unknown>[] {
+  try {
+    const v = json<unknown>(b);
+    return Array.isArray(v) ? (v as Record<string, unknown>[]) : [{}];
+  } catch {
+    return [{}];
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Orbital elements (OMM)                                              */
@@ -17,7 +27,10 @@ export interface OmmRecord {
   noradId: number;
   name: string;
   intlDes: string | null;
+  /** ISO 8601 to the millisecond, for data times and display. */
   epoch: string;
+  /** The epoch exactly as published, microseconds and all: what propagation uses. */
+  epochText: string;
   meanMotion: number;
   eccentricity: number;
   inclination: number;
@@ -50,6 +63,7 @@ function toOmm(r: Record<string, unknown>): OmmRecord | null {
     name: str(r.OBJECT_NAME) ?? String(noradId),
     intlDes: str(r.OBJECT_ID),
     epoch,
+    epochText: String(r.EPOCH).trim(),
     meanMotion: n,
     eccentricity: e,
     inclination: i,
@@ -157,6 +171,25 @@ const CELESTRAK_TRAPS = [
 const gp = (group: string, format: 'json' | 'csv' | 'tle') =>
   `https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=${format}`;
 
+/**
+ * Single-object requests per run. CelesTrak allows 20 requests an hour from
+ * one address, and the group downloads need some of those.
+ */
+export const CONJUNCTION_OBJECTS_MAX = 8;
+const GP_BY_NUMBER = 'https://celestrak.org/NORAD/elements/gp.php';
+
+async function conjunctionObjects(ctx: AssembleContext): Promise<Assembled> {
+  const wanted = [...new Set(ctx.interest.objects ?? [])].slice(0, CONJUNCTION_OBJECTS_MAX);
+  if (!wanted.length) throw new Error('No objects to fetch: the close-approach list names none that the group downloads leave out.');
+  const files: Record<string, Uint8Array> = {};
+  for (const id of wanted) files[`${id}.json`] = await ctx.fetchBytes(`${GP_BY_NUMBER}?CATNR=${id}&FORMAT=json`);
+  return {
+    body: zip(files),
+    url: GP_BY_NUMBER,
+    notes: `${wanted.length} objects, one request each, byte-exact; the zip container is ours. Chosen from CelesTrak's close-approach list: objects near the crewed stations first, then the radio satellites.`,
+  };
+}
+
 export const celestrakGp = defineSource<OmmRecord | TleRecord>({
   manifest: {
     id: 'celestrak-gp',
@@ -196,6 +229,15 @@ export const celestrakGp = defineSource<OmmRecord | TleRecord>({
       captureOnly: true,
       newestWithinSeconds: 7 * 86_400,
     },
+    {
+      name: 'conjunction-objects',
+      description: 'Objects the close-approach list puts near the crewed stations and radio satellites that no group above includes: mostly debris and rocket bodies.',
+      url: GP_BY_NUMBER,
+      format: 'zip',
+      sample: 'conjunction-objects.zip',
+      newestWithinSeconds: 7 * 86_400,
+      assemble: conjunctionObjects,
+    },
   ],
   parse(endpoint, body, ctx) {
     // Some high orbits (Chandra, XMM-Newton) carry epochs set days ahead.
@@ -206,7 +248,13 @@ export const celestrakGp = defineSource<OmmRecord | TleRecord>({
       const newest = notAhead(records.map((r) => r.epoch));
       return { records, rejected, dataTime: newest, newest };
     }
-    const rows: Record<string, unknown>[] = endpoint === 'active' ? csv(body).rows : json<Record<string, unknown>[]>(body);
+    const rows: Record<string, unknown>[] =
+      endpoint === 'active'
+        ? csv(body).rows
+        : endpoint === 'conjunction-objects'
+          ? // An object that has re-entered gets the text "No GP data found", not JSON: it counts as rejected.
+            Object.entries(unzip(body)).flatMap(([name, b]) => (name.endsWith('.json') ? jsonOrNothing(b) : []))
+          : json<Record<string, unknown>[]>(body);
     const { records, rejected } = collect(rows, toOmm);
     const newest = notAhead(records.map((r) => r.epoch));
     return { records, rejected, dataTime: newest, newest };

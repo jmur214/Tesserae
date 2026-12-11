@@ -8,6 +8,7 @@ import type { Config } from './config';
 import { buildItem } from './items';
 import { StoreReader } from './reader';
 import type { Repos } from './repos';
+import { OrbitService, orbitRoutes } from './orbit';
 import { VulnCache, vulnRoutes } from './vulns';
 
 export function briefRoutes(
@@ -19,6 +20,8 @@ export function briefRoutes(
   const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t) });
   const vulns = new VulnCache(repos);
   vulnRoutes(app, { repos, cache: vulns, reader, now });
+  const orbits = new OrbitService(repos);
+  orbitRoutes(app, { service: orbits, reader });
 
   app.post('/api/visit', async () => {
     const t = now();
@@ -45,7 +48,7 @@ export function briefRoutes(
   app.get<{ Params: { id: string } }>('/api/items/:id', async (req, reply): Promise<ApiItem | void> => {
     const t = now();
     const r = reader(t);
-    const item = buildItem(repos, r, req.params.id, (id) => vulns.detail(r, t, id));
+    const item = buildItem(repos, r, req.params.id, (id) => vulns.detail(r, t, id), (id) => orbits.detail(r, id));
     if (!item) return reply.code(404).send({ error: 'unknown-item', id: req.params.id });
     return item;
   });

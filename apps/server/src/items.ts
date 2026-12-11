@@ -4,7 +4,7 @@
  * side by side; nothing is averaged.
  */
 import { KIND_LABEL, RULES, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader } from '@tesserae/analysis';
-import type { ApiChange, ApiItem, ApiItemLink, ApiStatement, ApiVulnDetail, Severity } from '@tesserae/core';
+import type { ApiChange, ApiItem, ApiItemLink, ApiOrbitDetail, ApiStatement, ApiVulnDetail, Severity } from '@tesserae/core';
 import { SEVERITY_ORDER, parseEntityId } from '@tesserae/core';
 import type { CveRecord, KevRecord, LaunchRecord, SatcatRecord } from '@tesserae/sources';
 import { SEGMENT_LABEL, SPACE_SOFTWARE } from '@tesserae/sources';
@@ -109,7 +109,13 @@ function attentionFor(r: IntelReader, id: string, watched: ReadonlySet<string>):
 const maxSev = (xs: { severity: Severity }[]): Severity | null =>
   xs.reduce<Severity | null>((m, x) => (!m || SEVERITY_ORDER[x.severity] > SEVERITY_ORDER[m] ? x.severity : m), null);
 
-export function buildItem(repos: Repos, r: IntelReader, id: string, vulnOf: (id: string) => ApiVulnDetail | null = () => null): ApiItem | null {
+export function buildItem(
+  repos: Repos,
+  r: IntelReader,
+  id: string,
+  vulnOf: (id: string) => ApiVulnDetail | null = () => null,
+  orbitOf: (id: string) => ApiOrbitDetail | null = () => null,
+): ApiItem | null {
   const watchedIds = repos.user.watchedIds();
   const watched = watchedIds.has(id);
 
@@ -160,6 +166,7 @@ export function buildItem(repos: Repos, r: IntelReader, id: string, vulnOf: (id:
   const attention = attentionFor(r, id, watchedIds);
   const launch = bodies.get('launch-library') as unknown as LaunchRecord | undefined;
   const vuln = entity.kind === 'cve' ? vulnOf(id) : null;
+  const orbit = entity.kind === 'sat' ? orbitOf(id) : null;
   return {
     id,
     kind: entity.kind,
@@ -168,6 +175,7 @@ export function buildItem(repos: Repos, r: IntelReader, id: string, vulnOf: (id:
     label: vuln?.title ?? entity.label,
     summary: entity.kind === 'product' ? productSummary(id) : summaryFor(entity.kind, bodies),
     ...(vuln ? { vuln } : {}),
+    ...(orbit ? { orbit } : {}),
     severity: maxSev(attention),
     time: launch?.net ?? null,
     location: launch?.pad.lat !== null && launch?.pad.lat !== undefined && launch.pad.lon !== null ? { lat: launch.pad.lat, lon: launch.pad.lon } : null,

@@ -1,0 +1,160 @@
+.clock {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.kicker {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.time {
+  font-size: var(--fs-24);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.state {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--sev-routine-bg);
+  color: var(--text-muted);
+}
+
+.live {
+  background: var(--live-bg);
+  color: var(--live);
+}
+
+.sample {
+  background: var(--sample-bg);
+  color: var(--sample);
+  border: 1px solid var(--sample-border);
+}
+
+.away {
+  background: var(--sev-elevated-bg);
+  color: var(--sev-elevated-text);
+}
+
+.note {
+  font-size: var(--fs-13);
+  color: var(--text-muted);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.btn,
+.speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: var(--fs-14);
+}
+
+.btn:hover,
+.speed:hover {
+  background: var(--surface-hover);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.speeds {
+  display: inline-flex;
+}
+
+.speed {
+  border-radius: 0;
+  margin-left: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed:first-child {
+  border-radius: var(--radius-m) 0 0 var(--radius-m);
+  margin-left: 0;
+}
+
+.speed:last-child {
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+}
+
+.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  position: relative;
+}
+
+.now {
+  margin-left: auto;
+}
+
+.scrub {
+  display: grid;
+  gap: 2px;
+}
+
+.scrub input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.scale {
+  position: relative;
+  height: 1.3em;
+  font-size: var(--fs-12);
+  color: var(--text-faint);
+}
+
+/* The present sits a quarter of the way along: the range is one day back and three ahead. */
+.scale > span {
+  position: absolute;
+  top: 0;
+}
+
+.scale > span:nth-child(1) {
+  left: 0;
+}
+
+.scale > span:nth-child(2) {
+  left: 25%;
+  transform: translateX(-50%);
+}
+
+.scale > span:nth-child(3) {
+  right: 0;
+}

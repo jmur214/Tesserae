@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "satnogs-network",
+  "endpoint": "observations",
+  "url": "https://network.satnogs.org/api/observations/",
+  "capturedAt": "2026-12-11T22:12:28.998Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "observations.zip",
+  "storedEncoding": "identity",
+  "sha256": "243875e2309cdafa1893dc83fc8177ee59f78e65fadf25010cae42c37fa51b40",
+  "bytes": 94779,
+  "truncation": null,
+  "dataTime": "2026-12-11T21:51:22.000Z",
+  "notes": "9 observation pages, one request per satellite in the pass planner, byte-exact; the zip container is ours."
+}

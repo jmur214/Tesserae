@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tesserae/core": "workspace:*",
+    "@tesserae/orbit": "workspace:*",
     "@tesserae/sources": "workspace:*"
   }
 }

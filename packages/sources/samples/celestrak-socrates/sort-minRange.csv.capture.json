@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sourceId": "celestrak-socrates",
+  "endpoint": "min-range",
+  "url": "https://celestrak.org/SOCRATES/sort-minRange.csv",
+  "capturedAt": "2026-12-11T22:12:52.704Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": null,
+  "lastModified": null,
+  "route": "direct",
+  "file": "sort-minRange.csv",
+  "storedEncoding": "identity",
+  "sha256": "43e6399db42387cfd383aa55c842fc8f80781b4e32ca73d142edfd29eafb983c",
+  "bytes": 60197,
+  "truncation": {
+    "kept": "532 of 192871 rows, byte-identical and in the original order: the 400 closest approaches, and every row involving a crewed station or a satellite in the pass planner.",
+    "original": "192871 rows, 21874983 bytes"
+  },
+  "dataTime": "2026-12-10T21:15:56.238Z",
+  "notes": "Fetched with curl at about 2026-12-11T22:05Z (finished 22:05:53Z). Response headers were not kept, and a follow-up request for them was reset three times. Imported without headers: capture time is the import time."
+}

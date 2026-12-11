@@ -18,6 +18,7 @@ import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   type CaptureMeta,
+  type CveInterest,
   EgressError,
   SHAPE_FIXTURES_DIR,
   SOURCES,
@@ -40,7 +41,7 @@ import {
 } from '@tesserae/sources';
 import { extractCveIds } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
-import { buildVulnIndex, recordsWanted } from '@tesserae/analysis';
+import { buildVulnIndex, conjunctionObjectsWanted, recordsWanted } from '@tesserae/analysis';
 import { ingestSamples } from './collector';
 import { loadDotEnv } from './config';
 import { memoryStores } from './db';
@@ -115,15 +116,16 @@ function relatedCves(sourceId: string, endpoint: string): Set<string> {
  * The set fetched one request each, worked out from the bundled samples
  * exactly as the running app works it out from its store.
  */
-let focus: Set<string> | null = null;
-function focusCves(): Set<string> {
-  if (focus) return focus;
+let wanted: CveInterest | null = null;
+function interestFromSamples(): CveInterest {
+  if (wanted) return wanted;
   const stores = memoryStores();
   const repos = reposFor(stores);
   ingestSamples(repos, SOURCES);
-  focus = recordsWanted(buildVulnIndex(new StoreReader(repos, SOURCES, null, new Date(), true)), PINNED_IDS);
+  const r = new StoreReader(repos, SOURCES, null, new Date(), true);
+  wanted = { focus: recordsWanted(buildVulnIndex(r), PINNED_IDS), objects: conjunctionObjectsWanted(r, new Set()) };
   stores.close();
-  return focus;
+  return wanted;
 }
 
 /** Retry only when the connection drops. HTTP errors are never retried. */
@@ -190,7 +192,7 @@ async function cmdCapture() {
           captureEndpoint(gateway, source, endpoint.name, {
             scope: scopeArg(),
             keepCves: relatedCves(source.manifest.id, endpoint.name),
-            interest: { focus: focusCves() },
+            interest: interestFromSamples(),
             keepPrevious: values['keep-previous'] ? 1 : undefined,
           }),
         );

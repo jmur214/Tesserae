@@ -82,6 +82,13 @@ export interface AssembleContext extends FetchContext {
 
 export interface CveInterest {
   focus: ReadonlySet<string>;
+  /**
+   * Catalogue numbers worth a request each: objects CelesTrak's
+   * close-approach list puts near the crewed stations, the radio satellites
+   * or a watched object, whose elements no group download includes. In
+   * priority order; the endpoint takes only the first few.
+   */
+  objects?: readonly number[];
 }
 
 export interface Assembled {

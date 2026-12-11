@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "satnogs-db",
+  "endpoint": "transmitters",
+  "url": "https://db.satnogs.org/api/transmitters/",
+  "capturedAt": "2026-12-11T22:12:17.272Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "transmitters.zip",
+  "storedEncoding": "identity",
+  "sha256": "2a5347035b976507bfa0c0c186ddacbd7284452a86fdb5c45c1152b09f670167",
+  "bytes": 12200,
+  "truncation": null,
+  "dataTime": "2026-11-24T10:23:26.801Z",
+  "notes": "9 transmitter lists, one request per satellite in the pass planner, byte-exact; the zip container is ours."
+}
