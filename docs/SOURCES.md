@@ -38,13 +38,118 @@ Amazon storage and package registries. Most checks below went through
 web-fetch tools, which sometimes served copies weeks old. That is why every
 entry is tagged, and why M0 re-captures everything directly.
 
-<!-- KEYS -->
+## Keys worth registering
+
+All are free. None is required: the app is complete without any of them.
+
+**Register first.** Each unlocks a core panel that has no keyless equal.
+
+| # | Key | Unlocks | Needed from |
+|---|---|---|---|
+| 1 | abuse.ch Auth-Key | ThreatFox, URLhaus, MalwareBazaar: the main attacker-infrastructure data. Mandatory since October 2026. | M4 |
+| 2 | ransomware.live key | The supported API. The keyless one is frozen and delayed. | M4 |
+| 3 | Space-Track account | Element history for manoeuvre detection, decay and re-entry messages, public conjunction messages | M3 |
+| 4 | Cloudflare Radar token | Outage annotations, routing hijacks and leaks | M1 |
+| 5 | GitHub token (read-only, public data) | Security advisories on space-software repositories, higher rate limits | M2 |
+
+**Register when the milestone arrives.**
+
+| Key | Unlocks | Needed from |
+|---|---|---|
+| NASA FIRMS key, Earthdata login | Hotspot area queries; measured night lights | M6, M8 |
+| adsb.lol key | Doubles the live interference sampling allowance | M5 |
+| AbuseIPDB, VirusTotal, OTX, urlscan.io | Deeper lookups in Investigate | M4 |
+| Global Fishing Watch token | Vessels that go dark | M8 |
+| BarentsWatch client | Live AIS in Norwegian waters | M8 |
+| Copernicus Data Space account | Full Sentinel archive | M8 |
+| NVD API key | Only if calling the API instead of the mirror | M2 |
+| UCDP token | Only if the API is preferred to the bulk files. Requested by email; allow a week. | M5 |
+| Mastodon token, Bluesky app password | Social monitoring | M8 |
+| VulnCheck community token | Broader exploited list, run time only | M2 |
+| Companies House key | UK company records | M8 |
+
+**Not worth it.** OpenSky (licence clause, no integrity data), ACLED (no API
+for individuals), OpenSanctions API (paid; use bulk files), GreyNoise
+community (10 lookups a day), PhishTank (registration closed), OpenCorporates
+(paid), aprs.fi (terms forbid collecting), FAA NOTAM service, Cisco openVuln.
 
 ---
 
 ## Cyber
 
-<!-- VULNS -->
+### Vulnerabilities
+
+Two findings reshape this area:
+
+- **NVD is no longer the backbone.** Since 2026-04-15 NIST enriches only
+  vulnerabilities that are on the exploited list or in federal-use and critical
+  software. In the mirror, 60% of 2026 records have no product identifiers.
+  That is policy, not backlog. The CVE Program's own record list is the
+  backbone, and it already contains CISA's exploitation assessments.
+- **CVE identifiers now run to six digits.** `CVE-2026-149694` is real. About
+  110,000 CVEs were published in 2026. Fixed-width patterns and text sorting
+  break.
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| CVE List V5 (`CVEProject/cvelistV5`) | Backbone: every record, with CISA's assessment (exploitation, automatable, impact) in the same file | GitHub (reachable from the build environment) | Yes, reproducing the CVE copyright notice | Live (D) | Updated about every 7 minutes. Hourly delta archives are about 1 MB. The full baseline is 697 MB and its file name ends `.zip.zip`. A record published the previous day had no CISA assessment yet: allow for lag. |
+| CISA KEV (mirror `cisagov/kev-data`) | Exploited-in-the-wild list | GitHub mirror reachable; primary at cisa.gov | Yes (CC0) | Changed (D) | 1,825 entries. A new `forensicTriage` field shifts the CSV columns. Ransomware use is the string "Known" or "Unknown". Due dates are now as short as 3 days. The mirror trails the primary by about 3 hours. |
+| EPSS (`empiricalsec/epss_scores`; FIRST API) | Exploitation probability and its movement | GitHub archive reachable. API keyless, not for bulk. | To settle: no formal open licence. A small attributed extract at most. | Changed (D) | The download host moved. Line 1 of the file is a comment carrying the model version. **Model v5 arrived 2026-06-15 and shifted every score that day**, so trend charts must mark the break. The API returns numbers as strings. 425,600 rows. |
+| NVD (API; `fkie-cad` mirror) | Enrichment where it exists: product identifiers, severity scores | Mirror on GitHub. API keyless or free key. | Yes, displaying the NVD notice | Degraded (D/S) | "Deferred" means never scheduled. Mass modification-date bumps (2026-04-28, 2026-06-17) defeat naive incremental sync. New `affected` and `ssvcV203` keys break strict parsers. The mirror wraps records differently from the API. |
+| CISA Vulnrichment repository | Not ingested separately | | | Live, redundant (D) | The same data is inside the CVE records. |
+| CISA advisories (`cisagov/CSAF`) | Government advisories, including industrial control systems | GitHub | Yes (US government work) | Live (D) | 4,036 industrial advisories. `changes.csv` is newest first. |
+| Vendor advisories in CSAF | Microsoft, Red Hat, Cisco, Siemens, SUSE and others | Keyless | Per vendor: Red Hat and SUSE are CC BY 4.0, others unstated | Live (S) | One generic client covers them all. Fortinet, Ivanti, Citrix and Palo Alto publish no CSAF. |
+| Metasploit module metadata | Exploit evidence: maintained framework | GitHub | Yes (BSD-3), metadata only | Live (D) | 3,234 CVEs across 7,290 modules. |
+| nuclei-templates index | Exploit evidence: maintained scanner templates | GitHub | Yes (MIT) | Live (D) | One JSON object per line. 4,962 entries. |
+| nomi-sec/PoC-in-GitHub | Exploit evidence: public proof-of-concept repositories | GitHub | Yes (CC0) | Live (D) | Noisy: includes scanners and fakes. Graded below framework evidence. |
+| ExploitDB | Historical exploit evidence only | GitLab | To settle | Degraded (D) | 235 entries dated 2026. The repository commits daily while its content barely moves. Not a freshness signal. |
+| OSV (Google storage) | Maps vulnerabilities to source repositories; open-source package coverage | Keyless (reachable from the build environment) | Per source database | Live (D) | The full archive is 3.3 GB. Use the modification index and per-ecosystem files. |
+| GitHub Advisory Database | Package advisories | GitHub | Yes (CC BY 4.0) | Live (D) | Advisories filed on C and C++ project repositories are absent, including NASA CryptoLib's. |
+| ENISA EUVD | European view, merged exploited list | Keyless | To settle | Live (S) | Dates are prose strings. EPSS is on a 0–100 scale. |
+| VulnCheck community | Broader exploited list | Free account | Local only: terms forbid free or open redistribution | Live (S) | Run time only, with your token. |
+
+Exploit code itself is never stored or committed. Only the fact, source and
+date of its existence.
+
+### Actors and frameworks
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| MITRE ATT&CK v20.1 | Groups, software, techniques | GitHub | Yes, with the MITRE notice | Changed (D) | v18 removed per-technique detection text and data sources. v19 split Defense Evasion in two, so there are 15 tactics. Revoked techniques must be followed to their successors. 178 groups. No country field. |
+| MISP galaxy `threat-actor` | Country, suspected sponsor, victims, sectors, aliases | GitHub | Yes (CC0) | Live (D) | 1,132 actors. Under half have a country. The link to ATT&CK groups is explicit for only some entries, so the rest stay separate entities. |
+| Aerospace SPARTA v4.0.1 | Attack techniques against space systems | Keyless download; mirrored in MISP galaxy | Yes, with the Aerospace notice | Changed (S/D) | v4.0 (2026-08) added the ground segment and renumbered some items. The mirror does not record which version it holds. |
+| ESA SPACE-SHIELD | Second space framework | Keyless download | To settle | Unverified (S) | |
+| MITRE EMB3D | Threat model for embedded devices | GitHub | To settle | Live (D) | Candidate. Relevant to flight hardware. |
+
+### Space-software vulnerabilities
+
+The check found more than 150 real CVE IDs across the products below. Those
+marked * were re-read from the CVE record list directly.
+
+| Product | Repository | Count | Examples |
+|---|---|---|---|
+| NASA cFS (core and apps) | nasa/cfs, nasa/cfe | about 20 | CVE-2025-25373* (memory-management app), CVE-2026-136693* (Limit Checker) |
+| NASA CryptoLib | nasa/cryptolib | about 28 | CVE-2026-79954* (telecommand authentication downgrade), CVE-2025-59534 (command injection) |
+| NASA F Prime | nasa/fprime | about 18 | CVE-2024-55028 (template injection) |
+| Yamcs | yamcs/yamcs | about 24 | CVE-2023-45277 (directory traversal), CVE-2026-42568 (LDAP injection) |
+| OpenC3 COSMOS | openc3/cosmos | about 22 | CVE-2025-68271* (unauthenticated code execution, CVSS 10) |
+| NASA Open MCT | nasa/openmct | 3 | CVE-2023-45282* (prototype pollution) |
+| NASA AIT (core, GUI, DSN) | nasa-ammos/ait-core | about 11 | CVE-2024-35056 (SQL injection) |
+| libcsp | libcsp/libcsp | 6 | CVE-2026-119750 (out-of-bounds write) |
+| ION-DTN | nasa-jpl/ion-dtn | 10 | CVE-2026-149694* (out-of-bounds read) |
+| Others | | about 15 | ESA SLE API, NASA Trick, CFITSIO, AcubeSAT, an open ground-station project |
+
+How the watchlist finds them, most reliable first:
+
+1. **Source repository address**, through OSV's records. 11 of 12 spot-checked
+   CVEs resolved this way, whoever assigned them.
+2. **Vendor and product named in the CVE record**, case-folded. Older records
+   say "n/a".
+3. **NVD product identifier**, third only. Recent records have none.
+4. **Each watched repository's own security advisories** (needs a GitHub token).
+5. **Keywords** only as a net for manual review, never as a match. "Satellite"
+   collides with Red Hat Satellite, and "CryptoLib" with SAP's library.
+
 
 ### Ransomware
 
@@ -148,7 +253,7 @@ a suspect name live are both excluded.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| UCDP | Georeferenced conflict events: yearly final set plus monthly candidates | Bulk CSV keyless. API needs a free token requested by email (allow a week). | Yes (CC BY 4.0, citation) | Changed (D/S) | **The API returns records in no meaningful order, oldest IDs first.** Very likely the prototype's "oldest records" source. The version in the path changes monthly. About one month behind. |
+| UCDP | Georeferenced conflict events: yearly final set plus monthly candidates | Bulk CSV keyless. API needs a free token requested by email (allow a week). | Yes (CC BY 4.0, citation) | Changed (D/S) | **The API returns records in no meaningful order, oldest IDs first.** The version in the path changes monthly. About one month behind. |
 | GDELT 2.0 event files | Machine-coded news events every 15 minutes | Keyless, from Google storage (reachable from the build environment) | Yes, with citation | Live (D) | Tab-separated, no header row. Links inside the index use a retired host and must be rewritten. The newest file can be missing for minutes. This is coded news, not verified events, and will be labelled so. |
 | GDELT DOC API | News search | Keyless | | Degraded (S) | Rate-limits unpredictably. Errors arrive as HTTP 200 with an HTML body. Default sort is relevance, not date. Never a dependency. |
 | GDELT GEO API | Not used | | | Dead (D) | Not found since November 2026. |
@@ -246,8 +351,8 @@ silently omit them. The modern record format (OMM) is the only complete one.
 | TraCSS open data | Elements and operator ephemerides with planned manoeuvres | Keyless | To settle | Unverified (S) | Found during this check, not fetched. Worth a spike in M3. |
 | SatNOGS DB | Transmitters and frequencies per satellite | Keyless | Yes (CC BY-SA 4.0, attribution, share-alike) | Live (D) | `alive` and `status` are crowd-edited and can be years stale. Never the only evidence that a satellite is transmitting. |
 | SatNOGS Network | Recent good observations as evidence a satellite is being heard | Keyless: 60 requests/hour | Yes, as above | Live (D) | Filter is `norad_cat_id`. The database's parameter name is silently ignored here and returns unfiltered rows. |
-| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day. The development mirror is weeks stale: schema tests only. |
-| NOAA SWPC | Space-weather scales, alerts, K index, solar wind, X-ray and proton flux, aurora, forecasts | Keyless | Yes (US government work) | Changed (D/S) | On 2026-03-31 several files changed from header-row arrays to lists of objects. The old solar-wind files are gone; the replacements keep 24 hours, mix spacecraft, and must be filtered on `active`. Field is `Kp` in one file and `kp` in another. |
+| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day. The response shape depends on the `mode` parameter. The development mirror is weeks stale: schema tests only. These look like the prototype's "oldest records" and "mode" lessons. |
+| NOAA SWPC | Space-weather scales, alerts, K index, solar wind, X-ray and proton flux, aurora, forecasts | Keyless | Yes (US government work) | Changed (D/S) | On 2026-03-31 several files changed from header-row arrays to lists of objects, which looks like the prototype's "rows to labelled records" lesson. The old solar-wind files are gone; the replacements keep 24 hours, mix spacecraft, and must be filtered on `active`. Field is `Kp` in one file and `kp` in another. |
 | NASA DONKI | Flares, mass ejections, storms, notifications | Keyless at the CCMC host | Yes (US government work) | Changed (S/D) | Host moved on 2026-09-30; the old one no longer connects. An empty list is a valid "no events", so health checks must use a busy endpoint. |
 | GFZ Kp | Definitive K index | Keyless | Yes (CC BY 4.0) | Live (S) | |
 | Aerospace CORDS, ESA re-entry portal | Re-entry predictions | Web page; free account | No: link out | Live (D/S) | |
@@ -406,4 +511,45 @@ software. It needs current drivers: old distribution packages fail.
 ---
 
 
-<!-- DROPPED -->
+## Candidates from the brief that are not used
+
+| Candidate | Why |
+|---|---|
+| NVD as the primary record source | Enriches only a subset since April 2026. Kept as enrichment. |
+| CISA Vulnrichment as a separate ingest | Already inside the CVE records. |
+| ExploitDB as a signal of fresh exploits | Barely updated. Kept as history. |
+| Feodo Tracker | Five stale rows. |
+| SSLBL IP list | Deprecated 2025-01. |
+| ACLED | No API for individuals; terms forbid dashboards. |
+| OpenSky | No navigation-integrity fields; automated use needs a written licence. |
+| GDELT GEO API | Gone. |
+| NOAA-15, NOAA-18, NOAA-19 | Decommissioned in 2025. |
+| ISS packet on 145.825 MHz | Moved to 437.825 MHz. |
+
+Found dead or closing during the check, though not in the brief: aisstream.io
+(closes 2026-12-31), C2-Tracker, ransomwatch, PhishTank registration, Reddit's
+public API, EarthScope's event service, OpenCorporates' free tier, the UK OFSI
+consolidated list, the old DONKI host, SWPC's old solar-wind files.
+
+## Capturing samples
+
+Reachable directly from the build environment, so these can be captured and
+tested there without help:
+
+- GitHub and GitLab: CVE records, KEV mirror, EPSS archive, NVD mirror, CISA
+  advisories, Metasploit and nuclei indexes, proof-of-concept index, ExploitDB,
+  ATT&CK, MISP galaxy and warning lists, SPARTA mirror, blocklists, C2 lists,
+  phishing lists, IP-to-network data, aircraft registries, the adsb.lol
+  archive, Natural Earth, SGP4 reference vectors.
+- Google storage: OSV, GDELT event files.
+- Amazon storage: Sentinel-1 interference reports, Sentinel-2 imagery, Danish
+  AIS archive, Natural Earth.
+
+Everything else needs either your machine (`capture`, then `verify-live`) or
+those hosts allowed in the build environment's network settings. That includes
+all of the space sources (CelesTrak, SWPC, Launch Library, SatNOGS), USGS,
+GDACS and IODA.
+
+Captures made through a web-fetch intermediary are not byte-exact and were
+seen to be up to several weeks old. They are acceptable for learning a
+format, never as a committed sample.

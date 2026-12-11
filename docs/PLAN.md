@@ -237,6 +237,20 @@ its driver stated.
 Within a tier, items sort by ransomware use, recency, exploitation probability
 and (later) relevance to you. Severity score alone never decides rank.
 
+Three facts from the source check shape this pipeline:
+
+- **The record backbone is the CVE Program's own list, not NVD.** Since April
+  2026 NIST enriches only a subset, and 60% of 2026 records carry no product
+  identifiers. The CVE list already includes CISA's exploitation assessment
+  for each record. NVD is used where it has something to add.
+- **Products are matched on several keys**, in order: source repository,
+  vendor and product named in the record, package ecosystem, NVD identifier.
+  Relying on NVD identifiers alone would miss most recent vulnerabilities.
+- **Exploit evidence is graded.** A module in a maintained framework counts
+  for more than a listed proof-of-concept repository, which is a noisy
+  category that includes fakes. Each reason on a vulnerability names its
+  grade.
+
 **Since you last looked** reads the change journal after your last-visit
 cursor and filters it through significance rules, so a probability moving in
 the third decimal place is not news.
@@ -538,8 +552,28 @@ retires the hardest front-end risks (WebGL, workers, the shared clock) early.
 
 A thin slice through the whole architecture, a few high-value sources per domain.
 
+**Source set**
+
+| Domain | Source | Reachable from the build environment | Bundled sample |
+|---|---|---|---|
+| Cyber | CISA exploited list (KEV) | Yes, mirror | Yes |
+| Cyber | CVE records with CISA assessments | Yes | Yes |
+| Cyber | Exploitation probability (EPSS) | Yes, archive | Small extract; licence to settle |
+| Cyber | CISA advisories | Yes | Yes |
+| Cyber | Security news feeds | No | Headline and link only |
+| Space | CelesTrak elements and catalogue | No | Yes |
+| Space | NOAA space weather | No | Yes |
+| Space | Launch Library | No | Yes, text only |
+| Geo | USGS earthquakes | No | Yes |
+| Geo | GDACS hazard alerts | No | Yes |
+| Geo | GDELT event files | Yes | Yes |
+| Geo | Internet outages (IODA live; Cloudflare Radar bundled) | No | Yes, with your Radar token |
+
+Seven of the twelve cannot be captured from the build environment. See
+[section 10](#10-what-i-need-from-you).
+
 **Build**
-- Collectors for the M1 source set (see SOURCES.md).
+- Collectors for the source set above.
 - Posture per domain and overall, with drivers. Attention list with reasons
   and sources. "Since you last looked". Next 48 hours. First trends.
 - Detail panel for each kind of thing in the slice.
@@ -557,18 +591,28 @@ A thin slice through the whole architecture, a few high-value sources per domain
 
 **Build**
 - Full vulnerability pipeline: records, exploited-in-the-wild lists,
-  exploitation probability and its movement, government assessments, exploit
-  evidence, vendor and government advisories.
+  exploitation probability and its movement, government assessments, graded
+  exploit evidence, and advisories through one generic client for the common
+  advisory format.
 - Urgency tiers with reasons. Trending view. Vendor and product pages.
 - Vulnerability dossier with every source's claim side by side.
-- Space-software watchlist keyed on product identifiers and repository
-  advisories, linking cyber to space.
+- Space-software watchlist, linking cyber to space. Keyed on source
+  repository first, then vendor and product, with keywords only as a net for
+  manual review. Seeded with the 150-plus real CVEs the source check found
+  across NASA cFS, CryptoLib, F Prime, Yamcs, OpenC3 COSMOS, Open MCT, AIT,
+  libcsp and ION-DTN.
 
 **Done when**
 - For 20 hand-picked vulnerabilities, tier and reasons match a manual reading
   of the primary sources, recorded as test fixtures.
-- "Not yet assessed" data is shown as such.
-- The space-software list is built from identifiers, not name matching.
+- "Not assessed" is shown as such. With NVD enriching only a subset, this is
+  now the common case, not the exception.
+- Identifier handling passes with six-digit CVE numbers, which exist since
+  2026.
+- Probability trends mark the day the scoring model changed, instead of
+  showing it as a real jump.
+- The space-software list is built from identifiers, not name matching, and
+  does not pick up Red Hat Satellite or SAP CommonCryptoLib.
 
 ### M3 · Space
 
@@ -595,8 +639,12 @@ A thin slice through the whole architecture, a few high-value sources per domain
 
 **Build**
 - Actors, software and techniques, including the space attack framework.
+  Revoked techniques are followed to their successors, since the framework
+  was restructured twice in the past year.
 - Ransomware victims, groups and trends by sector and country.
-- Malware and attacker infrastructure, blocklists, with volume checks.
+- Malware and attacker infrastructure, blocklists, with volume checks. This
+  panel is richest with the free abuse.ch key. Keyless lists back the offline
+  view.
 - Internet health: outages, shutdowns, routing incidents.
 - Breaches. News with extracted entities (IDs by pattern, names by gazetteer).
 - Investigate with passive lookups and offline network/geolocation data.
@@ -643,7 +691,9 @@ A thin slice through the whole architecture, a few high-value sources per domain
 **Build**
 - Evidence kinds on every event. Correlation rules. Findings with
   corroboration count, offsets and base rates.
-- Thermal hotspots and extra seismic coverage as inputs.
+- Thermal hotspots and extra seismic coverage as inputs. Hotspots now come
+  from afternoon and night passes only, because the morning satellite stopped
+  observing on 2026-12-01. The layer and its method note say so.
 - Findings feed the Brief and the map.
 
 **Done when**
@@ -771,7 +821,12 @@ None of these block M0.
 2. **Where it will run.** Laptop only, or an always-on box. Alerts and
    receivers are far more useful always-on. The design supports both.
 3. **Free keys.** SOURCES.md ranks the ones worth registering for. None is
-   required.
-4. **Live verification.** Either run `verify-live` on your machine once M0
-   lands, or allow the source hosts for this environment.
+   required. The first five are abuse.ch, ransomware.live, Space-Track,
+   Cloudflare Radar and a read-only GitHub token.
+4. **Access to the sources.** This is the one item that shapes M0 and M1.
+   The build environment cannot reach seven of the twelve M1 sources,
+   including every space source. Either allow those hosts in this
+   environment's network settings (I will list them exactly when M0 starts),
+   or run `capture` on your machine and commit the result. The first is
+   faster and lets me verify live collection as I build.
 5. **Receiver location**, when M3 starts. It stays on your machine.
