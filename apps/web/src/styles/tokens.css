@@ -1,0 +1,120 @@
+/*
+ * Design tokens. Colour carries meaning and nothing else:
+ * - one accent, for interaction only (links, focus, selection);
+ * - a four-step severity scale, separate from the accent, always shown
+ *   with a label and a bar mark so it never depends on colour alone;
+ * - violet marks stored samples, everywhere, so they cannot pass as live.
+ */
+:root {
+  color-scheme: light;
+
+  --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Source Code Pro', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-30: 1.875rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-sunk: #efefeb;
+  --surface-hover: #f3f3ef;
+  --border: #e0dfd9;
+  --border-strong: #c7c6bf;
+  --text: #1a1c1f;
+  --text-muted: #4b5058;
+  --text-faint: #646a73;
+  --shadow: 0 1px 2px rgb(20 22 26 / 6%), 0 2px 8px rgb(20 22 26 / 5%);
+  --shadow-raised: 0 8px 32px rgb(20 22 26 / 16%);
+
+  --accent: #1f5bd1;
+  --accent-hover: #164bb0;
+  --accent-soft: #e8effc;
+  --accent-text: #ffffff;
+  --focus: #1f5bd1;
+
+  --sev-routine: #64707a;
+  --sev-routine-bg: #eef0f2;
+  --sev-elevated: #c99700;
+  --sev-elevated-text: #7a5900;
+  --sev-elevated-bg: #fbf2d3;
+  --sev-high: #e2680c;
+  --sev-high-text: #a24704;
+  --sev-high-bg: #fde8d7;
+  --sev-severe: #c41e2a;
+  --sev-severe-text: #9e1520;
+  --sev-severe-bg: #fae0e2;
+
+  --sample: #5b3fa8;
+  --sample-bg: #f1ecfb;
+  --sample-border: #d3c6f1;
+  --live: #17734a;
+  --live-bg: #e3f3ea;
+  --problem: #9e1520;
+  --problem-bg: #fae0e2;
+
+  --sidebar-w: 232px;
+  --topbar-h: 56px;
+  --content-max: 1180px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #111316;
+  --surface: #191c20;
+  --surface-sunk: #0d0f11;
+  --surface-hover: #20242a;
+  --border: #2a2e35;
+  --border-strong: #3a3f47;
+  --text: #e9eaec;
+  --text-muted: #b6bbc2;
+  --text-faint: #959ba3;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-raised: 0 12px 40px rgb(0 0 0 / 55%);
+
+  --accent: #86a9f6;
+  --accent-hover: #a6c0f8;
+  --accent-soft: #1c2840;
+  --accent-text: #0d1424;
+  --focus: #86a9f6;
+
+  --sev-routine: #8d98a2;
+  --sev-routine-bg: #22272d;
+  --sev-elevated: #e3b62b;
+  --sev-elevated-text: #f0cd62;
+  --sev-elevated-bg: #2e2712;
+  --sev-high: #f08a3c;
+  --sev-high-text: #f6a86b;
+  --sev-high-bg: #33210f;
+  --sev-severe: #f05a64;
+  --sev-severe-text: #f68a91;
+  --sev-severe-bg: #3a171b;
+
+  --sample: #b9a3f2;
+  --sample-bg: #251d3d;
+  --sample-border: #43357a;
+  --live: #5cc993;
+  --live-bg: #163126;
+  --problem: #f68a91;
+  --problem-bg: #3a171b;
+}

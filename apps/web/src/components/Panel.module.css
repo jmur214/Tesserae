@@ -1,0 +1,126 @@
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sample {
+  border-left: 4px solid var(--sample-border);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.title {
+  font-size: var(--fs-18);
+}
+
+.subtitle {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-15);
+}
+
+.body {
+  padding: var(--space-4) var(--space-5);
+  flex: 1;
+}
+
+.footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-3) var(--space-5) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  font-size: var(--fs-14);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.noticeStale {
+  background: var(--sev-high-bg);
+  color: var(--sev-high-text);
+}
+
+.noticeSample {
+  background: var(--sample-bg);
+  color: var(--sample);
+}
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  color: var(--text-muted);
+}
+
+.stateTitle {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.failed .stateTitle {
+  color: var(--problem);
+}
+
+.retry {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: var(--radius-m);
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--surface-hover);
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-sunk) 0%, var(--surface-hover) 50%, var(--surface-sunk) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton span:nth-child(2) {
+  width: 82%;
+}
+
+.skeleton span:nth-child(3) {
+  width: 64%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}

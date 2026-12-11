@@ -47,6 +47,7 @@ export function describeSource(source: DefinedSource, store: IntelStore, gateway
       records: state?.records ?? null,
       stale,
       scheduled: !e.captureOnly && !offline && configured,
+      captureOnly: !!e.captureOnly,
       lastRun: run ? toApiRun(run) : null,
       sample: sample
         ? {

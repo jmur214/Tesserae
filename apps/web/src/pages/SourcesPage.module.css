@@ -1,0 +1,90 @@
+.attention li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.attention li:first-child {
+  padding-top: 0;
+}
+
+.attentionIcon {
+  grid-row: span 2;
+  margin-top: 2px;
+  color: var(--sev-high-text);
+}
+
+.attentionName {
+  font-weight: 600;
+}
+
+.attentionWhy {
+  color: var(--text-muted);
+  font-size: var(--fs-15);
+}
+
+.allGood {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--live);
+  font-weight: 600;
+}
+
+.summary {
+  font-size: var(--fs-15);
+  color: var(--text-muted);
+}
+
+.row {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-4) 0;
+}
+
+.row:first-child {
+  padding-top: 0;
+}
+
+.row:last-child {
+  padding-bottom: 0;
+}
+
+.rowTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-3);
+}
+
+.name {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  text-align: left;
+}
+
+.provider {
+  color: var(--text-faint);
+  font-size: var(--fs-14);
+}
+
+.desc {
+  color: var(--text-muted);
+  font-size: var(--fs-15);
+  max-width: 80ch;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-3);
+  font-size: var(--fs-14);
+  color: var(--text-faint);
+}
+
+.problem {
+  color: var(--problem);
+  font-weight: 600;
+}

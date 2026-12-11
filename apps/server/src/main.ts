@@ -6,12 +6,13 @@
 import { SOURCES } from '@tesserae/sources';
 import { buildApp } from './app';
 import { ingestSamples } from './collector';
-import { readConfig } from './config';
+import { loadDotEnv, readConfig } from './config';
 import { openStores } from './db';
 import { createGateway } from './gateway';
 import { Scheduler } from './scheduler';
 import { IntelStore } from './store';
 
+loadDotEnv();
 const config = readConfig({ ...process.env, ...(process.argv.includes('--offline') ? { TESSERAE_OFFLINE: '1' } : {}) });
 const stores = openStores(config.dataDir);
 const intel = new IntelStore(stores.intel);

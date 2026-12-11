@@ -1,0 +1,18 @@
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.source {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.stale {
+  color: var(--sev-high-text);
+  font-weight: 600;
+}

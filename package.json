@@ -10,9 +10,9 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "pnpm -r --filter ./apps/* run build",
+    "build": "pnpm --filter @tesserae/web build",
     "start": "pnpm --filter @tesserae/server start",
-    "start:offline": "pnpm --filter @tesserae/server start -- --offline",
+    "start:offline": "pnpm --filter @tesserae/server start --offline",
     "typecheck": "pnpm -r run typecheck",
     "lint": "eslint .",
     "test": "vitest run",
@@ -21,7 +21,8 @@
     "capture": "pnpm --filter @tesserae/server cli capture",
     "verify-live": "pnpm --filter @tesserae/server cli verify-live",
     "sources": "pnpm --filter @tesserae/server cli list",
-    "check-samples": "pnpm --filter @tesserae/server cli check"
+    "check-samples": "pnpm --filter @tesserae/server cli check",
+    "dev:offline": "node scripts/dev.mjs --offline"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

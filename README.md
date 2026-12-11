@@ -1,0 +1,97 @@
+# Tesserae
+
+An open-source intelligence platform for cyber, geopolitics and space. It is
+two things at once: a **briefing** (what needs attention, and why) and an
+**analyst tool** (search, investigate, pivot, watch, export). It is built for
+one person, running on their own machine.
+
+![The Sources page, offline, showing stored samples](docs/screenshots/m0/sources-desktop.png)
+
+## Limits that never change
+
+- **Receive only.** The radio features listen. Nothing transmits.
+- **Passive only.** Investigating an address, domain or file never contacts
+  it. The egress gateway refuses any request to a host under investigation.
+- **Open sources.** Public and legally available data, or data you collect
+  with your own equipment.
+- **Honest.** Every figure shows its source, its mode (live, cached or
+  sample) and the data's own timestamp. Estimates and samples say so.
+- **Never empty, never fake.** With no internet and no keys the app runs from
+  stored samples of real data, clearly marked. Nothing is invented.
+
+## Status
+
+Milestone M0, foundations, is complete:
+
+- 23 sources registered for M1: CISA KEV, CVE records, EPSS, CISA advisories,
+  ten security news feeds, IODA, Cloudflare Radar (needs a token), CelesTrak
+  elements and catalogue, NOAA space weather, Launch Library, USGS, GDACS
+  and GDELT.
+- Real samples captured for all of them except Cloudflare Radar, each with a
+  record of when, how and from where it was captured, and anything left out.
+- A server with a run ledger, sample loading, a polite scheduler and an API;
+  a web app with the design system, the app shell, the Sources and Methods
+  pages, and honest placeholders for the screens that come next.
+- Tests: unit, a contract test over every sample, and an offline browser run
+  that fails on any request to anything but the app itself.
+
+The full plan, with milestones M0 to M9, is in [docs/PLAN.md](docs/PLAN.md).
+Every source, what it returns by default and its traps are in
+[docs/SOURCES.md](docs/SOURCES.md).
+
+## Running it
+
+Needs Node 22.12 or later and pnpm 10.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm start:offline
+```
+
+Then open http://127.0.0.1:4600. `pnpm start` does the same and collects
+live from each source on its own schedule. `pnpm dev` runs the server and
+the web app with live reload.
+
+The app listens on 127.0.0.1 only. To reach it from another device, set
+`TESSERAE_HOST` and a `TESSERAE_PASSPHRASE`; it refuses to listen beyond
+loopback without one. Other settings and optional keys are listed in
+[.env.example](.env.example).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | Unit and contract tests |
+| `pnpm e2e` | Build, then the offline browser run at 1440×900 and 390×844 |
+| `pnpm typecheck`, `pnpm lint` | Types and lint across the workspace |
+| `pnpm sources` | Every source, its status and its samples |
+| `pnpm capture <source\|all> [endpoint]` | Fetch live and store as a sample |
+| `pnpm verify-live [source …]` | Fetch live, parse and check; stores nothing |
+| `pnpm check-samples` | Parse and check every stored sample |
+
+## How it is built
+
+TypeScript end to end in one Node process: collectors, scheduler and API
+(Fastify), with SQLite in two files: `intel.db`, which can be rebuilt from
+the sources at any time, and `user.db`, which holds what only you can make.
+The web app is React with CSS modules, bundled fonts and no third-party
+requests; the server sends a content policy that allows its own origin only.
+Every request out of the process goes through one gateway whose allowlist is
+built from the source manifests.
+
+Samples a source's terms allow are committed in `packages/sources/samples`.
+The rest are captured into a git-ignored `local-samples/` folder and tested
+in CI from structure-only fixtures.
+
+## Licence
+
+Apache 2.0. Data from each source stays under that source's own terms, which
+the Sources page shows for every source. Bundled assets and their licences
+are listed in [assets/ASSETS.md](assets/ASSETS.md).

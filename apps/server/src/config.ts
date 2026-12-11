@@ -2,8 +2,19 @@
  * Settings, read once from the environment. Every setting has a safe
  * default: the app runs with none set, offline, on loopback only.
  */
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '@tesserae/sources';
+
+/**
+ * Load `<repo>/.env` into process.env if it exists. Values already set in
+ * the environment win. Call before anything reads a key.
+ */
+export function loadDotEnv(path = join(REPO_ROOT, '.env')): boolean {
+  if (!existsSync(path)) return false;
+  process.loadEnvFile(path);
+  return true;
+}
 
 export interface Config {
   dataDir: string;

@@ -51,7 +51,10 @@ export interface ApiEndpoint {
   records: number | null;
   /** The data's own age exceeds the source's stale limit. */
   stale: boolean;
+  /** Fetched by the scheduler. False when offline, when a key is missing, or for capture-only endpoints. */
   scheduled: boolean;
+  /** Only ever captured on request, never on a schedule (for example a sample made of many files). */
+  captureOnly: boolean;
   lastRun: ApiRun | null;
   sample: ApiSampleInfo | null;
 }

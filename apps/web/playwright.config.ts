@@ -1,0 +1,36 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { defineConfig } from '@playwright/test';
+
+const PORT = 4620;
+const dataDir = mkdtempSync(join(tmpdir(), 'tesserae-e2e-'));
+
+export default defineConfig({
+  testDir: 'e2e',
+  outputDir: '../../test-results',
+  fullyParallel: false,
+  workers: 1,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'off',
+  },
+  projects: [
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 } },
+    { name: 'phone', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+  ],
+  webServer: {
+    // The real server, offline: samples only, no gateway, nothing can leave the process.
+    command: 'pnpm --filter @tesserae/server start',
+    url: `http://127.0.0.1:${PORT}/api/health`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: {
+      TESSERAE_OFFLINE: '1',
+      TESSERAE_PORT: String(PORT),
+      TESSERAE_DATA_DIR: dataDir,
+      TESSERAE_WEB_DIST: resolve(import.meta.dirname, 'dist'),
+    },
+  },
+});

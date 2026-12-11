@@ -38,7 +38,10 @@ import {
 } from '@tesserae/sources';
 import { extractCveIds } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
+import { loadDotEnv } from './config';
 import { createGateway } from './gateway';
+
+loadDotEnv();
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
