@@ -10,7 +10,12 @@ import type {
   ApiSourceDetail,
   ApiSources,
   ApiTrends,
+  ApiSpaceSoftware,
+  ApiTier,
   ApiUpcoming,
+  ApiVendor,
+  ApiVulnList,
+  ApiVulnTrend,
   ApiWatches,
 } from '@tesserae/core';
 
@@ -47,6 +52,32 @@ export const useUpcoming = () => useQuery({ queryKey: ['brief', 'upcoming'], que
 export const useTrends = () => useQuery({ queryKey: ['brief', 'trends'], queryFn: () => get<ApiTrends>('/api/brief/trends'), refetchInterval: BRIEF_REFRESH });
 export const useMethods = () => useQuery({ queryKey: ['methods'], queryFn: () => get<ApiMethods>('/api/methods'), staleTime: Infinity });
 export const useWatches = () => useQuery({ queryKey: ['watches'], queryFn: () => get<ApiWatches>('/api/watches') });
+
+export interface VulnQuery {
+  tier: ApiTier;
+  q?: string;
+  vendor?: string;
+  space?: boolean;
+  days?: number;
+  limit: number;
+}
+
+const vulnParams = (v: VulnQuery) => {
+  const p = new URLSearchParams({ tier: v.tier, limit: String(v.limit) });
+  if (v.q) p.set('q', v.q);
+  if (v.vendor) p.set('vendor', v.vendor);
+  if (v.space) p.set('space', '1');
+  if (v.days) p.set('days', String(v.days));
+  return p.toString();
+};
+
+export const useVulns = (v: VulnQuery) =>
+  useQuery({ queryKey: ['vulns', v], queryFn: () => get<ApiVulnList>(`/api/vulns?${vulnParams(v)}`), refetchInterval: BRIEF_REFRESH, placeholderData: (prev) => prev });
+export const useVulnTrending = () =>
+  useQuery({ queryKey: ['vulns', 'trending'], queryFn: () => get<{ items: ApiVulnTrend[]; days: number }>('/api/vulns/trending'), refetchInterval: BRIEF_REFRESH });
+export const useVendors = () =>
+  useQuery({ queryKey: ['vulns', 'vendors'], queryFn: () => get<{ vendors: ApiVendor[]; note: string }>('/api/vulns/vendors?limit=12'), refetchInterval: BRIEF_REFRESH });
+export const useSpaceSoftware = () => useQuery({ queryKey: ['vulns', 'space'], queryFn: () => get<ApiSpaceSoftware>('/api/vulns/space'), refetchInterval: BRIEF_REFRESH });
 
 export const useItem = (id: string | null) =>
   useQuery({ queryKey: ['item', id], queryFn: () => get<ApiItem>(`/api/items/${encodeURIComponent(id!)}`), enabled: !!id, retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });

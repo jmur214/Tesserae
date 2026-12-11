@@ -137,6 +137,12 @@ export class IntelStore {
     return row ? (JSON.parse(row.records_json) as R[]) : null;
   }
 
+  /** Changes whenever anything is stored: a cache key for derived views. */
+  dataVersion(): number {
+    const row = this.db.prepare('SELECT MAX(id) AS id FROM runs').get() as { id: number | null };
+    return row.id ?? 0;
+  }
+
   lastRun(sourceId: string, endpoint: string): RunRow | undefined {
     return this.db
       .prepare('SELECT * FROM runs WHERE source_id = ? AND endpoint = ? ORDER BY id DESC LIMIT 1')

@@ -16,7 +16,7 @@ export const SCREENS: Screen[] = [
   { path: '/', label: 'Brief', icon: Newspaper, group: 'overview', purpose: 'Overall posture, what needs attention, and what changed since you last looked.' },
   { path: '/map', label: 'Map', icon: Map, group: 'overview', arrives: 'M5', purpose: 'Events, hazards and outages on a map with switchable layers.', domains: ['geo', 'cyber'] },
   { path: '/orbit', label: 'Orbit', icon: Orbit, group: 'overview', arrives: 'M3', purpose: 'A live 3D globe of tracked objects with time controls, close approaches and radio passes.', domains: ['space'] },
-  { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', arrives: 'M2', purpose: 'Urgent vulnerabilities, active campaigns, ransomware, infrastructure and internet health.', domains: ['cyber'] },
+  { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', purpose: 'Vulnerabilities by urgency, with the evidence for each, what moved this week, space software and vendors.', domains: ['cyber'] },
   { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', arrives: 'M5', purpose: 'Instability, interference, hazards, sanctions and warnings by country.', domains: ['geo'] },
   { path: '/space', label: 'Space', icon: Satellite, group: 'domains', arrives: 'M3', purpose: 'Space weather, launches, the catalogue, close approaches and space-software vulnerabilities.', domains: ['space'] },
   { path: '/investigate', label: 'Investigate', icon: Search, group: 'work', arrives: 'M4', purpose: 'A dossier for any indicator, built from stored sources only. Nothing contacts the thing being investigated.' },

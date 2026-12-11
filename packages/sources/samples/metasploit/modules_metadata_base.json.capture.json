@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "metasploit",
+  "endpoint": "modules",
+  "url": "https://raw.githubusercontent.com/rapid7/metasploit-framework/master/db/modules_metadata_base.json",
+  "capturedAt": "2026-12-11T21:02:05.004Z",
+  "serverDate": "2026-12-11T21:02:04.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "modules_metadata_base.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "3539d1b8341760e4e2987bb94ed35441dc75f12ea744781bbd1a3866225b9ef8",
+  "bytes": 1403147,
+  "truncation": {
+    "kept": "656 of 7290 modules, in original order and formatting: those naming a CVE other samples mention (551) and the 150 most recently changed that name any CVE; some are both.",
+    "original": "7290 modules, 11482266 bytes"
+  },
+  "dataTime": "2026-12-08T15:40:19.000Z"
+}

@@ -95,16 +95,16 @@ Two findings reshape this area:
 |---|---|---|---|---|---|
 | CVE List V5 (`CVEProject/cvelistV5`) | Backbone: every record, with CISA's assessment (exploitation, automatable, impact) in the same file | GitHub (reachable from the build environment) | Yes, reproducing the CVE copyright notice | Live (D) | Updated about every 7 minutes. Hourly delta archives are about 1 MB. The full baseline is 697 MB and its file name ends `.zip.zip`. A record published the previous day had no CISA assessment yet: allow for lag. |
 | CISA KEV (mirror `cisagov/kev-data`) | Exploited-in-the-wild list | GitHub mirror reachable; primary at cisa.gov | Yes (CC0) | Changed (D) | 1,825 entries. A new `forensicTriage` field shifts the CSV columns. Ransomware use is the string "Known" or "Unknown". Due dates are now as short as 3 days. The mirror trails the primary by about 3 hours. |
-| EPSS (`empiricalsec/epss_scores`; FIRST API) | Exploitation probability and its movement | GitHub archive reachable. API keyless, not for bulk. | To settle: no formal open licence. A small attributed extract at most. | Changed (D) | The download host moved. Line 1 of the file is a comment carrying the model version. **Model v5 arrived 2026-06-15 and shifted every score that day**, so trend charts must mark the break. The API returns numbers as strings. 425,600 rows. |
-| NVD (API; `fkie-cad` mirror) | Enrichment where it exists: product identifiers, severity scores | Mirror on GitHub. API keyless or free key. | Yes, displaying the NVD notice | Degraded (D/S) | "Deferred" means never scheduled. Mass modification-date bumps (2026-04-28, 2026-06-17) defeat naive incremental sync. New `affected` and `ssvcV203` keys break strict parsers. The mirror wraps records differently from the API. |
+| EPSS (`empiricalsec/epss_scores`; FIRST API) | Exploitation probability and its movement | GitHub archive reachable. API keyless, not for bulk. | To settle: no formal open licence. A small attributed extract at most. | Changed (D) | The download host moved. Line 1 of the file is a comment carrying the model version. **Model v5 arrived 2026-06-15 and shifted every score that day**, so trend charts must mark the break. The API returns numbers as strings. 425,600 rows. **M2:** Log4Shell went from 0.94358 on 14 June to 0.99999 on 15 June: the method, not the world. Movement is read from the file 30 days earlier, and a history is sampled every 14 days plus both sides of each model change. A score of 0.99999 is shown as 99.9%, never 100%. |
+| NVD (API; `fkie-cad` mirror) | Enrichment where it exists: product identifiers, severity scores | Mirror on GitHub. API keyless or free key. | Yes, displaying the NVD notice | Degraded (D/S) | "Deferred" means never scheduled. Mass modification-date bumps (2026-04-28, 2026-06-17) defeat naive incremental sync. New `affected` and `ssvcV203` keys break strict parsers. The mirror wraps records differently from the API. **M2:** read one record at a time from the mirror (`CVE-<year>/CVE-<year>-<sequence less its last two digits>xx/`), only for the vulnerabilities worth a request each. `lastModified` carries no zone; it is UTC. |
 | CISA Vulnrichment repository | Not ingested separately | | | Live, redundant (D) | The same data is inside the CVE records. |
 | CISA advisories (`cisagov/CSAF`) | Government advisories, including industrial control systems | GitHub | Yes (US government work) | Live (D) | 4,036 industrial advisories. `changes.csv` is newest first. |
 | Vendor advisories in CSAF | Microsoft, Red Hat, Cisco, Siemens, SUSE and others | Keyless | Per vendor: Red Hat and SUSE are CC BY 4.0, others unstated | Live (S) | One generic client covers them all. Fortinet, Ivanti, Citrix and Palo Alto publish no CSAF. |
-| Metasploit module metadata | Exploit evidence: maintained framework | GitHub | Yes (BSD-3), metadata only | Live (D) | 3,234 CVEs across 7,290 modules. |
-| nuclei-templates index | Exploit evidence: maintained scanner templates | GitHub | Yes (MIT) | Live (D) | One JSON object per line. 4,962 entries. |
-| nomi-sec/PoC-in-GitHub | Exploit evidence: public proof-of-concept repositories | GitHub | Yes (CC0) | Live (D) | Noisy: includes scanners and fakes. Graded below framework evidence. |
+| Metasploit module metadata | Exploit evidence: maintained framework | GitHub | Yes (BSD-3), metadata only | Live (D) | 3,234 CVEs across 7,290 modules. **M2:** only `exploit` modules count as weaponisation; `auxiliary` modules are scanners and harvesters. `mod_time` is `YYYY-MM-DD HH:MM:SS +0000`. `post_auth` marks modules that need a session. Bundled: 656 modules. |
+| nuclei-templates index | Exploit evidence: maintained scanner templates | GitHub | Yes (MIT) | Live (D) | One JSON object per line. 4,962 entries. **M2:** the index carries no dates at all, so its data time is shown as "not stated" rather than invented. Bundled: 582 lines. |
+| nomi-sec/PoC-in-GitHub | Exploit evidence: public proof-of-concept repositories | GitHub | Yes (CC0) | Live (D) | Noisy: includes scanners and fakes. Graded below framework evidence. **M2:** read from the README index (about 8 MB, undated, one heading per CVE). Never sets a tier on its own. Bundled: 1,013 sections. |
 | ExploitDB | Historical exploit evidence only | GitLab | To settle | Degraded (D) | 235 entries dated 2026. The repository commits daily while its content barely moves. Not a freshness signal. |
-| OSV (Google storage) | Maps vulnerabilities to source repositories; open-source package coverage | Keyless (reachable from the build environment) | Per source database | Live (D) | The full archive is 3.3 GB. Use the modification index and per-ecosystem files. |
+| OSV (Google storage) | Maps vulnerabilities to source repositories; open-source package coverage | Keyless (reachable from the build environment) | Per source database | Live (D) | The full archive is 3.3 GB. Use the modification index and per-ecosystem files. **M2:** the `GIT` ecosystem archive (237 MB) is streamed one member at a time and only records naming a watched repository are kept: 147 records, 144 distinct CVEs on 2026-12-11. Three of them are PyPI records aliasing a CVE already held. |
 | GitHub Advisory Database | Package advisories | GitHub | Yes (CC BY 4.0) | Live (D) | Advisories filed on C and C++ project repositories are absent, including NASA CryptoLib's. |
 | ENISA EUVD | European view, merged exploited list | Keyless | To settle | Live (S) | Dates are prose strings. EPSS is on a 0–100 scale. |
 | VulnCheck community | Broader exploited list | Free account | Local only: terms forbid free or open redistribution | Live (S) | Run time only, with your token. |
@@ -125,20 +125,22 @@ date of its existence.
 ### Space-software vulnerabilities
 
 The check found more than 150 real CVE IDs across the products below. Those
-marked * were re-read from the CVE record list directly.
+marked * were re-read from the CVE record list directly. The counts are the
+distinct CVEs M2 matched on 2026-12-11 (144 in all); the earlier estimates
+had counted the same CVE under several repositories and package records.
 
 | Product | Repository | Count | Examples |
 |---|---|---|---|
-| NASA cFS (core and apps) | nasa/cfs, nasa/cfe | about 20 | CVE-2025-25373* (memory-management app), CVE-2026-136693* (Limit Checker) |
-| NASA CryptoLib | nasa/cryptolib | about 28 | CVE-2026-79954* (telecommand authentication downgrade), CVE-2025-59534 (command injection) |
-| NASA F Prime | nasa/fprime | about 18 | CVE-2024-55028 (template injection) |
-| Yamcs | yamcs/yamcs | about 24 | CVE-2023-45277 (directory traversal), CVE-2026-42568 (LDAP injection) |
-| OpenC3 COSMOS | openc3/cosmos | about 22 | CVE-2025-68271* (unauthenticated code execution, CVSS 10) |
-| NASA Open MCT | nasa/openmct | 3 | CVE-2023-45282* (prototype pollution) |
-| NASA AIT (core, GUI, DSN) | nasa-ammos/ait-core | about 11 | CVE-2024-35056 (SQL injection) |
+| NASA cFS (core and apps) | nasa/cfs, nasa/cfe | 12 | CVE-2025-25373* (memory-management app), CVE-2026-136693* (Limit Checker) |
+| NASA CryptoLib | nasa/cryptolib | 28 | CVE-2026-79954* (telecommand authentication downgrade), CVE-2025-59534 (command injection) |
+| NASA F Prime | nasa/fprime | 16 | CVE-2024-55028 (template injection) |
+| Yamcs | yamcs/yamcs | 21 | CVE-2023-45277 (directory traversal), CVE-2026-42568 (LDAP injection) |
+| OpenC3 COSMOS | openc3/cosmos | 22 | CVE-2025-68271* (unauthenticated code execution, CVSS 10) |
+| NASA Open MCT | nasa/openmct | 6 | CVE-2023-45282* (prototype pollution) |
+| NASA AIT (core, GUI, DSN) | nasa-ammos/ait-core | 11 | CVE-2024-35056 (SQL injection) |
 | libcsp | libcsp/libcsp | 6 | CVE-2026-119750 (out-of-bounds write) |
 | ION-DTN | nasa-jpl/ion-dtn | 10 | CVE-2026-149694* (out-of-bounds read) |
-| Others | | about 15 | ESA SLE API, NASA Trick, CFITSIO, AcubeSAT, an open ground-station project |
+| Others | | 12 | ESA ASN1SCC (5), CFITSIO (3), ESA SLE API, NASA Trick, AMMOS BSL, AMMOS PlanDev |
 
 How the watchlist finds them, most reliable first:
 
@@ -146,8 +148,11 @@ How the watchlist finds them, most reliable first:
    CVEs resolved this way, whoever assigned them.
 2. **Vendor and product named in the CVE record**, case-folded. Older records
    say "n/a".
-3. **NVD product identifier**, third only. Recent records have none.
-4. **Each watched repository's own security advisories** (needs a GitHub token).
+3. **NVD product identifier**, third only. Recent records have none. Not
+   used in M2: every one of the 144 matches found already resolves through a
+   repository.
+4. **Each watched repository's own security advisories** (needs a GitHub token;
+   not built in M2).
 5. **Keywords** only as a net for manual review, never as a match. "Satellite"
    collides with Red Hat Satellite, and "CryptoLib" with SAP's library.
 

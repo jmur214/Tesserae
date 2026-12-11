@@ -2,7 +2,7 @@
  * Decoding helpers shared by the source modules.
  */
 import { gunzipSync } from 'node:zlib';
-import { unzipSync, zipSync } from 'fflate';
+import { Unzip, UnzipInflate, unzipSync, zipSync } from 'fflate';
 import { XMLParser } from 'fast-xml-parser';
 import Papa from 'papaparse';
 import { iso, parseUtc } from '@tesserae/core';
@@ -81,6 +81,33 @@ export function xml<T = unknown>(body: Uint8Array): T {
 
 export function unzip(body: Uint8Array): Record<string, Uint8Array> {
   return unzipSync(body);
+}
+
+/**
+ * Visit each member of a large archive in turn, without expanding the whole
+ * archive in memory. The visitor decides what to keep.
+ */
+export function unzipEach(body: Uint8Array, visit: (name: string, data: Uint8Array) => void): void {
+  const uz = new Unzip();
+  uz.register(UnzipInflate);
+  uz.onfile = (file) => {
+    const chunks: Uint8Array[] = [];
+    file.ondata = (err, chunk, final) => {
+      if (err) throw err;
+      chunks.push(chunk);
+      if (!final) return;
+      const size = chunks.reduce((n, c) => n + c.byteLength, 0);
+      const data = new Uint8Array(size);
+      let at = 0;
+      for (const c of chunks) {
+        data.set(c, at);
+        at += c.byteLength;
+      }
+      visit(file.name, data);
+    };
+    file.start();
+  };
+  uz.push(body, true);
 }
 
 /**

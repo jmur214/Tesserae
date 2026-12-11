@@ -3,38 +3,10 @@
  * and never tries to reach anything but itself (M0). The brief answers the
  * main questions from those samples, and a failing panel stays contained (M1).
  */
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { screenshotter, watch } from './support';
 
-const SHOTS = resolve(import.meta.dirname, '../../../docs/screenshots/m1');
-
-interface Watch {
-  external: string[];
-  problems: string[];
-}
-
-/** Block and record every request that is not to the app itself; collect console errors (CSP violations land here). */
-async function watch(page: Page, baseURL: string): Promise<Watch> {
-  const w: Watch = { external: [], problems: [] };
-  const origin = new URL(baseURL).origin;
-  await page.context().route('**/*', (route) => {
-    const url = route.request().url();
-    if (url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
-    w.external.push(url);
-    return route.abort('blockedbyclient');
-  });
-  page.on('console', (m) => {
-    if (m.type() === 'error') w.problems.push(m.text());
-  });
-  page.on('pageerror', (e) => w.problems.push(e.message));
-  return w;
-}
-
-async function shot(page: Page, name: string, project: string) {
-  mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/${name}-${project}.png`, fullPage: false });
-}
+const shot = screenshotter('m1');
 
 test.describe('offline', () => {
   test('every screen renders from samples with zero third-party requests', async ({ page, baseURL }, info) => {

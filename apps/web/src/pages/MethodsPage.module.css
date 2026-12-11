@@ -82,3 +82,7 @@
   font-size: var(--fs-14);
   color: var(--text-faint);
 }
+
+.terms + .body {
+  margin-top: var(--space-4);
+}

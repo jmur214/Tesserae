@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "epss",
+  "endpoint": "history",
+  "url": "https://raw.githubusercontent.com/empiricalsec/epss_scores/main/",
+  "capturedAt": "2026-12-11T21:29:32.744Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "text/csv",
+  "lastModified": null,
+  "route": "direct",
+  "file": "history.csv",
+  "storedEncoding": "identity",
+  "sha256": "10f6174021956e5cd594179a740d553e6b68ab9fdadade6a0e64d94ad8dc0d23",
+  "bytes": 368308,
+  "truncation": null,
+  "dataTime": "2026-12-11T12:00:20.000Z",
+  "notes": "17 daily files (every 14 days, plus both sides of each model change), rows for 409 vulnerabilities followed closely."
+}

@@ -4,13 +4,14 @@
  * stated it, and an unknown is shown as unknown.
  */
 import type { ApiFact } from '@tesserae/core';
-import type { CsafAdvisory, CveRecord, KevRecord, LaunchRecord, OmmRecord, SatcatRecord } from '@tesserae/sources';
-import { formatProbability } from '@tesserae/sources';
+import type { CsafAdvisory, CveRecord, KevRecord, LaunchRecord, MsfModule, NucleiTemplate, NvdRecord, OmmRecord, OsvRecord, SatcatRecord } from '@tesserae/sources';
+import { SPACE_SOFTWARE, formatProbability } from '@tesserae/sources';
 
 type Body = Record<string, unknown>;
 
 export const KIND_LABEL: Record<string, string> = {
   cve: 'Vulnerability',
+  product: 'Space software',
   sat: 'Satellite or object',
   launch: 'Launch',
   advisory: 'Industrial-control advisory',
@@ -102,6 +103,78 @@ export function statementFacts(sourceId: string, body: Body): { facts: ApiFact[]
           f('Score date', body.scoreDate as string | null, 'date'),
         ],
       };
+    case 'nvd': {
+      const n = body as unknown as NvdRecord;
+      const scores = n.scores.map((s) => `${s.baseScore.toFixed(1)}${s.severity ? ` ${s.severity.toLowerCase()}` : ''} (CVSS ${s.version}, ${s.source}${s.primary ? '' : ', secondary'})`);
+      return {
+        url: `https://nvd.nist.gov/vuln/detail/${n.cveId}`,
+        facts: [
+          f('NVD status', n.vulnStatus, 'text', {
+            note: n.vulnStatus === 'Deferred' ? 'NIST will not analyse it under its 2026 policy.' : undefined,
+          }),
+          f('Severity scores', scores.length ? scores : null, 'list', { missing: 'Not scored by NVD' }),
+          f('Products (CPE vendor:product)', n.cpes.length ? n.cpes.slice(0, 12) : null, 'list', {
+            note: n.cpes.length > 12 ? `${n.cpes.length - 12} more not shown.` : undefined,
+          }),
+          f('Weakness', n.cwes.length ? n.cwes : null, 'list'),
+          f('Added to CISA’s exploited list', n.cisaExploitAdd, 'date'),
+          f('Last modified at NVD', n.lastModified, 'time'),
+        ],
+      };
+    }
+    case 'metasploit': {
+      const mods = (body.modules as Omit<MsfModule, 'cves'>[] | undefined) ?? [];
+      const exploits = mods.filter((m) => m.type === 'exploit').map((m) => `${m.name} (${m.rankLabel}${m.postAuth ? ', needs authentication' : ''})`);
+      const others = mods.filter((m) => m.type !== 'exploit').map((m) => `${m.name} (${m.type})`);
+      return {
+        url: mods[0] ? `https://www.rapid7.com/db/modules/${mods[0].fullname}/` : null,
+        facts: [
+          f('Exploit modules', exploits.length ? exploits : null, 'list', { missing: 'None' }),
+          f('Other modules', others.length ? others : null, 'list', { missing: 'None' }),
+          f('Disclosed', mods.map((m) => m.disclosureDate).filter((d): d is string => !!d).sort()[0] ?? null, 'date'),
+          f('Module last changed', mods.map((m) => m.modTime).filter((d): d is string => !!d).sort().at(-1) ?? null, 'time'),
+        ],
+      };
+    }
+    case 'nuclei-templates': {
+      const ts = (body.templates as Omit<NucleiTemplate, 'cveId'>[] | undefined) ?? [];
+      const t = ts[0];
+      return {
+        url: t ? `https://github.com/projectdiscovery/nuclei-templates/blob/main/${t.path}` : null,
+        facts: [
+          f('Template', t?.name ?? null),
+          f('Severity the template gives', t?.severity ?? null),
+          f('CVSS the template gives', t?.cvss ?? null, 'number', { digits: 1 }),
+          f('Path', t?.path ?? null),
+        ],
+      };
+    }
+    case 'poc-in-github': {
+      const repos = (body.repos as string[] | undefined) ?? [];
+      const count = typeof body.repoCount === 'number' ? body.repoCount : repos.length;
+      return {
+        url: repos[0] ? `https://github.com/${repos[0]}` : null,
+        facts: [
+          f('Repositories listed', count, 'number', { note: 'Found automatically and not verified: scanners, write-ups and fakes are listed too.' }),
+          f('First listed', repos.length ? repos.slice(0, 8) : null, 'list', { note: count > 8 ? `${count - 8} more not shown.` : undefined }),
+        ],
+      };
+    }
+    case 'osv': {
+      const o = body as unknown as OsvRecord;
+      const names = o.products.map((id) => SPACE_SOFTWARE.find((p) => p.id === id)?.name ?? id);
+      return {
+        url: `https://osv.dev/vulnerability/${o.osvId}`,
+        facts: [
+          f('OSV record', o.osvId),
+          f('Repositories', o.repos.length ? o.repos : null, 'list'),
+          f('Watched space software', names.length ? names : null, 'list'),
+          f('Summary', o.summary, 'paragraph'),
+          f('Converted from', o.generatedFrom),
+          f('Last modified at OSV', o.modified, 'time'),
+        ],
+      };
+    }
     case 'cisa-csaf': {
       const a = body as unknown as CsafAdvisory;
       return {

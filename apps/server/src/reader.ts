@@ -66,7 +66,9 @@ export class StoreReader implements IntelReader {
       recordCache.set(key, cached);
     }
     const src = this.source(sourceId);
-    const staleMs = (this.all.find((s) => s.manifest.id === sourceId)?.manifest.cadence.staleAfterSeconds ?? Infinity) * 1000;
+    const def = this.all.find((s) => s.manifest.id === sourceId);
+    const expected = (def?.endpoints.find((e) => e.name === endpoint)?.expectedAgeSeconds ?? 0) * 1000;
+    const staleMs = (def?.manifest.cadence.staleAfterSeconds ?? Infinity) * 1000 + expected;
     return {
       records: cached.records as R[],
       mode: st.mode,

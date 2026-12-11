@@ -5,6 +5,7 @@ import { DetailPanel } from './components/DetailPanel';
 import { ItemDetail } from './components/ItemDetail';
 import { Shell } from './components/Shell';
 import { BriefPage } from './pages/BriefPage';
+import { CyberPage } from './pages/cyber/CyberPage';
 import { MethodsPage } from './pages/MethodsPage';
 import { InvestigatePage, ScreenPage } from './pages/ScreenPage';
 import { SourceDetail } from './pages/SourceDetail';
@@ -17,6 +18,7 @@ function Route({ path }: { path: string }) {
   if (path === '/') return <BriefPage />;
   if (path === '/sources') return <SourcesPage />;
   if (path === '/methods') return <MethodsPage />;
+  if (path === '/cyber') return <CyberPage />;
   const screen = screenFor(path);
   if (screen?.path === '/investigate') return <InvestigatePage screen={screen} />;
   if (screen) return <ScreenPage screen={screen} />;

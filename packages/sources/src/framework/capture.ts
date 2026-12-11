@@ -8,7 +8,7 @@
 import type { DefinedSource } from './define';
 import type { EgressGateway } from './egress';
 import { type CaptureMeta, type SampleScope, archiveSample, writeSample } from './samples';
-import type { AssembleContext, Endpoint, FetchContext, ParseResult } from './types';
+import type { AssembleContext, CveInterest, Endpoint, FetchContext, ParseResult } from './types';
 
 export function defaultScope(source: DefinedSource): SampleScope {
   return source.manifest.licence.redistribution === 'bundled' ? 'bundled' : 'local';
@@ -20,10 +20,13 @@ export function endpointOf(source: DefinedSource, name: string): Endpoint {
   return e;
 }
 
-export function fetchContext(gateway: EgressGateway, source: DefinedSource, now: Date): AssembleContext {
+const NO_INTEREST: CveInterest = { focus: new Set() };
+
+export function fetchContext(gateway: EgressGateway, source: DefinedSource, now: Date, interest: CveInterest = NO_INTEREST): AssembleContext {
   const fetchBytes = async (url: string) => (await gateway.fetch(source.manifest.id, url)).body;
   return {
     now,
+    interest,
     secret: (name) => process.env[name],
     fetchBytes,
     fetchText: async (url) => new TextDecoder().decode(await fetchBytes(url)),
@@ -44,6 +47,8 @@ export interface CaptureOptions {
   scope?: SampleScope;
   /** CVE IDs other bundled samples mention, kept when a subset is taken. */
   keepCves?: ReadonlySet<string>;
+  /** For endpoints that fetch per vulnerability. Defaults to keepCves for both sets. */
+  interest?: CveInterest;
   /**
    * Keep this many earlier captures in history/ before replacing the sample,
    * so a start from samples can record real change between two captures.
@@ -59,7 +64,8 @@ export async function captureEndpoint(
 ): Promise<CaptureOutcome> {
   const endpoint = endpointOf(source, endpointName);
   const now = opts.now ?? new Date();
-  const ctx = fetchContext(gateway, source, now);
+  const keep = opts.keepCves ?? new Set<string>();
+  const ctx = fetchContext(gateway, source, now, opts.interest ?? { focus: keep });
   if (endpoint.assemble) {
     const capturedAt = new Date().toISOString();
     const a = await endpoint.assemble(ctx);
@@ -68,7 +74,7 @@ export async function captureEndpoint(
       capturedAt,
       serverDate: null,
       httpStatus: 200,
-      contentType: 'application/zip',
+      contentType: a.contentType ?? 'application/zip',
       lastModified: null,
       route: 'direct',
       notes: a.notes,

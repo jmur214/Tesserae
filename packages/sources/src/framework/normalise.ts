@@ -61,6 +61,8 @@ export function gdacsSeverity(level: string | null | undefined): Severity {
 /** "0.27" → "27%", "0.00043" → "0.043%": two significant figures, never more than the model supports. */
 export function formatProbability(p: number): string {
   const pct = p * 100;
+  // Never round an estimate up to certainty: 0.99999 is "99.9%", not "100%".
+  if (pct >= 99) return `${Math.floor(pct * 10) / 10}%`;
   if (pct >= 10) return `${Math.round(pct)}%`;
   return `${Number(pct.toPrecision(2))}%`;
 }

@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 and M1 complete; M2 is next*
+*Plan v1 · 2026-12-11 · Status: M0, M1 and M2 complete; M3 is next*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -631,6 +631,57 @@ library's one style element is allowed and nothing else inline is.
 - The space-software list is built from identifiers, not name matching, and
   does not pick up Red Hat Satellite or SAP CommonCryptoLib.
 
+**Outcome (2026-12-11)**
+
+All five checks pass. 23 vulnerabilities are pinned as test cases, chosen
+from the real data to sit on every tier and every boundary between them;
+their expected tier and evidence were read by hand from the bundled records
+and are checked on every run. From the bundled samples the tiers hold
+4,474 vulnerabilities: Exploited 1,825, Weaponised 118, Likely 1,967,
+Watch 33, Not assessed 225 and Routine 306. Most of the Likely tier is
+scored by EPSS alone; the 100 highest of those have their CVE and NVD records
+bundled, the rest show "No description in the data held".
+
+New sources: Metasploit module metadata, the nuclei template index,
+PoC-in-GitHub, the NVD mirror (one record at a time) and OSV's git records.
+EPSS gained the file from 30 days earlier and a sampled history.
+
+What building against real data changed:
+
+- **EPSS alone fills the Likely tier with bare numbers.** Most of the 1,967
+  Likely vulnerabilities are known only by their EPSS score, and most are
+  old: 56% carry a CVE year before 2020. Records are now fetched one by one
+  for the Weaponised and Watch tiers and the 100 highest Likely scores. The
+  rest say "No description in the data held" instead of looking complete.
+- **Not every exploit is an exploit.** A Metasploit `auxiliary` module is a
+  scanner or credential harvester; only `exploit` modules count. One
+  Metasploit exploit has an EPSS of 0.85%, so the "1% or more" condition
+  keeps it out of Weaponised, and the list says why.
+- **Undated sources exist.** The nuclei index and the PoC-in-GitHub README
+  carry no dates at all. They now declare that, and their data time shows
+  as "not stated" rather than the fetch time.
+- **Percentiles and probabilities round the wrong way.** A percentile of 1.0
+  read as "higher than 100%" and 0.99999 as "100%". Both are now worded so
+  an estimate is never shown as certain.
+- **"Widely deployed" has no source.** The Watch tier uses "the vendor has
+  entries on CISA's exploited list" as a stated stand-in, compared on the
+  exact vendor name. Methods says so.
+- **One vulnerability, two titles.** CISA's name and the CVE record's title
+  often differ (Log4Shell's record title is a whole sentence). The list and
+  the detail panel showed different ones. Every screen now uses one rule:
+  CISA's name, then the record's title, then its first sentence. The
+  browser tests pick a vulnerability by its CVE ID, never by its title.
+
+Deferred, with the reason:
+
+- Vendor advisories in CSAF (Red Hat, SUSE): their hosts are not reachable
+  from the build environment yet.
+- ExploitDB (historical only), the GitHub Advisory Database (it lacks the
+  C and C++ projects that matter here) and VulnCheck (terms forbid
+  redistribution; run time only, with your token).
+- Each watched repository's own advisories: needs a GitHub token.
+- Vendors are a filter on the list and a panel, not yet pages of their own.
+
 ### M3 · Space
 
 **Build**
@@ -812,6 +863,8 @@ a Methods entry and at least one fusion rule that uses it.
 | Rejected looks | Design language (section 5) and the two-second check. |
 | A source can report an artefact of its own measurement (found in M1) | Rules look for patterns no real event produces, such as many countries failing in the same five minutes, and leave them out with a stated note. |
 | A "modified" date can move when nothing happened (found in M1) | Recency is judged on the event's own time, never on when the record was last touched. |
+| A model change looks like a world change (found in M2) | Every EPSS chart breaks its line at a model change, and no movement is computed across one. |
+| A score without a record looks complete (found in M2) | A list item states what is not held ("No description in the data held") instead of filling the gap with an ID. |
 
 ---
 

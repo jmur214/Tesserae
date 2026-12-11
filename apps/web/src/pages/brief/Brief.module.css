@@ -77,6 +77,16 @@
   border-top: 1px solid var(--border);
 }
 
+.openScreen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  margin-top: var(--space-2);
+  min-height: 32px;
+  font-weight: 600;
+}
+
 .gaps {
   font-size: var(--fs-13);
   color: var(--text-muted);

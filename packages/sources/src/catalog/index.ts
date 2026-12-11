@@ -5,11 +5,14 @@ import { cisaKev } from './cisa-kev';
 import { cloudflareRadar } from './cloudflare-radar';
 import { cveList } from './cve-list';
 import { epss } from './epss';
+import { metasploit, nuclei, pocInGithub } from './exploit-evidence';
 import { feeds } from './feeds';
 import { gdacs } from './gdacs';
 import { gdeltEvents } from './gdelt';
 import { ioda } from './ioda';
 import { launchLibrary } from './launch-library';
+import { nvd } from './nvd';
+import { osv } from './osv';
 import { swpc } from './swpc';
 import { usgsEarthquakes } from './usgs';
 
@@ -19,6 +22,11 @@ export const SOURCES: DefinedSource[] = [
   cveList,
   epss,
   cisaCsaf,
+  metasploit,
+  nuclei,
+  pocInGithub,
+  nvd,
+  osv,
   ...feeds,
   ioda,
   cloudflareRadar,
@@ -51,13 +59,30 @@ export {
   gdeltEvents,
   ioda,
   launchLibrary,
+  metasploit,
+  nuclei,
+  nvd,
+  osv,
+  pocInGithub,
   swpc,
   usgsEarthquakes,
 };
 
 export type { KevRecord } from './cisa-kev';
 export type { CveRecord, CvssScore, SsvcAssessment } from './cve-list';
-export type { EpssRecord } from './epss';
+export type { EpssRecord, EpssPoint } from './epss';
+export { EPSS_MODEL_BREAKS, EPSS_HISTORY_STEP_DAYS } from './epss';
+export type { MsfModule, NucleiTemplate, PocEntry } from './exploit-evidence';
+export { MSF_RANKS, parseMsfModule, parseNucleiLine, parsePoc } from './exploit-evidence';
+export type { NvdRecord, NvdScore } from './nvd';
+export { nvdRecordPath, parseNvdRecord } from './nvd';
+export type { OsvRecord } from './osv';
+export { parseOsvRecord } from './osv';
+export { cveRecordPath } from './cve-list';
+export type { PinnedCve } from './pinned';
+export { PINNED_CVES, PINNED_IDS } from './pinned';
+export type { WatchedProduct, SpaceSegment } from './space-software-list';
+export { SPACE_SOFTWARE, SPACE_SOFTWARE_AS_OF, SEGMENT_LABEL, WATCHED_REPOS, githubRepo, keywordHits, productByName, productByRepo } from './space-software-list';
 export type { CsafAdvisory, CsafChange } from './cisa-csaf';
 export type { FeedItem } from './feeds';
 export type { OutageEvent } from './ioda';

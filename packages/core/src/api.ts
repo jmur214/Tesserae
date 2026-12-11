@@ -306,6 +306,133 @@ export interface ApiItem {
   watched: boolean;
   /** Attention rules that currently raise this item. */
   attention: { rule: string; severity: Severity; headline: string }[];
+  /** For a vulnerability: its urgency tier, reasons and what is not assessed. */
+  vuln?: ApiVulnDetail;
+}
+
+/* ------------------------------------------------------------------ */
+/* Vulnerabilities                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Urgency, not a score. Each tier has a named entry condition (see Methods). */
+export type ApiTier = 'exploited' | 'weaponised' | 'likely' | 'watch' | 'routine' | 'not-assessed';
+
+/**
+ * How strong a piece of evidence is, strongest first: confirmed exploitation,
+ * a government assessment, a maintained exploit framework, a maintained
+ * scanner template, unverified public code, a model estimate, a severity score.
+ */
+export type ApiEvidenceGrade = 'confirmed' | 'assessed' | 'framework' | 'scanner' | 'public' | 'estimate' | 'score' | 'context';
+
+export interface ApiVulnReason {
+  text: string;
+  grade: ApiEvidenceGrade;
+  basis: ApiBasis;
+}
+
+export interface ApiVulnFacts {
+  kevAdded: string | null;
+  ransomware: boolean;
+  epss: number | null;
+  /** Change over about 30 days, only when the same model scored both days. */
+  epssChange: number | null;
+  cvss: number | null;
+  /** The strongest exploit evidence held. */
+  exploit: 'framework' | 'scanner' | 'public' | null;
+  published: string | null;
+}
+
+export interface ApiVulnSummary {
+  /** Entity ID, `cve:CVE-…`. */
+  id: string;
+  cveId: string;
+  title: string;
+  vendor: string | null;
+  product: string | null;
+  tier: ApiTier;
+  /** Why it is in its tier, strongest first. */
+  reasons: ApiVulnReason[];
+  /** What could not be assessed from the data held. */
+  gaps: string[];
+  facts: ApiVulnFacts;
+  /** Watched space software it affects. */
+  space: { productId: string; product: string }[];
+  /** The time the tier is sorted on: listing date, assessment date or publication. */
+  time: string | null;
+}
+
+export interface ApiSpaceMatch {
+  productId: string;
+  product: string;
+  key: 'osv-repo' | 'record-repo' | 'record-link' | 'record-product';
+  /** How it was matched, in words. */
+  keyLabel: string;
+  basis: ApiBasis;
+}
+
+export interface ApiEpssHistory {
+  points: { at: string; epss: number; percentile: number; model: string }[];
+  /** Days the model changed: a jump there is the method, not the world. */
+  breaks: { at: string; from: string; to: string; note: string }[];
+  basis: ApiBasis;
+}
+
+export interface ApiVulnDetail extends ApiVulnSummary {
+  /** Everything else the sources say, graded. */
+  context: ApiVulnReason[];
+  epssHistory: ApiEpssHistory | null;
+  spaceMatches: ApiSpaceMatch[];
+  /** Watched products whose keywords appear in the text: for manual review, never a match. */
+  review: { productId: string; product: string }[];
+}
+
+export interface ApiTierInfo {
+  tier: ApiTier;
+  label: string;
+  rule: string;
+  count: number;
+}
+
+export interface ApiVulnList {
+  tiers: ApiTierInfo[];
+  /** Items matching the filters, before paging. */
+  total: number;
+  items: ApiVulnSummary[];
+  sources: ApiBasis[];
+}
+
+export interface ApiVulnTrend {
+  vuln: ApiVulnSummary;
+  /** What moved, in words. */
+  moved: string;
+  at: string;
+  basis: ApiBasis;
+}
+
+export interface ApiVendor {
+  key: string;
+  name: string;
+  total: number;
+  counts: Partial<Record<ApiTier, number>>;
+  products: { name: string; count: number }[];
+}
+
+export interface ApiSpaceProduct {
+  id: string;
+  name: string;
+  owner: string;
+  segment: string;
+  segmentLabel: string;
+  role: string;
+  repos: string[];
+  total: number;
+  counts: Partial<Record<ApiTier, number>>;
+  newest: string | null;
+}
+
+export interface ApiSpaceSoftware {
+  products: ApiSpaceProduct[];
+  review: { cveId: string; products: string[] }[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -358,4 +485,9 @@ export interface ApiRuleMethod {
 
 export interface ApiMethods {
   rules: ApiRuleMethod[];
+  /** The vulnerability urgency tiers: each a named rule, highest first. */
+  tiers: { tier: ApiTier; label: string; rule: string }[];
+  /** How the tiers are worked out, paragraph by paragraph. */
+  vulnMethod: string[];
+  vulnSources: { id: string; name: string }[];
 }

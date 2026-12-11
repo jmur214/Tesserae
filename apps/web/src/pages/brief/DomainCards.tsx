@@ -1,11 +1,12 @@
 import type { ApiDomainPosture } from '@tesserae/core';
-import { Info } from 'lucide-react';
+import { ArrowRight, Info } from 'lucide-react';
 import { usePosture } from '../../api';
 import { Basis } from '../../components/Basis';
 import { Panel } from '../../components/Panel';
 import { SeverityMark } from '../../components/SeverityMark';
 import { DOMAIN_LABEL } from '../../domains';
-import { setParam } from '../../router';
+import { Link, setParam } from '../../router';
+import { screenFor } from '../../screens';
 import p from '../Page.module.css';
 import s from './Brief.module.css';
 
@@ -15,6 +16,7 @@ function newest(d: ApiDomainPosture) {
 
 function DomainCard({ d }: { d: ApiDomainPosture }) {
   const latest = newest(d);
+  const screen = screenFor(`/${d.domain}`);
   return (
     <Panel
       as="article"
@@ -51,6 +53,11 @@ function DomainCard({ d }: { d: ApiDomainPosture }) {
                 ))}
               </ul>
             </details>
+          )}
+          {screen && !screen.arrives && (
+            <Link to={screen.path} className={s.openScreen}>
+              Open {screen.label} <ArrowRight size={14} aria-hidden />
+            </Link>
           )}
         </div>
       </div>

@@ -33,7 +33,7 @@ export function describeSource(source: DefinedSource, store: IntelStore, gateway
     const sample = samples.get(e.name);
     // Staleness is judged on the data's own time, never on when we fetched it:
     // a fresh fetch of an old file is still old.
-    const age = state?.data_time ? now.getTime() - Date.parse(state.data_time) : null;
+    const age = state?.data_time ? now.getTime() - Date.parse(state.data_time) - (e.expectedAgeSeconds ?? 0) * 1000 : null;
     const stale = age !== null && age > staleAfterMs;
     let mode: ApiMode = 'none';
     if (state?.mode === 'sample') mode = 'sample';

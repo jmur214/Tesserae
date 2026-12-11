@@ -31,6 +31,7 @@ import {
   importCapture,
   listSamples,
   loadSample,
+  PINNED_IDS,
   resolveUrl,
   shapeOfJson,
   shapeOfXml,
@@ -39,8 +40,13 @@ import {
 } from '@tesserae/sources';
 import { extractCveIds } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
+import { buildVulnIndex, recordsWanted } from '@tesserae/analysis';
+import { ingestSamples } from './collector';
 import { loadDotEnv } from './config';
+import { memoryStores } from './db';
 import { createGateway } from './gateway';
+import { StoreReader } from './reader';
+import { reposFor } from './repos';
 
 loadDotEnv();
 
@@ -77,20 +83,47 @@ function scopeArg(): SampleScope | undefined {
 const pad = (s: string, n: number) => (s.length >= n ? s : s + ' '.repeat(n - s.length));
 
 /** CVE IDs mentioned by other bundled samples, so subsets of related sources join up. */
-function relatedCves(exceptSource: string): Set<string> {
-  const ids = new Set<string>();
-  const add = (sourceId: string, endpoint: string) => {
-    if (sourceId === exceptSource) return;
-    const sample = loadSample(sourceId, endpoint);
-    if (!sample || sample.scope !== 'bundled') return;
-    const src = need(sourceId);
-    const res = src.parse(endpoint, sample.body, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: null });
-    for (const r of res.records) for (const id of extractCveIds(JSON.stringify(r))) ids.add(id);
-  };
-  add('cisa-kev', 'catalog');
-  add('cisa-csaf', 'documents');
-  add('cve-list', 'delta');
+/** CVE IDs a bundled sample of one endpoint mentions. */
+function cvesInSample(sourceId: string, endpoint: string): string[] {
+  const sample = loadSample(sourceId, endpoint);
+  if (!sample || sample.scope !== 'bundled') return [];
+  const res = need(sourceId).parse(endpoint, sample.body, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: null });
+  return res.records.flatMap((r) => extractCveIds(JSON.stringify(r)));
+}
+
+/**
+ * CVE IDs the other bundled samples mention, so subsets join up: a
+ * vulnerability on the exploited list keeps its CVE record, its scores and
+ * its exploit evidence. An endpoint never keeps CVEs because of itself.
+ */
+function relatedCves(sourceId: string, endpoint: string): Set<string> {
+  const ids = new Set<string>(PINNED_IDS);
+  const from: [string, string][] = [
+    ['cisa-kev', 'catalog'],
+    ['cisa-csaf', 'documents'],
+    ['cve-list', 'delta'],
+    ['osv', 'space-software'],
+    ['cve-list', 'records'],
+  ];
+  // Earlier days' scores keep the same vulnerabilities as today's.
+  if (sourceId === 'epss' && endpoint !== 'scores') from.push(['epss', 'scores']);
+  for (const [s, e] of from) if (!(s === sourceId && e === endpoint)) for (const id of cvesInSample(s, e)) ids.add(id);
   return ids;
+}
+
+/**
+ * The set fetched one request each, worked out from the bundled samples
+ * exactly as the running app works it out from its store.
+ */
+let focus: Set<string> | null = null;
+function focusCves(): Set<string> {
+  if (focus) return focus;
+  const stores = memoryStores();
+  const repos = reposFor(stores);
+  ingestSamples(repos, SOURCES);
+  focus = recordsWanted(buildVulnIndex(new StoreReader(repos, SOURCES, null, new Date(), true)), PINNED_IDS);
+  stores.close();
+  return focus;
 }
 
 /** Retry only when the connection drops. HTTP errors are never retried. */
@@ -156,7 +189,8 @@ async function cmdCapture() {
         const out = await withRetry(`${source.manifest.id}/${endpoint.name}`, () =>
           captureEndpoint(gateway, source, endpoint.name, {
             scope: scopeArg(),
-            keepCves: relatedCves(source.manifest.id),
+            keepCves: relatedCves(source.manifest.id, endpoint.name),
+            interest: { focus: focusCves() },
             keepPrevious: values['keep-previous'] ? 1 : undefined,
           }),
         );
@@ -191,7 +225,7 @@ function cmdImport() {
     lastModified: isoOrNull(h?.headers['last-modified']),
     route,
     scope: scopeArg(),
-    keepCves: relatedCves(source.manifest.id),
+    keepCves: relatedCves(source.manifest.id, endpointName),
     notes: [values.notes, h ? `Captured with curl; capture time is the server's Date header.` : 'Imported without headers: capture time is the import time.']
       .filter(Boolean)
       .join(' '),

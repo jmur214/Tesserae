@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "osv",
+  "endpoint": "space-software",
+  "url": "https://osv-vulnerabilities.storage.googleapis.com/GIT/all.zip",
+  "capturedAt": "2026-12-11T20:52:38.358Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "space-software.zip",
+  "storedEncoding": "identity",
+  "sha256": "ba23d347adf8baa544cc8052e62aa9801f7bb090c4286e2f0424b6a5bd237065",
+  "bytes": 292884,
+  "truncation": null,
+  "dataTime": "2026-12-11T19:07:28.807Z",
+  "notes": "147 of 131630 records in the git archive (236997298 bytes) name a watched repository; each is kept byte-exact, the zip container is ours."
+}

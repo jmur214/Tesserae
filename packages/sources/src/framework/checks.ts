@@ -51,7 +51,7 @@ export function checkResult(endpoint: Endpoint, result: ParseResult, opts: Check
 
   if (opts.shapeOnly) return failures;
 
-  if (result.records.length > 0 && !result.dataTime) {
+  if (result.records.length > 0 && !result.dataTime && !endpoint.undated) {
     failures.push({ check: 'data-time', message: 'The response states no time of its own and none could be read from its records.' });
   }
 

@@ -1,8 +1,9 @@
-import { entityId } from '@tesserae/core';
+import { entityId, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
+import { EgressError } from '../framework/egress';
 import { formatProbability, note } from '../framework/normalise';
 import { collect, csv, maybeGunzip, num, text, toIso } from '../formats';
-import type { Subset, SubsetContext } from '../framework/types';
+import type { AssembleContext, Subset, SubsetContext } from '../framework/types';
 
 export interface EpssRecord {
   cveId: string;
@@ -56,6 +57,82 @@ function archiveUrl(d: Date): string {
   return `https://raw.githubusercontent.com/empiricalsec/epss_scores/main/${day.slice(0, 4)}/epss_scores-${day}.csv.gz`;
 }
 
+const DAY_MS = 86_400_000;
+const ARCHIVE = 'https://raw.githubusercontent.com/empiricalsec/epss_scores/main/';
+
+/** One day's score for one CVE, with the model that produced it. */
+export interface EpssPoint {
+  scoreDate: string;
+  model: string;
+  cveId: string;
+  epss: number;
+  percentile: number;
+}
+
+/** History is sampled every 14 days, plus both sides of each model change. */
+export const EPSS_HISTORY_STEP_DAYS = 14;
+export const EPSS_HISTORY_POINTS = 15;
+
+async function tryFetch(ctx: AssembleContext, url: string): Promise<Uint8Array | null> {
+  try {
+    return await ctx.fetchBytes(url);
+  } catch (e) {
+    if (e instanceof EgressError && e.code === 'http' && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * Scores over time for the vulnerabilities followed closely. Each output row
+ * is a verbatim row of that day's file, prefixed with the file's own score
+ * date and model version, so a model change is visible in the data itself.
+ */
+async function assembleHistory(ctx: AssembleContext) {
+  const keep = ctx.interest.focus;
+  // The newest file: today's may not be published yet.
+  let newest: Date | null = null;
+  for (let back = 0; back <= 3 && !newest; back++) {
+    const d = new Date(ctx.now.getTime() - back * DAY_MS);
+    if (await tryFetch(ctx, archiveUrl(d))) newest = d;
+  }
+  if (!newest) throw new Error('No EPSS file found for the last four days.');
+  const days = new Set<string>();
+  for (let k = 0; k < EPSS_HISTORY_POINTS; k++) days.add(new Date(newest.getTime() - k * EPSS_HISTORY_STEP_DAYS * DAY_MS).toISOString().slice(0, 10));
+  const oldest = [...days].sort()[0]!;
+  for (const b of EPSS_MODEL_BREAKS) {
+    if (b.date < oldest) continue;
+    days.add(b.date);
+    days.add(new Date(Date.parse(b.date) - DAY_MS).toISOString().slice(0, 10));
+  }
+  const rows: string[] = [];
+  const fetched: string[] = [];
+  const missing: string[] = [];
+  for (const day of [...days].sort()) {
+    const raw = await tryFetch(ctx, archiveUrl(new Date(`${day}T12:00:00Z`)));
+    if (!raw) {
+      missing.push(day);
+      continue;
+    }
+    const body = maybeGunzip(raw);
+    const h = readEpssHeader(body);
+    fetched.push(day);
+    for (const line of text(body).split('\n')) {
+      const cve = line.slice(0, line.indexOf(','));
+      if (keep.has(cve)) rows.push(`${h.scoreDate ?? day},${h.modelVersion ?? 'unknown'},${line.trim()}`);
+    }
+  }
+  const header = '#history:verbatim rows from the daily files, each prefixed with that file\'s score_date and model_version';
+  return {
+    body: new TextEncoder().encode([header, 'score_date,model_version,cve,epss,percentile', ...rows].join('\n') + '\n'),
+    contentType: 'text/csv',
+    url: ARCHIVE,
+    notes:
+      `${fetched.length} daily files (every ${EPSS_HISTORY_STEP_DAYS} days, plus both sides of each model change), ` +
+      `rows for ${keep.size} vulnerabilities followed closely` +
+      (missing.length ? `. No file for ${missing.join(', ')}.` : '.'),
+  };
+}
+
 export const epss = defineSource<EpssRecord>({
   manifest: {
     id: 'epss',
@@ -96,9 +173,40 @@ export const epss = defineSource<EpssRecord>({
       newestWithinSeconds: 3 * 86_400,
       bundleSubset: epssSubset,
     },
+    {
+      name: 'month-ago',
+      description: 'All scores 30 days before, to measure how each score moved.',
+      url: (ctx) => archiveUrl(new Date(ctx.now.getTime() - 30 * DAY_MS)),
+      format: 'csv',
+      sample: 'epss_scores-30-days-earlier.csv',
+      expectedAgeSeconds: 30 * 86_400,
+      bundleSubset: epssSubset,
+    },
+    {
+      name: 'history',
+      description: 'Scores every 14 days for the vulnerabilities followed closely, with each day’s model version.',
+      url: ARCHIVE,
+      format: 'csv',
+      sample: 'history.csv',
+      fetchEverySeconds: 7 * 86_400,
+      newestWithinSeconds: 7 * 86_400,
+      assemble: assembleHistory,
+    },
   ],
-  parse(_endpoint, raw) {
+  parse(endpoint, raw) {
     const body = maybeGunzip(raw);
+    if (endpoint === 'history') {
+      const { rows } = csv(body, { comments: '#' });
+      const { records, rejected } = collect(rows, (r) => {
+        const e = num(r.epss);
+        const p = num(r.percentile);
+        const at = toIso(r.score_date);
+        if (!r.cve || e === null || p === null || !at || !r.model_version) return null;
+        return { scoreDate: at, model: r.model_version, cveId: r.cve, epss: e, percentile: p } satisfies EpssPoint;
+      });
+      const newest = latest(records.map((x) => x.scoreDate));
+      return { records: records as unknown as EpssRecord[], rejected, dataTime: newest, newest };
+    }
     const header = readEpssHeader(body);
     const { rows } = csv(body, { comments: '#' });
     const { records, rejected } = collect(rows, (r) => {
@@ -109,7 +217,10 @@ export const epss = defineSource<EpssRecord>({
     });
     return { records, rejected, dataTime: header.scoreDate, newest: header.scoreDate };
   },
-  normalise(_endpoint, records, ctx) {
+  normalise(endpoint, records, ctx) {
+    // Only today's scores are claims. Earlier days are read as endpoint
+    // records, so they never overwrite the current score.
+    if (endpoint !== 'scores') return { entities: [], events: [], links: [] };
     return {
       entities: records.map((r) => ({
         id: entityId('cve', r.cveId),

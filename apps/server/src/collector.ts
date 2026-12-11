@@ -12,6 +12,7 @@ import {
   loadSampleHistory,
   resolveUrl,
   type CheckFailure,
+  type CveInterest,
   type DefinedSource,
   type EgressGateway,
   type Endpoint,
@@ -169,12 +170,28 @@ export async function collectLive(
   source: DefinedSource,
   endpoint: Endpoint,
   now: Clock = () => new Date(),
+  interest?: CveInterest,
 ): Promise<{ ok: boolean; error?: string }> {
   const id = source.manifest.id;
   const startedAt = now().toISOString();
   let url: string | null = null;
   try {
-    url = await resolveUrl(endpoint, fetchContext(gateway, source, now()));
+    const ctx = fetchContext(gateway, source, now(), interest);
+    if (endpoint.assemble) {
+      // Several requests make one body; each went through the gateway.
+      const a = await endpoint.assemble(ctx);
+      url = a.url;
+      storeResponse(
+        stores,
+        source,
+        endpoint,
+        { mode: 'live', body: a.body, contentType: a.contentType ?? 'application/zip', httpStatus: 200, obtainedAt: now().toISOString(), lastModified: null, url: a.url },
+        startedAt,
+        now,
+      );
+      return { ok: true };
+    }
+    url = await resolveUrl(endpoint, ctx);
     const res = await gateway.fetch(id, url, { headers: endpoint.headers });
     url = res.url;
     const lm = res.headers['last-modified'];

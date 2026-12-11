@@ -4,13 +4,14 @@
  * side by side; nothing is averaged.
  */
 import { KIND_LABEL, RULES, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader } from '@tesserae/analysis';
-import type { ApiChange, ApiItem, ApiItemLink, ApiStatement, Severity } from '@tesserae/core';
+import type { ApiChange, ApiItem, ApiItemLink, ApiStatement, ApiVulnDetail, Severity } from '@tesserae/core';
 import { SEVERITY_ORDER, parseEntityId } from '@tesserae/core';
 import type { CveRecord, KevRecord, LaunchRecord, SatcatRecord } from '@tesserae/sources';
+import { SEGMENT_LABEL, SPACE_SOFTWARE } from '@tesserae/sources';
 import type { Repos } from './repos';
 
 /** Which source speaks first about each kind of entity: the authoritative one. */
-const SOURCE_ORDER = ['cisa-kev', 'cve-list', 'epss', 'cisa-csaf', 'celestrak-satcat', 'celestrak-gp', 'launch-library', 'swpc'];
+const SOURCE_ORDER = ['cisa-kev', 'cve-list', 'epss', 'nvd', 'metasploit', 'nuclei-templates', 'poc-in-github', 'osv', 'cisa-csaf', 'celestrak-satcat', 'celestrak-gp', 'launch-library', 'swpc'];
 const order = (id: string) => {
   const i = SOURCE_ORDER.indexOf(id);
   return i === -1 ? SOURCE_ORDER.length : i;
@@ -48,6 +49,12 @@ function summaryFor(kind: string, claims: Map<string, Record<string, unknown>>):
     default:
       return null;
   }
+}
+
+/** Space software is described by the watchlist itself: no source makes claims about it. */
+function productSummary(id: string): string | null {
+  const p = SPACE_SOFTWARE.find((x) => `product:${x.id}` === id);
+  return p ? `${SEGMENT_LABEL[p.segment]} · ${p.owner} · ${p.role}` : null;
 }
 
 function journalFor(repos: Repos, r: IntelReader, id: string, watched: boolean): ApiChange[] {
@@ -102,7 +109,7 @@ function attentionFor(r: IntelReader, id: string, watched: ReadonlySet<string>):
 const maxSev = (xs: { severity: Severity }[]): Severity | null =>
   xs.reduce<Severity | null>((m, x) => (!m || SEVERITY_ORDER[x.severity] > SEVERITY_ORDER[m] ? x.severity : m), null);
 
-export function buildItem(repos: Repos, r: IntelReader, id: string): ApiItem | null {
+export function buildItem(repos: Repos, r: IntelReader, id: string, vulnOf: (id: string) => ApiVulnDetail | null = () => null): ApiItem | null {
   const watchedIds = repos.user.watchedIds();
   const watched = watchedIds.has(id);
 
@@ -152,12 +159,15 @@ export function buildItem(repos: Repos, r: IntelReader, id: string): ApiItem | n
   });
   const attention = attentionFor(r, id, watchedIds);
   const launch = bodies.get('launch-library') as unknown as LaunchRecord | undefined;
+  const vuln = entity.kind === 'cve' ? vulnOf(id) : null;
   return {
     id,
     kind: entity.kind,
     kindLabel: KIND_LABEL[entity.kind] ?? entity.kind,
-    label: entity.label,
-    summary: summaryFor(entity.kind, bodies),
+    // A vulnerability is titled by the same rule everywhere it is listed (vulns.ts titleOf).
+    label: vuln?.title ?? entity.label,
+    summary: entity.kind === 'product' ? productSummary(id) : summaryFor(entity.kind, bodies),
+    ...(vuln ? { vuln } : {}),
     severity: maxSev(attention),
     time: launch?.net ?? null,
     location: launch?.pad.lat !== null && launch?.pad.lat !== undefined && launch.pad.lon !== null ? { lat: launch.pad.lat, lon: launch.pad.lon } : null,

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "poc-in-github",
+  "endpoint": "index",
+  "url": "https://raw.githubusercontent.com/nomi-sec/PoC-in-GitHub/master/README.md",
+  "capturedAt": "2026-12-11T21:02:08.466Z",
+  "serverDate": "2026-12-11T21:02:08.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "README.md.gz",
+  "storedEncoding": "gzip",
+  "sha256": "5169d0414523613f5293e1bb7d2a1cdd1a50edc97fdca62da6e38af96802fca0",
+  "bytes": 1389586,
+  "truncation": {
+    "kept": "1013 of 12890 CVE sections, verbatim, under their year headings: those for CVEs other samples mention.",
+    "original": "12890 CVE sections, 8376598 bytes"
+  },
+  "dataTime": null
+}

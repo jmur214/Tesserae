@@ -3,6 +3,7 @@ import { useMethods } from '../api';
 import { ModeBadge } from '../components/ModeBadge';
 import { Panel } from '../components/Panel';
 import { SeverityMark } from '../components/SeverityMark';
+import { TierMark } from '../components/TierMark';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../domains';
 import { setParam } from '../router';
 import p from './Page.module.css';
@@ -117,6 +118,7 @@ export function MethodsPage() {
       </Panel>
 
       <RulesPanel />
+      <TiersPanel />
 
       <Panel title="Kinds of evidence" subtitle="Findings count how many independent kinds support them, not how many sources.">
         <dl className={s.terms}>
@@ -170,6 +172,47 @@ function Rule({ rule }: { rule: ApiRuleMethod }) {
         ))}
       </p>
     </article>
+  );
+}
+
+/** The vulnerability tiers, from the text the tier engine carries in code. */
+function TiersPanel() {
+  const q = useMethods();
+  return (
+    <Panel
+      title="Vulnerability urgency"
+      subtitle="Each vulnerability sits in the highest tier whose rule it meets. Tiers are rules, not scores."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      <dl className={s.terms}>
+        {q.data?.tiers.map((t) => (
+          <div key={t.tier} className={s.pair}>
+            <dt>
+              <TierMark tier={t.tier} />
+            </dt>
+            <dd className={s.body}>{t.rule}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={s.body}>
+        {q.data?.vulnMethod.map((m) => (
+          <p key={m}>{m}</p>
+        ))}
+      </div>
+      <p className={s.ruleSources}>
+        Reads:{' '}
+        {q.data?.vulnSources.map((src, i) => (
+          <span key={src.id}>
+            {i > 0 && ', '}
+            <button type="button" className="linklike" onClick={() => setParam('open', `source:${src.id}`)}>
+              {src.name}
+            </button>
+          </span>
+        ))}
+      </p>
+    </Panel>
   );
 }
 

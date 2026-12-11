@@ -45,6 +45,19 @@ export interface Endpoint {
   /** Not fetched by the scheduler: only by `capture`. */
   captureOnly?: boolean;
   /**
+   * Set when the response carries no time of its own and none can be read
+   * from its records: says why. The app then shows only when it was
+   * obtained, with this reason, and never invents a data time.
+   */
+  undated?: string;
+  /**
+   * The data is meant to be this old (an earlier day's file, kept for
+   * comparison). Staleness is judged after allowing for it.
+   */
+  expectedAgeSeconds?: number;
+  /** Fetch less often than the source's cadence, for heavy endpoints. */
+  fetchEverySeconds?: number;
+  /**
    * For a sample made of several requests (for example one file per
    * advisory). Fetches through the gateway and says what it fetched.
    */
@@ -59,10 +72,22 @@ export interface Endpoint {
 
 export interface AssembleContext extends FetchContext {
   fetchBytes(url: string): Promise<Uint8Array>;
+  /**
+   * CVE IDs worth a request each, for endpoints that fetch per
+   * vulnerability: the space-software watchlist, the pinned test cases and
+   * the heads of the urgent tiers (see recordsWanted in the analysis).
+   */
+  interest: CveInterest;
+}
+
+export interface CveInterest {
+  focus: ReadonlySet<string>;
 }
 
 export interface Assembled {
   body: Uint8Array;
+  /** Defaults to a zip of the parts. */
+  contentType?: string;
   /** The base URL the parts came from. */
   url: string;
   notes: string;

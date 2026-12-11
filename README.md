@@ -21,7 +21,8 @@ one person, running on their own machine.
 
 ## Status
 
-Milestones M0 (foundations) and M1 (briefing v1) are complete.
+Milestones M0 (foundations), M1 (briefing v1) and M2 (vulnerability
+intelligence) are complete.
 
 **The Brief** answers the main questions from 23 sources across cyber,
 geopolitics and space:
@@ -32,6 +33,23 @@ geopolitics and space:
 - What changed since your last visit, and what is due in the next 48 hours.
 - First trends: additions to CISA's exploited list against a 26-week median,
   daily earthquakes, and the planetary K index against the storm threshold.
+
+**The Cyber screen** places every vulnerability the sources mention in one
+urgency tier: Exploited, Weaponised, Likely, Watch, Not assessed or Routine.
+A tier is a named rule, not a score, and each vulnerability says which
+evidence put it there, how strong that evidence is, and what the data held
+cannot tell. It reads CISA's exploited list and assessments, the CVE
+records, EPSS, NVD, Metasploit, nuclei, PoC-in-GitHub and OSV.
+
+- What moved this week: new listings, sharp EPSS rises under one model, and
+  news coverage.
+- Space software (NASA cFS, CryptoLib, F Prime, Yamcs, OpenC3 COSMOS and
+  more), matched by source repository or exact product name, never by a
+  name in the text.
+- A vulnerability's detail shows its EPSS history with the 2026 model change
+  marked, so a jump on that day is not read as news.
+
+![The Cyber screen, offline, from stored samples](docs/screenshots/m2/cyber-desktop.png)
 
 **The analyst tool** so far:
 

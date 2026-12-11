@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "nvd",
+  "endpoint": "records",
+  "url": "https://raw.githubusercontent.com/fkie-cad/nvd-json-data-feeds/main/",
+  "capturedAt": "2026-12-11T21:22:40.462Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "tracked-records.zip.gz",
+  "storedEncoding": "gzip",
+  "sha256": "c811243ecc11d21eaacf5e6bb5b53cff8616acb8c0398aed799fca2c43fe5284",
+  "bytes": 845809,
+  "truncation": null,
+  "dataTime": "2026-12-11T20:28:11.370Z",
+  "notes": "409 NVD records, one request each, byte-exact; the zip container is ours."
+}

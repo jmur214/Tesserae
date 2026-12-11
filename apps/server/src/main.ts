@@ -3,12 +3,14 @@
  *
  *   TESSERAE_OFFLINE=1 (or --offline)   never contact any source
  */
-import { SOURCES } from '@tesserae/sources';
+import { buildVulnIndex, recordsWanted } from '@tesserae/analysis';
+import { PINNED_IDS, SOURCES } from '@tesserae/sources';
 import { buildApp } from './app';
 import { ingestSamples } from './collector';
 import { loadDotEnv, readConfig } from './config';
 import { openStores } from './db';
 import { createGateway } from './gateway';
+import { StoreReader } from './reader';
 import { Scheduler } from './scheduler';
 import { reposFor } from './repos';
 
@@ -24,7 +26,9 @@ console.log(`Samples: ${report.ingested} loaded, ${report.skipped} already curre
 for (const f of report.failed) console.log(`  ${f.sourceId}/${f.endpoint}: ${f.error}`);
 
 const gateway = config.offline ? null : createGateway();
-const scheduler = gateway ? new Scheduler(gateway, repos, SOURCES, { log: (m) => console.log(m) }) : null;
+// Per-record endpoints fetch what the urgency tiers say is worth a request each.
+const interest = () => ({ focus: recordsWanted(buildVulnIndex(new StoreReader(repos, SOURCES, gateway, new Date(), config.offline)), PINNED_IDS) });
+const scheduler = gateway ? new Scheduler(gateway, repos, SOURCES, { log: (m) => console.log(m), interest }) : null;
 
 const app = await buildApp({ config, stores, repos, sources: SOURCES, gateway });
 await app.listen({ host: config.host, port: config.port });

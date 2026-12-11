@@ -9,6 +9,7 @@ import { Facts } from './Fact';
 import { SeverityMark } from './SeverityMark';
 import { TimeText } from './TimeText';
 import { WatchButton } from './WatchButton';
+import { VulnUrgency } from './vuln/VulnUrgency';
 import s from './ItemDetail.module.css';
 
 const RELATION: Record<string, { out: string; in: string }> = {
@@ -16,10 +17,18 @@ const RELATION: Record<string, { out: string; in: string }> = {
   covers: { out: 'Covers', in: 'Covered by advisories' },
   mentions: { out: 'Mentions', in: 'Mentioned in reports' },
   'launches-from': { out: 'Launches from', in: 'Launches from here' },
+  affects: { out: 'Affects', in: 'Vulnerabilities in it' },
 };
 const relationLabel = (l: ApiItemLink) => RELATION[l.relation]?.[l.direction] ?? `${l.relation} (${l.direction === 'out' ? 'to' : 'from'})`;
 
 const open = (id: string) => setParam('open', id);
+
+/** A vulnerability is named by its ID first, then its title when a source gives one. */
+function linkText(l: ApiItemLink): string {
+  if (l.kind !== 'cve') return l.label ?? l.id;
+  const cve = l.id.slice('cve:'.length);
+  return l.label && l.label !== cve ? `${cve}: ${l.label}` : cve;
+}
 
 function Links({ links }: { links: ApiItemLink[] }) {
   const [all, setAll] = useState<Record<string, boolean>>({});
@@ -38,7 +47,7 @@ function Links({ links }: { links: ApiItemLink[] }) {
               {shown.map((l) => (
                 <li key={`${l.id}-${l.relation}-${l.direction}`}>
                   <button type="button" className="linklike" onClick={() => open(l.id)}>
-                    {l.label ?? l.id}
+                    {linkText(l)}
                   </button>
                   {l.time && (
                     <span className={s.faint}>
@@ -89,6 +98,8 @@ function Body({ item }: { item: ApiItem }) {
         </div>
       </div>
 
+      {item.vuln && <VulnUrgency v={item.vuln} />}
+
       {item.attention.length > 0 && (
         <section className={s.raised} aria-label="On the brief">
           <h3 className={s.sectionTitle}>On the brief</h3>
@@ -108,7 +119,11 @@ function Body({ item }: { item: ApiItem }) {
           What the sources say <span className={s.count}>{item.statements.length}</span>
         </h3>
         {item.statements.length === 0 ? (
-          <p className={s.faint}>No source has made a statement about this yet. It is known only as a place other items point to.</p>
+          <p className={s.faint}>
+            {item.kind === 'product'
+              ? 'This is an entry in Tesserae’s own watchlist of space software, not a statement from a source. The vulnerabilities below are linked to it by OSV’s records or by the CVE records themselves; the Methods page says how.'
+              : 'No source has made a statement about this yet. It is known only as a place other items point to.'}
+          </p>
         ) : (
           <div className={s.statements}>
             {item.statements.map((st, i) => (

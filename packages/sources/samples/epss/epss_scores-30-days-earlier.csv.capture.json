@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "epss",
+  "endpoint": "month-ago",
+  "url": "https://raw.githubusercontent.com/empiricalsec/epss_scores/main/2026/epss_scores-2026-11-11.csv.gz",
+  "capturedAt": "2026-12-11T21:01:37.513Z",
+  "serverDate": "2026-12-11T21:01:37.000Z",
+  "httpStatus": 200,
+  "contentType": "application/octet-stream",
+  "lastModified": null,
+  "route": "direct",
+  "file": "epss_scores-30-days-earlier.csv",
+  "storedEncoding": "identity",
+  "sha256": "6a336a4d349d37dc1a3d891183599c267adaa264698d1dbdad3a04bca92999f6",
+  "bytes": 181244,
+  "truncation": {
+    "kept": "5984 of 404864 rows, verbatim and in original order: 3984 for CVEs other samples mention, plus the 2000 highest-scoring others. Decompressed. Percentiles are from the full file.",
+    "original": "404864 rows, gzip, 2837556 bytes"
+  },
+  "dataTime": "2026-11-11T12:00:22.000Z"
+}

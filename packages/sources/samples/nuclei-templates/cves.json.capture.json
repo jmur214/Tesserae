@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "nuclei-templates",
+  "endpoint": "cves",
+  "url": "https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/cves.json",
+  "capturedAt": "2026-12-11T21:02:06.792Z",
+  "serverDate": "2026-12-11T21:02:06.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "cves.json",
+  "storedEncoding": "identity",
+  "sha256": "52fa15f2d4414006b22a439397b08f7978ddffbb18cf905f1c8e50562db16dee",
+  "bytes": 323349,
+  "truncation": {
+    "kept": "582 of 4962 lines, verbatim and in original order: templates for CVEs other samples mention.",
+    "original": "4962 lines, 2531622 bytes"
+  },
+  "dataTime": null
+}

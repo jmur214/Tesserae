@@ -1,5 +1,5 @@
 /** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
-import { KIND_LABEL, RULES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import { KIND_LABEL, RULES, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
 import type { ApiAttentionList, ApiChanges, ApiItem, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
 import { recognise } from '@tesserae/core';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
@@ -8,6 +8,7 @@ import type { Config } from './config';
 import { buildItem } from './items';
 import { StoreReader } from './reader';
 import type { Repos } from './repos';
+import { VulnCache, vulnRoutes } from './vulns';
 
 export function briefRoutes(
   app: FastifyInstance,
@@ -16,6 +17,8 @@ export function briefRoutes(
   const { repos, sources, gateway, config, now } = deps;
   const reader = (t = now()) => new StoreReader(repos, sources, gateway, t, config.offline);
   const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t) });
+  const vulns = new VulnCache(repos);
+  vulnRoutes(app, { repos, cache: vulns, reader, now });
 
   app.post('/api/visit', async () => {
     const t = now();
@@ -40,7 +43,9 @@ export function briefRoutes(
   app.get('/api/brief/trends', async (): Promise<ApiTrends> => trends(reader()));
 
   app.get<{ Params: { id: string } }>('/api/items/:id', async (req, reply): Promise<ApiItem | void> => {
-    const item = buildItem(repos, reader(), req.params.id);
+    const t = now();
+    const r = reader(t);
+    const item = buildItem(repos, r, req.params.id, (id) => vulns.detail(r, t, id));
     if (!item) return reply.code(404).send({ error: 'unknown-item', id: req.params.id });
     return item;
   });
@@ -72,6 +77,9 @@ export function briefRoutes(
       method: r.method,
       sources: r.sources.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
     })),
+    tiers: TIER_ORDER.map((t) => ({ tier: t, label: TIER_LABEL[t], rule: TIER_RULE[t] })),
+    vulnMethod: VULN_METHOD,
+    vulnSources: VULN_SOURCES.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
   }));
 
   app.get('/api/watches', async (): Promise<ApiWatches> => {
