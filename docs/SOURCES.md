@@ -33,10 +33,11 @@ when it was checked.
 | Local only | Terms forbid redistribution. Samples live in a git-ignored folder on your machine. |
 | To settle | Terms not found or not read. Resolved in M0 before anything is committed. |
 
-The build environment for this project reaches only GitHub, GitLab, Google and
-Amazon storage and package registries. Most checks below went through
-web-fetch tools, which sometimes served copies weeks old. That is why every
-entry is tagged, and why M0 re-captures everything directly.
+Most checks below went through web-fetch tools, which sometimes served copies
+weeks old. That is why every entry is tagged. Later on 2026-12-11 the build
+environment was given access to the M1 sources, and those were then fetched
+directly; their entries say "re-checked directly". M0 re-captures everything
+else as it is built.
 
 ## Keys worth registering
 
@@ -196,7 +197,7 @@ covers only Feodo Tracker, SSLBL and YARAify.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. |
+| IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. Re-checked directly: events come back in no order (neither by start nor by score), and include events that began before the requested window. |
 | OONI | Censorship incidents and measurements | Keyless, rate-limited | To settle | Live (D) | Not for bulk pulls. |
 | Cloudflare Radar | Outage annotations, routing hijacks and leaks | Free token | Yes (CC BY-NC 4.0, attribution) | Live (S) | The bundled offline sample for this panel. |
 | RIPEstat, RIS Live | Routing and network lookups, live routing stream | Keyless | To settle | Live (D) | 8 concurrent requests. Identify the app in a parameter. |
@@ -208,9 +209,19 @@ covers only Feodo Tracker, SSLBL and YARAify.
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
 | Have I Been Pwned breach catalogue | Breach list | Keyless | Yes (CC BY 4.0) | Live (D) | **Sorted alphabetically by name.** Sort on the added date. Descriptions are HTML: render as text. 1,060 breaches. |
-| News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only | Live (D) | Publisher terms not individually read. |
+| News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only | Live (D) | Publisher terms not individually read. Timestamps carry mixed time-zone offsets: normalise to UTC before sorting. |
 
-Feeds confirmed parsing on 2026-12-11: CISA advisories and news, NCSC UK,
+**CISA's advisories feed refuses automated clients** (its bot protection
+returned "Access Denied" on a direct fetch, while CISA's KEV file on the same
+host downloaded normally). Advisories come from CISA's GitHub repository
+instead, which is the better source anyway.
+
+Re-checked directly on 2026-12-11, all parsing with items from the last few
+days: NCSC UK, BleepingComputer, The Record, KrebsOnSecurity, The Hacker News,
+Google Threat Intelligence, SANS ISC, MSRC update guide (5,946 items, 3.4 MB:
+fetch conditionally), Unit 42, Talos.
+
+Also confirmed parsing earlier through a fetch tool: CISA advisories and news, NCSC UK,
 BleepingComputer, The Record, KrebsOnSecurity, SecurityWeek, The Hacker News,
 SANS ISC, Google Threat Intelligence (now on FeedBurner; the old blog path is
 gone), Microsoft Security Blog, MSRC update guide (the MSRC blog feed is gone),
@@ -302,8 +313,8 @@ as such, plus your own receiver.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| USGS earthquakes | Earthquakes | Keyless | Yes (public domain) | Live (D) | |
-| GDACS | Multi-hazard alerts with alert levels | Keyless | Yes, with attribution | Live (S) | Slow: 20 seconds or more. Maximum 100 per page. |
+| USGS earthquakes | Earthquakes | Keyless | Yes (public domain) | Live (D) | Re-checked directly. Feed carries its own generation time. |
+| GDACS | Multi-hazard alerts with alert levels | Keyless | Yes, with attribution | Live (D) | Maximum 100 per page. Re-checked directly: **the default list is unsorted and leads with droughts that began in 2022**, and it returns only orange and red alerts unless green is asked for. Sort and filter ourselves. |
 | NASA EONET v3 | Natural events (fires, storms, volcanoes) | Keyless | Yes | Live (D) | Returns open events only by default. Its two endpoints differ in shape. |
 | NOAA weather alerts | US alerts | Keyless | Yes | Live (S) | Added during this check. |
 
@@ -344,15 +355,15 @@ silently omit them. The modern record format (OMM) is the only complete one.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| CelesTrak GP | Orbital elements | Keyless | Yes, small and attributed (no licence text; underlying data is cleared for redistribution with citation) | Changed (D) | **Default format is CSV since 2026-05.** Ask for CSV or JSON explicitly. Data changes 2–3 times a day. One download per update is enforced: a repeat gets a 403, and repeated errors or more than 100 MB/day gets the address blocked. On any non-200, stop and raise a source alert. Epoch has microseconds and no time-zone suffix. |
-| CelesTrak SATCAT | Owner, type, status, launch, decay, size, orbit | Keyless | Yes, as above | Live (D) | 6.8 MB CSV, updated once or twice a day. Owner and launch-site codes are CelesTrak's own tables, not ISO codes. Catalogue stands at 101,643. |
+| CelesTrak GP | Orbital elements | Keyless | Yes, small and attributed (no licence text; underlying data is cleared for redistribution with citation) | Changed (D) | Re-checked directly: **6 of the 18 objects in the space-stations group are missing from the two-line format, including the crewed Soyuz MS-29, Crew Dragon 13 and Shenzhou-24.** Connections from this build environment drop intermittently at the network level. **Default format is CSV since 2026-05.** Ask for CSV or JSON explicitly. Data changes 2–3 times a day. One download per update is enforced: a repeat gets a 403, and repeated errors or more than 100 MB/day gets the address blocked. On any non-200, stop and raise a source alert. Epoch has microseconds and no time-zone suffix. |
+| CelesTrak SATCAT | Owner, type, status, launch, decay, size, orbit | Keyless | Yes, as above | Live (D) | 6.8 MB CSV, updated once or twice a day. Owner and launch-site codes are CelesTrak's own tables, not ISO codes. Re-checked directly: 71,619 rows, highest number 101,643, nothing between 70000 and 99999. One debris name is shared by 3,532 objects. Radar cross-section is empty for 54% of rows. |
 | CelesTrak SOCRATES | Catalog-wide close approaches; cross-check for our own screening | Keyless | Yes, small extract | Live (D) | 22 MB CSV. Seven days ahead, active payloads against everything, under 5 km. Fetch at most daily, compressed. It publishes a maximum probability figure, which we will not display as ours. |
 | Space-Track | Element history, decay and re-entry messages, public conjunction messages | Free account | Elements, catalogue and decay data: yes, with citation. Conjunction messages: local only. | Live (S) | Strict per-class limits (elements hourly, history once ever, conjunction messages 3/day). Re-entry latitude and longitude mean the 10 km altitude point, not impact. Above 99999 use OMM. |
 | TraCSS open data | Elements and operator ephemerides with planned manoeuvres | Keyless | To settle | Unverified (S) | Found during this check, not fetched. Worth a spike in M3. |
 | SatNOGS DB | Transmitters and frequencies per satellite | Keyless | Yes (CC BY-SA 4.0, attribution, share-alike) | Live (D) | `alive` and `status` are crowd-edited and can be years stale. Never the only evidence that a satellite is transmitting. |
 | SatNOGS Network | Recent good observations as evidence a satellite is being heard | Keyless: 60 requests/hour | Yes, as above | Live (D) | Filter is `norad_cat_id`. The database's parameter name is silently ignored here and returns unfiltered rows. |
-| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day. The response shape depends on the `mode` parameter. The development mirror is weeks stale: schema tests only. These look like the prototype's "oldest records" and "mode" lessons. |
-| NOAA SWPC | Space-weather scales, alerts, K index, solar wind, X-ray and proton flux, aurora, forecasts | Keyless | Yes (US government work) | Changed (D/S) | On 2026-03-31 several files changed from header-row arrays to lists of objects, which looks like the prototype's "rows to labelled records" lesson. The old solar-wind files are gone; the replacements keep 24 hours, mix spacecraft, and must be filtered on `active`. Field is `Kp` in one file and `kp` in another. |
+| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day, so the same launch appears in both "previous" and "upcoming" (re-checked directly): de-duplicate by ID. The response shape depends on the `mode` parameter. The development mirror is weeks stale: schema tests only. These look like the prototype's "oldest records" and "mode" lessons. |
+| NOAA SWPC | Space-weather scales, alerts, K index, solar wind, X-ray and proton flux, aurora, forecasts | Keyless | Yes (US government work) | Changed (D) | Re-checked directly: the old solar-wind files return 404; the replacement mixes SOLAR-1 (active), ACE and IMAP. On 2026-03-31 several files changed from header-row arrays to lists of objects, which looks like the prototype's "rows to labelled records" lesson. The old solar-wind files are gone; the replacements keep 24 hours, mix spacecraft, and must be filtered on `active`. Field is `Kp` in one file and `kp` in another. |
 | NASA DONKI | Flares, mass ejections, storms, notifications | Keyless at the CCMC host | Yes (US government work) | Changed (S/D) | Host moved on 2026-09-30; the old one no longer connects. An empty list is a valid "no events", so health checks must use a busy endpoint. |
 | GFZ Kp | Definitive K index | Keyless | Yes (CC BY 4.0) | Live (S) | |
 | Aerospace CORDS, ESA re-entry portal | Re-entry predictions | Web page; free account | No: link out | Live (D/S) | |
@@ -545,10 +556,11 @@ tested there without help:
 - Amazon storage: Sentinel-1 interference reports, Sentinel-2 imagery, Danish
   AIS archive, Natural Earth.
 
-Everything else needs either your machine (`capture`, then `verify-live`) or
-those hosts allowed in the build environment's network settings. That includes
-all of the space sources (CelesTrak, SWPC, Launch Library, SatNOGS), USGS,
-GDACS and IODA.
+Allowed for this project's build environment on 2026-12-11, and re-checked
+directly: CelesTrak, NOAA SWPC, Launch Library, USGS, GDACS, IODA, CISA (KEV
+file only) and the news feeds. Later milestones will need more hosts (SatNOGS,
+the NASA services, abuse.ch and others). They will be listed when each
+milestone starts.
 
 Captures made through a web-fetch intermediary are not byte-exact and were
 seen to be up to several weeks old. They are acceptable for learning a

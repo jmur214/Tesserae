@@ -554,23 +554,20 @@ A thin slice through the whole architecture, a few high-value sources per domain
 
 **Source set**
 
-| Domain | Source | Reachable from the build environment | Bundled sample |
+| Domain | Source | Fetched directly from the build environment | Bundled sample |
 |---|---|---|---|
-| Cyber | CISA exploited list (KEV) | Yes, mirror | Yes |
+| Cyber | CISA exploited list (KEV) | Yes | Yes |
 | Cyber | CVE records with CISA assessments | Yes | Yes |
-| Cyber | Exploitation probability (EPSS) | Yes, archive | Small extract; licence to settle |
-| Cyber | CISA advisories | Yes | Yes |
-| Cyber | Security news feeds | No | Headline and link only |
-| Space | CelesTrak elements and catalogue | No | Yes |
-| Space | NOAA space weather | No | Yes |
-| Space | Launch Library | No | Yes, text only |
-| Geo | USGS earthquakes | No | Yes |
-| Geo | GDACS hazard alerts | No | Yes |
+| Cyber | Exploitation probability (EPSS) | Yes | Small extract; licence to settle |
+| Cyber | CISA advisories (GitHub repository; the RSS feed blocks automated clients) | Yes | Yes |
+| Cyber | Security news feeds | Yes, ten feeds | Headline and link only |
+| Space | CelesTrak elements and catalogue | Yes, with intermittent connection drops | Yes |
+| Space | NOAA space weather | Yes | Yes |
+| Space | Launch Library | Yes | Yes, text only |
+| Geo | USGS earthquakes | Yes | Yes |
+| Geo | GDACS hazard alerts | Yes | Yes |
 | Geo | GDELT event files | Yes | Yes |
-| Geo | Internet outages (IODA live; Cloudflare Radar bundled) | No | Yes, with your Radar token |
-
-Seven of the twelve cannot be captured from the build environment. See
-[section 10](#10-what-i-need-from-you).
+| Geo | Internet outages (IODA live; Cloudflare Radar bundled) | IODA yes; Radar needs your token | Radar only, once the token is set |
 
 **Build**
 - Collectors for the source set above.
@@ -800,7 +797,7 @@ a Methods entry and at least one fusion rule that uses it.
 
 | Risk | Response |
 |---|---|
-| **This build environment reaches only a few hosts** (GitHub, GitLab, Google and Amazon storage, package registries). Most source sites are blocked. | Build against samples from mirrors and those hosts. You run `verify-live` locally, or allow the source hosts in this environment's network settings so I can verify here. |
+| **The build environment reaches only the hosts it is allowed.** The M1 sources were allowed on 2026-12-11. | Each milestone lists the hosts it needs when it starts. `verify-live` also runs on your machine. |
 | Sources change format, terms or disappear. This is the normal state, not an edge case: the one-day check found abuse.ch locked down, ACLED and aisstream.io gone for individuals, two NASA instruments ended, catalogue numbering overflowed, and four services moved host. | Contract tests, run ledger, Sources page, and one module per source so damage is contained. A source that still answers but has stopped updating is caught by judging staleness on the data's own dates. |
 | Terms forbid redistributing some data | Sample policy (3.1). Those panels explain themselves instead of showing invented data. |
 | Scope is very large | Thin slice first. Modules are independent. The definition of done is not relaxed to go faster. |
@@ -823,10 +820,7 @@ None of these block M0.
 3. **Free keys.** SOURCES.md ranks the ones worth registering for. None is
    required. The first five are abuse.ch, ransomware.live, Space-Track,
    Cloudflare Radar and a read-only GitHub token.
-4. **Access to the sources.** This is the one item that shapes M0 and M1.
-   The build environment cannot reach seven of the twelve M1 sources,
-   including every space source. Either allow those hosts in this
-   environment's network settings (I will list them exactly when M0 starts),
-   or run `capture` on your machine and commit the result. The first is
-   faster and lets me verify live collection as I build.
+4. **Access to the sources.** Done for M1 on 2026-12-11, through a separate
+   "Tesserae" environment so your other repositories are unaffected. Later
+   milestones will ask for more hosts as they start.
 5. **Receiver location**, when M3 starts. It stays on your machine.
