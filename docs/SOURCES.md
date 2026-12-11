@@ -1,0 +1,409 @@
+# Tesserae — source register
+
+*Checked 2026-12-11. Companion to [PLAN.md](PLAN.md).*
+
+Every source considered for the platform: what it is for, how it is reached,
+whether a real sample may be committed to this public repo, and what was found
+when it was checked.
+
+## How to read this
+
+**Status**
+
+| Value | Meaning |
+|---|---|
+| Live | Working as expected |
+| Changed | Working, but access, format or terms changed recently. Naive code breaks. |
+| Degraded | Reachable but thin, stale or restricted |
+| Dead | Gone, frozen or not obtainable. Not used. |
+
+**Evidence**, in brackets after the status
+
+| Tag | Meaning |
+|---|---|
+| D | Fetched during this check. Dates are the data's own, not the fetch time. |
+| S | From the provider's documentation or a search result. Not fetched. |
+| U | Could not be verified. Treat as an assumption until M0 captures a sample. |
+
+**Sample in repo**
+
+| Value | Meaning |
+|---|---|
+| Yes | Terms allow redistribution. Attribution or share-alike is noted where required. |
+| Local only | Terms forbid redistribution. Samples live in a git-ignored folder on your machine. |
+| To settle | Terms not found or not read. Resolved in M0 before anything is committed. |
+
+The build environment for this project reaches only GitHub, GitLab, Google and
+Amazon storage and package registries. Most checks below went through
+web-fetch tools, which sometimes served copies weeks old. That is why every
+entry is tagged, and why M0 re-captures everything directly.
+
+<!-- KEYS -->
+
+---
+
+## Cyber
+
+<!-- VULNS -->
+
+### Ransomware
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| ransomware.live | Victims, groups, trends by sector and country | Legacy API keyless but frozen: 1 request/min per endpoint, delayed. Supported API needs a free key (500k calls/month). | Local only: terms forbid publishing raw data | Changed (D) | Newest first by discovery date, which is not the attack date. About 35,400 victims, 442 groups. Descriptions include leak-site and machine-written text. Free for non-commercial use with credit. |
+| RansomLook | Second source and cross-check | Keyless API | To settle: data licence not found | Live (D) | Code is GPL-3. |
+| ransomwatch archive | Candidate for a bundled historical sample | Static file | To settle | Dead since 2025-06 | Still serves a valid file with nothing new in it. A stale-but-valid trap. |
+| MISP galaxy `ransomware` cluster | Group naming authority | GitHub | Yes (CC0) | Live (D) | |
+
+### Malware and attacker infrastructure
+
+abuse.ch changed its terms on 2026-10-21. Access is for authenticated users
+only, anonymous bulk exports are off, and the public-domain dedication now
+covers only Feodo Tracker, SSLBL and YARAify.
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| ThreatFox (abuse.ch) | Main command-and-control and indicator source | Free key | Local only | Changed (D/S) | Indicators older than 6 months are dropped. Recent queries cover at most 7 days. About 7,500 indicators per 14 days, about 2,000 of them C2 addresses. `data` is a list on success and a string otherwise. New C2 status fields since 2026-11-23. |
+| URLhaus (abuse.ch) | Malicious URLs | Free key | Local only | Changed (D/S) | The key sits in the export URL path, so logs must redact it. Full exports are capped per account per day: fetch full once daily, recent in between. |
+| MalwareBazaar (abuse.ch) | Malware sample metadata | Free key | Local only | Changed (D/S) | Recent (48 h) export every 5 minutes, full hourly. |
+| Feodo Tracker (abuse.ch) | Not used as a live feed | Keyless | Yes (CC0) | Degraded (D) | Five stale rows, unchanged since March 2026. This is the near-empty tracker the prototype met. |
+| SSLBL (abuse.ch) | Malicious TLS certificates, low priority | Keyless | Yes (CC0) | Degraded (D) | IP list deprecated 2025-01. A few certificate listings a month. |
+| drb-ra/C2IntelFeeds | Keyless C2 list, and the bundled offline sample for this panel | GitHub | Yes (CC BY-NC-SA 4.0, attribution, share-alike) | Live, small (D) | About 100 current rows, 206 in 30 days. Mostly Cobalt Strike. |
+| montysecurity/C2-Tracker | Not used | | | Dead (D) | Archived 2026-04, data files deleted. |
+| Phishing.Database | Phishing URLs and domains | GitHub | Yes (MIT) | Live (D) | 789,000 active links. Use the small "new today" files, not the 66 MB full list. |
+| OpenPhish community feed | Phishing URLs | GitHub-hosted text file | Local only: no redistribution or display to third parties | Live (D) | 300 URLs, refreshed every 12 hours. Personal non-commercial use. |
+| PhishTank | Not used | | | Degraded (S) | Registration closed, so no key can be obtained. |
+| Malpedia | Naming authority for malware families | Keyless API for family data | Yes (CC BY-NC-SA 3.0) | Live (S) | Mirrored as the `malpedia` cluster in MISP galaxy. |
+
+### Blocklists and reputation
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| Spamhaus DROP | Hijacked and criminal networks | Keyless | Yes, keeping the date and copyright line | Changed (D) | One JSON object per line, not a JSON array. EDROP is merged in. The text version is being retired. About 1,480 IPv4 networks. |
+| FireHOL blocklist-ipsets | Aggregated lists | GitHub | Per list: licences vary | Live (D) | Still carries dead upstreams. Check each file's "Source File Date" header. |
+| stamparm/ipsum | Multi-list consensus IPs | GitHub | To settle | Live (D) | 153,900 IPs daily with a hit count. Level 3 and above is 17,400. |
+| Emerging Threats | Compromised IPs, open rules | Keyless | To settle | Live (D via mirror) | 1,750 compromised IPs, 1,500 block networks. |
+| Tor exit list, Onionoo | Tor exits and relays | Keyless | Yes | Live (D) | About 1,300 exits, 10,800 relays. |
+| blocklist.de, CINS Army | Attack-source IPs | Keyless | To settle | Live (D) | 25,500 and 15,000 (capped) IPs. |
+| MISP warning lists | Suppressing false positives in Investigate | GitHub | Yes (CC0) | Live (D) | Added during this check. |
+
+### Internet health
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. |
+| OONI | Censorship incidents and measurements | Keyless, rate-limited | To settle | Live (D) | Not for bulk pulls. |
+| Cloudflare Radar | Outage annotations, routing hijacks and leaks | Free token | Yes (CC BY-NC 4.0, attribution) | Live (S) | The bundled offline sample for this panel. |
+| RIPEstat, RIS Live | Routing and network lookups, live routing stream | Keyless | To settle | Live (D) | 8 concurrent requests. Identify the app in a parameter. |
+| GRIP (Georgia Tech) | Routing-hijack events | Keyless | Local only | Live, restrictive (D) | Academic and educational use only. Held back unless that fits. |
+| Internet Society Pulse | Shutdown tracker | Free token | To settle | Changed (S) | |
+
+### Breaches and news
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| Have I Been Pwned breach catalogue | Breach list | Keyless | Yes (CC BY 4.0) | Live (D) | **Sorted alphabetically by name.** Sort on the added date. Descriptions are HTML: render as text. 1,060 breaches. |
+| News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only | Live (D) | Publisher terms not individually read. |
+
+Feeds confirmed parsing on 2026-12-11: CISA advisories and news, NCSC UK,
+BleepingComputer, The Record, KrebsOnSecurity, SecurityWeek, The Hacker News,
+SANS ISC, Google Threat Intelligence (now on FeedBurner; the old blog path is
+gone), Microsoft Security Blog, MSRC update guide (the MSRC blog feed is gone),
+Unit 42, Talos, Risky Bulletin, Dark Reading, Schneier, Securelist, CyberScoop,
+SentinelLABS.
+
+### Lookup services for Investigate
+
+None of these touch the indicator. Submitting a URL for scanning and resolving
+a suspect name live are both excluded.
+
+| Service | Gives | Access | Status | Notes |
+|---|---|---|---|---|
+| Shodan InternetDB | Open ports, hostnames, known vulnerabilities for an IP | Keyless | Live (D) | Non-commercial use. |
+| RDAP via IANA bootstrap | Registration data | Keyless | Live (D) | Some registry endpoints are plain HTTP. |
+| urlscan.io search | Past scans of a URL or domain | Keyless: 100/hour. Free key raises it. | Live (D) | Search only, never submit. |
+| AlienVault OTX | Community indicator context | Keyless; free key raises limits | Live (D) | |
+| Mnemonic passive DNS | Historic resolutions | Keyless: 10/min, 1,000/day | Live (S) | Default limit is 25 rows. |
+| CIRCL hashlookup | Known-file hashes | Keyless | Live (D) | |
+| CIRCL vulnerability-lookup | Second opinion on vulnerability records | Keyless | Live (D) | |
+| VirusTotal | Multi-engine verdicts | Free key: 4/min, 500/day | Live (S) | Not for commercial workflows. |
+| AbuseIPDB | Abuse reports for an IP | Free key: 1,000/day | Live (S) | |
+| crt.sh | Certificate transparency | Keyless | Unverified (U) | Timed out twice. Best effort with a long timeout. |
+| GreyNoise community | Not used | 10 lookups/day keyless | Degraded (S) | Too small to matter. |
+| Team Cymru, CIRCL passive DNS | Not used | | | No HTTPS API; partners only. |
+
+### Offline enrichment
+
+| Dataset | Gives | Access | Sample in repo | Status | Notes |
+|---|---|---|---|---|---|
+| sapics/ip-location-db | IP to network (`origin-asn`) and IP to country | GitHub releases | Yes (PDDL) | Changed (D) | Rewritten 2026-06-18: old dataset names and paths return 404. 448,000 IPv4 rows, 27 MB. Avoid the GeoLite2 variants (restrictive licence). |
+| Public Suffix List | Registrable-domain parsing | GitHub | Yes (MPL-2.0) | Live (D) | |
+| ipverse/asn-info | Network names | GitHub | To settle | Live (D) | Only needed if `origin-asn` names prove insufficient. |
+
+---
+
+## Geopolitics and movement
+
+### Conflict and instability
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| UCDP | Georeferenced conflict events: yearly final set plus monthly candidates | Bulk CSV keyless. API needs a free token requested by email (allow a week). | Yes (CC BY 4.0, citation) | Changed (D/S) | **The API returns records in no meaningful order, oldest IDs first.** Very likely the prototype's "oldest records" source. The version in the path changes monthly. About one month behind. |
+| GDELT 2.0 event files | Machine-coded news events every 15 minutes | Keyless, from Google storage (reachable from the build environment) | Yes, with citation | Live (D) | Tab-separated, no header row. Links inside the index use a retired host and must be rewritten. The newest file can be missing for minutes. This is coded news, not verified events, and will be labelled so. |
+| GDELT DOC API | News search | Keyless | | Degraded (S) | Rate-limits unpredictably. Errors arrive as HTTP 200 with an HTML body. Default sort is relevance, not date. Never a dependency. |
+| GDELT GEO API | Not used | | | Dead (D) | Not found since November 2026. |
+| ACLED | Not used | Paid for current data | Local only | Changed (D) | Personal accounts get no API. The research tier is delayed 12 months. Terms forbid serving the data through a dashboard. |
+
+### GNSS interference
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| adsb.lol daily archive (`globe_history`) | Primary, reproducible input for the interference layer | GitHub releases (reachable from the build environment) | Yes, a cut-down region and hour (ODbL, attribution, share-alike) | Live (D) | 2.7–3.6 GB per day. Files are gzip despite a `.json` name. Navigation-integrity values appear on about one point in four and must be carried forward. |
+| adsb.lol API | Live sampling of chosen areas | Keyless: 500 requests/day. Free key: 1,000. | Yes (ODbL) | Changed (D) | Carries `nic`, `nac_p`, `sil` and related fields. **Rows positioned by multilateration or relayed by ground stations report zero integrity and look exactly like jamming.** They must be excluded. Altitude can be the string "ground". |
+| airplanes.live, adsb.fi | Optional fallbacks | Keyless, 1 request/second | Local only | Live, tightening (S) | Non-commercial terms. No redistribution right. |
+| OpenSky Network | Not used | Account, OAuth | Local only | Changed (S) | State vectors carry no integrity fields. Automated use needs a written licence. Basic authentication ended 2026-03. |
+| GPSJam | Method reference and independent comparison | Web | No: link out | Live (D) | Method confirmed: one UTC day, H3 resolution 4, an aircraft counts as affected only if it reported good accuracy first and poor accuracy later, share = (affected − 1) / total, bands at 2% and 10%. The exact accuracy cut-off is unpublished. |
+
+Jamming shows as a drop in reported integrity. Spoofing usually does not: the
+flags stay normal while positions jump. Spoofing detection therefore uses
+movement (implied speeds above about 650 m/s, several aircraft converging on
+one false position, barometric and geometric altitude diverging), following
+published work from Stanford (2024) and ZHAW.
+
+### Military and government aircraft
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| sdr-enthusiasts/plane-alert-db | Government, military and notable aircraft by transponder address | GitHub | Yes (ODbL) | Live (D) | 17,600 rows with a category column. |
+| Mictronics aircraft database | Registry with flags | GitHub | Yes (ODC-By) | Live, moved (D) | New repository since 2026-06. The old location stopped. |
+| adsb.lol `/v2/mil` | Live military-flagged aircraft | As above | Yes (ODbL) | Live (D) | Noisy: includes test transponders and some civil aircraft. A flag, not a verdict. |
+
+### Ships
+
+No free, global, live AIS feed was found. Coverage will be regional and stated
+as such, plus your own receiver.
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| aisstream.io | Not used | | | Dead (D) | Shuts down 2026-12-31. Sign-ups already closed. |
+| Digitraffic, Finland | Live AIS, Baltic | Keyless | Yes (CC BY 4.0) | Live (S) | Send an app-identifying header or be limited. |
+| BarentsWatch, Norway | Live AIS, Norwegian waters | Free account | Yes (NLOD) | Live (D) | Excludes small fishing and leisure vessels. |
+| Danish AIS archive | Daily historical files, Danish waters | Keyless, Amazon storage | To settle | Live (D) | 620 MB per day, three days behind. Decimal commas. Older path layouts return "not found", which misled at least one public project into thinking the archive had ended. |
+| NOAA MarineCadastre | Historical AIS, US waters | Keyless | Yes (US government work) | Live (S) | Quarterly additions. Compression format changed. |
+| Global Fishing Watch | Vessels that go dark (AIS gap events), encounters, loitering, radar vessel detections | Free token | Yes (CC BY-NC 4.0, attribution) | Live (D) | Gap events are labelled a prototype by the provider. Radar detections are gridded and about five days behind. |
+| Equasis, IMO GISIS | Ship identity and ownership, by hand | Free account | No | Manual only (D) | Automated lookups are forbidden and get accounts blocked. The app links out. |
+
+### Natural hazards
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| USGS earthquakes | Earthquakes | Keyless | Yes (public domain) | Live (D) | |
+| GDACS | Multi-hazard alerts with alert levels | Keyless | Yes, with attribution | Live (S) | Slow: 20 seconds or more. Maximum 100 per page. |
+| NASA EONET v3 | Natural events (fires, storms, volcanoes) | Keyless | Yes | Live (D) | Returns open events only by default. Its two endpoints differ in shape. |
+| NOAA weather alerts | US alerts | Keyless | Yes | Live (S) | Added during this check. |
+
+### Sanctions
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| OFAC Sanctions List Service | US listings, including digital-currency addresses | Keyless | Yes (US government work) | Live (D/S) | Parse the XML. In the CSV, currency addresses appear only inside free-text remarks. |
+| OpenSanctions bulk data | Cross-list entity resolution | Keyless bulk download | Yes, kept apart from the code licence (CC BY-NC 4.0) | Live (D) | The hosted API's free keys exclude hobby and OSINT projects. Use the bulk files. |
+| EU consolidated list | EU listings | Keyless (fixed public token in the URL) | To settle | Live (S) | |
+| UK Sanctions List (FCDO) | UK listings | Keyless | Yes (Open Government Licence) | Changed (D) | **The OFSI consolidated list closed 2026-01-28. Its old files still download and are silently frozen.** |
+| UN Security Council list | UN listings | Keyless | To settle: site terms restrict redistribution | Live (S) | Redirects to a short-lived signed address. Store only the stable one. |
+
+### Navigational and airspace warnings
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| NGA maritime safety broadcasts | Navigational warnings, rocket-launch and space-debris hazard areas | Keyless | Yes (US government work) | Degraded (S) | Down or hanging on and off since late October 2026. Fallback is the daily memoranda files, whose header changed in November and broke another project's parser. Geometry exists only in free text. Times carry no year. Results are grouped by area, not globally sorted. |
+| FAA temporary flight restrictions | US airspace restrictions including space operations | Keyless | Yes (US government work) | Live (S) | Undocumented. Some entries have no shape. |
+| FAA NOTAM service | Not in a first version | Access by email request | | Changed (S) | No free worldwide NOTAM source was found. |
+
+### Country reference
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| Natural Earth | Borders, disputed areas, country codes | Keyless | Yes (public domain) | Live, static (D) | Shows de facto control, with about 100 disputed features as a separate layer. The plain two-letter code field is `-99` for some states: use the alternative field. |
+| geoBoundaries | Finer administrative boundaries if needed | Keyless | Yes (CC BY 4.0) | Live (D) | Each country file shows that state's own claim, so files overlap. |
+
+---
+
+
+## Space
+
+Five-digit catalogue numbers ran out on **2026-07-11**. Numbering resumed at
+100000. The classic two-line format cannot carry those numbers, and CelesTrak
+returns "not found" for them in that format while group files in that format
+silently omit them. The modern record format (OMM) is the only complete one.
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| CelesTrak GP | Orbital elements | Keyless | Yes, small and attributed (no licence text; underlying data is cleared for redistribution with citation) | Changed (D) | **Default format is CSV since 2026-05.** Ask for CSV or JSON explicitly. Data changes 2–3 times a day. One download per update is enforced: a repeat gets a 403, and repeated errors or more than 100 MB/day gets the address blocked. On any non-200, stop and raise a source alert. Epoch has microseconds and no time-zone suffix. |
+| CelesTrak SATCAT | Owner, type, status, launch, decay, size, orbit | Keyless | Yes, as above | Live (D) | 6.8 MB CSV, updated once or twice a day. Owner and launch-site codes are CelesTrak's own tables, not ISO codes. Catalogue stands at 101,643. |
+| CelesTrak SOCRATES | Catalog-wide close approaches; cross-check for our own screening | Keyless | Yes, small extract | Live (D) | 22 MB CSV. Seven days ahead, active payloads against everything, under 5 km. Fetch at most daily, compressed. It publishes a maximum probability figure, which we will not display as ours. |
+| Space-Track | Element history, decay and re-entry messages, public conjunction messages | Free account | Elements, catalogue and decay data: yes, with citation. Conjunction messages: local only. | Live (S) | Strict per-class limits (elements hourly, history once ever, conjunction messages 3/day). Re-entry latitude and longitude mean the 10 km altitude point, not impact. Above 99999 use OMM. |
+| TraCSS open data | Elements and operator ephemerides with planned manoeuvres | Keyless | To settle | Unverified (S) | Found during this check, not fetched. Worth a spike in M3. |
+| SatNOGS DB | Transmitters and frequencies per satellite | Keyless | Yes (CC BY-SA 4.0, attribution, share-alike) | Live (D) | `alive` and `status` are crowd-edited and can be years stale. Never the only evidence that a satellite is transmitting. |
+| SatNOGS Network | Recent good observations as evidence a satellite is being heard | Keyless: 60 requests/hour | Yes, as above | Live (D) | Filter is `norad_cat_id`. The database's parameter name is silently ignored here and returns unfiltered rows. |
+| Launch Library 2 (v2.3.0) | Launches | Keyless: 15 requests/hour | Yes, text only (images carry their own licences) | Live (D) | **The plain launch list starts at Sputnik in 1957.** Sort descending. "Upcoming" includes launches from the past day. The development mirror is weeks stale: schema tests only. |
+| NOAA SWPC | Space-weather scales, alerts, K index, solar wind, X-ray and proton flux, aurora, forecasts | Keyless | Yes (US government work) | Changed (D/S) | On 2026-03-31 several files changed from header-row arrays to lists of objects. The old solar-wind files are gone; the replacements keep 24 hours, mix spacecraft, and must be filtered on `active`. Field is `Kp` in one file and `kp` in another. |
+| NASA DONKI | Flares, mass ejections, storms, notifications | Keyless at the CCMC host | Yes (US government work) | Changed (S/D) | Host moved on 2026-09-30; the old one no longer connects. An empty list is a valid "no events", so health checks must use a busy endpoint. |
+| GFZ Kp | Definitive K index | Keyless | Yes (CC BY 4.0) | Live (S) | |
+| Aerospace CORDS, ESA re-entry portal | Re-entry predictions | Web page; free account | No: link out | Live (D/S) | |
+| ARISS status page, AMSAT status | Current ISS and amateur-satellite modes and frequencies | Web pages | No: cite and date | Live (S) | The authority for what is actually switched on. |
+
+Space-weather effects on satellites, navigation and radio will be quoted from
+NOAA's published scale descriptions, which were captured verbatim during this
+check. Nothing in those scales covers VHF or UHF downlinks, so the pass planner
+will not claim an effect there.
+
+### What the RTL-SDR can hear (checked late 2026)
+
+| Satellite | Catalogue no. | Downlink | Mode | State | Needs |
+|---|---|---|---|---|---|
+| Meteor-M N2-3 | 57166 | 137.100 or 137.900 MHz | LRPT weather imagery, 72k symbols/s | Working; antenna partly deployed, so weaker | V-dipole or QFH |
+| Meteor-M N2-4 | 59051 | 137.900 or 137.100 MHz | LRPT weather imagery | Working | V-dipole or QFH |
+| ISS | 25544 | 145.800 MHz | Voice; image events | Working | Quarter-wave or dipole |
+| ISS | 25544 | 437.800 MHz | Cross-band repeater downlink | On | Small Yagi helps |
+| ISS | 25544 | **437.825 MHz** | Packet (APRS) | On. Was 145.825 MHz until 2026. | Small Yagi helps |
+| SO-50 | 27607 | 436.795 MHz | FM repeater | Working | Yagi |
+| RS-44 | 44909 | 435.610–435.670 MHz | Linear transponder | Working, busiest | Yagi |
+| AO-73 | 39444 | 145.935 MHz | Telemetry | Working | Dipole |
+| AO-91 | 43017 | 145.960 MHz | FM | Sunlit passes only | Dipole |
+| GOES-19, GOES-18 | 60133, 51850 | 1694.1 MHz | HRIT full-disc imagery | Working | About a 1 m dish and a filtered amplifier. Americas and Pacific only. |
+
+Corrections to the brief's list:
+
+- **NOAA-15, NOAA-18 and NOAA-19 are gone.** All three were decommissioned
+  between June and August 2025. There is no APT imagery on 137 MHz any more.
+- **ISS packet has moved to 437.825 MHz** according to ARISS's status of
+  2026-11-24. The SatNOGS database still lists 145.825 MHz as active, which is
+  exactly why it cannot be the only source.
+- Both Meteor satellites use both frequencies and switch between them. The
+  planner will show the frequency last observed, with its date.
+- The last ISS image event was on 437.550 MHz.
+
+Marginal or out of reach with this radio alone: Meteor HRPT at 1700 MHz (needs
+a tracked dish), MetOp at 1701.3 MHz (signal wider than the radio's bandwidth),
+PO-101 and the Tevel2 series (unreliable). Not included: CAS-4, XW-2 and the
+first Tevel series (ended or re-entered).
+
+### Libraries
+
+| Library | Role | Status | Notes |
+|---|---|---|---|
+| satellite.js 7.2.0 | SGP4 | Live (D) | MIT, no dependencies. Accepts OMM records directly and handles catalogue numbers above 99999. 7.2.0 fixed a microsecond epoch loss. |
+| ootk 8.3.0 | Not used | | AGPL: incompatible with the intended licence. |
+| Vallado SGP4 verification set | Reference vectors and expected output | Live (D) | On GitHub, reachable from the build environment. |
+
+---
+
+## All-source modules (M8)
+
+### Imagery and geospatial
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| Element 84 Earth Search | Sentinel-2 optical imagery for before/after comparison | Keyless. Anonymous byte-range reads work. | Yes, with the Copernicus credit | Live (D) | Landsat on this service is requester-pays. |
+| Microsoft Planetary Computer | The only no-account route to Landsat | Keyless token signing | Yes | Changed (D) | Tokens expired about 15 minutes after issue, though the docs promise 24 hours. Read the expiry field. |
+| Copernicus Data Space | Full Sentinel archive; single files inside a product | Free account | Yes, with credit | Live (S) | Access token lasts 10 minutes. Quotas may be lowered. |
+| NASA FIRMS | Thermal hotspots | Keyless regional files for 24 h, 48 h and 7 days. Free key for area queries. | Yes | Changed (D/S) | Suomi NPP ended 2026-11-02 and Terra stopped observing 2026-12-01, so there is no morning overpass. NOAA-20 and NOAA-21 are the baseline. Under 3 hours' latency. |
+| NASA GIBS | Daily global true-colour and night-time imagery | Keyless tiles | Yes | Live (D) | Use the NOAA-20 layers. Suomi NPP and Terra layers are frozen. |
+| NASA Black Marble | Measured night lights | Free Earthdata login | Yes | Live (S) | The NOAA-20 product replaces the ended Suomi NPP one. |
+| Sentinel-1 interference annotations | Locating radars from interference | **Keyless**, from an open Amazon bucket | Yes, with credit | Live (D) | Every product since late 2021 carries a 14–42 KB interference report. No image processing needed. Resolution is one burst within a swath, not a point. Sentinel-1A retired 2026-06: expect 1C and 1D. Catalogue metadata wrongly marks the bucket as paid. About 10 hours' latency. |
+| Bellingcat Radar Interference Tracker | Method reference only | Needs a Google Earth Engine account | | Stale (D) | Last changed 2022. Not a dependency. |
+
+### Bundled assets
+
+| Asset | Role | Licence | In repo | Notes |
+|---|---|---|---|---|
+| Natural Earth | Default basemap | Public domain | Yes | Countries are 0.8 MB at medium and 4.9 MB at high detail. |
+| Protomaps world extract | Optional detailed basemap pack | ODbL, OpenStreetMap attribution | No: release asset | Zoom 0–6 is 44 MB. Downloaded once, then served locally. |
+| NASA Blue Marble, Black Marble | Globe day and night textures | NASA, credited | Yes | Available up to 13,500 × 6,750 and beyond. |
+
+### Physical signatures
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| EMSC SeismicPortal | Second seismic source, real-time stream | Keyless | Yes (CC BY 4.0, credit) | Live (D) | Mirroring the whole database is prohibited. |
+| ISC event service | Reviewed catalogue with event types (explosion, earthquake) | Keyless | To settle | Live (D) | |
+| EarthScope/IRIS event service | Not used | | | Dead (S) | Retired 2026-06-01. |
+| Safecast | Radiation measurements | Keyless | Yes (CC0) | Live (D) | Default order returns old rows. Filter by capture date. |
+| BfS ODL, Germany | About 1,700 radiation stations, hourly | Keyless | To settle | Live (D) | Added during this check. |
+| EPA RadNet | US radiation network | Keyless | Yes (US government work) | Live (S) | |
+| EURDEP | Not used as a machine source | | | Unverified | Public maps only. |
+| Raspberry Shake, BGR infrasound products | Candidates for explosion signatures | | To settle | (S) | Evaluate in M8. |
+
+### Financial
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| GLEIF | Legal-entity identifiers and ownership links | Keyless | Yes (CC0) | Live (D) | 3.5 million records. |
+| ICIJ Offshore Leaks | Offshore entities | Bulk download | Entity-only extracts (ODbL, CC BY-SA) | Live (S) | Contains named individuals. |
+| UK Companies House | Company records | Free key | Local only (personal names) | Live (S) | |
+| SEC EDGAR | US filings | Keyless, but requires a contact string in the request | Yes (US government work) | Live (S) | Disabled until you set a contact string. It is never committed. |
+| OpenCorporates | Not used | | | Degraded (S) | Paid. |
+| FAA aircraft registry | Aircraft ownership | Bulk download | Local only (personal names) | Live, changing (S) | Owners can now have names withheld. |
+| vradarserver/standing-data | Aircraft type and operator reference | GitHub | Yes (CC0) | Live (D) | |
+| wiedehopf/tar1090-db | Aircraft register with military flags | GitHub | Local only: no licence file | Live (D) | Fetched at run time. |
+| OFAC digital-currency addresses (0xB10C extract) | Sanctioned ledger addresses | GitHub | Yes (MIT) | Live (D) | 18 chains. |
+| mempool.space, Blockstream | Public-ledger lookups | Keyless | n/a | Live (D) | Limits undisclosed. A lookup reveals the address of interest. |
+| Ransomwhere | Static historical set only | | | Degraded (D) | |
+
+### Social
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| Bluesky Jetstream | Live keyword monitoring, filtered locally | Keyless live stream | Local only | Live (S) | |
+| Bluesky search | Keyword search | Keyless | Local only | Changed (D) | Search moved hosts. The documented public host now refuses it. |
+| Mastodon | Hashtag timelines | Depends on the instance; your own token | Local only | Live (D) | Some instances, including infosec.exchange, now require a token. |
+| Telegram public previews | Manual, opt-in viewing only | | | Restricted (S) | Terms prohibit automated reading and aggregation. |
+| Reddit | Not used | | | Dead (S) | Public API closes March 2027. |
+
+### Communications and your own receiver
+
+| Source | Used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| APRS-IS | Packet radio from the internet side | Keyless read-only login with a filter | To settle | Live (D) | Receive-only by protocol. |
+| airframes.io | Aggregated aircraft data messages | Keyless for now; keys planned | Local only (feeder names and locations) | Live, unstable terms (D) | |
+| aprs.fi API | Not used | | | | Terms forbid collecting or archiving. |
+| wspr.live, PSKReporter | Radio propagation as measured by others | Keyless, strict rate limits | To settle | Live (D) | Independent evidence for space-weather effects on HF. |
+| KiwiSDR, WebSDR | Manual listening only | | | Unverified | No API. Automated use takes scarce slots from people. |
+
+Decoders the receiver adapters will read from. All were confirmed maintained
+in 2026 except where noted.
+
+| Decoder | Signal | Interface the adapter reads |
+|---|---|---|
+| readsb, dump1090-fa | Aircraft (ADS-B) | `aircraft.json`, network output |
+| AIS-catcher | Ships (AIS) | JSON over UDP, TCP or HTTP |
+| acarsdec (f00b4r0 fork) | Aircraft data messages (ACARS) | JSON over UDP |
+| dumpvdl2 | Aircraft data messages (VDL2) | JSON to file or UDP |
+| dumphfdl | HF data link (last release 2025-11) | JSON to file or UDP. One radio covers only part of the band. |
+| Dire Wolf | Packet radio (APRS) | KISS over TCP, CSV logs |
+| SatDump | Weather-satellite imagery | Product directories. The command line changed in 2026. |
+| radiosonde_auto_rx | Weather balloons | JSON over UDP. Uploading must be switched off. |
+| rtl_power | Spectrum sweeps | CSV |
+
+**RTL-SDR Blog V4.** 500 kHz to 1.766 GHz, about 2.5 MHz of stable bandwidth.
+HF works by simply tuning (built-in upconverter). The bias tee is switched in
+software. It needs current drivers: old distribution packages fail.
+
+**Reception and the law.** For the docs, to be reviewed before publishing:
+
+- *United States.* Receiving unencrypted aircraft and ship transmissions is
+  permitted (18 U.S.C. §2511(2)(g)). Republishing message content is the grey
+  area (47 U.S.C. §605).
+- *United Kingdom.* The Wireless Telegraphy Act 2006, section 48, makes it an
+  offence to obtain or disclose the contents of messages not meant for you.
+  Decoded aircraft data messages are the exposure.
+- *European Union.* Not harmonised. Germany, for example, criminalises passing
+  on the content or even the fact of reception.
+- The app will say: check national law, and do not publish decoded third-party
+  messages. Message content is excluded from exports by default.
+
+---
+
+
+<!-- DROPPED -->

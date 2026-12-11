@@ -148,9 +148,27 @@ your machine, because this build environment can reach only a few hosts
 ([section 9](#9-risks)).
 
 **Samples and licences.** The repo will be public, so a sample is committed
-only when the source's terms allow redistribution. Sources that forbid it keep
-their samples in a git-ignored local folder, and their panels say why no
-bundled sample exists. SOURCES.md records the position for each source.
+only when the source's terms allow redistribution. The source check found that
+several of the best sources forbid it (ransomware.live, the abuse.ch feeds
+since October 2026, IODA, OpenPhish), and others carry personal names. Three
+rules follow:
+
+- **Bundled sample.** Committed, real, redistributable, attributed as the
+  licence requires.
+- **Local sample.** For sources that forbid redistribution or contain personal
+  data. Captured on your machine into a git-ignored folder.
+- **Every panel is covered.** Each panel must be fed by at least one source
+  with a bundled sample, so a fresh clone with no network and no keys is
+  complete. Where the best live source is local-only, a second, redistributable
+  source backs the offline view (for example Cloudflare Radar behind IODA for
+  outages, C2IntelFeeds behind ThreatFox for attacker infrastructure).
+
+Parsers for local-only sources are still tested in CI, against a **shape
+fixture**: a real capture passed through a redaction tool that keeps every
+key, type and structure and replaces the values. Shape fixtures are test-only
+and cannot be loaded into the app.
+
+SOURCES.md records the position for each source.
 
 ### 3.2 Data model
 
@@ -316,9 +334,16 @@ Guards against fooling ourselves:
 
 One package, used by the browser worker and the server.
 
-- **Elements.** The modern record format (OMM) is the canonical input. Classic
-  two-line elements are stored byte-exact, never whitespace-normalised, and
-  their checksums are verified on ingest.
+- **Elements.** The modern record format (OMM) is the canonical input. This is
+  no longer optional: five-digit catalogue numbers ran out on 2026-07-11, and
+  objects numbered 100000 and above do not exist in the classic two-line
+  format. Two-line elements are still accepted (pasted by hand, or for older
+  objects), stored byte-exact, never whitespace-normalised, with checksums
+  verified on ingest.
+- **Fetching.** Only the server fetches elements, once per published update,
+  and the browser reads them from the server. CelesTrak enforces one download
+  per update and blocks addresses that repeat errors, so any non-200 response
+  stops that collector and raises a source alert instead of retrying.
 - **Propagation.** SGP4 via satellite.js, verified against the published
   reference vectors.
 - **Close approaches.** For chosen primaries against the catalog: discard pairs
@@ -332,17 +357,27 @@ One package, used by the browser worker and the server.
   screening-grade, and that no collision probability is shown because it needs
   data only operators hold. Docked or co-flying objects are labelled as
   co-located, not as conjunctions.
-- **Cross-check.** Where an independent public conjunction list is available,
-  our result for the same pair is shown beside it.
+- **Scope.** Our own screening runs chosen primaries (watched objects, crewed
+  stations, selected classes) against the whole catalog. The catalog-wide list
+  comes from CelesTrak's published screening (SOCRATES), labelled as theirs.
+- **Cross-check.** For any pair in both, our miss distance and time are shown
+  beside CelesTrak's, with the difference. Any pair can be replayed, because
+  replay recomputes from current elements.
 - **Replay.** Both orbits, live separation, countdown, "replay from five
   minutes before" and "freeze at closest approach".
-- **Behaviour.** Manoeuvres from changes between successive element sets beyond
-  a noise threshold, proximity from sustained small separation, re-entries from
-  published predictions and decay trends. All labelled as estimates.
+- **Behaviour.** Manoeuvres from changes between successive element sets, using
+  published window-fit methods with a stated noise threshold. Re-entries from
+  published predictions and decay trends. Proximity from sustained small
+  separation: no standard published method was found for this, so it ships
+  labelled as an unvalidated heuristic. All of it reads as estimates.
 - **Passes.** Rise, peak and set with direction and elevation, a sky plot,
   duration, downlink frequency, expected Doppler shift and an antenna
-  suggestion. Frequencies come from a maintained database, and each satellite
-  shows whether it has been heard recently by a public receiver network.
+  suggestion.
+- **Is it actually transmitting?** Frequencies are ranked by evidence: the
+  operator's own status page first, then recent successful receptions on a
+  public receiver network, then the crowd-edited database. Each frequency shows
+  which of these supports it and when. The check found the database still
+  listing an ISS frequency as active months after the station moved off it.
 - **Your location** is used only in local computation and never leaves the
   machine.
 
@@ -577,16 +612,30 @@ A thin slice through the whole architecture, a few high-value sources per domain
 
 **Build**
 - Map with bundled basemap and layers: conflict, hazards, outages, launches and
-  hazard areas, attacker infrastructure.
-- GNSS interference computed from aircraft navigation-integrity data, with the
-  aircraft count per cell shown.
-- Sanctions and listed entities. Navigational and airspace warnings.
+  hazard areas, attacker infrastructure. Disputed boundaries are drawn as
+  disputed.
+- Conflict from two sources with different characters, labelled as such: UCDP
+  (researched, georeferenced, about a month behind) and GDELT (machine-coded
+  news, minutes behind, noisy). ACLED is out: it no longer offers an
+  individual an API.
+- GNSS interference computed by us from aircraft navigation-integrity data, in
+  two modes. *Daily global*: from the public adsb.lol archive, reproducible,
+  opt-in because it is about 3 GB a day. *Live areas*: sampled from the live
+  API for regions you choose, within its daily request allowance. Each cell
+  shows its aircraft count. Positions from multilateration or ground relays
+  are excluded, because they report zero integrity and would paint false
+  jamming.
+- Spoofing as a separate, movement-based detector (see SOURCES.md).
+- Sanctions and listed entities from the primary lists, matched on list IDs.
+- Navigational and airspace warnings with hazard areas parsed from the
+  free-text coordinates, and the original text always shown beside the shape.
 - Country page rolling up all three domains.
 
 **Done when**
 - Each layer has a legend, data time, method link and independent failure state.
-- The interference layer agrees with an independent published map for the same
-  day in known hot spots, with differences explained.
+- The daily interference layer is compared with GPSJam for the same days and
+  matches in known hot spots, with differences explained.
+- A parsed hazard area is checked against its source text for 20 real warnings.
 - Five country pages reviewed end to end.
 
 ### M6 · Fusion
@@ -620,15 +669,15 @@ Independent modules on a stable core. Order by your interest.
 
 | Module | Contents |
 |---|---|
+| Radar finder | Radar locations from the interference reports inside Sentinel-1 products. Cheap: each report is a small file from an open bucket, with no image processing. A good first module. |
 | Own receiver | Adapters for aircraft, ships, aircraft data messages, packet radio, weather-satellite images, spectrum sweeps |
-| Ships | Open AIS feeds, vessels that go dark, ownership |
-| Military and government aircraft | Identification from maintained registries, not names |
+| Military and government aircraft | Identification by transponder address from maintained registries, not names |
+| Ships | Regional live AIS (Baltic, Norway), historical archives, vessels that go dark. No free global live feed exists, and the map will say where coverage ends. Ownership lookups link out, because the registries forbid automation. |
 | Imagery | Before/after change detection on free optical imagery, night lights, daily global imagery |
-| Radar finder | Radar locations from interference in Sentinel-1 data |
-| Signatures | Radiation monitoring networks |
-| Financial | Company and ownership registries, sanctions pivots, public ledgers |
-| Social | Keyword monitors on public channels, used for detection and corroboration |
-| Receiver networks | Public receiver networks and propagation data |
+| Signatures | Radiation monitoring networks, additional seismic catalogues with event types |
+| Financial | Legal-entity and ownership registries, sanctions pivots, public ledgers |
+| Social | Keyword monitors on open networks (Bluesky, Mastodon), used for detection and corroboration. Telegram is manual only: its terms prohibit automated reading. |
+| Propagation | Others' measurements of HF propagation as independent evidence of space-weather effects |
 
 Each module is done when it has real samples, contract tests, a Sources entry,
 a Methods entry and at least one fusion rule that uses it.
@@ -702,7 +751,7 @@ a Methods entry and at least one fusion rule that uses it.
 | Risk | Response |
 |---|---|
 | **This build environment reaches only a few hosts** (GitHub, GitLab, Google and Amazon storage, package registries). Most source sites are blocked. | Build against samples from mirrors and those hosts. You run `verify-live` locally, or allow the source hosts in this environment's network settings so I can verify here. |
-| Sources change format, terms or disappear | Contract tests, run ledger, Sources page, and one module per source so damage is contained. |
+| Sources change format, terms or disappear. This is the normal state, not an edge case: the one-day check found abuse.ch locked down, ACLED and aisstream.io gone for individuals, two NASA instruments ended, catalogue numbering overflowed, and four services moved host. | Contract tests, run ledger, Sources page, and one module per source so damage is contained. A source that still answers but has stopped updating is caught by judging staleness on the data's own dates. |
 | Terms forbid redistributing some data | Sample policy (3.1). Those panels explain themselves instead of showing invented data. |
 | Scope is very large | Thin slice first. Modules are independent. The definition of done is not relaxed to go faster. |
 | Fusion produces convincing false positives | Kinds not sources, base rates, fixed wording, negative controls. |
