@@ -1,0 +1,728 @@
+# Tesserae — project plan
+
+*Plan v1 · 2026-12-11 · no application code exists yet*
+
+**Tesserae** is an open-source intelligence platform for cyber, geopolitics and
+space, built for one analyst. A tessera is a single tile of a mosaic. The
+product's job is to assemble many small, individually sourced observations into
+a picture that can be trusted.
+
+This is the plan for the whole project: what gets built, in what order, how it
+fits together, and how each part is judged done. Its companion,
+[SOURCES.md](SOURCES.md), lists every data source considered, what was verified
+about it on 2026-12-11, and what its terms allow.
+
+1. [The product](#1-the-product)
+2. [Decisions](#2-decisions)
+3. [How it works](#3-how-it-works)
+4. [Honesty, as mechanisms](#4-honesty-as-mechanisms)
+5. [Experience](#5-experience)
+6. [Milestones](#6-milestones)
+7. [Quality bar](#7-quality-bar)
+8. [Lessons already paid for](#8-lessons-already-paid-for)
+9. [Risks](#9-risks)
+10. [What I need from you](#10-what-i-need-from-you)
+
+---
+
+## 1. The product
+
+Two jobs, equal weight:
+
+- **A briefing.** Open it and see what matters now across all three domains:
+  the overall posture, what changed, what needs attention and why, with sources.
+- **An analyst's tool.** Search anything, investigate an indicator, pivot to
+  related things, watch what matters, get alerted, export findings.
+
+Five rules that every feature is tested against:
+
+| # | Rule | Meaning |
+|---|---|---|
+| 1 | **Sourced and dated** | Every figure shows where it came from and the data's own timestamp. |
+| 2 | **Real or absent** | The app is complete offline, from captured samples of real data, clearly marked. Nothing is invented. |
+| 3 | **Lead first** | The most important thing on a screen is obvious within two seconds. |
+| 4 | **Usable for work** | Anything shown can be searched, opened, pivoted from, watched and exported. |
+| 5 | **Passive, receive-only** | Never contacts or probes a thing under investigation. Never transmits. |
+
+"OSINT" here describes how data is obtained, not what kind it is. The platform
+is all-source within that limit: signals, communications, imagery, physical
+signatures, financial, social and movement data, fused so that one event can be
+seen through several of them at once.
+
+---
+
+## 2. Decisions
+
+| Area | Choice | Why | Rejected |
+|---|---|---|---|
+| Language | TypeScript end to end, Node 22+ | Orbital maths must run in the browser (live view, replay) and on the server (screening, alerts). One implementation, tested once against reference vectors, beats two. The same schemas validate source data, the API and the UI. | Python backend: stronger science libraries, but two languages and duplicated orbital code. Go/Rust: no gain for an I/O-bound single-user app. |
+| Shape | One Node process: collectors, scheduler, API and worker threads. React single-page UI served by the same process. | One thing to start, one port. Runs on a laptop or a small always-on box. | Next.js or serverless (a long-running scheduler does not fit), microservices. |
+| Storage | SQLite, two files. `intel.db` holds everything collected and can be rebuilt. `user.db` holds watchlists, rules, cases, notes and profile: small, precious, one file to back up. Raw responses are kept verbatim on disk, addressed by hash. | No administration, works offline, full-text search and spatial indexing built in. | Postgres/PostGIS: operational weight with no single-user benefit. |
+| API | JSON over HTTP plus server-sent events. Schemas in Zod, OpenAPI generated from them. | Plain, inspectable, typed at both ends. | GraphQL, tRPC. |
+| UI | React 19 + Vite. One query and one error boundary per panel (TanStack Query). Radix primitives, design tokens as CSS variables. | Per-panel isolation makes "one failing source must never blank the app" structural instead of a habit. | A component kit with its own look. |
+| Flat map | MapLibre GL JS with a basemap bundled in the app (Natural Earth vector data). | No token, no tile server, works offline. | Leaflet (slow with many features), Mapbox/Google (token and network). |
+| Orbit view | three.js globe, bundled NASA Blue Marble and Black Marble textures, a sun-position day/night shader, satellites as GPU points, SGP4 in a web worker (satellite.js). | The needs are small and well defined, and nothing depends on a third party being reachable. | CesiumJS: capable, but heavy, and its defaults lean on a hosted token service, which is the failure the prototype hit. |
+| Spatial binning | H3 hexagons for jamming, hotspots and event clustering. | The same cells on every layer turn fusion into a join. | Ad hoc grids. |
+| Tests | Vitest for unit and contract tests against captured samples. Playwright for offline end-to-end runs and screenshots. | See [section 7](#7-quality-bar). | |
+| Packaging | pnpm workspace. Docker image and compose file, with optional profiles for radio decoders. | Same artefact on a laptop and an always-on box. | |
+
+Python stays available as an optional sidecar for heavy raster or radar
+processing if JavaScript proves too slow there. It is designed for, not built
+until needed.
+
+### Repository layout
+
+```
+apps/
+  server/      API, scheduler, worker threads
+  web/         React UI
+packages/
+  core/        IDs, schemas, clock, provenance types
+  sources/     one folder per source: manifest, fetch, parse, sample/, tests
+  astro/       SGP4 wrapper, frames, passes, close-approach screening
+  analysis/    urgency, posture, detectors, fusion rules
+  export/      STIX 2.1, MISP, CSV, brief renderer
+assets/        basemap, globe textures, fonts (bundled, licences recorded)
+docs/          PLAN.md, SOURCES.md, METHODS.md
+```
+
+---
+
+## 3. How it works
+
+```
+ public sources ─┐
+ own receivers ──┤   collectors (one module per source)
+ (decoder JSON)  │
+                 ▼
+          ┌────────────┐  validate   ┌──────────────┐
+          │ raw store  │ ──────────▶ │  intel.db    │
+          │ verbatim   │  normalise  │  entities    │──┐
+          │ bytes+hash │             │  claims      │  │ detectors
+          └────────────┘             │  links       │  │ fusion
+                 ▲                   │  events      │  │ ranking
+          samples/ (real,            └──────────────┘  ▼
+          captured, labelled)                    findings · attention list · alerts
+                                                       │
+          user.db: watchlists · rules · cases · notes  │
+                                                       ▼
+                    API (same origin only) ──▶ Brief · Map · Orbit · Workspaces
+                                               Investigate · Cases · Sources
+```
+
+### 3.1 Sources and collection
+
+Every source is one module with the same parts:
+
+- **Manifest.** ID, evidence kind, domains, expected cadence, staleness
+  threshold, the hosts it may contact, key requirement, licence, attribution
+  text, whether samples may be redistributed, storage class.
+- **Fetch.** Raw bytes stored verbatim with a SHA-256, the request made (secrets
+  removed) and the fetch time.
+- **Parse.** Records validated against a schema. The data's own timestamp is
+  read from the payload. Records that fail validation are quarantined and
+  counted, never silently dropped.
+- **Normalise.** Records become entities, claims, links and events.
+- **Sample.** A real captured response plus capture metadata: URL, capture
+  time, data time, hash, route (direct, mirror or intermediary), any truncation.
+- **Contract test.** Parsing the sample must succeed. A format change in the
+  wild then fails loudly in one place.
+
+Each source runs in one of three modes, shown on every panel it feeds:
+**live**, **cached** (last good live fetch, with its age) or **sample** (with its
+capture date).
+
+All outbound traffic goes through one **egress gateway**: an allowlist built
+from the manifests, a rate budget per host, conditional requests, backoff, and
+respect for each source's stated limits. Nothing else in the codebase may open
+a connection. This one choke point is also what enforces the passive-only rule
+([3.5](#35-search-investigate-pivot)).
+
+A **run ledger** records records in, out and rejected for every run and
+reconciles the count with the source's own total where it publishes one.
+
+Two commands support the "real data first" rule: `capture <source>` writes a
+sample from the live source, and `verify-live` runs every collector once
+against the real endpoints and prints a pass/fail table. Both are meant for
+your machine, because this build environment can reach only a few hosts
+([section 9](#9-risks)).
+
+**Samples and licences.** The repo will be public, so a sample is committed
+only when the source's terms allow redistribution. Sources that forbid it keep
+their samples in a git-ignored local folder, and their panels say why no
+bundled sample exists. SOURCES.md records the position for each source.
+
+### 3.2 Data model
+
+| Record | What it is | Identity |
+|---|---|---|
+| **Entity** | A durable thing: a CVE, satellite, actor, IP, country, vessel. | Its official ID, never its name. |
+| **Claim** | What one source says about one entity, with the data's timestamp. | One per (entity, source). The latest is kept and changes are journaled. |
+| **Link** | A typed relation between two entities, attributed to a source. | (from, relation, to, source). |
+| **Event** | Something that happened: a time, usually a place, one source, one evidence kind. | The source's own event ID. |
+| **Finding** | A judgement Tesserae assembled from events and claims, listing its evidence. | Generated, with the rule and inputs that produced it. |
+| **Change** | A journal entry: what changed, old value, new value, when first seen. | |
+
+Identity rules:
+
+- IDs look like `cve:CVE-2024-3400`, `sat:25544`, `attack:G0016`, `country:UA`,
+  `asn:AS13335`, `ip:…`, `hash:sha256:…`, `aircraft:icao24:…`, `vessel:imo:…`.
+- Entities merge only on an explicit shared ID. Names are for search and for
+  suggestions labelled "possibly the same", never for merging.
+- Claims stay per source. Where sources disagree (two CVSS scores, two launch
+  times) both are shown side by side instead of being averaged.
+
+### 3.3 Storage classes
+
+Different data is kept differently, so fast data can never push slow data out.
+
+| Class | Examples | Rule |
+|---|---|---|
+| Reference | CVE corpus, satellite catalog, ATT&CK, sanctions lists | Upsert the latest state by ID. Journal meaningful changes. |
+| Event | Earthquakes, ransomware victims, outages, launches | Append, de-duplicate on the source's event ID, retention per type. |
+| Stream | Aircraft and vessel positions, receiver output | Memory only. Persist periodic aggregates (for example hexagon statistics), not points. |
+| History ring | Orbital element sets per object | A bounded number of past states per entity, for manoeuvre detection. |
+| Derived | Close approaches, jamming cells, findings | Recomputed. Stored with the method version and input hashes. |
+
+Satellite positions are never stored. They are computed from elements in the
+browser.
+
+### 3.4 From data to "what matters"
+
+**Detectors** turn records into attention candidates. Each candidate carries a
+plain-language headline, reason codes with the evidence behind each, a severity
+on a four-step scale, the evidence kinds supporting it, and its sources and
+data times.
+
+**Ranking** orders by severity, then novelty since your last visit, then
+relevance, then recency. The three domains are interleaved so fifty exploited
+vulnerabilities cannot bury a severe geomagnetic storm. Relevance is a neutral
+hook until the "what's mine" profile exists (M9), so nothing needs rebuilding
+when it arrives.
+
+**Posture** per domain is one of *Routine, Elevated, High, Severe*. It is the
+output of named, documented rules, and the drivers are listed next to the
+level ("Elevated: G3 storm in progress; two vulnerabilities newly exploited").
+There is no opaque index. Overall posture is the highest domain posture, with
+its driver stated.
+
+**Vulnerability urgency** is a tier with reasons, not a score:
+
+| Tier | Entry condition (any) |
+|---|---|
+| Exploited | On an exploited-in-the-wild list, or a government assessment of active exploitation |
+| Weaponised | Public exploit code in a maintained framework or index, with a non-trivial exploitation probability |
+| Likely | High or sharply rising exploitation probability (EPSS) |
+| Watch | Critical, remotely reachable, no authentication, in widely deployed software |
+| Routine | Everything else |
+
+Within a tier, items sort by ransomware use, recency, exploitation probability
+and (later) relevance to you. Severity score alone never decides rank.
+
+**Since you last looked** reads the change journal after your last-visit
+cursor and filters it through significance rules, so a probability moving in
+the third decimal place is not news.
+
+**Trends** are daily rollups shown against a stated baseline with the window
+and the count ("14 victims posted in 24 h; 30-day median 9").
+
+Briefing sentences are produced by deterministic templates from the data.
+Every sentence opens its evidence.
+
+### 3.5 Search, investigate, pivot
+
+**Search** is one box, reachable with `⌘K`/`Ctrl-K` and `/`. Recognisers detect
+exact identifiers (CVE, IP, network, domain, URL, MD5/SHA-1/SHA-256, catalog
+number, international designator, ATT&CK ID, ASN, ICAO hex, MMSI/IMO, country
+code) and jump straight to the entity. Everything else goes to full-text
+search across entities, events and news.
+
+**Investigate** builds a dossier for an indicator from the local corpus first,
+then from public lookup services.
+
+**Passive-only is enforced, not promised:**
+
+- The egress gateway refuses any request whose host is not a registered
+  service, and any request whose host matches the indicator under
+  investigation.
+- The UI is served with a content security policy that allows connections and
+  images from its own origin only. The browser cannot load a favicon,
+  screenshot or link preview from a suspect host.
+- Indicators are displayed defanged and are never live links.
+- Live DNS resolution of a suspect domain reaches name servers the suspect may
+  control, so it is classed as indirect contact and is off by default.
+- Looking something up tells that lookup service what you are interested in.
+  Each service is labelled, and a local-only switch disables all of them.
+- Tests assert each of these.
+
+**Pivot** walks the link graph: an IP to its network, to other listed hosts
+there, to the malware family, to the actor, to its techniques, to the
+vulnerabilities it uses, to affected products (and, in M9, to your stack). A
+pivot view shows one hop at a time with the source of every link, plus a
+compact graph for orientation.
+
+### 3.6 Fusion
+
+Each event carries one of eight **evidence kinds**:
+
+| Kind | Examples |
+|---|---|
+| Signals | Transponders (ADS-B, AIS), spectrum, interference-derived products |
+| Communications | Openly broadcast, unencrypted message content (ACARS, APRS, maritime safety) |
+| Imagery | Optical and radar imagery, thermal hotspots, night lights |
+| Signatures | Seismic, radiation, space-weather sensors |
+| Financial | Sanctions, registries, ownership, public ledgers |
+| Social | Public posts and channels |
+| Published | News media, official statements, advisories |
+| Network | Internet measurement, routing, attacker-infrastructure telemetry |
+
+The correlator links events that are close in time and space (shared or
+neighbouring H3 cells) and compatible under an explicit rule table. A cluster
+becomes a **finding** that shows:
+
+- how many **independent kinds** of evidence support it, and which;
+- each piece of evidence with its distance and time offset from the others;
+- the rule that linked them.
+
+Guards against fooling ourselves:
+
+- Kinds are counted, not sources. Two outlets repeating one wire report are
+  one piece of evidence.
+- A **base rate** is shown where it matters ("thermal hotspots occur in this
+  cell on 14% of days this month"), because agricultural fires corroborate
+  nothing.
+- Wording is fixed: *single-source*, *corroborated (2 kinds)*, *well
+  corroborated (3+)*. Findings say "consistent with", never "caused by".
+- Rules are data, versioned, and listed on the Methods page.
+
+### 3.7 Watch, alert, cases, export
+
+- **Watchlist.** Any entity or keyword. A watched satellite matches on either
+  side of a close approach.
+- **Rules.** Conditions over the change journal and event stream, with
+  templates for the common cases ("a vulnerability in my stack becomes
+  exploited", "a new ransomware victim in my sector", "a storm warning").
+  De-duplication and cool-down are built in. Delivery is in-app, with optional
+  webhook and email.
+- **Sample data never raises an alert** and never appears under "what changed".
+- **Cases.** Pin any finding, entity or event. The pin freezes a snapshot with
+  its provenance and the hash of the raw response it came from, so evidence
+  survives a cache rebuild. Notes are Markdown.
+- **Export.** A brief as a self-contained web page, Markdown, or PDF. STIX 2.1
+  bundles and MISP events for machine exchange, validated against the published
+  schemas in CI. CSV for any list.
+
+### 3.8 Orbital engine
+
+One package, used by the browser worker and the server.
+
+- **Elements.** The modern record format (OMM) is the canonical input. Classic
+  two-line elements are stored byte-exact, never whitespace-normalised, and
+  their checksums are verified on ingest.
+- **Propagation.** SGP4 via satellite.js, verified against the published
+  reference vectors.
+- **Close approaches.** For chosen primaries against the catalog: discard pairs
+  whose altitude bands cannot meet, sieve on a coarse time grid, then refine
+  each candidate to the moment of closest approach. Times are kept unrounded,
+  because objects close at up to about 15 km/s and a rounded second moves them
+  kilometres. Output is miss distance, closing speed, altitude and the miss
+  split into radial, along-track and cross-track parts.
+- **Honest limits.** Every close-approach view states that public elements are
+  good to roughly a kilometre and degrade by kilometres per day, that this is
+  screening-grade, and that no collision probability is shown because it needs
+  data only operators hold. Docked or co-flying objects are labelled as
+  co-located, not as conjunctions.
+- **Cross-check.** Where an independent public conjunction list is available,
+  our result for the same pair is shown beside it.
+- **Replay.** Both orbits, live separation, countdown, "replay from five
+  minutes before" and "freeze at closest approach".
+- **Behaviour.** Manoeuvres from changes between successive element sets beyond
+  a noise threshold, proximity from sustained small separation, re-entries from
+  published predictions and decay trends. All labelled as estimates.
+- **Passes.** Rise, peak and set with direction and elevation, a sky plot,
+  duration, downlink frequency, expected Doppler shift and an antenna
+  suggestion. Frequencies come from a maintained database, and each satellite
+  shows whether it has been heard recently by a public receiver network.
+- **Your location** is used only in local computation and never leaves the
+  machine.
+
+**One clock.** The whole app reads time from a single clock. Live mode uses
+real time. Sample mode anchors the clock to the capture time, so "last 24
+hours" panels are populated and old elements are not propagated to today
+without a warning that shows their age.
+
+### 3.9 Maps
+
+- **World map.** Layers toggle independently: jamming, outages, conflict,
+  hazards, launches and hazard areas, attacker infrastructure. Each layer has a
+  legend, a data time, a link to its method, and its own failure state.
+- **Globe.** Time control with scrub, variable-speed play and return-to-live.
+  Click an object for its orbit and a detail panel: owner, launch, size, orbit
+  parameters, raw elements with a copy button, links to original sources.
+- IP geolocation is shown as approximate, at country or city level only, with
+  the database and its date.
+
+### 3.10 Your own receiver
+
+The platform does not drive the radio. It consumes the output of standard
+decoders that already do this well, each over the interface it exposes
+(aircraft, ships, aircraft data messages, packet radio, weather-satellite
+images, spectrum sweeps). Adapters are ordinary source modules, so their data
+is fused, watched and exported like everything else.
+
+Receive-only is absolute: no code path keys a transmitter, network logins to
+radio services are read-only, and nothing collected is shared upstream unless
+you turn that on. SOURCES.md carries a short note on the legal position of
+reception by jurisdiction, for the docs.
+
+### 3.11 Optional analyst summary
+
+Off by default. When enabled it receives the ranked items and their evidence
+and must cite item IDs. A validator rejects any sentence whose citations do not
+resolve. Output is labelled as machine-written, never feeds ranking or alerts,
+and works with a hosted model through your own key or a local model for offline
+use.
+
+### 3.12 Security and privacy of the tool itself
+
+A security tool that ingests hostile data has to be careful with it.
+
+- All ingested text is treated as untrusted and rendered as text. Feed entries,
+  vessel names and radio comments are attacker-controllable.
+- The egress allowlist doubles as protection against server-side request
+  forgery.
+- The server binds to localhost by default. Exposing it requires setting an
+  access passphrase.
+- Keys live in a git-ignored environment file. They are stripped from stored
+  requests, logs and exports.
+- No telemetry. Dependencies are pinned and scanned in CI.
+
+---
+
+## 4. Honesty, as mechanisms
+
+| Promise | How it is enforced |
+|---|---|
+| Every figure shows its source | Figures reach the UI only through a component that requires a provenance record. API responses cannot be built without one. |
+| Freshness is the data's, not the fetch's | Data time and fetch time are stored separately. The UI shows data time. Each source has a staleness threshold, and stale data is visibly marked. |
+| Live, cached or sample is always clear | A mode badge on every panel. A banner whenever anything on screen is sample data. |
+| No precision the data cannot support | Each computed value has a precision class that drives formatting. Estimates read as estimates ("≈", "est.") and link to their method. |
+| Samples are real | Captured responses only, with capture metadata and any truncation recorded. Test fixtures that are synthetic cannot be loaded into the app. |
+| Nothing is silently lost | Run ledger with in/out/rejected counts. Quarantined records are visible on the Sources page. |
+| Disagreement is shown | Claims are kept per source and displayed side by side. |
+| Unknown is a value | "Not assessed" and "unknown" are shown as such, never as zero or blank. |
+| Methods are inspectable | A Methods page documents every computed product and its limits. Each computed figure links to its entry. |
+
+---
+
+## 5. Experience
+
+### Structure
+
+| Screen | Lead element | Then |
+|---|---|---|
+| **Brief** (home) | One sentence of overall posture and its driver | Three domain posture cards, ranked "needs attention" list, "since you last looked", next 48 hours, trends |
+| **Map** | The map | Layer switcher, time window, detail panel |
+| **Orbit** | The globe | Time control, filters, close approaches and replay, passes |
+| **Cyber** | Top urgent vulnerability or active campaign | Vulnerabilities, actors, ransomware, infrastructure, internet health, news |
+| **Geo** | Top instability or interference finding | Countries, conflict, interference, hazards, sanctions, warnings |
+| **Space** | Top space-weather or close-approach item | Catalog, behaviour, launches, space weather, passes, space-software vulnerabilities |
+| **Investigate** | The indicator's verdict line | Dossier by source, pivots |
+| **Cases** | Open cases | Evidence, notes, export |
+| **Sources / Methods** | Sources needing attention | Health, mode, data time, licence per source; method notes |
+
+Everywhere: the search box, a detail panel for every kind of thing with links
+to the original source, a UTC/local time toggle, and watch and add-to-case
+actions.
+
+### Design language
+
+- **Tone.** An intelligence brief, not a console. Light theme by default with a
+  dark theme available. Map and globe canvases are dark in both.
+- **Type.** A humanist sans for the interface, a serif for briefing headlines,
+  monospace only for literal machine strings (hashes, elements). Body text
+  15–16 px, nothing below 12 px. Fonts are bundled.
+- **Colour.** Neutral surfaces. One brand accent, used for interaction only. A
+  separate four-step severity scale, checked for colour-blind safety and always
+  paired with a label or icon.
+- **Density.** Ranked lists and cards with a sentence and a reason first.
+  Tables exist as a secondary "all items" view, never as the default.
+- **Phone.** Single column in priority order. The detail panel becomes a
+  bottom sheet. Map and globe are touch-usable.
+- **States.** Every panel has designed loading, empty, stale, sample and
+  failed states.
+
+**The two-second check.** Each milestone ends with screenshots at 1440×900 and
+390×844. The lead item must be the first and largest thing on screen and
+nameable without scrolling.
+
+---
+
+## 6. Milestones
+
+Each milestone ends with a usable app. Sizes are relative (S < M < L < XL). I
+am not giving calendar dates, because they would be invented.
+
+| # | Milestone | Size | You can then… |
+|---|---|---|---|
+| M0 | Foundations | S–M | Start the app offline and see every planned source, its mode and its licence |
+| M1 | Briefing v1: thin slice of all three domains | M | Open a real briefing, search, open any item, see what changed |
+| M2 | Vulnerability intelligence | M | Triage vulnerabilities by real-world urgency, including space software |
+| M3 | Space | L | Watch orbit live, replay close approaches, plan radio passes |
+| M4 | Threat landscape, investigate and pivot | L | Investigate any indicator passively and pivot across actors, malware and infrastructure |
+| M5 | Geopolitics and the map | L | See conflict, interference, hazards and outages by layer and by country |
+| M6 | Fusion | M | See one event through several kinds of evidence, with the count |
+| M7 | Watch, alert, cases, export: complete | M | Run standing rules, keep cases, export briefs and machine formats |
+| M8 | All-source modules | XL, modular | Add your receiver, ships, imagery, ownership and social monitoring |
+| M9 | What's mine, analyst summary, public demo | M | Rank everything by relevance to you |
+
+M3 and M4 can swap. Space goes first here because it is self-contained and
+retires the hardest front-end risks (WebGL, workers, the shared clock) early.
+
+### M0 · Foundations
+
+**Build**
+- Workspace, CI (types, lint, unit, contract, offline end-to-end), licence, README.
+- Source framework: manifest, egress gateway, raw store, scheduler, three modes, run ledger.
+- `capture` and `verify-live` commands.
+- Schema v1 (entity, claim, link, event, change, run) and the shared clock.
+- Design system: tokens, type and severity scales, the sourced-figure
+  component, mode badge, panel with all its states, detail panel.
+- App shell, Sources page, Methods page skeleton.
+- Bundled assets with licences recorded: basemap, globe textures, fonts.
+- Real samples captured for every M1 source.
+
+**Done when**
+- With networking disabled the app starts and the Sources page lists each M1
+  source as "Sample · captured <date>" with its licence.
+- A browser run with all non-local traffic blocked passes and records zero
+  attempted third-party requests.
+- Every sample has a passing contract test.
+
+### M1 · Briefing v1
+
+A thin slice through the whole architecture, a few high-value sources per domain.
+
+**Build**
+- Collectors for the M1 source set (see SOURCES.md).
+- Posture per domain and overall, with drivers. Attention list with reasons
+  and sources. "Since you last looked". Next 48 hours. First trends.
+- Detail panel for each kind of thing in the slice.
+- Search with identifier recognisers.
+- Watchlist v0 (pin anything; watched items are highlighted and ranked up).
+  CSV/JSON export of any list.
+
+**Done when**
+- Two-second check passes on desktop and phone.
+- Every figure on the Brief shows a source and a data time.
+- Disabling any one source degrades only its own panel.
+- In sample mode the Brief is fully populated and visibly marked.
+
+### M2 · Vulnerability intelligence
+
+**Build**
+- Full vulnerability pipeline: records, exploited-in-the-wild lists,
+  exploitation probability and its movement, government assessments, exploit
+  evidence, vendor and government advisories.
+- Urgency tiers with reasons. Trending view. Vendor and product pages.
+- Vulnerability dossier with every source's claim side by side.
+- Space-software watchlist keyed on product identifiers and repository
+  advisories, linking cyber to space.
+
+**Done when**
+- For 20 hand-picked vulnerabilities, tier and reasons match a manual reading
+  of the primary sources, recorded as test fixtures.
+- "Not yet assessed" data is shown as such.
+- The space-software list is built from identifiers, not name matching.
+
+### M3 · Space
+
+**Build**
+- Catalog with owner, purpose, launch details. Globe, clock and time control.
+- Detail panel with raw elements and copy.
+- Close-approach screening, cross-check and replay.
+- Behaviour: manoeuvres, proximity, re-entries.
+- Launches. Space weather with stated effects on satellites, GNSS and radio,
+  quoted from the issuing agency.
+- Pass planner for satellites the RTL-SDR can hear, with recent-reception
+  evidence.
+
+**Done when**
+- Propagation matches the reference vectors.
+- Closest-approach times are held to sub-millisecond resolution, with a
+  regression test for the rounding bug.
+- Ten predicted passes agree with an independent tool within stated tolerance.
+- The full active catalog renders smoothly on a laptop (frame rate measured
+  and recorded, not assumed).
+- Every frequency in the planner has a source and a check date.
+
+### M4 · Threat landscape, investigate and pivot
+
+**Build**
+- Actors, software and techniques, including the space attack framework.
+- Ransomware victims, groups and trends by sector and country.
+- Malware and attacker infrastructure, blocklists, with volume checks.
+- Internet health: outages, shutdowns, routing incidents.
+- Breaches. News with extracted entities (IDs by pattern, names by gazetteer).
+- Investigate with passive lookups and offline network/geolocation data.
+- Pivot view. Cases v0 with STIX and MISP export for cyber objects.
+
+**Done when**
+- The pivot chain IP → network → other listed hosts → malware → actor →
+  techniques → vulnerabilities works on real sample data.
+- Passive-only tests pass (section 3.5).
+- No two actors or malware families are merged by name.
+
+### M5 · Geopolitics and the map
+
+**Build**
+- Map with bundled basemap and layers: conflict, hazards, outages, launches and
+  hazard areas, attacker infrastructure.
+- GNSS interference computed from aircraft navigation-integrity data, with the
+  aircraft count per cell shown.
+- Sanctions and listed entities. Navigational and airspace warnings.
+- Country page rolling up all three domains.
+
+**Done when**
+- Each layer has a legend, data time, method link and independent failure state.
+- The interference layer agrees with an independent published map for the same
+  day in known hot spots, with differences explained.
+- Five country pages reviewed end to end.
+
+### M6 · Fusion
+
+**Build**
+- Evidence kinds on every event. Correlation rules. Findings with
+  corroboration count, offsets and base rates.
+- Thermal hotspots and extra seismic coverage as inputs.
+- Findings feed the Brief and the map.
+
+**Done when**
+- Three documented historical events, replayed from captured data, each yield a
+  finding with the expected evidence kinds.
+- Three negative controls yield none.
+
+### M7 · Watch, alert, cases, export: complete
+
+**Build**
+- Rule engine, templates, de-duplication, in-app, webhook and email delivery.
+- Case evidence snapshots, timeline, notes.
+- Brief export (web page, Markdown, PDF). STIX, MISP and CSV across all domains.
+
+**Done when**
+- A replayed real change fires an alert end to end.
+- STIX and MISP output validates against the published schemas.
+- An exported brief is readable offline and carries every source and data time.
+
+### M8 · All-source modules
+
+Independent modules on a stable core. Order by your interest.
+
+| Module | Contents |
+|---|---|
+| Own receiver | Adapters for aircraft, ships, aircraft data messages, packet radio, weather-satellite images, spectrum sweeps |
+| Ships | Open AIS feeds, vessels that go dark, ownership |
+| Military and government aircraft | Identification from maintained registries, not names |
+| Imagery | Before/after change detection on free optical imagery, night lights, daily global imagery |
+| Radar finder | Radar locations from interference in Sentinel-1 data |
+| Signatures | Radiation monitoring networks |
+| Financial | Company and ownership registries, sanctions pivots, public ledgers |
+| Social | Keyword monitors on public channels, used for detection and corroboration |
+| Receiver networks | Public receiver networks and propagation data |
+
+Each module is done when it has real samples, contract tests, a Sources entry,
+a Methods entry and at least one fusion rule that uses it.
+
+### M9 · What's mine, analyst summary, public demo
+
+**Build**
+- Profile: software stack as product identifiers, location, sectors,
+  countries, satellites and organisations of interest. Relevance flows into
+  ranking and rule templates.
+- Optional analyst summary with enforced citations.
+- A public read-only demo built from the sample set, plus documentation and an
+  architecture write-up for the portfolio.
+
+**Done when**
+- The same data ranks differently, and explicably, with a profile set.
+- The summary is off by default and the app loses nothing without it.
+
+---
+
+## 7. Quality bar
+
+**Definition of done, for every feature**
+
+1. Built and tested against real captured data.
+2. Source, data time and mode visible wherever its data appears.
+3. Works with networking disabled.
+4. Fails alone: its panel has its own loading, empty, stale and error states.
+5. Passes the two-second check on desktop and phone.
+6. Reachable from the keyboard and from search.
+7. Has a detail panel with links to the original source.
+8. Any computation has a Methods entry stating its limits.
+
+**Tests**
+
+| Layer | What it proves |
+|---|---|
+| Contract | Each parser handles the real captured response. A format change fails here first. |
+| Reference | Propagation against published vectors. Passes against an independent tool. Closest-approach timing precision. |
+| Property | Element lines keep fixed columns and valid checksums through every code path. |
+| Analysis | Urgency tiers, posture rules and fusion rules against recorded real cases, including negative controls. |
+| Passive-only | No request can reach an investigated host. The page makes no third-party request. |
+| Offline end-to-end | With the network blocked, every screen renders from samples with no console errors. |
+| Isolation | Killing any one source leaves every other panel intact. |
+| Visual and accessibility | Screenshots at two sizes per screen, automated accessibility checks, colour-blind check of the severity scale. |
+| Performance | Stated budgets are measured: brief response time, globe frame rate at full catalog, screening time. |
+
+---
+
+## 8. Lessons already paid for
+
+| Lesson from the prototype | Mechanism here |
+|---|---|
+| Capture a real sample before writing code | A source module is not accepted without a captured sample and a contract test. |
+| Identify by official ID, never by name | Entity identity is an ID. Merging by name is not possible in the model. Run ledger reconciles counts. |
+| Store latest state, not a rolling window | Storage classes (3.3). Streams never enter the durable store. |
+| Check what a source returns by default | Every manifest states sort order and pagination explicitly, and the contract test asserts the newest record is recent. |
+| Famous feeds can be nearly empty | Volume recorded in SOURCES.md and checked on every run. A view is not built on a source below a minimum volume. |
+| Cached copies can be old | Data time comes from the payload. The capture route is recorded. Staleness is judged on data time. |
+| Small rounding matters | Times are never rounded in computation. Regression test for the 15 km case. |
+| Element lines have fixed columns and checksums | Byte-exact storage, checksum verification on ingest, property tests. |
+| Placeholder data causes false alarms | No synthetic objects in the app. Samples cannot raise alerts. Co-located objects are labelled. |
+| One failing source must not blank the app | One query and error boundary per panel. Query keys include the view, so a view never receives another view's data. |
+| The environment may block sources | Mirrors and the capture commands (3.1). Live verification on your machine. |
+| Rejected looks | Design language (section 5) and the two-second check. |
+
+---
+
+## 9. Risks
+
+| Risk | Response |
+|---|---|
+| **This build environment reaches only a few hosts** (GitHub, GitLab, Google and Amazon storage, package registries). Most source sites are blocked. | Build against samples from mirrors and those hosts. You run `verify-live` locally, or allow the source hosts in this environment's network settings so I can verify here. |
+| Sources change format, terms or disappear | Contract tests, run ledger, Sources page, and one module per source so damage is contained. |
+| Terms forbid redistributing some data | Sample policy (3.1). Those panels explain themselves instead of showing invented data. |
+| Scope is very large | Thin slice first. Modules are independent. The definition of done is not relaxed to go faster. |
+| Fusion produces convincing false positives | Kinds not sources, base rates, fixed wording, negative controls. |
+| Full-catalog rendering or screening is too slow | Worker threads, typed arrays, staged screening, primaries-versus-catalog instead of all-versus-all, measured budgets. |
+| Catalog numbering outgrows the classic element format | The modern record format is canonical from day one. |
+| Legal position of radio reception and social monitoring varies | Documented caveats, user-configured sources, respect for each service's terms. |
+| The tool itself is attacked through its data | Section 3.12. |
+
+---
+
+## 10. What I need from you
+
+None of these block M0.
+
+1. **Repo visibility and licence.** I am assuming public, with Apache-2.0 for
+   code and each source's own licence for data. Say if you want otherwise.
+2. **Where it will run.** Laptop only, or an always-on box. Alerts and
+   receivers are far more useful always-on. The design supports both.
+3. **Free keys.** SOURCES.md ranks the ones worth registering for. None is
+   required.
+4. **Live verification.** Either run `verify-live` on your machine once M0
+   lands, or allow the source hosts for this environment.
+5. **Receiver location**, when M3 starts. It stays on your machine.
