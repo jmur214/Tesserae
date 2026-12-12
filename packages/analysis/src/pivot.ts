@@ -26,6 +26,7 @@ import { attackKindLabel, KIND_LABEL } from './describe';
 import { addressesText, LARGE_NETWORK, networkOf, specialAddress, type InfraIndex } from './infra';
 import type { IntelReader } from './reader';
 import { successorOf, techniqueLabel, THREAT_TYPE_LABEL, type ThreatIndex } from './threat';
+import { TIER_LABEL } from './vulns';
 
 export interface PivotContext {
   r: IntelReader;
@@ -174,10 +175,12 @@ function uniqueBy<T>(xs: T[], key: (x: T) => string): T[] {
   });
 }
 
-function sameNameGroup(ctx: PivotContext, id: string, names: string[]): ApiPivotGroup | null {
+/** Others that share a name, leaving out any a source already links in `shown`. */
+function sameNameGroup(ctx: PivotContext, id: string, names: string[], shown: ApiPivotGroup[]): ApiPivotGroup | null {
   const norm = (n: string) => n.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+  const linked = new Set(shown.flatMap((g) => g.edges.map((e) => e.node.id)));
   const others = new Set<string>();
-  for (const n of names) for (const o of ctx.threat.names.get(norm(n)) ?? []) if (o !== id) others.add(o);
+  for (const n of names) for (const o of ctx.threat.names.get(norm(n)) ?? []) if (o !== id && !linked.has(o)) others.add(o);
   const edges: ApiPivotEdge[] = [];
   for (const o of others) {
     const node = nodeFor(ctx, o);
@@ -191,7 +194,7 @@ function sameNameGroup(ctx: PivotContext, id: string, names: string[]): ApiPivot
     'same-name',
     'Shares a name with',
     'weak',
-    'A shared name is not evidence of being the same. Vendors reuse and reassign names, so Tesserae keeps each of these apart and shows any link a source actually states above.',
+    'A shared name is not evidence of being the same. Vendors reuse and reassign names, so Tesserae keeps each of these apart. Any a source actually links are shown above instead.',
     edges.sort((a, b) => a.node.label.localeCompare(b.node.label)),
   );
 }
@@ -435,7 +438,7 @@ function asnDossier(ctx: PivotContext, asn: number, from: string | null): Part {
         'c2',
         'Command-and-control hosts listed in this network',
         'weak',
-        weakNote,
+        `${weakNote}${skip && hosts.c2.includes(skip) ? ` Not counting ${defang(skip)}, where this trail came from.` : ''}`,
         c2.map((ip) => {
           const l = ctx.infra.c2.get(ip) ?? ctx.infra.c2DomainsByIp.get(ip) ?? [];
           return { node: indicatorNode('ip', ip), statement: l[0] ? `Listed as “${l[0].host.label}”.` : null, refs: [], basis: ctx.infra.c2Basis!, strength: 'weak' as const };
@@ -453,7 +456,9 @@ function asnDossier(ctx: PivotContext, asn: number, from: string | null): Part {
         'listed',
         'Other blocklisted addresses in this network',
         'weak',
-        `${weakNote}${ctx.infra.ipsumState?.mode === 'sample' ? ' The stored IPsum sample keeps addresses on three or more lists, so it undercounts.' : ''}`,
+        `${weakNote}${ctx.infra.ipsumState?.mode === 'sample' ? ' The stored IPsum sample keeps addresses on three or more lists, so it undercounts.' : ''}${
+          skip && hosts.listed.includes(skip) ? ` Not counting ${defang(skip)}, where this trail came from.` : ''
+        }`,
         listed.map(({ ip, n }) => ({
           node: indicatorNode('ip', ip),
           statement: null,
@@ -564,7 +569,7 @@ function attackDossier(ctx: PivotContext, o: AttackObject, from: string | null):
         group('misp', 'MISP threat actors linked to it', 'stated', misp.length > 1 ? `MISP links ${misp.length} of its actors here. Each is MISP’s statement; none is merged.` : 'MISP’s statement; nothing is merged.', misp),
       );
     }
-    const same = sameNameGroup(ctx, id, [o.name, ...o.aliases]);
+    const same = sameNameGroup(ctx, id, [o.name, ...o.aliases], pivots);
     if (same) pivots.push(same);
     if (fromTech) notes.push(`You came here from ${fromTech.attackId} ${techniqueLabelOr(ctx, fromTech)}.`);
     notes.push('ATT&CK states no country for groups. Any attribution is in its description and the reports it cites.');
@@ -613,7 +618,7 @@ function attackDossier(ctx: PivotContext, o: AttackObject, from: string | null):
     ).sort((a, b) => (a.node.officialId ?? '').localeCompare(b.node.officialId ?? ''));
     if (techniques.length) pivots.push(group('techniques', 'Techniques it uses', 'stated', null, techniques, TECHNIQUE_CAP));
     else if (t.attackState?.mode === 'sample') notes.push('The stored ATT&CK sample keeps the techniques of Cobalt Strike only, among software.');
-    const same = sameNameGroup(ctx, id, [o.name, ...o.aliases]);
+    const same = sameNameGroup(ctx, id, [o.name, ...o.aliases], pivots);
     if (same) pivots.push(same);
     const listed = hosts.length ? `; C2IntelFeeds lists ${hosts.length} hosts that Tesserae maps to it` : '';
     return {
@@ -690,7 +695,9 @@ function cveDossier(ctx: PivotContext, cve: string): Part {
   const v = ctx.vuln(entityId('cve', cve));
   const who = users.length ? ` ATT&CK names it in the activity of ${new Set(users.map((u) => u.node.id)).size === 1 ? users[0]!.node.label : `${new Set(users.map((u) => u.node.id)).size} groups and campaigns`}.` : '';
   return {
-    verdict: v ? `${v.title}.${who}` : `Tesserae holds no record for ${cve.toUpperCase()}.${who}`,
+    verdict: v
+      ? `${cve.toUpperCase()}: ${v.title}. Its urgency tier is ${TIER_LABEL[v.tier]}.${who}`
+      : `Tesserae holds no record for ${cve.toUpperCase()}.${who}`,
     verdictLevel: v || users.length ? 'known' : 'unlisted',
     pivots,
   };
@@ -717,7 +724,7 @@ function mispDossier(ctx: PivotContext, uuid: string): Part {
   if (a.country) {
     pivots.push(group('country', 'Said to operate from', 'stated', 'MISP’s statement, not a finding.', [{ node: countryNode(ctx, a.country), statement: null, refs: [], basis, strength: 'stated' }]));
   }
-  const same = sameNameGroup(ctx, entityId('actor', `misp:${uuid}`), [a.name, ...a.synonyms]);
+  const same = sameNameGroup(ctx, entityId('actor', `misp:${uuid}`), [a.name, ...a.synonyms], pivots);
   if (same) pivots.push(same);
   return {
     verdict: `${a.name}, a threat actor in MISP’s community galaxy${a.country ? `, said to operate from ${ctx.countryName(a.country) ?? a.country}` : ''}${a.sponsor ? `; suspected sponsor “${a.sponsor}”` : ''}.`,

@@ -20,7 +20,7 @@ export const SCREENS: Screen[] = [
   { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', arrives: 'M5', purpose: 'Instability, interference, hazards, sanctions and warnings by country.', domains: ['geo'] },
   { path: '/space', label: 'Space', icon: Satellite, group: 'domains', purpose: 'Space weather with NOAA’s stated effects, radio passes over your receiver, close approaches, launches, re-entries and space software.', domains: ['space'] },
   { path: '/investigate', label: 'Investigate', icon: Search, group: 'work', purpose: 'A dossier for any indicator, built from stored sources only. Nothing contacts the thing being investigated.' },
-  { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', arrives: 'M4', purpose: 'Evidence, notes and exports for the things you are tracking.' },
+  { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', purpose: 'What you pin, frozen as the sources stated it, with your notes and STIX or MISP export.' },
   { path: '/sources', label: 'Sources', icon: Database, group: 'reference', purpose: 'Health, mode, data time and licence of every source.' },
   { path: '/methods', label: 'Methods', icon: BookOpen, group: 'reference', purpose: 'How every figure, level and ranking is worked out.' },
 ];

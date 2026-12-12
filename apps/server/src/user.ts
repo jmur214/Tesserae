@@ -1,4 +1,4 @@
-/** What only you make: visits and watches. Kept in user.db, never rebuilt. */
+/** What only you make: visits, watches, settings and cases. Kept in user.db, never rebuilt. */
 import type { DB } from './db';
 
 /** A visit ends after this long without opening the brief. */
@@ -9,6 +9,23 @@ export interface WatchRow {
   kind: string;
   label: string;
   added_at: string;
+}
+
+export interface CaseRow {
+  id: string;
+  title: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CaseItemRow {
+  case_id: string;
+  subject_id: string;
+  kind: string;
+  note: string;
+  pinned_at: string;
+  snapshot: string;
 }
 
 export class UserStore {
@@ -78,5 +95,71 @@ export class UserStore {
   /** Lookup services stay off until you turn local-only off. */
   localOnly(): boolean {
     return this.setting('local-only') !== 'off';
+  }
+
+  cases(): (CaseRow & { items: number })[] {
+    return this.db
+      .prepare(
+        `SELECT c.id, c.title, c.notes, c.created_at, c.updated_at, COUNT(i.subject_id) AS items
+         FROM cases c LEFT JOIN case_items i ON i.case_id = c.id GROUP BY c.id ORDER BY c.updated_at DESC`,
+      )
+      .all() as (CaseRow & { items: number })[];
+  }
+
+  caseById(id: string): CaseRow | null {
+    return (this.db.prepare('SELECT id, title, notes, created_at, updated_at FROM cases WHERE id = ?').get(id) as CaseRow | undefined) ?? null;
+  }
+
+  caseItems(caseId: string): CaseItemRow[] {
+    return this.db.prepare('SELECT case_id, subject_id, kind, note, pinned_at, snapshot FROM case_items WHERE case_id = ? ORDER BY pinned_at, rowid').all(caseId) as CaseItemRow[];
+  }
+
+  /** Every pinned subject, across all cases. */
+  pinnedSubjects(): string[] {
+    return (this.db.prepare('SELECT DISTINCT subject_id FROM case_items').all() as { subject_id: string }[]).map((r) => r.subject_id);
+  }
+
+  createCase(id: string, title: string, at: string): void {
+    this.db.prepare('INSERT INTO cases (id, title, notes, created_at, updated_at) VALUES (?, ?, \'\', ?, ?)').run(id, title, at, at);
+  }
+
+  updateCase(id: string, patch: { title?: string; notes?: string }, at: string): boolean {
+    const c = this.caseById(id);
+    if (!c) return false;
+    this.db.prepare('UPDATE cases SET title = ?, notes = ?, updated_at = ? WHERE id = ?').run(patch.title ?? c.title, patch.notes ?? c.notes, at, id);
+    return true;
+  }
+
+  deleteCase(id: string): boolean {
+    return this.db.transaction(() => {
+      this.db.prepare('DELETE FROM case_items WHERE case_id = ?').run(id);
+      return this.db.prepare('DELETE FROM cases WHERE id = ?').run(id).changes > 0;
+    })();
+  }
+
+  /** Pin, or re-pin with a fresh snapshot. A note already written is kept unless a new one is given. */
+  pin(caseId: string, row: Omit<CaseItemRow, 'case_id' | 'note'> & { note?: string }, at: string): void {
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO case_items (case_id, subject_id, kind, note, pinned_at, snapshot) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (case_id, subject_id) DO UPDATE SET pinned_at = excluded.pinned_at, snapshot = excluded.snapshot,
+             note = CASE WHEN ? IS NULL THEN note ELSE excluded.note END`,
+        )
+        .run(caseId, row.subject_id, row.kind, row.note ?? '', row.pinned_at, row.snapshot, row.note ?? null);
+      this.db.prepare('UPDATE cases SET updated_at = ? WHERE id = ?').run(at, caseId);
+    })();
+  }
+
+  setItemNote(caseId: string, subjectId: string, note: string, at: string): boolean {
+    const n = this.db.prepare('UPDATE case_items SET note = ? WHERE case_id = ? AND subject_id = ?').run(note, caseId, subjectId).changes;
+    if (n) this.db.prepare('UPDATE cases SET updated_at = ? WHERE id = ?').run(at, caseId);
+    return n > 0;
+  }
+
+  unpin(caseId: string, subjectId: string, at: string): boolean {
+    const n = this.db.prepare('DELETE FROM case_items WHERE case_id = ? AND subject_id = ?').run(caseId, subjectId).changes;
+    if (n) this.db.prepare('UPDATE cases SET updated_at = ? WHERE id = ?').run(at, caseId);
+    return n > 0;
   }
 }

@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearch } from '../api';
 import { navigate, setParam } from '../router';
+import { displayId } from './Indicator';
 import s from './SearchBox.module.css';
 
 /**
@@ -57,7 +58,7 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
     const found = new Set(results.map((r) => r.id));
     const kinds: Option[] = candidates
       .filter((c) => !found.has(c.id))
-      .map((c) => ({ key: `k:${c.id}`, kind: 'recognised', id: c.id, primary: c.id, secondary: `${c.label}${c.confidence === 'likely' ? ' (likely, from its form)' : ''}` }));
+      .map((c) => ({ key: `k:${c.id}`, kind: 'recognised', id: c.id, primary: displayId(c.id), secondary: `${c.label}${c.confidence === 'likely' ? ' (likely, from its form)' : ''}` }));
     return [...results, ...kinds];
   }, [current, candidates]);
 

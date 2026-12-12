@@ -10,6 +10,7 @@ import { Facts } from './Fact';
 import { SeverityMark } from './SeverityMark';
 import { TimeText } from './TimeText';
 import { WatchButton } from './WatchButton';
+import { AddToCase } from './AddToCase';
 import { VulnUrgency } from './vuln/VulnUrgency';
 import { OrbitDetail } from './orbit/OrbitDetail';
 import { ThreatDetail } from './threat/ThreatDetail';
@@ -96,6 +97,7 @@ function Body({ item }: { item: ApiItem }) {
             </Link>
           )}
           <WatchButton id={item.id} watched={item.watched} />
+          <AddToCase subjectId={item.id} label={item.label} />
           <button
             type="button"
             className={s.secondary}

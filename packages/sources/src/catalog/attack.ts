@@ -59,6 +59,7 @@ export interface AttackRelationship {
   target: string;
   description: string | null;
   refs: AttackRef[];
+  created: string | null;
   modified: string | null;
 }
 
@@ -137,6 +138,7 @@ function toRelationship(o: Obj): AttackRelationship | null {
       .map(obj)
       .map((r) => ({ name: String(r.source_name ?? ''), url: s(r.url) }))
       .filter((r) => r.name),
+    created: s(o.created),
     modified: s(o.modified),
   };
 }

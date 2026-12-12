@@ -451,4 +451,12 @@
   .form {
     flex-direction: column;
   }
+
+  .input {
+    flex: none;
+  }
+}
+
+.verdictActions {
+  margin-top: var(--space-1);
 }

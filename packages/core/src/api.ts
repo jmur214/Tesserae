@@ -1042,3 +1042,71 @@ export interface ApiInfraSummary {
   example: string | null;
   notes: string[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Cases                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Where a pinned item's facts came from, frozen at the pin. */
+export interface ApiCaseProvenance {
+  sourceId: string;
+  sourceName: string;
+  mode: ApiMode;
+  dataTime: string | null;
+  obtainedAt: string | null;
+  /** The stored raw response the facts were parsed from. */
+  rawSha256: string | null;
+}
+
+/** What the exchange formats need, frozen at the pin so an export shows what was pinned. */
+export interface ApiCaseExchange {
+  /** An ATT&CK object, by its own STIX ID. */
+  attack?: { stixId: string; type: string; attackId: string; name: string; aliases: string[]; url: string | null; created: string | null; modified: string | null; description: string; revoked: boolean };
+  /** A MISP threat actor, by its cluster UUID. */
+  misp?: { uuid: string; name: string; synonyms: string[]; description: string };
+  sparta?: { id: string; name: string };
+  /** For an address: its network, as the stored routing data places it. */
+  network?: { asn: number; name: string | null };
+  asn?: { number: number; name: string | null };
+  /** Software a list names for an indicator, as Tesserae maps the label (Methods). */
+  mappedSoftware?: string[];
+  /** ATT&CK relationships stated from this object, for links between pinned objects. */
+  relationships?: { stixId: string; type: string; target: string; description: string | null; created: string | null; modified: string | null }[];
+}
+
+export interface ApiCaseSnapshot {
+  label: string;
+  kindLabel: string;
+  /** One line, as Tesserae said it when the item was pinned. */
+  summary: string | null;
+  /** For an address, domain or URL: whether a stored list named it when pinned. */
+  listed: boolean | null;
+  provenance: ApiCaseProvenance[];
+  /** What each source said, as it was shown when pinned. */
+  statements: ApiStatement[];
+  exchange: ApiCaseExchange;
+}
+
+export interface ApiCaseItem {
+  subjectId: string;
+  kind: string;
+  note: string;
+  pinnedAt: string;
+  snapshot: ApiCaseSnapshot;
+  /** Which exchange formats can carry it. Only cyber objects go to STIX and MISP in this version. */
+  exports: { stix: boolean; misp: boolean };
+}
+
+export interface ApiCaseSummary {
+  id: string;
+  title: string;
+  items: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApiCase extends ApiCaseSummary {
+  /** Markdown, as written. */
+  notes: string;
+  pinned: ApiCaseItem[];
+}

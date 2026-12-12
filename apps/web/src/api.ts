@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApiApproaches,
   ApiAttentionList,
+  ApiCase,
+  ApiCaseSummary,
   ApiOrbitCatalog,
   ApiRadio,
   ApiReentries,
@@ -180,3 +182,63 @@ export async function signIn(passphrase: string): Promise<boolean> {
   });
   return res.ok;
 }
+
+/* ------------------------------------------------------------------ */
+/* Cases                                                               */
+/* ------------------------------------------------------------------ */
+
+async function sendJson<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: 'same-origin',
+  });
+  if (!res.ok) throw new ApiError(res.status, `${path} answered ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export const useCases = () => useQuery({ queryKey: ['cases'], queryFn: () => get<{ cases: ApiCaseSummary[] }>('/api/cases') });
+
+export const useCase = (id: string | null) =>
+  useQuery({ queryKey: ['case', id], queryFn: () => get<ApiCase>(`/api/cases/${encodeURIComponent(id!)}`), enabled: !!id, retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });
+
+const caseUrl = (id: string) => `/api/cases/${encodeURIComponent(id)}`;
+const itemUrl = (id: string, subject: string) => `${caseUrl(id)}/items?subject=${encodeURIComponent(subject)}`;
+
+/** Every change to a case answers with the whole case, which replaces the cached copy. */
+export function useCaseActions() {
+  const qc = useQueryClient();
+  const settle = (c?: ApiCase) => {
+    if (c) qc.setQueryData(['case', c.id], c);
+    void qc.invalidateQueries({ queryKey: ['cases'] });
+  };
+  return {
+    create: useMutation({ mutationFn: (title: string) => sendJson<ApiCase>('POST', '/api/cases', { title }), onSuccess: settle }),
+    update: useMutation({
+      mutationFn: ({ id, ...patch }: { id: string; title?: string; notes?: string }) => sendJson<ApiCase>('PATCH', caseUrl(id), patch),
+      onSuccess: settle,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => sendJson<{ deleted: boolean }>('DELETE', caseUrl(id)),
+      onSuccess: (_r, id) => {
+        qc.removeQueries({ queryKey: ['case', id] });
+        void qc.invalidateQueries({ queryKey: ['cases'] });
+      },
+    }),
+    pin: useMutation({
+      mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) => sendJson<ApiCase>('PUT', `${caseUrl(id)}/items`, { subjectId }),
+      onSuccess: settle,
+    }),
+    note: useMutation({
+      mutationFn: ({ id, subjectId, note }: { id: string; subjectId: string; note: string }) => sendJson<ApiCase>('PATCH', itemUrl(id, subjectId), { note }),
+      onSuccess: settle,
+    }),
+    unpin: useMutation({
+      mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) => sendJson<ApiCase>('DELETE', itemUrl(id, subjectId)),
+      onSuccess: settle,
+    }),
+  };
+}
+
+export const caseExportUrl = (id: string, format: 'stix' | 'misp') => `${caseUrl(id)}/export/${format}`;

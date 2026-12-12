@@ -185,6 +185,26 @@ const USER_MIGRATIONS: string[] = [
     added_at      TEXT NOT NULL
   );
   `,
+  `
+  -- v3 (M4): cases. A pin freezes what the sources said, with the hash of the raw response,
+  -- so the evidence survives a rebuild of intel.db.
+  CREATE TABLE cases (
+    id            TEXT PRIMARY KEY,
+    title         TEXT NOT NULL,
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+  );
+  CREATE TABLE case_items (
+    case_id       TEXT NOT NULL REFERENCES cases (id) ON DELETE CASCADE,
+    subject_id    TEXT NOT NULL,
+    kind          TEXT NOT NULL,
+    note          TEXT NOT NULL DEFAULT '',
+    pinned_at     TEXT NOT NULL,
+    snapshot      TEXT NOT NULL,
+    PRIMARY KEY (case_id, subject_id)
+  );
+  `,
 ];
 
 function migrate(db: DB, steps: string[]): void {

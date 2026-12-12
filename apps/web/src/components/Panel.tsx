@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { AlertTriangle, Archive, CircleAlert, Inbox } from 'lucide-react';
 import s from './Panel.module.css';
 
@@ -40,11 +40,15 @@ export function Panel({
   as?: 'section' | 'article' | 'div';
   id?: string;
 }) {
+  // Named by its title, so each panel is a region a screen reader can list and jump to.
+  const titleId = useId();
   return (
-    <Tag className={`${s.panel} ${sample ? s.sample : ''}`} aria-busy={state === 'loading'} id={id}>
+    <Tag className={`${s.panel} ${sample ? s.sample : ''}`} aria-busy={state === 'loading'} aria-labelledby={titleId} id={id}>
       <header className={s.header}>
         <div>
-          <h2 className={s.title}>{title}</h2>
+          <h2 className={s.title} id={titleId}>
+            {title}
+          </h2>
           {subtitle && <p className={s.subtitle}>{subtitle}</p>}
         </div>
         {actions}

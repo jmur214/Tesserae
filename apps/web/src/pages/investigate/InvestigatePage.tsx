@@ -2,6 +2,7 @@ import type { ApiDossier, ApiLinkStrength, ApiPivotEdge, ApiPivotGroup } from '@
 import { ArrowRight, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, useDossier, useInfra, useLocalOnly, usePrivacy, useThreats } from '../../api';
+import { AddToCase } from '../../components/AddToCase';
 import { Basis } from '../../components/Basis';
 import { Facts } from '../../components/Fact';
 import { Indicator, displayId } from '../../components/Indicator';
@@ -155,7 +156,9 @@ function PivotGroup({ g, onPivot }: { g: ApiPivotGroup; onPivot: (e: ApiPivotEdg
       </ol>
       {g.edges.length > shown.length && (
         <button type="button" className={s.more} onClick={() => setAll(true)}>
-          Show all {g.edges.length}
+          {g.total > g.edges.length
+            ? `Show ${g.edges.length.toLocaleString('en-GB')} of ${g.total.toLocaleString('en-GB')}`
+            : `Show all ${g.edges.length.toLocaleString('en-GB')}`}
         </button>
       )}
       {g.total > g.edges.length && all && (
@@ -347,6 +350,9 @@ export function InvestigatePage() {
                 ))}
               </ul>
             )}
+            <div className={s.verdictActions}>
+              <AddToCase subjectId={data.node.id} label={data.node.label} />
+            </div>
           </section>
           <PassiveStrip d={data} />
 

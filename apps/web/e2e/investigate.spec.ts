@@ -1,0 +1,127 @@
+/**
+ * Investigate and pivot (M4), offline from the bundled samples: one chain
+ * from a listed address to a vulnerability, every step from stored data,
+ * and the passive-only rules visible on the page: indicators defanged and
+ * never links, nothing requested from anything but the app itself.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { screenshotter, watch } from './support';
+
+const shot = screenshotter('m4');
+
+/** No link on the page may point at an indicator, refanged or not. */
+async function noIndicatorLinks(page: Page, indicators: string[]) {
+  const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+  for (const h of hrefs) {
+    const decoded = decodeURIComponent(h);
+    // In-app links to the Investigate screen carry the indicator as a query; that is the app itself.
+    if (decoded.startsWith('/')) continue;
+    for (const i of indicators) expect(decoded, `a link to ${i}`).not.toContain(i);
+  }
+}
+
+async function pivot(page: Page, group: string, name: RegExp) {
+  const panel = page.getByRole('region', { name: group });
+  await panel.getByRole('button', { name }).first().click();
+}
+
+test.describe('investigate', () => {
+  test('the pivot chain: address, network, software, group, technique, vulnerability', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/investigate?q=1.117.74.144');
+    const verdict = page.getByRole('heading', { level: 1 });
+    await expect(verdict).toHaveText(/^C2IntelFeeds lists it as “Possible Cobaltstrike C2 IP”.* It is in AS45090/);
+    // The two-second check: the verdict is on the first screen, on a phone as on a desktop.
+    const box = (await verdict.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(page.viewportSize()!.height);
+    const passive = page.getByRole('region', { name: 'Passive only' });
+    await expect(passive).toContainText('has not contacted 1[.]117[.]74[.]144');
+    await expect(passive).toContainText('Live name lookup is off');
+    await expect(passive.getByRole('switch', { name: 'Local only' })).toBeChecked();
+    // Defanged wherever it is shown, and never a link.
+    await expect(page.getByText('1.117.74.144', { exact: true })).toHaveCount(0);
+    await noIndicatorLinks(page, ['1.117.74.144']);
+    await shot(page, 'investigate-address', info.project.name);
+
+    // To the network: a weak link, with its size said plainly.
+    await pivot(page, 'Network', /^Pivot to AS45090/);
+    await expect(verdict).toHaveText(/AS45090\)\. It announces 6\.2 million addresses .* 36 command-and-control hosts/);
+    const c2 = page.getByRole('region', { name: /Command-and-control hosts listed in this network/ });
+    await expect(c2.getByText('Weak link')).toBeVisible();
+    await expect(c2).toContainText('being in it is not evidence of a link');
+    await expect(c2).toContainText('Not counting 1[.]117[.]74[.]144, where this trail came from.');
+    await expect(page.getByRole('navigation', { name: 'Your path' }).getByRole('button', { name: /1\[\.\]117/ })).toBeVisible();
+    await shot(page, 'investigate-network', info.project.name);
+
+    // Back along the path, then to the software, mapped by Tesserae's own table.
+    await page.getByRole('navigation', { name: 'Your path' }).getByRole('button', { name: /1\[\.\]117/ }).click();
+    await expect(verdict).toHaveText(/^C2IntelFeeds lists it/);
+    const software = page.getByRole('region', { name: /Software it is listed for/ });
+    await expect(software.getByText('Mapped by Tesserae')).toBeVisible();
+    await pivot(page, 'Software it is listed for', /^Pivot to Cobalt Strike/);
+    await expect(verdict).toHaveText(/^Cobalt Strike \(S0154\), malware in ATT&CK [\d.]+\. ATT&CK links 36 groups and campaigns/);
+    await expect(page.getByRole('region', { name: /Hosts listed as its servers/ })).toContainText('not evidence of any one group');
+
+    // To a group, by its ATT&CK ID: no name is merged with another source's.
+    await pivot(page, 'Groups and campaigns that use it', /^Pivot to APT29$/);
+    await expect(verdict).toHaveText(/^APT29 \(G0016\), a group in ATT&CK/);
+    await expect(page.getByRole('region', { name: /MISP threat actors linked to it/ })).toContainText('nothing is merged');
+    const same = page.getByRole('region', { name: /Shares a name with/ });
+    await expect(same.getByText('Weak link')).toBeVisible();
+    // MISP's own APT29 is linked above, so it is not repeated here; UNC2452 only shares a name.
+    await expect(same).toContainText('UNC2452');
+    await expect(same).not.toContainText('APT29');
+
+    // To a technique, then to a vulnerability it names, with that vulnerability's tier.
+    await pivot(page, 'Techniques it uses', /^Pivot to Exploit Public-Facing Application/);
+    await expect(verdict).toHaveText(/^Exploit Public-Facing Application \(T1190\), a technique for Initial Access/);
+    await pivot(page, 'Vulnerabilities named in uses of it', /^Pivot to Citrix ADC/);
+    await expect(verdict).toHaveText(/^CVE-2019-19781: Citrix ADC.*Its urgency tier is Exploited\. ATT&CK names it in the activity of 3 groups and campaigns\./);
+    // Address, software, group, technique, vulnerability: the step back to the address cut the network from the path.
+    await expect(page.getByRole('navigation', { name: 'Your path' }).getByRole('listitem')).toHaveCount(5);
+    await shot(page, 'investigate-vulnerability', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors, including content-policy violations').toEqual([]);
+  });
+
+  test('an unlisted address is not called safe, and a revoked technique leads to its successor', async ({ page, baseURL }) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/investigate?q=8.8.8.8');
+    const verdict = page.getByRole('heading', { level: 1 });
+    await expect(verdict).toBeVisible();
+    await expect(page.getByText(/Not being named is not evidence of being safe/)).toBeVisible();
+    await expect(page.getByText('Not listed', { exact: true })).toBeVisible();
+
+    await page.goto('/investigate?q=T1150');
+    await expect(verdict).toHaveText('ATT&CK revoked T1150 Plist Modification and replaced it with T1647 Plist File Modification.');
+    await pivot(page, 'Replaced by', /^Pivot to Plist File Modification/);
+    await expect(verdict).toHaveText(/^Plist File Modification \(T1647\)/);
+
+    await page.goto('/investigate?q=not-a-thing');
+    await expect(page.getByRole('heading', { name: 'Not something Tesserae can investigate' })).toBeVisible();
+    expect(w.external).toEqual([]);
+    // The API answers 404 for something it cannot recognise, and the browser logs that; nothing else.
+    expect(w.problems).toEqual(['Failed to load resource: the server responded with a status of 404 (Not Found)']);
+  });
+
+  test('the threat landscape on the Cyber screen, and an ATT&CK object in the detail panel', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/cyber');
+    const landscape = page.getByRole('heading', { name: 'Threat landscape' });
+    await landscape.scrollIntoViewIfNeeded();
+    await expect(page.getByRole('region', { name: 'Attacker infrastructure' })).toContainText('Command-and-control addresses');
+    await expect(page.getByRole('region', { name: 'Software behind listed servers' })).toContainText('Cobalt Strike');
+    await expect(page.getByRole('region', { name: /Restructured in ATT&CK/ })).toContainText('revoked');
+    await shot(page, 'threat-landscape', info.project.name);
+
+    await page.goto('/cyber?open=attack%3AG0016');
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByRole('heading', { name: 'APT29' })).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Investigate and pivot from here/ })).toBeVisible();
+    await expect(panel).toContainText('CVE-2019-19781');
+    await shot(page, 'threat-detail', info.project.name);
+    expect(w.external).toEqual([]);
+    expect(w.problems).toEqual([]);
+  });
+});

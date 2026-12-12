@@ -1,0 +1,54 @@
+.wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+
+/* A native select dressed as a button: the platform's own menu, keyboard and screen-reader behaviour. */
+.select {
+  appearance: none;
+  height: 34px;
+  max-width: 240px;
+  padding: 0 14px 0 33px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.select:hover {
+  background: var(--surface-hover);
+}
+
+.select:disabled {
+  cursor: progress;
+  color: var(--text-muted);
+}
+
+.done {
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--problem);
+  font-size: var(--fs-13);
+}

@@ -41,7 +41,7 @@ test.describe('offline', () => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     }
-    await expect(page.getByText('cve:CVE-2026-149694')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^CVE-2026-149694: .* Its urgency tier is/);
 
     await page.goto('/methods');
     await expect(page.getByRole('heading', { name: 'Internet outages' })).toBeVisible();
@@ -163,11 +163,12 @@ test.describe('offline', () => {
     await page.goto('/');
     await page.keyboard.press('/');
     await page.keyboard.type('8.8.8.8');
-    await expect(page.getByRole('option').first()).toContainText('ip:8.8.8.8');
+    // Defanged even as typed back: an indicator is never shown in a form that could be followed.
+    await expect(page.getByRole('option').first()).toContainText('ip:8[.]8[.]8[.]8');
     await expect(page.getByText('No source has said anything about this yet. Nothing was looked up.')).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/investigate\?q=8\.8\.8\.8/);
-    await expect(page.getByText('Nothing has been looked up and nothing was contacted.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Passive only' })).toContainText('has not contacted 8[.]8[.]8[.]8');
     expect(w.external).toEqual([]);
   });
 });

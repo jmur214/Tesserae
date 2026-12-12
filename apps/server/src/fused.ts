@@ -57,6 +57,8 @@ export interface ClaimRow {
   data_time: string | null;
   obtained_at: string | null;
   body: string;
+  /** The raw response the claim was parsed from. */
+  raw_sha256?: string | null;
 }
 
 export interface EventRow {
@@ -278,7 +280,7 @@ export class FusedStore {
 
   claimsFor(entityId: string): ClaimRow[] {
     return this.db
-      .prepare('SELECT entity_id, source_id, endpoint, mode, data_time, obtained_at, body FROM claims WHERE entity_id = ?')
+      .prepare('SELECT entity_id, source_id, endpoint, mode, data_time, obtained_at, body, raw_sha256 FROM claims WHERE entity_id = ?')
       .all(entityId) as ClaimRow[];
   }
 

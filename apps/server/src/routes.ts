@@ -9,6 +9,7 @@ import { INDICATOR_KINDS, buildItem } from './items';
 import { StoreReader } from './reader';
 import type { Repos } from './repos';
 import { OrbitService, orbitRoutes } from './orbit';
+import { caseRoutes } from './cases';
 import { Guard, InfraCache, investigateRoutes } from './investigate';
 import { ThreatCache, threatRoutes } from './threat';
 import { VulnCache, vulnRoutes } from './vulns';
@@ -27,7 +28,18 @@ export function briefRoutes(
   const threats = new ThreatCache(repos);
   threatRoutes(app, { cache: threats, reader, now });
   const guard = new Guard(gateway);
-  investigateRoutes(app, { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), guard, reader, now });
+  const investigate = { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), guard, reader, now };
+  investigateRoutes(app, investigate);
+  const itemOf = (r: StoreReader, t: Date, id: string) =>
+    buildItem(
+      repos,
+      r,
+      id,
+      (x) => vulns.detail(r, t, x),
+      (x) => orbits.detail(r, x),
+      (x) => threats.detail(r, t, x, () => vulns.get(r, t)),
+    );
+  caseRoutes(app, { ...investigate, item: (r, t, id) => itemOf(r as StoreReader, t, id) });
 
   app.post('/api/visit', async () => {
     const t = now();
@@ -56,15 +68,7 @@ export function briefRoutes(
 
   app.get<{ Params: { id: string } }>('/api/items/:id', async (req, reply): Promise<ApiItem | void> => {
     const t = now();
-    const r = reader(t);
-    const item = buildItem(
-      repos,
-      r,
-      req.params.id,
-      (id) => vulns.detail(r, t, id),
-      (id) => orbits.detail(r, id),
-      (id) => threats.detail(r, t, id, () => vulns.get(r, t)),
-    );
+    const item = itemOf(reader(t), t, req.params.id);
     if (!item) return reply.code(404).send({ error: 'unknown-item', id: req.params.id });
     return item;
   });
