@@ -1,14 +1,16 @@
 /** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
-import { KIND_LABEL, RULES, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import { KIND_LABEL, RULES, attackKindLabel, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
 import type { ApiAttentionList, ApiChanges, ApiItem, ApiLaunches, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiSpaceWeather, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
-import { recognise } from '@tesserae/core';
+import { defang, recognise } from '@tesserae/core';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from './config';
-import { buildItem } from './items';
+import { INDICATOR_KINDS, buildItem } from './items';
 import { StoreReader } from './reader';
 import type { Repos } from './repos';
 import { OrbitService, orbitRoutes } from './orbit';
+import { Guard, InfraCache, investigateRoutes } from './investigate';
+import { ThreatCache, threatRoutes } from './threat';
 import { VulnCache, vulnRoutes } from './vulns';
 
 export function briefRoutes(
@@ -22,6 +24,10 @@ export function briefRoutes(
   vulnRoutes(app, { repos, cache: vulns, reader, now });
   const orbits = new OrbitService(repos);
   orbitRoutes(app, { service: orbits, reader });
+  const threats = new ThreatCache(repos);
+  threatRoutes(app, { cache: threats, reader, now });
+  const guard = new Guard(gateway);
+  investigateRoutes(app, { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), guard, reader, now });
 
   app.post('/api/visit', async () => {
     const t = now();
@@ -51,10 +57,22 @@ export function briefRoutes(
   app.get<{ Params: { id: string } }>('/api/items/:id', async (req, reply): Promise<ApiItem | void> => {
     const t = now();
     const r = reader(t);
-    const item = buildItem(repos, r, req.params.id, (id) => vulns.detail(r, t, id), (id) => orbits.detail(r, id));
+    const item = buildItem(
+      repos,
+      r,
+      req.params.id,
+      (id) => vulns.detail(r, t, id),
+      (id) => orbits.detail(r, id),
+      (id) => threats.detail(r, t, id, () => vulns.get(r, t)),
+    );
     if (!item) return reply.code(404).send({ error: 'unknown-item', id: req.params.id });
     return item;
   });
+
+  const attackType = (id: string): unknown => {
+    const c = repos.fused.claimsFor(id).find((x) => x.source_id === 'mitre-attack');
+    return c ? (JSON.parse(c.body) as { type?: unknown }).type : null;
+  };
 
   app.get<{ Querystring: { q?: string } }>('/api/search', async (req): Promise<ApiSearch> => {
     const query = (req.query.q ?? '').slice(0, 200);
@@ -64,7 +82,8 @@ export function briefRoutes(
     const add = (id: string, kind: string, label: string, claims: number, match: ApiSearchResult['match']) => {
       if (seen.has(id)) return;
       seen.add(id);
-      results.push({ id, kind, kindLabel: KIND_LABEL[kind] ?? kind, label, sources: claims, match });
+      const kindLabel = kind === 'attack' ? attackKindLabel(attackType(id)) : (KIND_LABEL[kind] ?? kind);
+      results.push({ id, kind, kindLabel, label: INDICATOR_KINDS.has(kind) ? defang(label) : label, sources: claims, match });
     };
     for (const rec of recognised) {
       const e = repos.fused.entity(rec.id);

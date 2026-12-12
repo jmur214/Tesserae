@@ -6,7 +6,11 @@ import type {
   ApiRadio,
   ApiReentries,
   ApiChanges,
+  ApiDossier,
   ApiHealth,
+  ApiLookupService,
+  ApiThreatLandscape,
+  ApiInfraSummary,
   ApiItem,
   ApiLaunches,
   ApiMethods,
@@ -100,6 +104,46 @@ export const useReentries = () => useQuery({ queryKey: ['orbit', 'reentries'], q
 export const useSpaceWeather = () => useQuery({ queryKey: ['space', 'weather'], queryFn: () => get<ApiSpaceWeather>('/api/space/weather'), refetchInterval: BRIEF_REFRESH });
 export const useLaunches = () => useQuery({ queryKey: ['space', 'launches'], queryFn: () => get<ApiLaunches>('/api/space/launches'), refetchInterval: BRIEF_REFRESH });
 export const useRadio = () => useQuery({ queryKey: ['orbit', 'radio'], queryFn: () => get<ApiRadio>('/api/orbit/radio'), refetchInterval: BRIEF_REFRESH });
+
+/* Threats and investigation */
+export const useThreats = () => useQuery({ queryKey: ['threats'], queryFn: () => get<ApiThreatLandscape>('/api/threats'), refetchInterval: BRIEF_REFRESH });
+export const useInfra = () => useQuery({ queryKey: ['infra'], queryFn: () => get<ApiInfraSummary>('/api/infrastructure'), refetchInterval: BRIEF_REFRESH });
+export const useDossier = (q: string | null, from: string | null) =>
+  useQuery({
+    queryKey: ['investigate', q, from],
+    queryFn: () => get<ApiDossier>(`/api/investigate?q=${encodeURIComponent(q!)}${from ? `&from=${encodeURIComponent(from)}` : ''}`),
+    enabled: !!q,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
+    placeholderData: (prev) => prev,
+  });
+
+export interface Privacy {
+  localOnly: boolean;
+  liveDns: false;
+  guarded: string[];
+  lookups: ApiLookupService[];
+  offline: boolean;
+}
+export const usePrivacy = () => useQuery({ queryKey: ['privacy'], queryFn: () => get<Privacy>('/api/privacy') });
+
+export function useLocalOnly() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (localOnly: boolean) => {
+      const res = await fetch('/api/privacy/local-only', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ localOnly }),
+        credentials: 'same-origin',
+      });
+      if (!res.ok) throw new ApiError(res.status, `/api/privacy/local-only answered ${res.status}`);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['privacy'] });
+      void qc.invalidateQueries({ queryKey: ['investigate'] });
+    },
+  });
+}
 
 export const useItem = (id: string | null) =>
   useQuery({ queryKey: ['item', id], queryFn: () => get<ApiItem>(`/api/items/${encodeURIComponent(id!)}`), enabled: !!id, retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });

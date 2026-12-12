@@ -1,6 +1,7 @@
 import type { DefinedSource } from '../framework/define';
 import { celestrakGp, celestrakSatcat } from './celestrak';
 import { cisaCsaf } from './cisa-csaf';
+import { mitreAttack } from './attack';
 import { cisaKev } from './cisa-kev';
 import { cloudflareRadar } from './cloudflare-radar';
 import { cveList } from './cve-list';
@@ -9,8 +10,10 @@ import { metasploit, nuclei, pocInGithub } from './exploit-evidence';
 import { feeds } from './feeds';
 import { gdacs } from './gdacs';
 import { gdeltEvents } from './gdelt';
+import { c2IntelFeeds, ipAsn, ipsum } from './infrastructure';
 import { ioda } from './ioda';
 import { launchLibrary } from './launch-library';
+import { mispGalaxy } from './misp-galaxy';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -29,6 +32,11 @@ export const SOURCES: DefinedSource[] = [
   pocInGithub,
   nvd,
   osv,
+  mitreAttack,
+  mispGalaxy,
+  c2IntelFeeds,
+  ipsum,
+  ipAsn,
   ...feeds,
   ioda,
   cloudflareRadar,
@@ -52,6 +60,11 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  c2IntelFeeds,
+  ipAsn,
+  ipsum,
+  mispGalaxy,
+  mitreAttack,
   celestrakGp,
   celestrakSatcat,
   cisaCsaf,
@@ -77,6 +90,12 @@ export {
 };
 
 export type { KevRecord } from './cisa-kev';
+export type { AttackMatrix, AttackObject, AttackObjectType, AttackRecord, AttackRef, AttackRelationship, AttackRelease } from './attack';
+export { attackCitations, attackPlainText } from './attack';
+export type { MispActor, MispRecord, MispRelated, SpartaItem } from './misp-galaxy';
+export type { AsnRange, C2Host, ListedIp } from './infrastructure';
+export type { FamilyMapping } from './c2-families';
+export { C2_FAMILIES, familyOf } from './c2-families';
 export type { CveRecord, CvssScore, SsvcAssessment } from './cve-list';
 export type { EpssRecord, EpssPoint } from './epss';
 export { EPSS_MODEL_BREAKS, EPSS_HISTORY_STEP_DAYS } from './epss';

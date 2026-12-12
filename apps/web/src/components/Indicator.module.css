@@ -1,0 +1,6 @@
+.indicator {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -119,6 +119,12 @@ export const SourceManifest = z.object({
   }),
   /** Known traps, shown on the Sources page and in SOURCES.md. */
   traps: z.array(z.string()).default([]),
+  /**
+   * Set for a lookup service: one asked about a particular indicator, which
+   * therefore learns what you are looking at. Lookups are off while
+   * local-only is on, which is the default.
+   */
+  lookup: z.object({ learns: z.string() }).optional(),
 });
 export type SourceManifest = z.infer<typeof SourceManifest>;
 

@@ -7,6 +7,8 @@
  * - Halt on error for sources that block clients who retry (CelesTrak).
  * - Investigation guard: a host under investigation can never be contacted,
  *   whichever source asks (PLAN.md, section 3.5).
+ * - Local only: lookup services learn what you look up, so one switch stops
+ *   them all. It starts on.
  * - Secrets are filled into URLs at the last moment and never appear in
  *   anything returned for storage or logging.
  */
@@ -27,6 +29,7 @@ export const DEFAULT_HOST_POLICY: HostPolicy = { minIntervalMs: 1000 };
 export type EgressErrorCode =
   | 'host-not-allowed'
   | 'investigated-host'
+  | 'local-only'
   | 'rate-limited'
   | 'halted'
   | 'missing-secret'
@@ -75,6 +78,8 @@ export class EgressGateway {
   private readonly history = new Map<string, number[]>();
   private readonly halted = new Map<string, string>();
   private readonly investigated = new Set<string>();
+  private readonly lookups = new Set<string>();
+  private localOnly = true;
   private readonly dispatcher: Dispatcher | undefined;
   private readonly userAgent: string;
   private readonly fetchImpl: typeof undiciFetch;
@@ -102,6 +107,32 @@ export class EgressGateway {
 
   allowedHosts(): string[] {
     return [...this.hostSources.keys()].sort();
+  }
+
+  /**
+   * Mark a source as a lookup service: one asked about a particular
+   * indicator, which therefore learns what you are interested in. While
+   * local-only is on (the default), none may be contacted.
+   */
+  markLookup(sourceId: string): void {
+    this.lookups.add(sourceId);
+  }
+
+  isLookup(sourceId: string): boolean {
+    return this.lookups.has(sourceId);
+  }
+
+  setLocalOnly(on: boolean): void {
+    this.localOnly = on;
+  }
+
+  isLocalOnly(): boolean {
+    return this.localOnly;
+  }
+
+  /** Hosts under investigation now. */
+  investigatedHosts(): string[] {
+    return [...this.investigated].sort();
   }
 
   /** Mark a host as under investigation. Nothing may contact it or its subdomains. */
@@ -137,6 +168,9 @@ export class EgressGateway {
       if (host === h || host.endsWith('.' + h)) {
         throw new EgressError('investigated-host', `Refused: ${host} is under investigation and must never be contacted.`);
       }
+    }
+    if (this.localOnly && this.lookups.has(sourceId)) {
+      throw new EgressError('local-only', `Refused: "${sourceId}" is a lookup service and local-only is on.`);
     }
     const sources = this.hostSources.get(host);
     if (!sources?.has(sourceId)) {

@@ -3,19 +3,49 @@
  * says about it, or an event as its source reported it. Sources are shown
  * side by side; nothing is averaged.
  */
-import { KIND_LABEL, RULES, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader } from '@tesserae/analysis';
-import type { ApiChange, ApiItem, ApiItemLink, ApiOrbitDetail, ApiStatement, ApiVulnDetail, Severity } from '@tesserae/core';
-import { SEVERITY_ORDER, parseEntityId } from '@tesserae/core';
+import { KIND_LABEL, RULES, attackKindLabel, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader } from '@tesserae/analysis';
+import type { ApiChange, ApiItem, ApiItemLink, ApiOrbitDetail, ApiStatement, ApiThreatDetail, ApiVulnDetail, Severity } from '@tesserae/core';
+import { SEVERITY_ORDER, defang, parseEntityId } from '@tesserae/core';
 import type { CveRecord, KevRecord, LaunchRecord, SatcatRecord } from '@tesserae/sources';
 import { SEGMENT_LABEL, SPACE_SOFTWARE } from '@tesserae/sources';
 import type { Repos } from './repos';
 
+/** Kinds shown defanged everywhere: an address, a domain or a URL. */
+export const INDICATOR_KINDS = new Set(['ip', 'domain', 'url']);
+
 /** Which source speaks first about each kind of entity: the authoritative one. */
-const SOURCE_ORDER = ['cisa-kev', 'cve-list', 'epss', 'nvd', 'metasploit', 'nuclei-templates', 'poc-in-github', 'osv', 'cisa-csaf', 'celestrak-satcat', 'celestrak-gp', 'launch-library', 'swpc'];
+const SOURCE_ORDER = [
+  'cisa-kev', 'cve-list', 'epss', 'nvd', 'metasploit', 'nuclei-templates', 'poc-in-github', 'osv', 'cisa-csaf',
+  'celestrak-satcat', 'celestrak-gp', 'launch-library', 'swpc', 'mitre-attack', 'misp-galaxy', 'c2intel-feeds',
+];
 const order = (id: string) => {
   const i = SOURCE_ORDER.indexOf(id);
   return i === -1 ? SOURCE_ORDER.length : i;
 };
+
+function threatSummaryLine(t: ApiThreatDetail): string | null {
+  if (t.status === 'revoked') return `Revoked by ATT&CK${t.successor ? `: replaced by ${t.successor.officialId} ${t.successor.label}` : ''}`;
+  if (t.status === 'deprecated') return 'Deprecated by ATT&CK, with no successor';
+  const n = (count: number, one: string, many: string) => (count ? `${count} ${count === 1 ? one : many}` : null);
+  switch (t.type) {
+    case 'group':
+    case 'campaign':
+      return [`${t.officialId}`, n(t.software.length, 'piece of software', 'pieces of software'), n(t.techniqueCount, 'technique', 'techniques'), n(t.vulnerabilities.length, 'vulnerability named', 'vulnerabilities named')]
+        .filter(Boolean)
+        .join(' · ');
+    case 'malware':
+    case 'tool':
+      return [t.officialId, n(t.usedBy.length, 'group or campaign uses it', 'groups and campaigns use it')].filter(Boolean).join(' · ');
+    case 'technique':
+      return [t.officialId, t.tactics.map((x) => x.label).join(', ') || null, n(t.usedBy.length, 'user', 'users')].filter(Boolean).join(' · ');
+    case 'actor':
+      return t.misp.length ? `MISP links it to ${t.misp.map((m) => m.officialId).join(', ')}` : 'MISP links it to nothing in ATT&CK';
+    case 'sparta':
+      return [t.officialId, t.tactics.map((x) => x.label).join(', ') || null].filter(Boolean).join(' · ');
+    default:
+      return t.officialId;
+  }
+}
 
 function summaryFor(kind: string, claims: Map<string, Record<string, unknown>>): string | null {
   switch (kind) {
@@ -86,10 +116,11 @@ function linksFor(repos: Repos, id: string): ApiItemLink[] {
       const out = l.from_id === id;
       const target = out ? l.to_id : l.from_id;
       const known = labels.get(target);
+      const kind = known?.kind ?? parseEntityId(target)?.kind ?? 'unknown';
       return {
         id: target,
-        label: known?.label ?? null,
-        kind: known?.kind ?? parseEntityId(target)?.kind ?? 'unknown',
+        label: known?.label ? (INDICATOR_KINDS.has(kind) ? defang(known.label) : known.label) : null,
+        kind,
         relation: l.relation,
         direction: out ? 'out' : 'in',
         sourceId: l.source_id,
@@ -109,12 +140,37 @@ function attentionFor(r: IntelReader, id: string, watched: ReadonlySet<string>):
 const maxSev = (xs: { severity: Severity }[]): Severity | null =>
   xs.reduce<Severity | null>((m, x) => (!m || SEVERITY_ORDER[x.severity] > SEVERITY_ORDER[m] ? x.severity : m), null);
 
+function statementsWithBodies(repos: Repos, r: IntelReader, id: string): { statements: ApiStatement[]; bodies: Map<string, Record<string, unknown>> } {
+  const claims = repos.fused.claimsFor(id).sort((a, b) => order(a.source_id) - order(b.source_id));
+  const bodies = new Map(claims.map((c) => [c.source_id, JSON.parse(c.body) as Record<string, unknown>]));
+  const statements: ApiStatement[] = claims.flatMap((c) => {
+    const src = r.source(c.source_id);
+    if (!src) return [];
+    const { facts, url } = statementFacts(c.source_id, bodies.get(c.source_id)!);
+    return [
+      {
+        basis: { ...basisOf(src, { dataTime: c.data_time, obtainedAt: c.obtained_at }), mode: c.mode ?? src.mode },
+        licence: src.licence,
+        url,
+        facts,
+      },
+    ];
+  });
+  return { statements, bodies };
+}
+
+/** What each source says about an entity, authoritative source first. */
+export function statementsFor(repos: Repos, r: IntelReader, id: string): ApiStatement[] {
+  return statementsWithBodies(repos, r, id).statements;
+}
+
 export function buildItem(
   repos: Repos,
   r: IntelReader,
   id: string,
   vulnOf: (id: string) => ApiVulnDetail | null = () => null,
   orbitOf: (id: string) => ApiOrbitDetail | null = () => null,
+  threatOf: (id: string) => ApiThreatDetail | null = () => null,
 ): ApiItem | null {
   const watchedIds = repos.user.watchedIds();
   const watched = watchedIds.has(id);
@@ -148,34 +204,23 @@ export function buildItem(
 
   const entity = repos.fused.entity(id);
   if (!entity) return null;
-  const claims = repos.fused.claimsFor(id).sort((a, b) => order(a.source_id) - order(b.source_id));
-  const bodies = new Map(claims.map((c) => [c.source_id, JSON.parse(c.body) as Record<string, unknown>]));
-  const statements: ApiStatement[] = claims.flatMap((c) => {
-    const src = r.source(c.source_id);
-    if (!src) return [];
-    const { facts, url } = statementFacts(c.source_id, bodies.get(c.source_id)!);
-    return [
-      {
-        basis: { ...basisOf(src, { dataTime: c.data_time, obtainedAt: c.obtained_at }), mode: c.mode ?? src.mode },
-        licence: src.licence,
-        url,
-        facts,
-      },
-    ];
-  });
+  const { statements, bodies } = statementsWithBodies(repos, r, id);
   const attention = attentionFor(r, id, watchedIds);
   const launch = bodies.get('launch-library') as unknown as LaunchRecord | undefined;
   const vuln = entity.kind === 'cve' ? vulnOf(id) : null;
   const orbit = entity.kind === 'sat' ? orbitOf(id) : null;
+  const threat = entity.kind === 'attack' || entity.kind === 'actor' || entity.kind === 'sparta' ? threatOf(id) : null;
   return {
     id,
     kind: entity.kind,
-    kindLabel: KIND_LABEL[entity.kind] ?? entity.kind,
+    kindLabel: entity.kind === 'attack' ? attackKindLabel(bodies.get('mitre-attack')?.type) : (KIND_LABEL[entity.kind] ?? entity.kind),
     // A vulnerability is titled by the same rule everywhere it is listed (vulns.ts titleOf).
-    label: vuln?.title ?? entity.label,
-    summary: entity.kind === 'product' ? productSummary(id) : summaryFor(entity.kind, bodies),
+    // An indicator is never shown in a form that could be followed or resolved.
+    label: vuln?.title ?? (INDICATOR_KINDS.has(entity.kind) ? defang(entity.label) : entity.label),
+    summary: threat ? threatSummaryLine(threat) : entity.kind === 'product' ? productSummary(id) : summaryFor(entity.kind, bodies),
     ...(vuln ? { vuln } : {}),
     ...(orbit ? { orbit } : {}),
+    ...(threat ? { threat } : {}),
     severity: maxSev(attention),
     time: launch?.net ?? null,
     location: launch?.pad.lat !== null && launch?.pad.lat !== undefined && launch.pad.lon !== null ? { lat: launch.pad.lat, lon: launch.pad.lon } : null,

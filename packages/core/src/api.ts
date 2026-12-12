@@ -310,6 +310,8 @@ export interface ApiItem {
   vuln?: ApiVulnDetail;
   /** For a satellite or other orbiting object: its elements and what follows from them. */
   orbit?: ApiOrbitDetail;
+  /** For a group, campaign, piece of software, technique or threat actor: what links to what, by source. */
+  threat?: ApiThreatDetail;
 }
 
 /* ------------------------------------------------------------------ */
@@ -834,5 +836,209 @@ export interface ApiLaunches {
   recent: ApiLaunch[];
   upcomingBasis: ApiBasis | null;
   recentBasis: ApiBasis | null;
+  notes: string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Threats: actors, software and techniques                            */
+/* ------------------------------------------------------------------ */
+
+export type ApiThreatType = 'group' | 'campaign' | 'malware' | 'tool' | 'technique' | 'tactic' | 'actor' | 'sparta';
+
+export interface ApiThreatRef {
+  name: string;
+  url: string | null;
+}
+
+export interface ApiThreatRefTo {
+  id: string;
+  /** The identifier its owner gives it: G0016, T1059.001, CVE-…, or a MISP UUID. */
+  officialId: string;
+  label: string;
+}
+
+/** One link between two things, as one source states it. Never inferred from a shared name. */
+export interface ApiThreatLink extends ApiThreatRefTo {
+  type: ApiThreatType | 'vulnerability';
+  /** The source's own words for this link, citation markers removed. Null where it gives none. */
+  statement: string | null;
+  /** The reports the source cites for this link. */
+  refs: ApiThreatRef[];
+  sourceId: string;
+  /** Set where the source pointed at a revoked object and Tesserae followed it to its successor. */
+  via?: ApiThreatRefTo;
+  /** For a vulnerability: its urgency tier, where Tesserae holds the record. */
+  tier?: ApiTier;
+}
+
+export interface ApiTechniqueGroup {
+  /** Null for techniques that state no tactic. */
+  tactic: ApiThreatRefTo | null;
+  techniques: ApiThreatLink[];
+}
+
+export interface ApiThreatDetail {
+  type: ApiThreatType;
+  officialId: string;
+  basis: ApiBasis;
+  /** The ATT&CK release the object comes from. */
+  release: string | null;
+  status: 'current' | 'revoked' | 'deprecated';
+  /** For a revoked object: what replaced it, followed to the end of the chain. */
+  successor: ApiThreatRefTo | null;
+  /** Objects that were revoked in favour of this one. */
+  replaces: ApiThreatRefTo[];
+  description: string;
+  aliases: string[];
+  parent: ApiThreatRefTo | null;
+  subtechniques: ApiThreatRefTo[];
+  tactics: ApiThreatRefTo[];
+  platforms: string[];
+  firstSeen: string | null;
+  lastSeen: string | null;
+  /** Groups and campaigns (and, where held, software) that use this. */
+  usedBy: ApiThreatLink[];
+  software: ApiThreatLink[];
+  /** Techniques by tactic, in ATT&CK's order. A technique serving two tactics appears under both. */
+  techniques: ApiTechniqueGroup[];
+  /** Distinct techniques, however many tactics they serve. */
+  techniqueCount: number;
+  /** Vulnerabilities the source names in the text of a link, with that text. */
+  vulnerabilities: ApiThreatLink[];
+  /** Campaigns attributed to a group, or the group a campaign is attributed to. */
+  campaigns: ApiThreatLink[];
+  attributedTo: ApiThreatLink[];
+  /** Links MISP's threat-actor galaxy states between its actors and ATT&CK. Each is MISP's statement; nothing is merged. */
+  misp: ApiThreatLink[];
+  /** Other things that share one of this one's names. Sharing a name is not evidence of being the same. */
+  sameName: ApiThreatLink[];
+  /** What the stored data cannot show, said plainly. */
+  notes: string[];
+}
+
+/** A short entry for threat lists: a group, campaign or piece of software. */
+export interface ApiThreatSummary extends ApiThreatRefTo {
+  type: ApiThreatType;
+  /** One line: why it is listed. */
+  reason: string;
+  techniqueCount: number;
+  softwareCount: number;
+  firstSeen: string | null;
+  lastSeen: string | null;
+  modified: string | null;
+}
+
+export interface ApiThreatLandscape {
+  basis: ApiBasis | null;
+  release: string | null;
+  counts: { groups: number; campaigns: number; software: number; techniques: number; revoked: number; mispActors: number; sparta: number };
+  /** Campaigns by the date ATT&CK says they were last seen, newest first. */
+  recentCampaigns: ApiThreatSummary[];
+  /** Groups and campaigns that use software named on a stored infrastructure list. */
+  onInfrastructure: { software: ApiThreatRefTo; listed: number; listSource: string; users: ApiThreatSummary[] }[];
+  /** Objects revoked or deprecated in the year to the stored release, newest first, with successors. */
+  changed: { id: string; officialId: string; label: string; status: 'revoked' | 'deprecated'; successor: ApiThreatRefTo | null; modified: string | null }[];
+  notes: string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Investigate and pivot                                               */
+/* ------------------------------------------------------------------ */
+
+/** Anything a pivot can stand on. */
+export interface ApiNode {
+  id: string;
+  kind: string;
+  kindLabel: string;
+  /** For display. An indicator (address, domain, URL) is always defanged here and never a link. */
+  label: string;
+  /** The identifier its owner gives it, where that differs from the label: S0154, AS45090. */
+  officialId: string | null;
+  indicator: boolean;
+}
+
+/**
+ * How a link is made. Stated: a source says so. Mapped: Tesserae's own
+ * table turns a source's wording into an identifier (Methods lists it).
+ * Weak: shared context, such as a network, that many unrelated things share.
+ */
+export type ApiLinkStrength = 'stated' | 'mapped' | 'weak';
+
+export interface ApiPivotEdge {
+  node: ApiNode;
+  /** The source's words for this link, or a plain account of how Tesserae made it. */
+  statement: string | null;
+  refs: ApiThreatRef[];
+  basis: ApiBasis;
+  strength: ApiLinkStrength;
+  /** The object the source named, where Tesserae followed it to a successor or through another step. */
+  via?: ApiThreatRefTo;
+  /** A short figure that orders the list, explained: "on 7 lists". */
+  detail?: string;
+  tier?: ApiTier;
+}
+
+export interface ApiPivotGroup {
+  key: string;
+  title: string;
+  /** How the link is made and how much it means. */
+  note: string | null;
+  strength: ApiLinkStrength;
+  edges: ApiPivotEdge[];
+  /** How many there are in all; `edges` holds the first of them. */
+  total: number;
+}
+
+export interface ApiLookupService {
+  sourceId: string;
+  name: string;
+  /** What the service learns from being asked. */
+  learns: string;
+  state: 'local-only' | 'available' | 'not-reachable';
+}
+
+export interface ApiDossier {
+  node: ApiNode;
+  /** One sentence: what the stored sources say, most telling first. */
+  verdict: string;
+  /** Listed: a stored list names it. Known: sources describe it. Unlisted: nothing stored names it. Special: an address no public list can hold. */
+  verdictLevel: 'listed' | 'known' | 'unlisted' | 'special' | 'unrecognised';
+  statements: ApiStatement[];
+  pivots: ApiPivotGroup[];
+  /** Hosts the gateway refuses to contact while this is open. */
+  guarded: string[];
+  localOnly: boolean;
+  /** Live name resolution is indirect contact with the suspect's name servers. Always off. */
+  liveDns: false;
+  lookups: ApiLookupService[];
+  notes: string[];
+}
+
+export interface ApiInfraList {
+  sourceId: string;
+  basis: ApiBasis;
+  /** What the list holds, in a few words. */
+  what: string;
+  count: number;
+  /** What the stored copy leaves out, if it is a cut-down sample. */
+  sampleNote: string | null;
+}
+
+export interface ApiInfraNetwork {
+  node: ApiNode;
+  c2: number;
+  listed: number;
+  /** Addresses the network announces, where Tesserae holds all its ranges. */
+  addresses: number | null;
+}
+
+export interface ApiInfraSummary {
+  lists: ApiInfraList[];
+  /** Networks holding the most listed command-and-control hosts. */
+  networks: ApiInfraNetwork[];
+  /** Software the lists name, as Tesserae maps their labels. */
+  families: { node: ApiNode; hosts: number; label: string }[];
+  /** An address from the stored C2 list, to start an investigation from. */
+  example: string | null;
   notes: string[];
 }

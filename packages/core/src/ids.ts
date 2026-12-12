@@ -29,6 +29,8 @@ export const ENTITY_KINDS = [
   'actor',
   /** A NOAA space-weather scale: spacewx:G, spacewx:S, spacewx:R. */
   'spacewx',
+  /** A SPARTA technique or threat against space systems: sparta:IA-0001, sparta:DE-0002.01. */
+  'sparta',
 ] as const;
 
 export type EntityKind = (typeof ENTITY_KINDS)[number];
@@ -56,6 +58,7 @@ function normaliseValue(kind: EntityKind, value: string): string {
     case 'country':
     case 'advisory':
     case 'spacewx':
+    case 'sparta':
       return v.toUpperCase();
     case 'sat': {
       // The catalogue number is the identity. An international designator
@@ -98,6 +101,14 @@ export function extractCveIds(text: string): string[] {
 }
 
 /** Numeric ordering. Text ordering puts CVE-2026-99999 after CVE-2026-149694. */
+/**
+ * CVE IDs in prose, including the "CVE 2020-0688" spelling some reports use.
+ * For free text only: structured fields use the strict form.
+ */
+export function extractCveMentions(text: string): string[] {
+  return extractCveIds(text.replace(/\bCVE[\s\u00a0]+(\d{4})-(\d{4,})\b/gi, 'CVE-$1-$2'));
+}
+
 export function compareCveIds(a: string, b: string): number {
   const ma = CVE_EXACT.exec(a.trim());
   const mb = CVE_EXACT.exec(b.trim());

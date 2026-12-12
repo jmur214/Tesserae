@@ -6,7 +6,7 @@
 import type { Endpoint, ParseResult } from './types';
 
 export interface CheckFailure {
-  check: 'empty' | 'rejected' | 'data-time' | 'recency' | 'future' | 'truncated' | 'normalise';
+  check: 'empty' | 'volume' | 'rejected' | 'data-time' | 'recency' | 'future' | 'truncated' | 'normalise';
   message: string;
 }
 
@@ -29,6 +29,15 @@ export function checkResult(endpoint: Endpoint, result: ParseResult, opts: Check
 
   if (result.records.length === 0 && !endpoint.mayBeEmpty) {
     failures.push({ check: 'empty', message: 'No records, and this endpoint is not expected to be empty.' });
+  }
+
+  if (endpoint.minRecords && result.records.length > 0 && result.records.length < endpoint.minRecords) {
+    failures.push({
+      check: 'volume',
+      message:
+        `Only ${result.records.length} records; this list normally holds at least ${endpoint.minRecords.toLocaleString('en-GB')}. ` +
+        'A list this thin may have stopped updating while still serving a valid file.',
+    });
   }
 
   if (endpoint.pageLimit && total >= endpoint.pageLimit) {

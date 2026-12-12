@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "ipsum",
+  "endpoint": "list",
+  "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/ipsum.txt",
+  "capturedAt": "2026-12-11T23:44:25.491Z",
+  "serverDate": "2026-12-11T23:44:25.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "ipsum.txt",
+  "storedEncoding": "identity",
+  "sha256": "c0f4b7cc211d749b4d4882295d5814f67c0f74418cb53122d5cf7a1cf8b35d0f",
+  "bytes": 283416,
+  "truncation": {
+    "kept": "17390 of 153887 addresses, lines verbatim and in the original order: those on 3 or more lists (IPsum’s own level 3), and any address another bundled sample lists. The header is kept whole.",
+    "original": "153887 addresses, 2499929 bytes"
+  },
+  "dataTime": "2026-12-11T02:00:04.000Z"
+}

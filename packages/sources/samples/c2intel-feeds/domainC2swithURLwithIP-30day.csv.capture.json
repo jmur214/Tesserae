@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "c2intel-feeds",
+  "endpoint": "domains",
+  "url": "https://raw.githubusercontent.com/drb-ra/C2IntelFeeds/master/feeds/domainC2swithURLwithIP-30day.csv",
+  "capturedAt": "2026-12-11T23:44:20.868Z",
+  "serverDate": "2026-12-11T23:44:20.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "domainC2swithURLwithIP-30day.csv",
+  "storedEncoding": "identity",
+  "sha256": "50a4b06622814313e5233bb4b82079650454ae74f0f2a7fd0f4fb59cae04ebab",
+  "bytes": 6581,
+  "truncation": null,
+  "dataTime": null
+}

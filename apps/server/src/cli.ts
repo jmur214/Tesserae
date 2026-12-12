@@ -113,6 +113,30 @@ function relatedCves(sourceId: string, endpoint: string): Set<string> {
 }
 
 /**
+ * IPv4 addresses the other bundled samples list, so subsets join up: the
+ * blocklist sample keeps every C2 address, and the network sample keeps
+ * the range of every address either lists.
+ */
+function relatedIps(sourceId: string, c2Only = false): Set<string> {
+  const from: [string, string][] = [
+    ['c2intel-feeds', 'ips'],
+    ['c2intel-feeds', 'domains'],
+  ];
+  if (sourceId === 'ip-asn' && !c2Only) from.push(['ipsum', 'list']);
+  const ips = new Set<string>();
+  for (const [s, e] of from) {
+    const sample = loadSample(s, e);
+    if (!sample || sample.scope !== 'bundled') continue;
+    const res = need(s).parse(e, sample.body, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: null });
+    for (const r of res.records as { ip?: string | null; host?: string; kind?: string }[]) {
+      if (r.kind === 'ip' && r.host) ips.add(r.host);
+      if (r.ip) ips.add(r.ip);
+    }
+  }
+  return ips;
+}
+
+/**
  * The set fetched one request each, worked out from the bundled samples
  * exactly as the running app works it out from its store.
  */
@@ -192,6 +216,8 @@ async function cmdCapture() {
           captureEndpoint(gateway, source, endpoint.name, {
             scope: scopeArg(),
             keepCves: relatedCves(source.manifest.id, endpoint.name),
+            keepIps: relatedIps(source.manifest.id),
+            keepNetworksOf: relatedIps(source.manifest.id, true),
             interest: interestFromSamples(),
             keepPrevious: values['keep-previous'] ? 1 : undefined,
           }),
@@ -228,6 +254,8 @@ function cmdImport() {
     route,
     scope: scopeArg(),
     keepCves: relatedCves(source.manifest.id, endpointName),
+    keepIps: relatedIps(source.manifest.id),
+    keepNetworksOf: relatedIps(source.manifest.id, true),
     notes: [values.notes, h ? `Captured with curl; capture time is the server's Date header.` : 'Imported without headers: capture time is the import time.']
       .filter(Boolean)
       .join(' '),

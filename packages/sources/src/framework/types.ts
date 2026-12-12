@@ -40,6 +40,12 @@ export interface Endpoint {
   pageLimit?: number;
   /** Forecasts and schedules: records dated after the fetch are expected. */
   mayContainFuture?: boolean;
+  /**
+   * The fewest records a healthy response holds. A list that still serves
+   * a valid file but has quietly stopped growing (as Feodo Tracker did, with
+   * five rows) is flagged rather than shown as complete.
+   */
+  minRecords?: number;
   /** Share of records that may fail validation before the run is flagged. */
   rejectTolerance?: number;
   /** Not fetched by the scheduler: only by `capture`. */
@@ -103,6 +109,13 @@ export interface Assembled {
 export interface SubsetContext {
   /** CVE IDs other bundled samples mention, kept so the samples join up. */
   keepCves: ReadonlySet<string>;
+  /** IPv4 addresses other bundled samples list, kept so the samples join up. */
+  keepIps?: ReadonlySet<string>;
+  /**
+   * Addresses whose whole network is kept, not just the range holding them,
+   * so the network's size can be stated offline.
+   */
+  keepNetworksOf?: ReadonlySet<string>;
 }
 
 export interface Subset {

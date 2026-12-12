@@ -56,6 +56,19 @@ describe('egress gateway', () => {
     await expect(g.fetch('a', 'https://data.example.org/x')).resolves.toMatchObject({ status: 200 });
   });
 
+  it('stops every lookup service while local-only is on, which it is from the start', async () => {
+    const calls: Call[] = [];
+    const g = gateway({ 'https://data.example.org/x': ok(), 'https://other.example.org/x': ok() }, calls);
+    g.markLookup('a');
+    expect(g.isLocalOnly()).toBe(true);
+    await expect(g.fetch('a', 'https://data.example.org/x')).rejects.toMatchObject({ code: 'local-only' });
+    // A source that is not a lookup service is unaffected.
+    await expect(g.fetch('b', 'https://other.example.org/x')).resolves.toMatchObject({ status: 200 });
+    g.setLocalOnly(false);
+    await expect(g.fetch('a', 'https://data.example.org/x')).resolves.toMatchObject({ status: 200 });
+    expect(calls.map((c) => c.url)).toEqual(['https://other.example.org/x', 'https://data.example.org/x']);
+  });
+
   it('halts a strict host after an HTTP error until a person resets it', async () => {
     const calls: Call[] = [];
     const g = gateway({ 'https://other.example.org/x': () => new Response('no', { status: 403 }) }, calls);

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "mitre-attack",
+  "endpoint": "enterprise",
+  "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json",
+  "capturedAt": "2026-12-11T23:44:48.280Z",
+  "serverDate": "2026-12-11T23:44:47.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "enterprise-attack.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "55d2a70ed03d721faf59796fd0be8ac9ebc006615b6879f6ec93bd8e20db0653",
+  "bytes": 16764861,
+  "truncation": {
+    "kept": "10085 of 26699 objects of ATT&CK 20.1, each unchanged: every group, campaign, piece of software, technique and tactic; every relationship from a group or campaign; sub-technique, revocation and attribution links; and the techniques of Cobalt Strike, which the bundled infrastructure feeds name. Left out: detection analytics, data components, mitigations, and the techniques of other software. The collection object’s contents list is cut to the objects kept.",
+    "original": "26699 objects, 55277605 bytes"
+  },
+  "dataTime": "2026-11-05T15:11:27.678Z"
+}

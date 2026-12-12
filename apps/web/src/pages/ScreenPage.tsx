@@ -1,8 +1,7 @@
-import { recognise } from '@tesserae/core';
 import { useSources } from '../api';
 import { ModeBadge } from '../components/ModeBadge';
 import { Panel } from '../components/Panel';
-import { setParam, useLocation } from '../router';
+import { setParam } from '../router';
 import type { Screen } from '../screens';
 import p from './Page.module.css';
 import s from './ScreenPage.module.css';
@@ -42,44 +41,6 @@ export function ScreenPage({ screen }: { screen: Screen }) {
           </ul>
         </Panel>
       )}
-    </div>
-  );
-}
-
-export function InvestigatePage({ screen }: { screen: Screen }) {
-  const { search } = useLocation();
-  const query = search.get('q') ?? '';
-  const kinds = query ? recognise(query) : [];
-  return (
-    <div className={p.stack}>
-      <header className={p.head}>
-        <p className={p.kicker}>Investigate</p>
-        <h1 className={p.title}>{query ? 'What this looks like' : screen.purpose}</h1>
-        <span className={s.arrives}>Dossiers arrive in milestone {screen.arrives}</span>
-      </header>
-      {query && (
-        <Panel title={<span className={s.query}>{query}</span>} subtitle="Recognised from its form alone. Nothing has been looked up and nothing was contacted.">
-          {kinds.length ? (
-            <ul className={`${p.list} ${s.kinds}`}>
-              {kinds.map((k) => (
-                <li key={k.id}>
-                  <strong>{k.label}</strong>
-                  {k.confidence === 'likely' ? ' (likely, from its form)' : ''} · <code>{k.id}</code>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={p.muted}>Not a recognised identifier. Searching names and free text arrives with the dossier.</p>
-          )}
-        </Panel>
-      )}
-      <Panel title="How investigation works">
-        <p className={p.muted}>
-          A dossier gathers what stored sources already say about one thing: an address, domain, URL, file hash, network, CVE, satellite,
-          group or country. It is passive only: the thing under investigation is never contacted, probed or resolved, and the app refuses
-          any request to its host while it is open.
-        </p>
-      </Panel>
     </div>
   );
 }

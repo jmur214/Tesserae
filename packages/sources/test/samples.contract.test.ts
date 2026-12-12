@@ -79,7 +79,8 @@ describe('sample records', () => {
       const files = readdirSync(join(BUNDLED_SAMPLES_DIR, dir));
       const referenced = new Set(listSamples(dir).flatMap((x) => [x.meta.file, `${x.path.split('/').pop()}`]));
       const records = files.filter((f) => f.endsWith('.capture.json'));
-      const orphans = files.filter((f) => !f.endsWith('.capture.json') && !referenced.has(f) && f !== 'README.md' && f !== 'history');
+      // A licence a source's terms require to travel with its copies (MITRE's for ATT&CK) is not a sample.
+      const orphans = files.filter((f) => !f.endsWith('.capture.json') && !referenced.has(f) && f !== 'README.md' && f !== 'LICENSE.txt' && f !== 'history');
       expect(orphans, `${dir}: files no capture record describes`).toEqual([]);
       expect(records.length, `${dir}: capture records`).toBeGreaterThan(0);
 

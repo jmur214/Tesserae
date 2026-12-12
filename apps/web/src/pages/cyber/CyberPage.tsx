@@ -10,6 +10,7 @@ import { VulnRow } from '../../components/vuln/VulnRow';
 import type { Row } from '../../export';
 import { setParam, useLocation } from '../../router';
 import { SpacePanel } from './SpacePanel';
+import { ThreatLandscape } from './ThreatLandscape';
 import { TrendingPanel } from './TrendingPanel';
 import { VendorsPanel } from './VendorsPanel';
 import p from '../Page.module.css';
@@ -207,6 +208,7 @@ export function CyberPage() {
           <VendorsPanel />
         </aside>
       </div>
+      <ThreatLandscape />
     </div>
   );
 }

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "c2intel-feeds",
+  "endpoint": "ips",
+  "url": "https://raw.githubusercontent.com/drb-ra/C2IntelFeeds/master/feeds/IPC2s-30day.csv",
+  "capturedAt": "2026-12-11T23:44:20.199Z",
+  "serverDate": "2026-12-11T23:44:20.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "IPC2s-30day.csv",
+  "storedEncoding": "identity",
+  "sha256": "656dd9c216439b9c5af8257628df2c1ad9ced6a69ee57182e3be7069096ce22e",
+  "bytes": 8698,
+  "truncation": null,
+  "dataTime": null
+}

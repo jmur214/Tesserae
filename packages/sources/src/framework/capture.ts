@@ -47,6 +47,10 @@ export interface CaptureOptions {
   scope?: SampleScope;
   /** CVE IDs other bundled samples mention, kept when a subset is taken. */
   keepCves?: ReadonlySet<string>;
+  /** IPv4 addresses other bundled samples list, kept when a subset is taken. */
+  keepIps?: ReadonlySet<string>;
+  /** Addresses whose whole network a subset keeps. */
+  keepNetworksOf?: ReadonlySet<string>;
   /** For endpoints that fetch per vulnerability. Defaults to keepCves for both sets. */
   interest?: CveInterest;
   /**
@@ -80,6 +84,8 @@ export async function captureEndpoint(
       notes: a.notes,
       scope: opts.scope,
       keepCves: opts.keepCves,
+      keepIps: opts.keepIps,
+      keepNetworksOf: opts.keepNetworksOf,
       keepPrevious: opts.keepPrevious,
     });
   }
@@ -95,6 +101,8 @@ export async function captureEndpoint(
     route: 'direct',
     scope: opts.scope,
     keepCves: opts.keepCves,
+    keepIps: opts.keepIps,
+    keepNetworksOf: opts.keepNetworksOf,
     keepPrevious: opts.keepPrevious,
   });
 }
@@ -111,6 +119,8 @@ export interface ImportInfo {
   notes?: string;
   scope?: SampleScope;
   keepCves?: ReadonlySet<string>;
+  keepIps?: ReadonlySet<string>;
+  keepNetworksOf?: ReadonlySet<string>;
   keepPrevious?: number;
 }
 
@@ -124,7 +134,11 @@ export function importCapture(source: DefinedSource, endpointName: string, recei
   let body = received;
   let truncation = info.truncation ?? null;
   if (scope === 'bundled' && endpoint.bundleSubset && !truncation) {
-    const sub = endpoint.bundleSubset(received, { keepCves: info.keepCves ?? new Set() });
+    const sub = endpoint.bundleSubset(received, {
+      keepCves: info.keepCves ?? new Set(),
+      keepIps: info.keepIps ?? new Set(),
+      keepNetworksOf: info.keepNetworksOf ?? new Set(),
+    });
     if (sub) {
       body = sub.body;
       truncation = { kept: sub.kept, original: sub.original };

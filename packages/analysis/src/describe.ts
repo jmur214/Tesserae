@@ -4,6 +4,7 @@
  * stated it, and an unknown is shown as unknown.
  */
 import type { ApiFact } from '@tesserae/core';
+import { defang } from '@tesserae/core';
 import type { CsafAdvisory, CveRecord, KevRecord, LaunchRecord, MsfModule, NucleiTemplate, NvdRecord, OmmRecord, OsvRecord, SatcatRecord } from '@tesserae/sources';
 import { SPACE_SOFTWARE, formatProbability } from '@tesserae/sources';
 
@@ -24,7 +25,30 @@ export const KIND_LABEL: Record<string, string> = {
   report: 'Report',
   conflict: 'News-coded event',
   source: 'Source',
+  attack: 'ATT&CK object',
+  actor: 'Threat actor (MISP)',
+  sparta: 'Space attack technique (SPARTA)',
+  ip: 'IP address',
+  domain: 'Domain',
+  url: 'URL',
+  hash: 'File hash',
+  asn: 'Network',
+  cidr: 'Address range',
 };
+
+const ATTACK_TYPE_LABEL: Record<string, string> = {
+  group: 'Group',
+  campaign: 'Campaign',
+  malware: 'Malware',
+  tool: 'Tool',
+  technique: 'Technique',
+  tactic: 'Tactic',
+};
+
+/** "Group (ATT&CK)", "Technique (ATT&CK)": the kind label for an ATT&CK object, from its type. */
+export function attackKindLabel(type: unknown): string {
+  return `${ATTACK_TYPE_LABEL[String(type)] ?? 'Object'} (ATT&CK)`;
+}
 
 const f = (label: string, value: ApiFact['value'] | undefined, format: ApiFact['format'] = 'text', extra: Partial<ApiFact> = {}): ApiFact => ({
   label,
@@ -268,6 +292,76 @@ export function statementFacts(sourceId: string, body: Body): { facts: ApiFact[]
         ],
       };
     }
+    case 'mitre-attack': {
+      const status = body.revoked
+        ? `Revoked${body.revokedBy ? `: replaced by ${String(body.revokedBy)}` : ''}`
+        : body.deprecated
+          ? 'Deprecated, with no successor'
+          : 'Current';
+      const list = (v: unknown) => (Array.isArray(v) && v.length ? (v as string[]) : null);
+      return {
+        url: (body.url as string | null) ?? null,
+        facts: [
+          f('Type', ATTACK_TYPE_LABEL[String(body.type)] ?? String(body.type)),
+          f('Status', status),
+          f('Other names', list(body.aliases), 'list', { missing: 'None given' }),
+          ...(body.type === 'technique' ? [f('Tactics', list(body.tactics), 'list'), f('Platforms', list(body.platforms), 'list')] : []),
+          ...(body.type === 'campaign'
+            ? [
+                f('First seen, as ATT&CK states it', body.firstSeen as string | null, 'date'),
+                f('Last seen, as ATT&CK states it', body.lastSeen as string | null, 'date'),
+              ]
+            : []),
+          f('First published', body.created as string | null, 'date'),
+          f('Last changed', body.modified as string | null, 'date'),
+          f('Description', body.description as string, 'paragraph'),
+        ],
+      };
+    }
+    case 'misp-galaxy': {
+      const list = (v: unknown) => (Array.isArray(v) && v.length ? (v as string[]) : null);
+      if ('kind' in body) {
+        const kind = { technique: 'Technique', 'sub-technique': 'Sub-technique', threat: 'Threat' }[String(body.kind)] ?? String(body.kind);
+        const refs = list(body.refs);
+        return {
+          url: refs?.find((u) => u.includes('sparta.aerospace.org')) ?? null,
+          facts: [
+            f('Kind', kind),
+            f('Tactics', list(body.tactics), 'list', { missing: 'None stated' }),
+            f('Parent', body.parent as string | null, 'mono', { missing: 'None' }),
+            f('Description', body.description as string, 'paragraph'),
+          ],
+        };
+      }
+      return {
+        url: null,
+        facts: [
+          f('Other names', list(body.synonyms), 'list', { missing: 'None given' }),
+          f('Said to operate from', body.country as string | null, 'text', { missing: 'Not stated', note: 'MISP’s statement, as a country code.' }),
+          f('Suspected state sponsor', body.sponsor as string | null, 'text', { missing: 'Not stated', note: 'From the Council on Foreign Relations’ tracker, as MISP copies it.' }),
+          f('Attribution confidence', body.confidence as number | null, 'number', { unit: '%', digits: 0, missing: 'Not stated', note: 'MISP’s own figure, where given.' }),
+          f('Victims', list(body.victims), 'list', { missing: 'Not stated' }),
+          f('Sectors targeted', list(body.sectors), 'list', { missing: 'Not stated' }),
+          f('Notable incident', body.incident as string | null),
+          f('References', Array.isArray(body.refs) ? body.refs.length : null, 'number', { digits: 0 }),
+          f('Description', (body.description as string) || null, 'paragraph', { missing: 'None given' }),
+        ],
+      };
+    }
+    case 'c2intel-feeds':
+      return {
+        url: 'https://github.com/drb-ra/C2IntelFeeds',
+        facts: [
+          f('Listed as', body.label as string),
+          f('Software, as Tesserae maps the label', body.familyName as string | null, 'text', {
+            missing: 'Not mapped',
+            note: body.family ? `ATT&CK ${String(body.family)}, through Tesserae’s mapping table (Methods).` : undefined,
+          }),
+          f('Path seen', body.path as string | null, 'mono'),
+          f('Address given for it', typeof body.ip === 'string' ? defang(body.ip) : null, 'mono', { missing: 'Not given' }),
+          f('Window', 'Seen in the past 30 days; the list gives no dates per entry'),
+        ],
+      };
     default:
       return { url: null, facts: Object.entries(body).slice(0, 12).map(([k, v]) => f(k, typeof v === 'object' ? JSON.stringify(v) : (v as string | number | null))) };
   }

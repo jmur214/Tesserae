@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "misp-galaxy",
+  "endpoint": "sparta-techniques",
+  "url": "https://raw.githubusercontent.com/MISP/misp-galaxy/main/clusters/sparta-techniques.json",
+  "capturedAt": "2026-12-11T23:44:42.145Z",
+  "serverDate": "2026-12-11T23:44:42.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "sparta-techniques.json",
+  "storedEncoding": "identity",
+  "sha256": "9e4e82b485fd504c4e3e3a02d02b83a928b04a1ac7a975a83e1c46b095d19cad",
+  "bytes": 479593,
+  "truncation": null,
+  "dataTime": null
+}

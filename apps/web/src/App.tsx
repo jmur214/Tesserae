@@ -7,7 +7,9 @@ import { Shell } from './components/Shell';
 import { BriefPage } from './pages/BriefPage';
 import { CyberPage } from './pages/cyber/CyberPage';
 import { MethodsPage } from './pages/MethodsPage';
-import { InvestigatePage, ScreenPage } from './pages/ScreenPage';
+import { InvestigatePage } from './pages/investigate/InvestigatePage';
+import { ScreenPage } from './pages/ScreenPage';
+import { displayId } from './components/Indicator';
 import { SourceDetail } from './pages/SourceDetail';
 import { SourcesPage } from './pages/SourcesPage';
 import { setParam, useLocation } from './router';
@@ -36,8 +38,8 @@ function Route({ path }: { path: string }) {
         <SpacePage />
       </Suspense>
     );
+  if (path === '/investigate') return <InvestigatePage />;
   const screen = screenFor(path);
-  if (screen?.path === '/investigate') return <InvestigatePage screen={screen} />;
   if (screen) return <ScreenPage screen={screen} />;
   return (
     <div className={p.stack}>
@@ -59,7 +61,7 @@ function OpenItem() {
   const sourceId = isSource ? open!.slice('source:'.length) : null;
   const { data } = useSources();
   const item = useItem(open && !isSource ? open : null);
-  const title = isSource ? (data?.sources.find((x) => x.id === sourceId)?.name ?? sourceId) : (item.data?.label ?? open);
+  const title = isSource ? (data?.sources.find((x) => x.id === sourceId)?.name ?? sourceId) : (item.data?.label ?? (open ? displayId(open) : open));
   const kicker = isSource ? 'Source' : (item.data?.kindLabel ?? 'Item');
   return (
     <DetailPanel open={!!open} onClose={() => setParam('open', null)} kicker={kicker} title={title ?? ''}>

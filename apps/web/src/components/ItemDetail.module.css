@@ -44,6 +44,13 @@
   cursor: pointer;
 }
 
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
 .secondary:hover {
   background: var(--surface-hover);
   color: var(--text);

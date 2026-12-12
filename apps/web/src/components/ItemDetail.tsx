@@ -1,9 +1,10 @@
 import type { ApiItem, ApiItemLink } from '@tesserae/core';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Search } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, useItem } from '../api';
 import { exportList } from '../export';
-import { setParam } from '../router';
+import { Link, setParam } from '../router';
+import { displayId, isIndicatorId } from './Indicator';
 import { Basis } from './Basis';
 import { Facts } from './Fact';
 import { SeverityMark } from './SeverityMark';
@@ -11,6 +12,7 @@ import { TimeText } from './TimeText';
 import { WatchButton } from './WatchButton';
 import { VulnUrgency } from './vuln/VulnUrgency';
 import { OrbitDetail } from './orbit/OrbitDetail';
+import { ThreatDetail } from './threat/ThreatDetail';
 import s from './ItemDetail.module.css';
 
 const RELATION: Record<string, { out: string; in: string }> = {
@@ -85,9 +87,14 @@ function Body({ item }: { item: ApiItem }) {
             </span>
           )}
           {where && <span title="As the source reports it">{where}</span>}
-          <code className={s.id}>{item.id}</code>
+          <code className={s.id}>{displayId(item.id)}</code>
         </div>
         <div className={s.actions}>
+          {isIndicatorId(item.id) && (
+            <Link to={`/investigate?q=${encodeURIComponent(item.id)}`} className={s.secondary + ' ' + s.withIcon}>
+              <Search size={14} aria-hidden /> Investigate
+            </Link>
+          )}
           <WatchButton id={item.id} watched={item.watched} />
           <button
             type="button"
@@ -102,6 +109,8 @@ function Body({ item }: { item: ApiItem }) {
       {item.vuln && <VulnUrgency v={item.vuln} />}
 
       {item.orbit && <OrbitDetail o={item.orbit} id={Number(item.id.slice('sat:'.length))} />}
+
+      {item.threat && <ThreatDetail t={item.threat} id={item.id} />}
 
       {item.attention.length > 0 && (
         <section className={s.raised} aria-label="On the brief">
@@ -193,7 +202,7 @@ export function ItemDetail({ id }: { id: string }) {
       <div className={s.stack}>
         <p>Nothing is stored about this yet.</p>
         <p className={s.faint}>
-          No source has said anything about <code>{id}</code>. Nothing was looked up: Tesserae only reads what its sources have already
+          No source has said anything about <code>{displayId(id)}</code>. Nothing was looked up: Tesserae only reads what its sources have already
           published.
         </p>
       </div>

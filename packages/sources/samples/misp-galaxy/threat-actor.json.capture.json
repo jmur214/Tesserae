@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "misp-galaxy",
+  "endpoint": "threat-actor",
+  "url": "https://raw.githubusercontent.com/MISP/misp-galaxy/main/clusters/threat-actor.json",
+  "capturedAt": "2026-12-11T23:44:41.459Z",
+  "serverDate": "2026-12-11T23:44:41.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "threat-actor.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "c85a52c299fbdcec3d583850c6a04d8f7b3b4f753822b19af3d89e0b70c6afeb",
+  "bytes": 1470230,
+  "truncation": null,
+  "dataTime": null
+}

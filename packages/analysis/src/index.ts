@@ -10,3 +10,6 @@ export * from './describe';
 export * from './vulns';
 export * from './orbit';
 export * from './space';
+export * from './threat';
+export * from './infra';
+export * from './pivot';
