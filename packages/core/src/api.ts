@@ -1262,3 +1262,94 @@ export interface ApiCase extends ApiCaseSummary {
   notes: string;
   pinned: ApiCaseItem[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Map                                                                 */
+/* ------------------------------------------------------------------ */
+
+export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'conflict' | 'launches' | 'outages' | 'c2';
+
+/** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
+export interface ApiMapLayerInfo {
+  id: ApiMapLayerId;
+  title: string;
+  domain: Domain;
+  /** Points are placed by coordinates; countries are shaded whole. Only one country layer is shown at a time. */
+  kind: 'points' | 'countries';
+  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'fill';
+  defaultOn: boolean;
+  /** What one mark means. */
+  mark: string;
+  /** How its size or shade is read, if it varies. */
+  scale: string | null;
+  method: string[];
+  sources: { id: string; name: string }[];
+}
+
+/** One thing behind a mark: an event, a launch, an address. */
+export interface ApiMapMember {
+  id: string;
+  label: string;
+  detail: string | null;
+  time: string | null;
+  /** Opens in the detail panel. */
+  open: string | null;
+  /** Or a link inside Tesserae, such as a dossier. Never a link to the thing itself. */
+  href: string | null;
+}
+
+export interface ApiMapPoint {
+  id: string;
+  lat: number;
+  lon: number;
+  label: string;
+  detail: string | null;
+  time: string | null;
+  /** 0 to 1, from the layer's scale. */
+  size: number;
+  /**
+   * How precisely the source placed it: at a point, at a point standing for
+   * a wider area (a flood, a region), or only at a country's centre.
+   */
+  placed: 'point' | 'area' | 'country';
+  /** Set when the brief raises it, at the brief's severity. */
+  severity: Severity | null;
+  /** Opens in the detail panel when the mark is one thing. */
+  open: string | null;
+  /** When the mark stands for several things at one place. */
+  members: ApiMapMember[];
+}
+
+export interface ApiMapCountry {
+  iso2: string;
+  name: string;
+  value: number;
+  /** Shade step, 1 to the layer's number of steps; null when a severity colours it. */
+  step: number | null;
+  severity: Severity | null;
+  label: string;
+  detail: string | null;
+  members: ApiMapMember[];
+  /** Members not listed. */
+  more: number;
+}
+
+export interface ApiMapLayer {
+  id: ApiMapLayerId;
+  /** Shown: marks to draw. Empty: data held, nothing in the window. Not held: no data on this computer. Failed: building it broke. */
+  state: 'shown' | 'empty' | 'not-held' | 'failed';
+  /** Every source the layer reads, each with its own data time. */
+  bases: ApiBasis[];
+  /** One sentence: how many, of what, over what time. */
+  summary: string;
+  points: ApiMapPoint[];
+  countries: ApiMapCountry[];
+  /** The shade steps of a count, for the legend. */
+  steps: { step: number; from: number; to: number | null }[] | null;
+  notes: string[];
+}
+
+export interface ApiMapLayers {
+  layers: ApiMapLayerInfo[];
+  basemap: { asOf: string; notes: string[] };
+}

@@ -53,7 +53,7 @@ import {
   type TleRecord,
 } from '@tesserae/sources';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { BASEMAP } from './countries';
+import { BASEMAP, DISPUTED } from './countries';
 import type { Repos } from './repos';
 
 const DAY_MS = 86_400_000;
@@ -609,6 +609,7 @@ function sendJson(req: FastifyRequest, reply: FastifyReply, body: { json: Buffer
 }
 
 let basemap: { json: Buffer; gz: Buffer } | null = null;
+let disputed: { json: Buffer; gz: Buffer } | null = null;
 
 export function orbitRoutes(app: FastifyInstance, deps: { service: OrbitService; reader: (t?: Date) => IntelReader }): void {
   const { service, reader } = deps;
@@ -620,6 +621,15 @@ export function orbitRoutes(app: FastifyInstance, deps: { service: OrbitService;
     }
     reply.header('cache-control', 'public, max-age=86400');
     return sendJson(req, reply, basemap);
+  });
+  // Natural Earth's breakaway and disputed areas, each with its own note, so maps draw them as disputed.
+  app.get('/api/basemap/disputed', async (req, reply) => {
+    if (!disputed) {
+      const json = readFileSync(DISPUTED);
+      disputed = { json, gz: gzipSync(json) };
+    }
+    reply.header('cache-control', 'public, max-age=86400');
+    return sendJson(req, reply, disputed);
   });
   app.get('/api/orbit/catalog', async (req, reply) => sendJson(req, reply, service.catalog(reader())));
   app.get('/api/orbit/approaches', async (): Promise<ApiApproaches> => service.approaches(reader()));

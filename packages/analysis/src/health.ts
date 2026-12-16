@@ -44,7 +44,7 @@ export function internetHealth(ctx: RuleContext): ApiInternetHealth {
   const underWay = new Set(country.filter((e) => e.body.ongoing).map((e) => e.body.entityCode)).size;
   const regionEvents = events.filter((e) => e.body.entityType === 'region').length;
   notes.push(
-    `IODA holds ${plural(country.length, 'country-level outage event')}; ${plural(underWay, 'country', 'countries')} ${underWay === 1 ? 'has' : 'have'} one under way at the data time on some signal, most of them short or seen by one signal only. Only those that meet the rule are listed. Region-level events (${regionEvents.toLocaleString('en-GB')}) wait for the map.`,
+    `IODA holds ${plural(country.length, 'country-level outage event')}; ${plural(underWay, 'country', 'countries')} ${underWay === 1 ? 'has' : 'have'} one under way at the data time on some signal, most of them short or seen by one signal only. Only those that meet the rule are listed. Region-level events (${regionEvents.toLocaleString('en-GB')}) are not listed or drawn: they need IODA’s own region boundaries.`,
   );
   return {
     outages: { state: 'held', basis: basisOf(src), items, countryEvents: country.length, countriesUnderWay: underWay, regionEvents, notes },

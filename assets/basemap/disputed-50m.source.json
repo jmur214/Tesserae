@@ -1,0 +1,18 @@
+{
+  "name": "Natural Earth 1:50m Cultural Vectors, Admin 0 – Breakaway and disputed areas",
+  "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_breakaway_disputed_areas.geojson",
+  "homepage": "https://www.naturalearthdata.com/",
+  "version": "5.2.0-pre (VERSION file in the repository at retrieval)",
+  "retrieved": "2026-12-16T18:06:16Z",
+  "originalSha256": "e91f0f9518b24355ceec6668f4df874d6f39db7d0bc9ec22d9b14429bfb6be01",
+  "originalBytes": 147141,
+  "licence": "Public domain (Natural Earth terms of use)",
+  "licenceUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "derivation": "Properties reduced to BRK_A3 (id), BRK_NAME (name), NOTE_BRK (note) and SOVEREIGNT (sovereign); coordinates rounded to 3 decimal places; features sorted by name. Built by scripts/build-disputed.mjs.",
+  "notes": [
+    "The note is Natural Earth’s own wording and is shown as written. Natural Earth records these areas; it does not rule on them, and neither does Tesserae.",
+    "Areas with no note: North Borneo."
+  ],
+  "features": 28,
+  "sha256": "9a783b816a94254e28d7e9f34f35db351d40235b7d0ad78a3804a56025f7e8a7"
+}

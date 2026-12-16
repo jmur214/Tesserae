@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sourceId": "ip-country",
+  "endpoint": "ranges",
+  "url": "https://raw.githubusercontent.com/sapics/ip-location-db/main/server-country/",
+  "capturedAt": "2026-12-16T18:09:01.219Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "server-country.zip",
+  "storedEncoding": "identity",
+  "sha256": "54b1206b2e06e8d8bab5f26fbe1d20867e2b5adf6dc92bdf20b34de63592354e",
+  "bytes": 38262,
+  "truncation": {
+    "kept": "4659 of 294257 IPv4 ranges, rows verbatim and in the original order: the range holding each address the bundled C2IntelFeeds, IPsum and Tor exit samples list, and the range holding the first address of each Spamhaus DROP range. package.json is kept whole.",
+    "original": "294257 ranges, 9028933 bytes"
+  },
+  "dataTime": "2026-12-16T11:07:00.000Z",
+  "notes": "Two files from one directory of the repository, byte-exact: package.json (its version carries the build time) and server-country-ipv4.csv. The zip container is ours."
+}

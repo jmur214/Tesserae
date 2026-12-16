@@ -1,0 +1,328 @@
+/**
+ * The world map: an Equal Earth projection in SVG, so area is shown true
+ * and nothing needs a GPU. Countries and disputed areas are projected once;
+ * panning and zooming move one transform, and marks keep their screen size.
+ */
+import type { ApiMapCountry, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
+import { geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
+import type { GeoPermissibleObjects } from 'd3-geo';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import type { DisputedGeo } from '../../api';
+import s from './Map.module.css';
+
+export const W = 960;
+export const H = 470;
+const K_MAX = 16;
+
+export interface BasemapGeo {
+  features: { properties: { iso2: string | null; name: string }; geometry: GeoPermissibleObjects | null }[];
+}
+
+export interface DrawnLayer {
+  info: ApiMapLayerInfo;
+  points: ApiMapPoint[];
+}
+
+export interface Selection {
+  layer: string;
+  kind: 'point' | 'country';
+  id: string;
+}
+
+interface Hover {
+  x: number;
+  y: number;
+  title: string;
+  text: string | null;
+}
+
+/** The tooltip keeps its own state, so moving the pointer re-renders only the tooltip. */
+function Tooltip({ bind }: { bind: (set: (h: Hover | null) => void) => void }) {
+  const [hover, setHover] = useState<Hover | null>(null);
+  useEffect(() => bind(setHover), [bind]);
+  if (!hover) return null;
+  return (
+    <div className={s.tooltip} style={{ left: hover.x, top: hover.y }} role="presentation">
+      <strong>{hover.title}</strong>
+      {hover.text && <span>{hover.text}</span>}
+    </div>
+  );
+}
+
+/** Screen radius of a mark, in viewBox units before zoom. */
+export const radius = (p: Pick<ApiMapPoint, 'size' | 'severity'>) => 3 + p.size * 6 + (p.severity ? 1.5 : 0);
+
+export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['glyph']; x: number; y: number; r: number; className?: string }) {
+  switch (glyph) {
+    case 'diamond':
+      return <path className={className} d={`M${x},${y - r * 1.2}L${x + r * 1.2},${y}L${x},${y + r * 1.2}L${x - r * 1.2},${y}Z`} />;
+    case 'square':
+      return <rect className={className} x={x - r * 0.9} y={y - r * 0.9} width={r * 1.8} height={r * 1.8} />;
+    case 'triangle':
+      return <path className={className} d={`M${x},${y - r * 1.25}L${x + r * 1.1},${y + r * 0.75}L${x - r * 1.1},${y + r * 0.75}Z`} />;
+    default:
+      return <circle className={className} cx={x} cy={y} r={r} />;
+  }
+}
+
+/** A small legend icon for a layer's glyph. */
+export function GlyphIcon({ glyph, placed = 'point' }: { glyph: ApiMapLayerInfo['glyph']; placed?: ApiMapPoint['placed'] }) {
+  if (glyph === 'fill')
+    return (
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
+        <rect x="1.5" y="3" width="13" height="10" rx="2" className={s.iconFill} />
+      </svg>
+    );
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
+      <Glyph glyph={glyph} x={8} y={8} r={4.5} className={`${s.mark} ${s[placed]}`} />
+    </svg>
+  );
+}
+
+export function WorldMap({
+  basemap,
+  disputed,
+  layers,
+  countryLayer,
+  countries,
+  steps,
+  selected,
+  onSelect,
+}: {
+  basemap: BasemapGeo | null;
+  disputed: DisputedGeo | null;
+  layers: DrawnLayer[];
+  countryLayer: ApiMapLayerInfo | null;
+  countries: ApiMapCountry[];
+  steps: number;
+  selected: Selection | null;
+  onSelect: (s: Selection | null) => void;
+}) {
+  const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
+  const path = useMemo(() => geoPath(projection), [projection]);
+  const sphere = useMemo(() => path({ type: 'Sphere' }) ?? '', [path]);
+  const graticule = useMemo(() => path(geoGraticule10()) ?? '', [path]);
+  const land = useMemo(
+    () => (basemap?.features ?? []).map((f, i) => ({ key: `${f.properties.iso2 ?? 'x'}-${i}`, iso2: f.properties.iso2, name: f.properties.name, d: f.geometry ? (path(f.geometry) ?? '') : '' })),
+    [basemap, path],
+  );
+  const hatched = useMemo(
+    () => (disputed?.features ?? []).map((f) => ({ id: f.properties.id, name: f.properties.name, note: f.properties.note, d: f.geometry ? (path(f.geometry as GeoPermissibleObjects) ?? '') : '' })),
+    [disputed, path],
+  );
+  const byIso = useMemo(() => new Map(countries.map((c) => [c.iso2, c])), [countries]);
+
+  const [view, setView] = useState({ k: 1, x: 0, y: 0 });
+  const setHover = useRef<(h: Hover | null) => void>(() => {});
+  const bindTooltip = useCallback((set: (h: Hover | null) => void) => {
+    setHover.current = set;
+  }, []);
+  const svg = useRef<SVGSVGElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  const clamp = useCallback((v: { k: number; x: number; y: number }) => {
+    const k = Math.min(K_MAX, Math.max(1, v.k));
+    return { k, x: Math.min(0, Math.max(W - W * k, v.x)), y: Math.min(0, Math.max(H - H * k, v.y)) };
+  }, []);
+  /** Zoom by a factor about a point in viewBox units. */
+  const zoomAt = useCallback(
+    (factor: number, cx = W / 2, cy = H / 2) =>
+      setView((v) => {
+        const k = Math.min(K_MAX, Math.max(1, v.k * factor));
+        const f = k / v.k;
+        return clamp({ k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f });
+      }),
+    [clamp],
+  );
+  const toView = (clientX: number, clientY: number) => {
+    const m = svg.current?.getScreenCTM();
+    if (!m) return { x: W / 2, y: H / 2 };
+    const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  };
+
+  // The wheel zooms the map, so it must not also scroll the page: a non-passive listener.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const p = toView(e.clientX, e.clientY);
+      zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018)), p.x, p.y);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
+  // Dragging pans; two fingers pinch. A press that moved is not a click.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const moved = useRef(0);
+  const onPointerDown = (e: RPointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch' && view.k === 1 && pointers.current.size === 0) {
+      // At the whole-world view one finger scrolls the page; panning starts once zoomed in.
+      pointers.current.set(e.pointerId, toView(e.clientX, e.clientY));
+      moved.current = 0;
+      return;
+    }
+    pointers.current.set(e.pointerId, toView(e.clientX, e.clientY));
+    moved.current = 0;
+  };
+  const onPointerMove = (e: RPointerEvent<SVGSVGElement>) => {
+    const prev = pointers.current.get(e.pointerId);
+    if (!prev) return;
+    const now = toView(e.clientX, e.clientY);
+    if (pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.entries()];
+      const other = a![0] === e.pointerId ? b![1] : a![1];
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(now.x - other.x, now.y - other.y);
+      if (before > 0) zoomAt(after / before, (now.x + other.x) / 2, (now.y + other.y) / 2);
+      moved.current += 10;
+    } else if (!(e.pointerType === 'touch' && view.k === 1)) {
+      const dx = now.x - prev.x;
+      const dy = now.y - prev.y;
+      moved.current += Math.abs(dx) + Math.abs(dy);
+      // Captured only once it is a drag, so a plain click still reaches the mark under it.
+      const el = e.currentTarget as Element;
+      if (moved.current >= 3 && !el.hasPointerCapture?.(e.pointerId)) el.setPointerCapture?.(e.pointerId);
+      // The point under the pointer moves with it: in viewBox units the shift is direct.
+      setView((v) => clamp({ ...v, x: v.x + dx, y: v.y + dy }));
+    }
+    pointers.current.set(e.pointerId, now);
+  };
+  const onPointerUp = (e: RPointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(e.pointerId);
+  };
+  const clicked = () => moved.current < 6;
+
+  // One handler for every mark: each carries its tooltip in data attributes.
+  const onHover = (e: RPointerEvent<SVGSVGElement>) => {
+    const el = (e.target as Element).closest('[data-tip]');
+    const r = box.current?.getBoundingClientRect();
+    // A tap selects, and the card says what it is: no tooltip for touch.
+    if (!el || !r || e.pointerType === 'touch') return setHover.current(null);
+    setHover.current({ x: e.clientX - r.left, y: e.clientY - r.top, title: el.getAttribute('data-tip') ?? '', text: el.getAttribute('data-tip-text') });
+  };
+
+  const fillOf = (iso2: string | null) => {
+    const c = iso2 ? byIso.get(iso2) : undefined;
+    if (!c) return undefined;
+    if (c.severity) return s[`sev_${c.severity}`];
+    return s[`step${Math.round(((c.step ?? 1) / steps) * 5)}`];
+  };
+
+  const k = view.k;
+
+  // The land does not change with pan or zoom: drawn once per change of data or selection.
+  const landLayer = useMemo(
+    () =>
+      land.map((c) => {
+        const data = c.iso2 ? byIso.get(c.iso2) : undefined;
+        const sel = selected?.kind === 'country' && selected.id === c.iso2;
+        return (
+          <path
+            key={c.key}
+            d={c.d}
+            data-tip={c.name}
+            data-tip-text={data?.label}
+            className={`${s.land} ${fillOf(c.iso2) ?? ''} ${data ? s.hasData : ''} ${sel ? s.selectedLand : ''}`}
+            onClick={(e) => {
+              if (!data || !countryLayer || !clicked()) return;
+              e.stopPropagation();
+              onSelect({ layer: countryLayer.id, kind: 'country', id: data.iso2 });
+            }}
+          />
+        );
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [land, byIso, selected, countryLayer, steps],
+  );
+
+  // Marks keep roughly their size on screen as the map zooms.
+  const scale = Math.pow(k, 0.85);
+  const marks = useMemo(
+    () =>
+      layers.map((l) =>
+        l.points.map((p) => {
+          const xy = projection([p.lon, p.lat]);
+          if (!xy) return null;
+          const r = radius(p) / scale;
+          const sel = selected?.kind === 'point' && selected.layer === l.info.id && selected.id === p.id;
+          return (
+            <g
+              key={`${l.info.id}:${p.id}`}
+              className={`${s.point} ${sel ? s.selectedPoint : ''}`}
+              data-tip={p.label}
+              data-tip-text={p.detail ?? undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (clicked()) onSelect({ layer: l.info.id, kind: 'point', id: p.id });
+              }}
+            >
+              <circle cx={xy[0]} cy={xy[1]} r={r + 5 / scale} className={s.hit} />
+              <Glyph glyph={l.info.glyph} x={xy[0]} y={xy[1]} r={r} className={`${s.mark} ${s[p.placed]} ${p.severity ? s[`sev_${p.severity}`] : ''}`} />
+            </g>
+          );
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [layers, scale, selected, projection],
+  );
+
+  return (
+    <div className={s.mapBox} ref={box}>
+      <svg
+        ref={svg}
+        className={s.svg}
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="World map. The list view gives the same marks as text."
+        style={{ touchAction: k > 1 ? 'none' : 'pan-y' }}
+        onPointerDown={onPointerDown}
+        onPointerMove={(e) => {
+          onPointerMove(e);
+          onHover(e);
+        }}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={() => setHover.current(null)}
+        onClick={() => clicked() && onSelect(null)}
+      >
+        <defs>
+          <pattern id="map-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="4" className={s.hatchLine} />
+          </pattern>
+        </defs>
+        <g transform={`translate(${view.x},${view.y}) scale(${k})`}>
+          <path d={sphere} className={s.water} />
+          <path d={graticule} className={s.graticule} />
+          {landLayer}
+          {hatched.map((a) => (
+            <path
+              key={a.id}
+              d={a.d}
+              className={s.disputed}
+              data-tip={`${a.name}: disputed or breakaway area`}
+              data-tip-text={a.note ? `Natural Earth: ${a.note}.` : 'Natural Earth gives no note.'}
+            />
+          ))}
+          {marks}
+        </g>
+      </svg>
+      <Tooltip bind={bindTooltip} />
+      <div className={s.zoom}>
+        <button type="button" onClick={() => zoomAt(2)} aria-label="Zoom in" disabled={k >= K_MAX}>
+          <Plus size={16} aria-hidden />
+        </button>
+        <button type="button" onClick={() => zoomAt(0.5)} aria-label="Zoom out" disabled={k <= 1}>
+          <Minus size={16} aria-hidden />
+        </button>
+        <button type="button" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label="Show the whole world" disabled={k === 1}>
+          <RotateCcw size={16} aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}

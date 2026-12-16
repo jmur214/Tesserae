@@ -16,6 +16,8 @@ export interface Country {
 export const COUNTRIES_AS_OF = '2026-12-11T19:16:06Z';
 
 export const BASEMAP = join(REPO_ROOT, 'assets/basemap/countries-50m.geojson');
+/** Breakaway and disputed areas, with Natural Earth's note for each (assets/basemap/disputed-50m.source.json). */
+export const DISPUTED = join(REPO_ROOT, 'assets/basemap/disputed-50m.geojson');
 
 let cached: Country[] | null = null;
 

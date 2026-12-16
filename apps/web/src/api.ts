@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApiApproaches,
   ApiAttentionList,
@@ -20,6 +20,8 @@ import type {
   ApiInfraSummary,
   ApiItem,
   ApiLaunches,
+  ApiMapLayer,
+  ApiMapLayers,
   ApiMethods,
   ApiPosture,
   ApiSearch,
@@ -36,6 +38,11 @@ import type {
   ApiWatches,
 } from '@tesserae/core';
 import type { GeoJson } from './orbit/globe';
+
+/** Natural Earth's breakaway and disputed areas, each with its note. */
+export interface DisputedGeo {
+  features: { properties: { id: string; name: string; note: string | null; sovereign: string | null }; geometry: GeoJson['features'][number]['geometry'] }[];
+}
 
 export class ApiError extends Error {
   constructor(
@@ -100,6 +107,15 @@ export const useSpaceSoftware = () => useQuery({ queryKey: ['vulns', 'space'], q
 /* Space */
 export const useOrbitCatalog = () => useQuery({ queryKey: ['orbit', 'catalog'], queryFn: () => get<ApiOrbitCatalog>('/api/orbit/catalog'), staleTime: 10 * 60_000, refetchInterval: 30 * 60_000 });
 export const useBasemap = () => useQuery({ queryKey: ['basemap'], queryFn: () => get<GeoJson>('/api/basemap/countries'), staleTime: Infinity });
+export const useDisputed = () => useQuery({ queryKey: ['basemap', 'disputed'], queryFn: () => get<DisputedGeo>('/api/basemap/disputed'), staleTime: Infinity });
+
+/* Map */
+export const useMapLayers = () => useQuery({ queryKey: ['map', 'layers'], queryFn: () => get<ApiMapLayers>('/api/map/layers'), staleTime: 10 * 60_000 });
+/** Every layer on its own request: one that fails leaves the others drawn. */
+export const useMapLayerData = (ids: string[]) =>
+  useQueries({
+    queries: ids.map((id) => ({ queryKey: ['map', 'layer', id], queryFn: () => get<ApiMapLayer>(`/api/map/layers/${id}`), refetchInterval: BRIEF_REFRESH })),
+  });
 export const useApproaches = () =>
   useQuery({
     queryKey: ['orbit', 'approaches'],

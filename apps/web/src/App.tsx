@@ -21,6 +21,8 @@ import p from './pages/Page.module.css';
 const OrbitPage = lazy(() => import('./pages/orbit/OrbitPage'));
 // The pass planner pulls in SGP4: loaded only when the Space screen opens.
 const SpacePage = lazy(() => import('./pages/space/SpacePage'));
+// The map pulls in its projection and the 1:50m basemap: loaded only when the Map screen opens.
+const MapPage = lazy(() => import('./pages/map/MapPage'));
 
 function Route({ path }: { path: string }) {
   if (path === '/') return <BriefPage />;
@@ -37,6 +39,12 @@ function Route({ path }: { path: string }) {
     return (
       <Suspense fallback={<p className={p.muted}>Loading…</p>}>
         <SpacePage />
+      </Suspense>
+    );
+  if (path === '/map')
+    return (
+      <Suspense fallback={<p className={p.muted}>Loading the map…</p>}>
+        <MapPage />
       </Suspense>
     );
   if (path === '/investigate') return <InvestigatePage />;

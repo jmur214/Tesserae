@@ -44,7 +44,7 @@ test.describe('offline', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^CVE-2026-149694: .* Its urgency tier is/);
 
     await page.goto('/methods');
-    await expect(page.getByRole('heading', { name: 'Internet outages' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Attention rules' }).getByRole('heading', { name: 'Internet outages' })).toBeVisible();
     await shot(page, 'methods', info.project.name);
 
     await page.goto('/sources');

@@ -122,7 +122,7 @@ function relatedIps(sourceId: string, c2Only = false): Set<string> {
     ['c2intel-feeds', 'ips'],
     ['c2intel-feeds', 'domains'],
   ];
-  if (sourceId === 'ip-asn' && !c2Only) from.push(['ipsum', 'list'], ['tor-exits', 'exits'], ['spamhaus-drop', 'ranges']);
+  if ((sourceId === 'ip-asn' || sourceId === 'ip-country') && !c2Only) from.push(['ipsum', 'list'], ['tor-exits', 'exits'], ['spamhaus-drop', 'ranges']);
   const ips = new Set<string>();
   for (const [s, e] of from) {
     const sample = loadSample(s, e);

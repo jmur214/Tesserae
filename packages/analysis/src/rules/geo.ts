@@ -125,7 +125,7 @@ export const outages: Rule = {
   method: [
     'Reads IODA country-level outage events. IODA watches routing data (BGP), active probing of address blocks, a network telescope and Google traffic.',
     'Raises a country with an outage still under way that has lasted 2 hours or more, or one that ended in the last 24 hours after 6 hours or more. Elevated; high when a second, independent signal shows an outage in the same country overlapping it by an hour or more.',
-    'Telescope-only detections are left out: in captured data they ran for weeks across dozens of countries at once, which points at the instrument, not the internet. Region-level events are kept for the map, not raised here.',
+    'Telescope-only detections are left out: in captured data they ran for weeks across dozens of countries at once, which points at the instrument, not the internet. Region-level events are not raised: Tesserae does not hold IODA’s region boundaries.',
     `When one signal shows outages starting in the same 5-minute interval in ${CLUSTER_MIN} or more countries, those outages are left out unless a second signal agrees for that country, and the list says so. In captured data the routing signal began outages in 62 countries on several continents at the same moment; unrelated networks do not fail in step, so this points at the measurement. A real shared cause, such as a cut submarine cable, shows in more than one signal and is still raised.`,
   ],
   run(ctx) {

@@ -76,6 +76,14 @@
   --data: #0f7c9c;
   --data-soft: color-mix(in oklab, var(--data) 38%, var(--surface));
 
+  /* The map: quiet land and water, so only marks and shading carry meaning. */
+  --map-water: #e8edf0;
+  --map-land: #fbfbf9;
+  --map-border: #c4c3bc;
+  --map-graticule: rgb(20 22 26 / 6%);
+  --map-mark: #39424d;
+  --map-disputed: #8a8f97;
+
   --sidebar-w: 232px;
   --topbar-h: 56px;
   --content-max: 1180px;
@@ -124,4 +132,11 @@
 
   --data: #3fa3c6;
   --data-soft: color-mix(in oklab, var(--data) 40%, var(--surface));
+
+  --map-water: #0e1215;
+  --map-land: #20252b;
+  --map-border: #3d434b;
+  --map-graticule: rgb(255 255 255 / 5%);
+  --map-mark: #cfd5dc;
+  --map-disputed: #79808a;
 }

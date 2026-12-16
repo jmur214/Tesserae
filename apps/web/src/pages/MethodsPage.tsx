@@ -1,5 +1,5 @@
 import { EVIDENCE_KIND_LABEL, type ApiRuleMethod, type EvidenceKind, type Severity } from '@tesserae/core';
-import { useMethods } from '../api';
+import { useMapLayers, useMethods } from '../api';
 import { ModeBadge } from '../components/ModeBadge';
 import { Panel } from '../components/Panel';
 import { SeverityMark } from '../components/SeverityMark';
@@ -120,6 +120,8 @@ export function MethodsPage() {
       <RulesPanel />
       <TiersPanel />
       <NewsPanel />
+
+      <MapPanel />
 
       <Panel title="Kinds of evidence" subtitle="Findings count how many independent kinds support them, not how many sources.">
         <dl className={s.terms}>
@@ -244,6 +246,49 @@ function NewsPanel() {
           </span>
         ))}
       </p>
+    </Panel>
+  );
+}
+
+/** The map's layers, from the text each layer carries in code. */
+function MapPanel() {
+  const q = useMapLayers();
+  return (
+    <Panel
+      title="Map layers"
+      subtitle="What each layer on the Map screen draws, how each mark is placed, and what it leaves out."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      <div className={s.rules}>
+        {q.data?.layers.map((l) => (
+          <section key={l.id} className={s.ruleGroup} aria-label={l.title}>
+            <h3 className={s.ruleDomain}>{l.title}</h3>
+            <div className={s.body}>
+              <p>
+                {l.mark}
+                {l.scale ? ` ${l.scale}` : ''}
+              </p>
+              {l.method.map((m) => (
+                <p key={m}>{m}</p>
+              ))}
+            </div>
+            <p className={s.ruleSources}>
+              Reads:{' '}
+              {l.sources.map((src, i) => (
+                <span key={src.id}>
+                  {i > 0 && ', '}
+                  <button type="button" className="linklike" onClick={() => setParam('open', `source:${src.id}`)}>
+                    {src.name}
+                  </button>
+                </span>
+              ))}
+            </p>
+          </section>
+        ))}
+        {q.data && <p className={s.body}>{q.data.basemap.notes.join(' ')}</p>}
+      </div>
     </Panel>
   );
 }

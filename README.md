@@ -23,9 +23,10 @@ one person, running on their own machine.
 
 Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
 intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
-are complete.
+are complete. M5 (geopolitics and the map) is in progress: the Map screen is
+built.
 
-**The Brief** answers the main questions from 40 sources across cyber,
+**The Brief** answers the main questions from 41 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -97,6 +98,18 @@ software are never merged by name; each dossier lists what else shares a
 name and says that is not evidence of being the same.
 
 ![Headlines that name something Tesserae holds](docs/screenshots/m4/news-desktop.png)
+
+**The Map screen** draws what Tesserae holds by layer: earthquakes,
+GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,
+not verified"), launch pads with the launches due from each, and, shaded by
+country, internet outages or command-and-control addresses. Borders are
+Natural Earth's de facto lines, with 28 disputed and breakaway areas hatched
+and Natural Earth's own note for each. Every layer has a legend, its sources
+and data times, its method, and its own state, so one that fails or is not
+held says so while the rest still draw. Severity colour is kept for what the
+brief raises. A list view gives the same marks as text.
+
+![The Map screen, offline, from stored samples](docs/screenshots/m5/map-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
 time and a hash of the raw response, with your notes. Cyber objects export as

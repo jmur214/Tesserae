@@ -274,7 +274,7 @@ a suspect name live are both excluded.
 
 | Dataset | Gives | Access | Sample in repo | Status | Notes |
 |---|---|---|---|---|---|
-| sapics/ip-location-db | IP to network (`origin-asn`) and IP to country | GitHub releases | Yes (PDDL) | Changed (D) | Rewritten 2026-06-18: old dataset names and paths return 404. 448,000 IPv4 rows, 27 MB. Avoid the GeoLite2 variants (restrictive licence). |
+| sapics/ip-location-db | IP to network (`origin-asn`) and IP to country (`server-country`) | GitHub releases; the raw repository paths still answer | Yes (PDDL) | Changed (D) | Rewritten 2026-06-18: old dataset names and paths return 404. 448,000 IPv4 rows, 27 MB. Avoid the GeoLite2 variants (restrictive licence). The registry-based `geo-whois-asn-country` is gone (404 on 2026-12-16); `server-country` (294,257 IPv4 ranges, 9 MB) estimates where a server is, not who registered it, so the `ip-country` source and the map label it an estimate. Its build time is the package version (3.0.202612161107 → 2026-12-16 11:07 UTC). |
 | Public Suffix List | Registrable-domain parsing | GitHub | Yes (MPL-2.0) | Live (D) | |
 | ipverse/asn-info | Network names | GitHub | To settle | Live (D) | Only needed if `origin-asn` names prove insufficient. |
 
@@ -362,7 +362,7 @@ as such, plus your own receiver.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| Natural Earth | Borders, disputed areas, country codes | Keyless | Yes (public domain) | Live, static (D) | Shows de facto control, with about 100 disputed features as a separate layer. The plain two-letter code field is `-99` for some states: use the alternative field. |
+| Natural Earth | Borders, disputed areas, country codes | Keyless | Yes (public domain) | Live, static (D) | Shows de facto control, with about 100 disputed features as a separate layer. The plain two-letter code field is `-99` for some states: use the alternative field. The map bundles the 1:50m breakaway and disputed set: 28 areas, each with Natural Earth's own note, drawn hatched over the de facto borders. |
 | geoBoundaries | Finer administrative boundaries if needed | Keyless | Yes (CC BY 4.0) | Live (D) | Each country file shows that state's own claim, so files overlap. |
 
 ---

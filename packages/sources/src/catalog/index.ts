@@ -10,7 +10,7 @@ import { metasploit, nuclei, pocInGithub } from './exploit-evidence';
 import { feeds } from './feeds';
 import { gdacs } from './gdacs';
 import { gdeltEvents } from './gdelt';
-import { c2IntelFeeds, ipAsn, ipsum } from './infrastructure';
+import { c2IntelFeeds, ipAsn, ipCountry, ipsum } from './infrastructure';
 import { ioda } from './ioda';
 import { launchLibrary } from './launch-library';
 import { mispGalaxy } from './misp-galaxy';
@@ -41,6 +41,7 @@ export const SOURCES: DefinedSource[] = [
   c2IntelFeeds,
   ipsum,
   ipAsn,
+  ipCountry,
   spamhausDrop,
   torExits,
   ransomlook,
@@ -76,6 +77,7 @@ export {
   torExits,
   c2IntelFeeds,
   ipAsn,
+  ipCountry,
   ipsum,
   mispGalaxy,
   mitreAttack,
@@ -107,7 +109,7 @@ export type { KevRecord } from './cisa-kev';
 export type { AttackMatrix, AttackObject, AttackObjectType, AttackRecord, AttackRef, AttackRelationship, AttackRelease } from './attack';
 export { attackCitations, attackPlainText } from './attack';
 export type { MispActor, MispRecord, MispRelated, SpartaItem } from './misp-galaxy';
-export type { AsnRange, C2Host, ListedIp } from './infrastructure';
+export type { AsnRange, C2Host, CountryRange, ListedIp } from './infrastructure';
 export type { DropNetwork, DropRange, DropRecord, TorExit } from './network-lists';
 export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';

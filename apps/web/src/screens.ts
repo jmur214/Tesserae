@@ -14,7 +14,7 @@ export interface Screen {
 
 export const SCREENS: Screen[] = [
   { path: '/', label: 'Brief', icon: Newspaper, group: 'overview', purpose: 'Overall posture, what needs attention, and what changed since you last looked.' },
-  { path: '/map', label: 'Map', icon: Map, group: 'overview', arrives: 'M5', purpose: 'Events, hazards and outages on a map with switchable layers.', domains: ['geo', 'cyber'] },
+  { path: '/map', label: 'Map', icon: Map, group: 'overview', purpose: 'What the brief raises on a map, with earthquakes, disaster alerts, news-coded conflict, launches, outages and attacker infrastructure as switchable layers, each with its source and data time.', domains: ['geo', 'cyber'] },
   { path: '/orbit', label: 'Orbit', icon: Orbit, group: 'overview', purpose: 'A 3D globe of tracked objects with one clock, close approaches and their replay.', domains: ['space'] },
   { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', purpose: 'Vulnerabilities by urgency, with the evidence for each, what moved this week, space software and vendors.', domains: ['cyber'] },
   { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', arrives: 'M5', purpose: 'Instability, interference, hazards, sanctions and warnings by country.', domains: ['geo'] },

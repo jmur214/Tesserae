@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M4 complete; M5 is next*
+*Plan v1 · 2026-12-11 · Status: M0 to M4 complete; M5 in progress (part 1, the map, done)*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -771,7 +771,8 @@ Deviations and what is not done, with the reason:
   needs an account (key 3 in section 10).
 - **Purpose is not shown.** The public catalogue has owner, type and launch,
   but no purpose field; a source for it has not been chosen.
-- **Launch sites and hazard areas** wait for the map in M5.
+- **Launch sites and hazard areas** wait for the map in M5. Launch sites
+  are on the map since M5 part 1; hazard areas wait for the warnings reader.
 
 ### M4 · Threat landscape, investigate and pivot
 
@@ -895,6 +896,62 @@ Deviations and what is not done, with the reason:
   matches in known hot spots, with differences explained.
 - A parsed hazard area is checked against its source text for 20 real warnings.
 - Five country pages reviewed end to end.
+
+**Progress (2026-12-16): part 1, the map**
+
+The Map screen is built on data Tesserae already holds. It runs offline from
+the bundled samples on desktop and phone, and a list view gives the same marks
+as text.
+
+- **Basemap.** Natural Earth's de facto borders on an Equal Earth projection,
+  with 28 breakaway and disputed areas hatched over them, each with Natural
+  Earth's own note ("Admin. by Russia; Claimed by Ukraine"). The map records
+  these areas; it does not rule on them.
+- **Point layers.** Earthquakes (USGS), hazards current or ended within 30
+  days and, off by default, the past year (GDACS), conflict reports from the
+  24 hours before GDELT's newest event, grouped by place, and launch pads with
+  the launches due from each (Launch Library 2).
+- **Country layers.** Internet outages (IODA) and, off by default,
+  command-and-control addresses by country, shaded in five fixed steps.
+- **Each layer** has a legend, its sources with data times, its method, and
+  its own state: shown, none, not held or failed. A layer that throws shows
+  "Failed" with the message and the others still draw; a server test forces
+  this.
+- **Severity colour is kept for what the brief raises.** A mark is coloured
+  only when a brief rule raised it, and the header says how many such things
+  are on the map.
+- **IP to country** is a new source: sapics' server-country table (PDDL),
+  which places 206 listed addresses in 28 countries. It estimates where a
+  server is, not who registered it, and the layer says so.
+
+What building against real data changed:
+
+- **The planned country table is gone.** sapics' registry-based
+  `geo-whois-asn-country` returns 404; `server-country` is what remains under
+  a redistributable licence, and it is an estimate, so it is labelled one.
+- **GDELT places some events only at country level.** 32 of 219 conflict
+  events in the sample carry a country centroid, not a place. They are drawn
+  and listed as "placed at country level", not as if the centroid were where
+  it happened.
+- **Launch times come with stated precision down to a quarter.** "Quarter 4"
+  means only the quarter is known; it is shown as "Q4 2026, quarter only",
+  and the Space screen now says the same.
+- **GDACS country lists hold empty entries.** They are cleaned before
+  display instead of showing ", ,".
+- **IODA reports region-level outages** (1,006 in one capture) whose
+  boundaries Tesserae does not hold. They are counted and not drawn; the
+  brief's rule and the health panel now say so in the same words.
+
+Not done yet, with the reason:
+
+- **UCDP, sanctions, navigational and airspace warnings, GNSS interference
+  and spoofing** need hosts this environment does not reach yet (UCDP,
+  OFAC, the UK and EU sanctions services, the UN list, NGA, the FAA's TFR
+  service, adsb.lol, GPSJam). Each will be captured before its reader is
+  written.
+- **The country page and the Geo screen** follow once those layers exist.
+- **Outages are not in the offline view**, as in M4: IODA's terms do not
+  allow its data to be shared, so the layer says how to collect it.
 
 ### M6 · Fusion
 

@@ -17,3 +17,4 @@ export * from './exposure';
 export * from './lookup';
 export * from './news';
 export * from './health';
+export * from './map';

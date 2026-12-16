@@ -27,6 +27,10 @@ export function netText(l: Pick<ApiLaunch, 'net' | 'netPrecision'>, zone: 'utc' 
   if (p === 'hour') return `${formatTime(l.net, zone)}, to the hour`;
   if (p === 'day' || p.startsWith('24')) return formatDate(l.net, zone);
   if (p === 'month') return `${formatDate(l.net, zone).replace(/^\d+ /, '')}, month only`;
+  // Launch Library writes "Quarter 4" and "Year": the date it gives is only a placeholder within them.
+  const q = /^quarter (\d)$/.exec(p)?.[1];
+  if (q) return `Q${q} ${l.net.slice(0, 4)}, quarter only`;
+  if (p === 'year') return `${l.net.slice(0, 4)}, year only`;
   if (p) return `${formatDate(l.net, zone)} (${l.netPrecision})`;
   return `${formatTime(l.net, zone)}, precision not stated`;
 }

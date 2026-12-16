@@ -6,7 +6,9 @@
  *   ipsum          addresses with the number of public blocklists that list
  *                  them (stamparm/ipsum);
  *   ip-asn         which network announces each address (origin-asn, from
- *                  public routing data, via sapics/ip-location-db).
+ *                  public routing data, via sapics/ip-location-db);
+ *   ip-country     which country each address is placed in (server-country,
+ *                  same repository): an estimate, country-level only.
  *
  * Nothing here contacts a listed address. The lists are downloaded whole
  * from GitHub and looked up locally.
@@ -247,17 +249,20 @@ export function versionTime(version: string): string | null {
   return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00.000Z` : null;
 }
 
-async function assembleAsn(ctx: AssembleContext) {
-  const pkg = await ctx.fetchBytes(`${ILD}package.json`);
-  const csv = await ctx.fetchBytes(`${ILD}origin-asn-ipv4.csv`);
-  return {
-    body: zip({ 'package.json': pkg, 'origin-asn-ipv4.csv': csv }),
-    url: ILD,
-    notes: 'Two files from one directory of the repository, byte-exact: package.json (its version carries the build time) and origin-asn-ipv4.csv. The zip container is ours.',
+/** One dataset directory of the repository: its package.json (which dates it) and one CSV, byte-exact. */
+function ildAssembler(base: string, file: string) {
+  return async (ctx: AssembleContext) => {
+    const pkg = await ctx.fetchBytes(`${base}package.json`);
+    const csv = await ctx.fetchBytes(`${base}${file}`);
+    return {
+      body: zip({ 'package.json': pkg, [file]: csv }),
+      url: base,
+      notes: `Two files from one directory of the repository, byte-exact: package.json (its version carries the build time) and ${file}. The zip container is ours.`,
+    };
   };
 }
 
-function asnParts(body: Uint8Array): { version: string | null; csv: string } {
+function ildParts(body: Uint8Array, file: string): { version: string | null; csv: string } {
   const files = unzip(body);
   const pkg = files['package.json'];
   let version: string | null = null;
@@ -268,7 +273,7 @@ function asnParts(body: Uint8Array): { version: string | null; csv: string } {
       version = null;
     }
   }
-  return { version, csv: files['origin-asn-ipv4.csv'] ? text(files['origin-asn-ipv4.csv']) : '' };
+  return { version, csv: files[file] ? text(files[file]) : '' };
 }
 
 /** First address at or after `s` in a sorted list, by binary search. */
@@ -354,12 +359,12 @@ export const ipAsn = defineSource<AsnRange>({
       format: 'zip',
       sample: 'origin-asn.zip',
       minRecords: 1_000,
-      assemble: assembleAsn,
+      assemble: ildAssembler(ILD, 'origin-asn-ipv4.csv'),
       bundleSubset: asnSubset,
     },
   ],
   parse(_endpoint, body) {
-    const { version, csv } = asnParts(body);
+    const { version, csv } = ildParts(body, 'origin-asn-ipv4.csv');
     const named = new Set<number>();
     const rows = csvRows(csv, ',').filter((r) => r.length >= 3);
     const { records, rejected } = collect(rows, (r): AsnRange | null => {
@@ -371,6 +376,97 @@ export const ipAsn = defineSource<AsnRange>({
       if (named.has(asn) || !name) return [s, e, asn];
       named.add(asn);
       return [s, e, asn, name];
+    });
+    const t = version ? versionTime(version) : null;
+    return { records, rejected, dataTime: t, newest: t };
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/* server-country                                                      */
+/* ------------------------------------------------------------------ */
+
+/** One IPv4 range and the country it is placed in: first and last address as unsigned integers, ISO 3166-1 alpha-2. */
+export type CountryRange = [start: number, end: number, cc: string];
+
+const ILD_COUNTRY = 'https://raw.githubusercontent.com/sapics/ip-location-db/main/server-country/';
+
+/** The range holding each address another bundled sample lists, so the samples join up. */
+export function countrySubset(body: Uint8Array, ctx: SubsetContext): Subset | null {
+  const files = unzip(body);
+  const csv = files['server-country-ipv4.csv'];
+  if (!csv) return null;
+  const want = [...(ctx.keepIps ?? [])]
+    .map(ipv4ToInt)
+    .filter((n): n is number => n !== null)
+    .sort((a, b) => a - b);
+  const lines = text(csv).split('\n').filter((l) => l.trim());
+  const kept = lines.filter((l) => {
+    const [a, b] = l.split(',', 3);
+    const s = ipv4ToInt(a ?? '');
+    const e = ipv4ToInt(b ?? '');
+    return s !== null && e !== null && anyWithin(want, s, e);
+  });
+  return {
+    body: zip({ ...files, 'server-country-ipv4.csv': new TextEncoder().encode(kept.join('\n') + '\n') }),
+    kept:
+      `${kept.length} of ${lines.length} IPv4 ranges, rows verbatim and in the original order: the range holding each address the bundled ` +
+      'C2IntelFeeds, IPsum and Tor exit samples list, and the range holding the first address of each Spamhaus DROP range. package.json is kept whole.',
+    original: `${lines.length} ranges, ${csv.byteLength} bytes`,
+  };
+}
+
+export const ipCountry = defineSource<CountryRange>({
+  manifest: {
+    id: 'ip-country',
+    name: 'IP to country (server-country)',
+    provider: 'sapics/ip-location-db, from registry statistics, routing data and operator geofeeds',
+    homepage: 'https://github.com/sapics/ip-location-db',
+    description:
+      'The country each IPv4 range is placed in, compiled daily from the regional registries’ public statistics, public routing archives and the geofeeds network operators publish. Country-level only, and an estimate. Used offline: no lookup leaves the machine.',
+    domains: ['cyber', 'geo'],
+    evidenceKind: 'network',
+    milestone: 'M5',
+    status: 'live',
+    hosts: ['raw.githubusercontent.com'],
+    auth: { kind: 'none', env: [] },
+    cadence: { updatesEverySeconds: 86_400, fetchEverySeconds: 7 * 86_400, staleAfterSeconds: 60 * 86_400 },
+    licence: {
+      name: 'PDDL 1.0',
+      url: 'https://opendatacommons.org/licenses/pddl/1-0/',
+      attribution: 'server-country from sapics/ip-location-db, Public Domain Dedication and License 1.0.',
+      redistribution: 'bundled',
+    },
+    storageClass: 'reference',
+    defaults: { order: 'By first address, ascending.', pagination: 'None: one file per address family.' },
+    traps: [
+      'A country, not a place: there are no coordinates, and the country is an estimate. Hosting, cloud and VPN addresses are often used from somewhere else entirely.',
+      'server-country favours where the server or relay sits; its sibling user-country favours where the people using it are. Tesserae places infrastructure, so it reads server-country.',
+      'The repository does not use registry WHOIS for places (several registries forbid it), so a country here is not the registrant’s address either.',
+      'Codes are ISO 3166-1 alpha-2, plus a few the registries use that are not countries. The CSV has no header and no date: the build time is read from the package version next to it.',
+    ],
+  },
+  endpoints: [
+    {
+      name: 'ranges',
+      description: 'Every IPv4 range the dataset places, with its country code, and the version that dates it.',
+      url: ILD_COUNTRY,
+      format: 'zip',
+      sample: 'server-country.zip',
+      minRecords: 1_000,
+      assemble: ildAssembler(ILD_COUNTRY, 'server-country-ipv4.csv'),
+      bundleSubset: countrySubset,
+    },
+  ],
+  parse(_endpoint, body) {
+    const { version, csv } = ildParts(body, 'server-country-ipv4.csv');
+    const rows = csvRows(csv, ',').filter((r) => r.length >= 3);
+    const { records, rejected } = collect(rows, (r): CountryRange | null => {
+      const s = ipv4ToInt(r[0] ?? '');
+      const e = ipv4ToInt(r[1] ?? '');
+      const cc = (r[2] ?? '').trim().toUpperCase();
+      if (s === null || e === null || e < s || !/^[A-Z]{2}$/.test(cc)) return null;
+      return [s, e, cc];
     });
     const t = version ? versionTime(version) : null;
     return { records, rejected, dataTime: t, newest: t };
