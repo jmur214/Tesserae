@@ -38,6 +38,11 @@ test.describe('investigate', () => {
     await expect(passive).toContainText('has not contacted 1[.]117[.]74[.]144');
     await expect(passive).toContainText('Live name lookup is off');
     await expect(passive.getByRole('switch', { name: 'Local only' })).toBeChecked();
+    // The lookup service says what it would learn, and is not asked: the app is offline.
+    const lookup = page.getByRole('region', { name: 'Ask RIPEstat' });
+    await expect(lookup).toContainText('RIPE NCC learns');
+    await expect(lookup).toContainText('running offline, so RIPEstat cannot be asked');
+    await expect(lookup.getByRole('button')).toHaveCount(0);
     // Defanged wherever it is shown, and never a link.
     await expect(page.getByText('1.117.74.144', { exact: true })).toHaveCount(0);
     await noIndicatorLinks(page, ['1.117.74.144']);

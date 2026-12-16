@@ -16,8 +16,18 @@ const DOMAIN_LABEL: Record<Domain, string> = { cyber: 'Cyber', geo: 'Geopolitics
 const open = (id: string) => setParam('open', `source:${id}`);
 
 function SourceRow({ source }: { source: ApiSource }) {
-  const sampleAt = source.endpoints.map((e) => e.sample?.capturedAt).filter((t): t is string => !!t).sort().at(-1) ?? null;
-  const liveAt = source.endpoints.map((e) => e.obtainedAt).filter((t): t is string => !!t).sort().at(-1) ?? null;
+  const sampleAt =
+    source.endpoints
+      .map((e) => e.sample?.capturedAt)
+      .filter((t): t is string => !!t)
+      .sort()
+      .at(-1) ?? null;
+  const liveAt =
+    source.endpoints
+      .map((e) => e.obtainedAt)
+      .filter((t): t is string => !!t)
+      .sort()
+      .at(-1) ?? null;
   const problem = source.endpoints.find((e) => e.lastRun?.outcome === 'failed');
   return (
     <li className={s.row}>
@@ -30,18 +40,25 @@ function SourceRow({ source }: { source: ApiSource }) {
         </span>
       </div>
       <p className={s.desc}>{source.description}</p>
-      <div className={s.meta}>
-        <ModeBadge mode={source.mode} at={source.mode === 'sample' ? sampleAt : liveAt} dataTime={source.dataTime} />
-        {source.dataTime ? (
-          <span>
-            data <TimeText iso={source.dataTime} /> ({formatAge(ageOf(source.dataTime))} old)
-          </span>
-        ) : (
-          <span>no data yet</span>
-        )}
-        <span>{source.licence.name}</span>
-        {problem && <span className={s.problem}>Last attempt failed</span>}
-      </div>
+      {source.lookup ? (
+        <div className={s.meta}>
+          <span>Lookup service: asked only when you press its button in Investigate, never while Local only is on. Answers are shown, never stored.</span>
+          <span>{source.licence.name}</span>
+        </div>
+      ) : (
+        <div className={s.meta}>
+          <ModeBadge mode={source.mode} at={source.mode === 'sample' ? sampleAt : liveAt} dataTime={source.dataTime} />
+          {source.dataTime ? (
+            <span>
+              data <TimeText iso={source.dataTime} /> ({formatAge(ageOf(source.dataTime))} old)
+            </span>
+          ) : (
+            <span>no data yet</span>
+          )}
+          <span>{source.licence.name}</span>
+          {problem && <span className={s.problem}>Last attempt failed</span>}
+        </div>
+      )}
     </li>
   );
 }
@@ -51,9 +68,9 @@ export function SourcesPage() {
   const data = q.data;
   const offline = data?.offline ?? true;
   const attention = data ? data.sources.map((x) => ({ x, why: attentionReason(x, offline) })).filter((a) => a.why) : [];
-  const counts = data
-    ? (['live', 'cached', 'sample', 'none'] as const).map((m) => [m, data.sources.filter((x) => x.mode === m).length] as const).filter(([, n]) => n)
-    : [];
+  const collected = data?.sources.filter((x) => !x.lookup) ?? [];
+  const lookups = (data?.sources.length ?? 0) - collected.length;
+  const counts = (['live', 'cached', 'sample', 'none'] as const).map((m) => [m, collected.filter((x) => x.mode === m).length] as const).filter(([, n]) => n);
   const domains: Domain[] = ['cyber', 'geo', 'space'];
 
   return (
@@ -72,7 +89,8 @@ export function SourcesPage() {
         subtitle={
           data && (
             <span className={s.summary}>
-              {data.sources.length} sources: {counts.map(([m, n]) => `${n} ${m === 'none' ? 'not collected' : m}`).join(', ')}.{' '}
+              {data.sources.length} sources: {counts.map(([m, n]) => `${n} ${m === 'none' ? 'not collected' : m}`).join(', ')}
+              {lookups ? `, and ${lookups} lookup ${lookups === 1 ? 'service' : 'services'} asked only on request` : ''}.{' '}
               {offline ? 'Live collection is off.' : 'Collecting live.'}
             </span>
           )

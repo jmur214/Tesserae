@@ -95,6 +95,7 @@ export function describeSource(source: DefinedSource, store: IntelStore, gateway
     stale: counted.some((e) => e.stale),
     halted,
     endpoints,
+    lookup: m.lookup ? { learns: m.lookup.learns } : null,
   };
 }
 

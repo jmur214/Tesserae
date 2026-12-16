@@ -1,0 +1,57 @@
+{
+ "messages": [
+  [
+   "info",
+   "[redacted 90 chars]"
+  ]
+ ],
+ "see_also": [],
+ "version": "3.4",
+ "data_call_name": "routing-status",
+ "data_call_status": "supported",
+ "cached": false,
+ "expiry": "2026-12-16T17:13:58.761388",
+ "query_id": "[redacted 51 chars]",
+ "process_time": 30424,
+ "server_id": "app184",
+ "build_version": "v0.13.0-2026.12.16",
+ "pipeline": "1579273",
+ "status": "ok",
+ "status_code": 200,
+ "time": "2026-12-16T17:08:58.768974",
+ "data": {
+  "first_seen": {
+   "prefix": "2402:4e00::/35",
+   "origin": "45090",
+   "time": "2011-05-21T08:00:00"
+  },
+  "last_seen": {
+   "prefix": "121.51.208.0/23",
+   "origin": "45090",
+   "time": "2026-12-16T16:00:00"
+  },
+  "visibility": {
+   "v4": {
+    "ris_peers_seeing": 324,
+    "total_ris_peers": 324
+   },
+   "v6": {
+    "ris_peers_seeing": 315,
+    "total_ris_peers": 315
+   }
+  },
+  "announced_space": {
+   "v4": {
+    "prefixes": 2222,
+    "ips": 6213888
+   },
+   "v6": {
+    "prefixes": 47,
+    "48s": 65536
+   }
+  },
+  "observed_neighbours": 18,
+  "resource": "45090",
+  "query_time": "2026-12-16T08:00:00"
+ }
+}

@@ -80,6 +80,8 @@ export interface ApiSource {
   stale: boolean;
   halted: string | null;
   endpoints: ApiEndpoint[];
+  /** A lookup service: asked about one thing at a person's request, its answers shown and never stored. */
+  lookup: { learns: string } | null;
 }
 
 export interface ApiSourceDetail extends ApiSource {
@@ -1037,6 +1039,31 @@ export interface ApiLookupService {
   /** What the service learns from being asked. */
   learns: string;
   state: 'local-only' | 'available' | 'not-reachable';
+}
+
+export interface ApiLookupFact {
+  label: string;
+  value: string;
+  /** Something the fact names that can be investigated in turn. */
+  node: ApiNode | null;
+}
+
+/** A lookup service's answer, asked for by a person. Shown, never stored. */
+export interface ApiLookupResult {
+  sourceId: string;
+  name: string;
+  /** The resource as sent to the service, and nothing else. */
+  asked: string;
+  obtainedAt: string;
+  /** The answer's own time: for routing data, the collectors' latest snapshot. */
+  dataTime: string | null;
+  summary: string;
+  facts: ApiLookupFact[];
+  /** The service's own messages, then what the answer does and does not mean. */
+  notes: string[];
+  refs: ApiThreatRef[];
+  attribution: string;
+  stored: false;
 }
 
 export interface ApiDossier {

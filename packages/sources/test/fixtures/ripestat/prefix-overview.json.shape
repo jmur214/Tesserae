@@ -1,0 +1,50 @@
+{
+ "messages": [
+  [
+   "warning",
+   "[redacted 105 chars]"
+  ]
+ ],
+ "see_also": [
+  {
+   "relation": "less-specific",
+   "resource": "1.116.0.0/15"
+  }
+ ],
+ "version": "1.3",
+ "data_call_name": "prefix-overview",
+ "data_call_status": "supported",
+ "cached": false,
+ "expiry": "2026-12-16T17:13:24.670300",
+ "query_id": "[redacted 51 chars]",
+ "process_time": 224,
+ "server_id": "app184",
+ "build_version": "v0.13.0-2026.12.16",
+ "pipeline": "1579273",
+ "status": "ok",
+ "status_code": 200,
+ "time": "2026-12-16T17:08:24.672106",
+ "data": {
+  "is_less_specific": true,
+  "announced": true,
+  "asns": [
+   {
+    "asn": 45090,
+    "holder": "[redacted 66 chars]"
+   }
+  ],
+  "related_prefixes": [
+   "1.116.0.0/15"
+  ],
+  "resource": "1.117.64.0/18",
+  "type": "prefix",
+  "block": {
+   "resource": "1.0.0.0/8",
+   "desc": "[redacted 25 chars]",
+   "name": "[redacted 32 chars]"
+  },
+  "actual_num_related": 1,
+  "query_time": "2026-12-16T08:00:00",
+  "num_filtered_out": 0
+ }
+}

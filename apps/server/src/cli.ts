@@ -207,6 +207,11 @@ async function cmdCapture() {
   const skip = new Set((values.skip ?? '').split(',').filter(Boolean));
   const gateway = createGateway();
   const sources = target === 'all' ? SOURCES : [need(target)];
+  // A lookup service is asked only about the fixed examples in its endpoints, and only when named on purpose.
+  if (target !== 'all' && sources[0]!.manifest.lookup) {
+    gateway.setLocalOnly(false);
+    console.log(`  ! ${target} is a lookup service: capturing asks it about its endpoints' fixed examples.`);
+  }
   let failed = 0;
   for (const source of sources) {
     if (skip.has(source.manifest.id)) continue;

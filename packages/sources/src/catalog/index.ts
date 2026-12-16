@@ -17,6 +17,7 @@ import { mispGalaxy } from './misp-galaxy';
 import { spamhausDrop, torExits } from './network-lists';
 import { hibpBreaches } from './breaches';
 import { ransomlook } from './ransomware';
+import { ripestat } from './ripestat';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -44,6 +45,7 @@ export const SOURCES: DefinedSource[] = [
   torExits,
   ransomlook,
   hibpBreaches,
+  ripestat,
   ...feeds,
   ioda,
   cloudflareRadar,
@@ -68,6 +70,7 @@ export function getSource(id: string): DefinedSource | undefined {
 
 export {
   hibpBreaches,
+  ripestat,
   ransomlook,
   spamhausDrop,
   torExits,
@@ -110,6 +113,8 @@ export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';
 export type { ClaimRecord } from './ransomware';
 export { groupId, victimDomain } from './ransomware';
+export type { RipeAsOverview, RipeOrigin, RipePrefixOverview, RipeRecord, RipeRoutingStatus } from './ripestat';
+export { RIPESTAT_BASE, ripestatRequests } from './ripestat';
 export type { FamilyMapping } from './c2-families';
 export { C2_FAMILIES, familyOf } from './c2-families';
 export type { CveRecord, CvssScore, SsvcAssessment } from './cve-list';

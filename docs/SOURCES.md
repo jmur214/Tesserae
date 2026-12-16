@@ -209,7 +209,7 @@ None of the three is used.
 | IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. Re-checked directly: with no entity type, a 7-day request holds thousands of network-level events and comes back oldest first, so a limit of 500 returned only events that began before the window. Fetched per entity type instead: about 330 country and 1,000 region events a week. A full page is flagged as cut off. |
 | OONI | Censorship incidents and measurements | Keyless, rate-limited | To settle | Live (D) | Not for bulk pulls. |
 | Cloudflare Radar | Outage annotations, routing hijacks and leaks | Free token | Yes (CC BY-NC 4.0, attribution) | Live (S) | The bundled offline sample for this panel. |
-| RIPEstat, RIS Live | Routing and network lookups, live routing stream | Keyless | Local only: terms forbid redistribution | Live (D) | 8 concurrent requests. Identify the app in the `sourceapp` parameter. Credit RIPE NCC. |
+| RIPEstat | Routing and registry lookups in Investigate (M4) | Keyless | Local only: terms forbid redistribution | Live (D) | A lookup service: see below. RIS Live (the live routing stream) is not used yet. |
 | GRIP (Georgia Tech) | Routing-hijack events | Keyless | Local only | Live, restrictive (D) | Academic and educational use only. Held back unless that fits. |
 | Internet Society Pulse | Shutdown tracker | Free token | To settle | Changed (S) | |
 
@@ -244,6 +244,7 @@ a suspect name live are both excluded.
 
 | Service | Gives | Access | Status | Notes |
 |---|---|---|---|---|
+| RIPEstat (M4, built) | Who announces an address, range or network, since when, how widely it is seen, route objects, registry block | Keyless | Live (D) | Re-checked 2026-12-16. Asked only when a person presses the button, never while Local only is on, never about a domain or a private address; answers are shown and never stored. Two requests a lookup, one after the other (RIPEstat allows 8 at once). The `sourceapp` parameter is optional and only asked of regular heavy users, so none is sent: it would name the app to RIPE. Times have no zone and are UTC. An address is answered with its covering announced prefix, with a message saying so. Tested in CI from shape fixtures of a local capture. The first live answers showed 45.9.168.0/24 (on DROP) announced now by AS211619 but first seen from AS64487, so a change of origin is stated. |
 | Shodan InternetDB | Open ports, hostnames, known vulnerabilities for an IP | Keyless | Live (D) | Non-commercial use. |
 | RDAP via IANA bootstrap | Registration data | Keyless | Live (D) | Some registry endpoints are plain HTTP. |
 | urlscan.io search | Past scans of a URL or domain | Keyless: 100/hour. Free key raises it. | Live (D) | Search only, never submit. |

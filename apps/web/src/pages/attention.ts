@@ -4,6 +4,8 @@ import { ageOf, formatAge } from '../time';
 /** Why a source needs a person's attention, in a sentence, or null. Order: most actionable first. */
 export function attentionReason(s: ApiSource, offline: boolean): string | null {
   if (s.halted) return `Paused after an error (${s.halted}). Nothing will contact it until you reset it.`;
+  // A lookup service holds nothing by design: it is asked on request and its answers are not stored.
+  if (s.lookup) return null;
   if (!s.auth.configured) {
     return s.mode === 'none'
       ? `Needs ${s.auth.env.join(' and ')} before it can be collected. No sample yet.`

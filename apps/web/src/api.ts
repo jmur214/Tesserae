@@ -10,6 +10,7 @@ import type {
   ApiChanges,
   ApiDossier,
   ApiHealth,
+  ApiLookupResult,
   ApiLookupService,
   ApiThreatLandscape,
   ApiRansomware,
@@ -147,6 +148,23 @@ export function useLocalOnly() {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['privacy'] });
       void qc.invalidateQueries({ queryKey: ['investigate'] });
+    },
+  });
+}
+
+/** Ask a lookup service about one thing, at a person's request. The server refuses while local-only is on. */
+export function useRipestatLookup() {
+  return useMutation({
+    mutationFn: async (q: string): Promise<ApiLookupResult> => {
+      const res = await fetch('/api/lookups/ripestat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ q }),
+        credentials: 'same-origin',
+      });
+      const body = (await res.json().catch(() => null)) as (ApiLookupResult & { message?: string }) | null;
+      if (!res.ok) throw new ApiError(res.status, body?.message ?? `The lookup answered ${res.status}`);
+      return body!;
     },
   });
 }

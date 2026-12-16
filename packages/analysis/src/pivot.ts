@@ -60,7 +60,7 @@ export function indicatorNode(kind: 'ip' | 'domain' | 'url', value: string): Api
   return { id: entityId(kind, value), kind, kindLabel: KIND_LABEL[kind] ?? kind, label: defang(value), officialId: null, indicator: true };
 }
 
-function asnNode(ctx: PivotContext, asn: number): ApiNode {
+export function asnNode(ctx: PivotContext, asn: number): ApiNode {
   const name = ctx.infra.asnNames.get(asn) ?? ctx.infra.dropNetworks.get(asn)?.name;
   return { id: entityId('asn', `AS${asn}`), kind: 'asn', kindLabel: 'Network', label: name ? `AS${asn} · ${name}` : `AS${asn}`, officialId: `AS${asn}`, indicator: false };
 }
@@ -117,7 +117,7 @@ export function canonicalCidr(value: string): { cidr: string; start: number; end
   return { cidr: `${intToIpv4(c.start)}/${bits}`, start: c.start, end: c.end, bits };
 }
 
-function cidrNode(ctx: PivotContext, value: string): ApiNode | null {
+export function cidrNode(ctx: PivotContext, value: string): ApiNode | null {
   const c = canonicalCidr(value);
   if (!c) return null;
   const listed = ctx.infra.drop.find((d) => d.start === c.start && d.end === c.end);

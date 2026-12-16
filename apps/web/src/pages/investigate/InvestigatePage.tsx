@@ -1,13 +1,14 @@
-import type { ApiDossier, ApiLinkStrength, ApiPivotEdge, ApiPivotGroup } from '@tesserae/core';
-import { ArrowRight, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react';
+import type { ApiDossier, ApiLinkStrength, ApiNode, ApiPivotEdge, ApiPivotGroup } from '@tesserae/core';
+import { ArrowRight, ChevronRight, ExternalLink, Send, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, useDossier, useInfra, useLocalOnly, usePrivacy, useThreats } from '../../api';
+import { ApiError, useDossier, useInfra, useLocalOnly, usePrivacy, useRipestatLookup, useThreats } from '../../api';
 import { AddToCase } from '../../components/AddToCase';
 import { Basis } from '../../components/Basis';
 import { Facts } from '../../components/Fact';
 import { Indicator, displayId } from '../../components/Indicator';
 import { Panel } from '../../components/Panel';
 import { TierMark } from '../../components/TierMark';
+import { TimeText } from '../../components/TimeText';
 import { navigate, setParam, useLocation } from '../../router';
 import p from '../Page.module.css';
 import s from './Investigate.module.css';
@@ -215,6 +216,104 @@ function PassiveStrip({ d }: { d: ApiDossier }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Lookups: asked only when a person presses the button                */
+/* ------------------------------------------------------------------ */
+
+const LOOKUP_KINDS = new Set(['ip', 'cidr', 'asn']);
+
+function LookupPanel({ d, onPivot }: { d: ApiDossier; onPivot: (n: ApiNode) => void }) {
+  const service = d.lookups.find((l) => l.sourceId === 'ripestat');
+  const ask = useRipestatLookup();
+  if (!service || !LOOKUP_KINDS.has(d.node.kind) || d.verdictLevel === 'special') return null;
+  const resource = d.node.officialId ?? d.node.label.replaceAll('[.]', '.');
+  const a = ask.data;
+  return (
+    <Panel title="Ask RIPEstat" subtitle="Routing and registry facts from RIPE NCC, asked for now. Shown here, never stored.">
+      {!a && (
+        <>
+          <p className={s.learns}>
+            <strong>RIPE NCC learns:</strong> {service.learns}
+          </p>
+          {service.state === 'available' ? (
+            <button type="button" className={s.ask} disabled={ask.isPending} onClick={() => ask.mutate(resource)}>
+              <Send size={15} aria-hidden />{' '}
+              {ask.isPending ? (
+                'Asking RIPEstat…'
+              ) : (
+                <>
+                  Ask about {d.node.indicator ? <Indicator value={d.node.label} /> : resource}
+                </>
+              )}
+            </button>
+          ) : (
+            <p className={s.faint}>
+              {service.state === 'local-only'
+                ? 'Local only is on, so RIPEstat is not asked. Turn it off above to ask.'
+                : 'The app is running offline, so RIPEstat cannot be asked.'}
+            </p>
+          )}
+          {ask.isError && (
+            <p className={s.lookupError} role="alert">
+              {(ask.error as Error).message}
+            </p>
+          )}
+        </>
+      )}
+      {a && (
+        <div className={s.lookup}>
+          <p className={s.lookupSummary}>{a.summary}</p>
+          <dl className={s.lookupFacts}>
+            {a.facts.map((f) => (
+              <div key={`${f.label}-${f.value}`}>
+                <dt>{f.label}</dt>
+                <dd>
+                  {f.node ? (
+                    <button type="button" className="linklike" onClick={() => onPivot(f.node!)}>
+                      {f.value}
+                    </button>
+                  ) : (
+                    f.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {a.notes.length > 0 && (
+            <ul className={s.notes}>
+              {a.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+          <p className={s.faint}>
+            {a.name} · asked <TimeText iso={a.obtainedAt} />
+            {a.dataTime ? (
+              <>
+                {' '}
+                · routing data <TimeText iso={a.dataTime} />
+              </>
+            ) : (
+              ' · no data time stated'
+            )}{' '}
+            · not stored
+          </p>
+          <p className={s.faint}>
+            {a.attribution}{' '}
+            {a.refs.map((r) =>
+              r.url ? (
+                <a key={r.name} href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={s.ref}>
+                  {r.name} <ExternalLink size={12} aria-hidden />
+                </a>
+              ) : null,
+            )}
+          </p>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* The page                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -377,6 +476,7 @@ export function InvestigatePage() {
                   </article>
                 ))}
               </Panel>
+              <LookupPanel key={data.node.id} d={data} onPivot={(n) => go(n.id, data.node.id, [...path, data.node.id])} />
             </aside>
           </div>
         </div>

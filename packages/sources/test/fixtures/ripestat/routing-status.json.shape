@@ -1,0 +1,66 @@
+{
+ "messages": [
+  [
+   "info",
+   "[redacted 94 chars]"
+  ],
+  [
+   "info",
+   "[redacted 90 chars]"
+  ]
+ ],
+ "see_also": [],
+ "version": "3.4",
+ "data_call_name": "routing-status",
+ "data_call_status": "supported",
+ "cached": false,
+ "expiry": "2026-12-16T17:13:25.899389",
+ "query_id": "[redacted 51 chars]",
+ "process_time": 929,
+ "server_id": "app184",
+ "build_version": "v0.13.0-2026.12.16",
+ "pipeline": "1579273",
+ "status": "ok",
+ "status_code": 200,
+ "time": "2026-12-16T17:08:25.901969",
+ "data": {
+  "first_seen": {
+   "prefix": "1.117.64.0/18",
+   "origin": "45090",
+   "time": "2021-03-25T00:00:00"
+  },
+  "last_seen": {
+   "prefix": "1.117.64.0/18",
+   "origin": "45090",
+   "time": "2026-12-16T16:00:00"
+  },
+  "visibility": {
+   "v4": {
+    "ris_peers_seeing": 323,
+    "total_ris_peers": 324
+   },
+   "v6": {
+    "ris_peers_seeing": 0,
+    "total_ris_peers": 0
+   }
+  },
+  "origins": [
+   {
+    "origin": 45090,
+    "route_objects": [
+     "APNIC",
+     "RADB"
+    ]
+   }
+  ],
+  "less_specifics": [
+   {
+    "prefix": "1.116.0.0/15",
+    "origin": 45090
+   }
+  ],
+  "more_specifics": [],
+  "resource": "1.117.64.0/18",
+  "query_time": "2026-12-16T08:00:00"
+ }
+}
