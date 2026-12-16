@@ -34,6 +34,7 @@ export const KIND_LABEL: Record<string, string> = {
   hash: 'File hash',
   asn: 'Network',
   cidr: 'Address range',
+  breach: 'Data breach',
 };
 
 const ATTACK_TYPE_LABEL: Record<string, string> = {

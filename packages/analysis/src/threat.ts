@@ -25,10 +25,13 @@ import type {
   AttackRecord,
   AttackRelationship,
   AttackRelease,
+  BreachRecord,
   C2Host,
+  ClaimRecord,
   MispActor,
   SpartaItem,
 } from '@tesserae/sources';
+import { groupId, victimDomain } from '@tesserae/sources';
 import { attackCitations, attackPlainText } from '@tesserae/sources';
 import { basisOf, type EndpointState, type IntelReader } from './reader';
 
@@ -52,6 +55,11 @@ export const THREAT_TYPE_LABEL: Record<ApiThreatType | 'vulnerability', string> 
   sparta: 'Space attack technique (SPARTA)',
   vulnerability: 'Vulnerability',
 };
+
+/** Kind labels for things that are not ATT&CK or MISP objects. */
+export const RANSOM_GROUP_LABEL = 'Ransomware group (RansomLook)';
+export const BREACH_LABEL = 'Data breach (HIBP)';
+export const CLAIM_LABEL = 'Ransomware claim';
 
 /** MISP's relation words, as a sentence fragment about the actor. */
 const MISP_VERB: Record<string, string> = {
@@ -97,6 +105,17 @@ export interface ThreatIndex {
   /** Normalised name → entity IDs that carry it as a name or other name. */
   names: Map<string, Set<string>>;
   infrastructure: EndpointState<C2Host>[];
+  claimsState: EndpointState<ClaimRecord> | null;
+  claimsBasis: ApiBasis | null;
+  /** RansomLook group entity ID → its name and claims, newest first. */
+  ransomGroups: Map<string, { name: string; claims: ClaimRecord[] }>;
+  claimsByUuid: Map<string, ClaimRecord>;
+  /** Victim domain → claims naming it. */
+  claimsByDomain: Map<string, ClaimRecord[]>;
+  breachState: EndpointState<BreachRecord> | null;
+  breachBasis: ApiBasis | null;
+  breaches: Map<string, BreachRecord>;
+  breachesByDomain: Map<string, BreachRecord[]>;
 }
 
 function push<K, V>(m: Map<K, V[]>, k: K, v: V) {
@@ -221,6 +240,30 @@ export function buildThreatIndex(r: IntelReader): ThreatIndex {
     (x): x is EndpointState<C2Host> => !!x,
   );
 
+  const claimsState = r.endpoint<ClaimRecord>('ransomlook', 'recent');
+  const ransomGroups = new Map<string, { name: string; claims: ClaimRecord[] }>();
+  const claimsByUuid = new Map<string, ClaimRecord>();
+  const claimsByDomain = new Map<string, ClaimRecord[]>();
+  for (const c of [...(claimsState?.records ?? [])].sort((a, b) => b.discovered.localeCompare(a.discovered))) {
+    const gid = groupId(c.group);
+    const g = ransomGroups.get(gid) ?? { name: c.group, claims: [] };
+    g.claims.push(c);
+    ransomGroups.set(gid, g);
+    claimsByUuid.set(c.uuid, c);
+    const d = victimDomain(c.victim);
+    if (d) push(claimsByDomain, d, c);
+  }
+  for (const [gid, g] of ransomGroups) addName(g.name, gid);
+
+  const breachState = r.endpoint<BreachRecord>('hibp-breaches', 'breaches');
+  const breaches = new Map((breachState?.records ?? []).map((b) => [b.name, b]));
+  const breachesByDomain = new Map<string, BreachRecord[]>();
+  for (const b of breaches.values()) if (b.domain) push(breachesByDomain, b.domain, b);
+  const basisFor = (id: string, st: EndpointState<unknown> | null) => {
+    const src = r.source(id);
+    return src && st ? basisOf(src, { dataTime: st.dataTime, obtainedAt: st.obtainedAt, stale: st.stale }) : null;
+  };
+
   return {
     attackState,
     mispState,
@@ -245,6 +288,15 @@ export function buildThreatIndex(r: IntelReader): ThreatIndex {
     sparta,
     names,
     infrastructure,
+    claimsState,
+    claimsBasis: basisFor('ransomlook', claimsState),
+    ransomGroups,
+    claimsByUuid,
+    claimsByDomain,
+    breachState,
+    breachBasis: basisFor('hibp-breaches', breachState),
+    breaches,
+    breachesByDomain,
   };
 }
 

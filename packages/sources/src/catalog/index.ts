@@ -14,6 +14,9 @@ import { c2IntelFeeds, ipAsn, ipsum } from './infrastructure';
 import { ioda } from './ioda';
 import { launchLibrary } from './launch-library';
 import { mispGalaxy } from './misp-galaxy';
+import { spamhausDrop, torExits } from './network-lists';
+import { hibpBreaches } from './breaches';
+import { ransomlook } from './ransomware';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -37,6 +40,10 @@ export const SOURCES: DefinedSource[] = [
   c2IntelFeeds,
   ipsum,
   ipAsn,
+  spamhausDrop,
+  torExits,
+  ransomlook,
+  hibpBreaches,
   ...feeds,
   ioda,
   cloudflareRadar,
@@ -60,6 +67,10 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  hibpBreaches,
+  ransomlook,
+  spamhausDrop,
+  torExits,
   c2IntelFeeds,
   ipAsn,
   ipsum,
@@ -94,6 +105,11 @@ export type { AttackMatrix, AttackObject, AttackObjectType, AttackRecord, Attack
 export { attackCitations, attackPlainText } from './attack';
 export type { MispActor, MispRecord, MispRelated, SpartaItem } from './misp-galaxy';
 export type { AsnRange, C2Host, ListedIp } from './infrastructure';
+export type { DropNetwork, DropRange, DropRecord, TorExit } from './network-lists';
+export type { BreachRecord } from './breaches';
+export { breachId } from './breaches';
+export type { ClaimRecord } from './ransomware';
+export { groupId, victimDomain } from './ransomware';
 export type { FamilyMapping } from './c2-families';
 export { C2_FAMILIES, familyOf } from './c2-families';
 export type { CveRecord, CvssScore, SsvcAssessment } from './cve-list';

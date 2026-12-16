@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
-import { useInfra, useThreats } from '../../api';
+import { useBreaches, useInfra, useRansomware, useThreats } from '../../api';
 import { Basis } from '../../components/Basis';
 import { Indicator } from '../../components/Indicator';
 import { Panel } from '../../components/Panel';
+import { TimeText } from '../../components/TimeText';
 import { Link, setParam } from '../../router';
 import s from './Threat.module.css';
 
@@ -12,6 +13,29 @@ const open = (id: string) => setParam('open', id);
 
 function millions(n: number): string {
   return n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : n >= 1e4 ? `${Math.round(n / 1000)} thousand` : num(n);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A source's calendar date, "11 Dec 2026". Read in UTC so a date without a time never shifts a day. */
+function calendarDate(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+const investigate = (q: string) => `/investigate?q=${encodeURIComponent(q)}`;
+
+/** A visible credit with a link, as each source's licence asks. */
+function Credit({ name, href, licence }: { name: string; href: string; licence: string }) {
+  return (
+    <p className={s.credit}>
+      Data from{' '}
+      <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+        {name}
+      </a>
+      , {licence}.
+    </p>
+  );
 }
 
 /** Software named on stored infrastructure lists, and who ATT&CK says uses it. */
@@ -126,6 +150,130 @@ function Infrastructure() {
   );
 }
 
+/** Claims on criminal leak sites: who posts the most, and the newest posts. */
+function Ransomware() {
+  const q = useRansomware();
+  const d = q.data;
+  const max = Math.max(1, ...(d?.groups.map((g) => g.claims) ?? [1]));
+  return (
+    <Panel
+      title="Ransomware leak-site claims"
+      subtitle="Victims that criminal groups name on their leak sites, as RansomLook records them."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : d?.total ? 'ready' : 'empty'}
+      emptyText="No ransomware claims are stored."
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      {d && d.from && d.to && (
+        <>
+          <p className={s.headline}>
+            {num(d.total)} claims from {num(d.groupCount)} groups, first seen between {calendarDate(d.from)} and {calendarDate(d.to)}
+          </p>
+          <h3 className={s.sub}>Groups posting the most</h3>
+          <ol className={s.networks}>
+            {d.groups.map((g) => (
+              <li key={g.node.id}>
+                <Link to={investigate(g.node.id)} className={s.netName}>
+                  {g.node.label}
+                </Link>
+                <span className={s.bar} aria-hidden>
+                  <span style={{ inlineSize: `${(g.claims / max) * 100}%` }} />
+                </span>
+                <span className={s.netFigures}>
+                  {num(g.claims)} claims · latest <TimeText iso={g.latest} />
+                </span>
+              </li>
+            ))}
+          </ol>
+          <h3 className={s.sub}>Newest claims</h3>
+          <ul className={s.campaigns}>
+            {d.recent.map((c) => (
+              <li key={c.node.id}>
+                <Link to={investigate(c.node.id)}>{c.node.label}</Link>
+                <span className={s.faint}>
+                  claimed by {c.group.label} · first seen <TimeText iso={c.discovered} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          {d.notes.map((n) => (
+            <p key={n} className={s.note}>
+              {n}
+            </p>
+          ))}
+          {d.basis && <Basis basis={d.basis} />}
+          <Credit name="RansomLook" href="https://www.ransomlook.io/" licence="CC BY 4.0" />
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/** Breaches Have I Been Pwned added most recently. */
+function Breaches() {
+  const q = useBreaches();
+  const d = q.data;
+  const [all, setAll] = useState(false);
+  const rows = d?.recent ?? [];
+  const shown = all ? rows : rows.slice(0, 5);
+  return (
+    <Panel
+      title="Breaches added to Have I Been Pwned"
+      subtitle={d?.to ? `In the ${d.windowDays} days to the newest addition, on ${calendarDate(d.to)}.` : undefined}
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : rows.length ? 'ready' : 'empty'}
+      emptyText={d?.total ? `None of the ${num(d.total)} stored breaches was added in the ${d.windowDays} days to the newest addition.` : 'No breach catalogue is stored.'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      {d && (
+        <>
+          <ol className={s.breaches}>
+            {shown.map((b) => (
+              <li key={b.node.id}>
+                <span className={s.breachHead}>
+                  <Link to={investigate(b.node.id)}>{b.node.label}</Link>
+                  <span className={s.breachCount}>{millions(b.pwnCount)} accounts</span>
+                </span>
+                <span className={s.faint}>
+                  {b.domain && (
+                    <>
+                      <Indicator value={b.domain} /> ·{' '}
+                    </>
+                  )}
+                  {b.breachDate ? `breached ${calendarDate(b.breachDate)}` : 'breach date not stated'} · added {calendarDate(b.addedDate)}
+                </span>
+                {b.dataClasses.length > 0 && (
+                  <span className={s.classes}>
+                    {b.dataClasses.slice(0, 4).join(', ')}
+                    {b.dataClasses.length > 4 ? `, and ${b.dataClasses.length - 4} more` : ''}
+                  </span>
+                )}
+                {b.flags.map((f) => (
+                  <span key={f} className={s.flag}>
+                    {f}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ol>
+          {rows.length > shown.length && (
+            <button type="button" className={`linklike ${s.more}`} onClick={() => setAll(true)}>
+              Show all {rows.length}
+            </button>
+          )}
+          {d.notes.map((n) => (
+            <p key={n} className={s.note}>
+              {n}
+            </p>
+          ))}
+          {d.basis && <Basis basis={d.basis} />}
+          <Credit name="Have I Been Pwned" href="https://haveibeenpwned.com/" licence="CC BY 4.0" />
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function RecentCampaigns() {
   const q = useThreats();
   const rows = q.data?.recentCampaigns ?? [];
@@ -208,6 +356,8 @@ export function ThreatLandscape() {
       <div className={s.grid}>
         <Infrastructure />
         <OnInfrastructure />
+        <Ransomware />
+        <Breaches />
         <RecentCampaigns />
         <Restructured />
       </div>

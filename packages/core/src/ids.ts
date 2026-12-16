@@ -31,6 +31,8 @@ export const ENTITY_KINDS = [
   'spacewx',
   /** A SPARTA technique or threat against space systems: sparta:IA-0001, sparta:DE-0002.01. */
   'sparta',
+  /** A breach as one source records it, keyed by that source's own name for it: breach:hibp:Adobe. */
+  'breach',
 ] as const;
 
 export type EntityKind = (typeof ENTITY_KINDS)[number];

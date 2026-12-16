@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "spamhaus-drop",
+  "endpoint": "ranges",
+  "url": "https://www.spamhaus.org/drop/drop_v4.json",
+  "capturedAt": "2026-12-16T16:39:52.883Z",
+  "serverDate": "2026-12-16T16:39:52.000Z",
+  "httpStatus": 200,
+  "contentType": "text/json; charset=UTF-8",
+  "lastModified": "2026-12-16T15:01:19.000Z",
+  "route": "direct",
+  "file": "drop_v4.json",
+  "storedEncoding": "identity",
+  "sha256": "97640915e179a1cbf012bce6c74e7cfcbacbc9ba88653e24e9aa26cd97e1d401",
+  "bytes": 106963,
+  "truncation": null,
+  "dataTime": "2026-12-16T16:26:44.000Z"
+}

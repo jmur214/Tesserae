@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "ransomlook",
+  "endpoint": "recent",
+  "url": "https://www.ransomlook.io/api/last/7",
+  "capturedAt": "2026-12-16T16:48:09.365Z",
+  "serverDate": "2026-12-16T16:48:08.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "last-7-days.json",
+  "storedEncoding": "identity",
+  "sha256": "88035456b261aba4b87386be14f6d9c689a521836c7b35433a2b6119a47582e9",
+  "bytes": 339108,
+  "truncation": null,
+  "dataTime": "2026-12-16T16:15:16.599Z"
+}

@@ -6,8 +6,8 @@
  * unrelated customers. Every place that offers it says so, and gives the
  * network's size where Tesserae knows it.
  */
-import { intToIpv4, ipv4ToInt, specialPurpose, type ApiBasis } from '@tesserae/core';
-import type { AsnRange, C2Host, ListedIp } from '@tesserae/sources';
+import { cidrRange, intToIpv4, ipv4ToInt, specialPurpose, type ApiBasis } from '@tesserae/core';
+import type { AsnRange, C2Host, DropNetwork, DropRange, DropRecord, ListedIp, TorExit } from '@tesserae/sources';
 import { basisOf, type EndpointState, type IntelReader } from './reader';
 
 export interface NetworkInfo {
@@ -23,6 +23,23 @@ export interface C2Listing {
   host: C2Host;
   endpoint: 'ips' | 'domains';
   basis: ApiBasis;
+}
+
+/** A range on Spamhaus DROP, with its addresses as integers. */
+export interface DropListing {
+  start: number;
+  end: number;
+  range: DropRange;
+}
+
+/** What the stored lists name in one network. */
+export interface NetworkHosts {
+  c2: string[];
+  listed: string[];
+  /** Tor exit addresses: context, not a finding. */
+  tor: string[];
+  /** DROP ranges whose first address this network announces. */
+  drop: DropListing[];
 }
 
 export interface InfraIndex {
@@ -42,8 +59,17 @@ export interface InfraIndex {
   c2DomainsByIp: Map<string, C2Listing[]>;
   listed: Map<string, number>;
   ipsumState: EndpointState<ListedIp> | null;
+  torState: EndpointState<TorExit> | null;
+  torBasis: ApiBasis | null;
+  tor: Set<string>;
+  dropBasis: ApiBasis | null;
+  /** DROP ranges by first address. Some nest inside others. */
+  drop: DropListing[];
+  dropStarts: Float64Array;
+  dropNetworksBasis: ApiBasis | null;
+  dropNetworks: Map<number, DropNetwork>;
   /** Listed hosts per network, from every stored list. */
-  byAsn: Map<number, { c2: string[]; listed: string[] }>;
+  byAsn: Map<number, NetworkHosts>;
 }
 
 export function buildInfraIndex(r: IntelReader): InfraIndex {
@@ -51,6 +77,9 @@ export function buildInfraIndex(r: IntelReader): InfraIndex {
   const ipsumState = r.endpoint<ListedIp>('ipsum', 'list');
   const c2Ips = r.endpoint<C2Host>('c2intel-feeds', 'ips');
   const c2Domains = r.endpoint<C2Host>('c2intel-feeds', 'domains');
+  const torState = r.endpoint<TorExit>('tor-exits', 'exits');
+  const dropRanges = r.endpoint<DropRecord>('spamhaus-drop', 'ranges');
+  const dropNets = r.endpoint<DropRecord>('spamhaus-drop', 'networks');
   const bas = (id: string, st: EndpointState<unknown> | null) => {
     const src = r.source(id);
     return src && st ? basisOf(src, { dataTime: st.dataTime, obtainedAt: st.obtainedAt, stale: st.stale }) : null;
@@ -82,6 +111,14 @@ export function buildInfraIndex(r: IntelReader): InfraIndex {
     }
   }
   const listed = new Map((ipsumState?.records ?? []).map((x) => [x.ip, x.lists]));
+  const drop = (dropRanges?.records ?? [])
+    .filter((x): x is DropRange => x.kind === 'range')
+    .map((range) => ({ range, ...cidrRange(range.cidr)! }))
+    .filter((x) => Number.isFinite(x.start))
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+  const dropNetworks = new Map(
+    (dropNets?.records ?? []).filter((x): x is DropNetwork => x.kind === 'network').map((x) => [x.asn, x] as const),
+  );
 
   const idx: InfraIndex = {
     asnState,
@@ -97,6 +134,14 @@ export function buildInfraIndex(r: IntelReader): InfraIndex {
     c2DomainsByIp,
     listed,
     ipsumState,
+    torState,
+    torBasis: bas('tor-exits', torState),
+    tor: new Set((torState?.records ?? []).map((x) => x.ip)),
+    dropBasis: bas('spamhaus-drop', dropRanges),
+    drop,
+    dropStarts: Float64Array.from(drop.map((x) => x.start)),
+    dropNetworksBasis: bas('spamhaus-drop', dropNets),
+    dropNetworks,
     byAsn: new Map(),
   };
 
@@ -111,21 +156,57 @@ export function buildInfraIndex(r: IntelReader): InfraIndex {
   }
   idx.complete = (asn) => asnState?.mode === 'live' || sampleComplete.has(asn);
 
+  const hostsOf = (asn: number): NetworkHosts => {
+    let e = idx.byAsn.get(asn);
+    if (!e) idx.byAsn.set(asn, (e = { c2: [], listed: [], tor: [], drop: [] }));
+    return e;
+  };
   for (const ip of new Set([...c2.keys(), ...[...c2DomainsByIp.keys()]])) {
     const n = rangeOf(idx, ip);
     if (!n) continue;
-    const e = idx.byAsn.get(n[2]) ?? { c2: [], listed: [] };
+    const e = hostsOf(n[2]);
     if (!e.c2.includes(ip)) e.c2.push(ip);
-    idx.byAsn.set(n[2], e);
   }
   for (const ip of listed.keys()) {
     const n = rangeOf(idx, ip);
-    if (!n) continue;
-    const e = idx.byAsn.get(n[2]) ?? { c2: [], listed: [] };
-    e.listed.push(ip);
-    idx.byAsn.set(n[2], e);
+    if (n) hostsOf(n[2]).listed.push(ip);
+  }
+  for (const ip of idx.tor) {
+    const n = rangeOf(idx, ip);
+    if (n) hostsOf(n[2]).tor.push(ip);
+  }
+  for (const d of drop) {
+    const n = rangeOf(idx, intToIpv4(d.start));
+    if (n) hostsOf(n[2]).drop.push(d);
   }
   return idx;
+}
+
+/** The narrowest DROP range holding an address, if any. */
+export function dropOf(idx: InfraIndex, ip: string): DropListing | null {
+  const n = ipv4ToInt(ip);
+  if (n === null || !idx.drop.length) return null;
+  let lo = 0;
+  let hi = idx.dropStarts.length - 1;
+  let best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (idx.dropStarts[mid]! <= n) {
+      best = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  let found: DropListing | null = null;
+  for (let i = best; i >= 0 && i > best - 64; i--) {
+    const d = idx.drop[i]!;
+    if (d.start <= n && n <= d.end && (!found || d.end - d.start < found.end - found.start)) found = d;
+  }
+  return found;
+}
+
+/** DROP ranges that overlap a block: those inside it and any that hold it. */
+export function dropWithin(idx: InfraIndex, start: number, end: number): DropListing[] {
+  return idx.drop.filter((d) => d.start <= end && d.end >= start);
 }
 
 /** The announced range holding an address, by binary search. */

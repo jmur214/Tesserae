@@ -2,6 +2,7 @@ import type { ApiChange } from '@tesserae/core';
 import { useState } from 'react';
 import { useChanges } from '../../api';
 import { ExportMenu } from '../../components/ExportMenu';
+import { displayId } from '../../components/Indicator';
 import { Panel } from '../../components/Panel';
 import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
@@ -21,6 +22,7 @@ const rows = (list: ApiChange[]): Row[] =>
     mode: c.basis.mode,
     data_time: c.basis.dataTime,
     watched: c.watched,
+    names_watched: c.via,
   }));
 
 function Change({ c }: { c: ApiChange }) {
@@ -34,6 +36,7 @@ function Change({ c }: { c: ApiChange }) {
         <p className={s.faint}>
           {c.basis.sourceName} · recorded from data obtained <TimeText iso={c.at} />
         </p>
+        {c.via && <p className={s.faint}>It names {displayId(c.via).replace(/^[a-z]+:/, '')}, which you watch.</p>}
       </div>
     </li>
   );

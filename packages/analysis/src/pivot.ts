@@ -19,13 +19,14 @@ import type {
   ApiThreatRefTo,
   ApiTier,
 } from '@tesserae/core';
-import { compareCveIds, defang, entityId, extractCveMentions, ipv4ToInt, isIpv4, parseEntityId, refang } from '@tesserae/core';
-import type { AttackObject, AttackRelationship } from '@tesserae/sources';
-import { attackCitations, attackPlainText, familyOf } from '@tesserae/sources';
+import { cidrRange, compareCveIds, defang, entityId, extractCveMentions, intToIpv4, ipv4ToInt, isIpv4, parseEntityId, refang } from '@tesserae/core';
+import type { AttackObject, AttackRelationship, BreachRecord, ClaimRecord } from '@tesserae/sources';
+import { attackCitations, attackPlainText, breachId, familyOf, groupId, victimDomain } from '@tesserae/sources';
 import { attackKindLabel, KIND_LABEL } from './describe';
-import { addressesText, LARGE_NETWORK, networkOf, specialAddress, type InfraIndex } from './infra';
+import { addressesText, dropOf, dropWithin, LARGE_NETWORK, networkOf, specialAddress, type DropListing, type InfraIndex } from './infra';
 import type { IntelReader } from './reader';
-import { successorOf, techniqueLabel, THREAT_TYPE_LABEL, type ThreatIndex } from './threat';
+import { BREACH_LABEL, CLAIM_LABEL, RANSOM_GROUP_LABEL, successorOf, techniqueLabel, THREAT_TYPE_LABEL, type ThreatIndex } from './threat';
+import { date as day, list } from './text';
 import { TIER_LABEL } from './vulns';
 
 export interface PivotContext {
@@ -60,7 +61,7 @@ export function indicatorNode(kind: 'ip' | 'domain' | 'url', value: string): Api
 }
 
 function asnNode(ctx: PivotContext, asn: number): ApiNode {
-  const name = ctx.infra.asnNames.get(asn);
+  const name = ctx.infra.asnNames.get(asn) ?? ctx.infra.dropNetworks.get(asn)?.name;
   return { id: entityId('asn', `AS${asn}`), kind: 'asn', kindLabel: 'Network', label: name ? `AS${asn} · ${name}` : `AS${asn}`, officialId: `AS${asn}`, indicator: false };
 }
 
@@ -83,6 +84,60 @@ function cveNode(ctx: PivotContext, cve: string): ApiNode {
 function mispNode(uuid: string, name: string): ApiNode {
   return { id: entityId('actor', `misp:${uuid}`), kind: 'actor', kindLabel: THREAT_TYPE_LABEL.actor, label: name, officialId: null, indicator: false };
 }
+
+export function ransomGroupNode(id: string, name: string): ApiNode {
+  return { id, kind: 'actor', kindLabel: RANSOM_GROUP_LABEL, label: name, officialId: null, indicator: false };
+}
+
+export function breachNode(b: BreachRecord): ApiNode {
+  return { id: breachId(b.name), kind: 'breach', kindLabel: BREACH_LABEL, label: b.title, officialId: b.name, indicator: false };
+}
+
+export function claimNode(c: ClaimRecord): ApiNode {
+  // A victim named by a domain is shown defanged, like every domain, though it is not an indicator.
+  return { id: `event:ransomlook:${c.uuid}`, kind: 'event', kindLabel: CLAIM_LABEL, label: victimDomain(c.victim) ? defang(c.victim) : c.victim, officialId: null, indicator: false };
+}
+
+function ransomlookRef(group: string): ApiThreatRef {
+  return { name: `RansomLook: ${group}`, url: `https://www.ransomlook.io/group/${encodeURIComponent(group)}` };
+}
+
+function hibpRef(b: BreachRecord): ApiThreatRef {
+  return { name: `Have I Been Pwned: ${b.title}`, url: `https://haveibeenpwned.com/Breach/${encodeURIComponent(b.name)}` };
+}
+
+const CLAIM_MEANS =
+  'A claim is a criminal group’s own word on its leak site. RansomLook records it without checking it, and groups sometimes invent or repost victims. The date is when RansomLook first saw the post, not when any attack happened.';
+
+/** A CIDR block in canonical form (its first address), or null. */
+export function canonicalCidr(value: string): { cidr: string; start: number; end: number; bits: number } | null {
+  const c = cidrRange(value);
+  const bits = Number(value.split('/')[1]);
+  if (!c || !isIpv4(value.split('/')[0] ?? '')) return null;
+  return { cidr: `${intToIpv4(c.start)}/${bits}`, start: c.start, end: c.end, bits };
+}
+
+function cidrNode(ctx: PivotContext, value: string): ApiNode | null {
+  const c = canonicalCidr(value);
+  if (!c) return null;
+  const listed = ctx.infra.drop.find((d) => d.start === c.start && d.end === c.end);
+  return { id: entityId('cidr', c.cidr), kind: 'cidr', kindLabel: KIND_LABEL.cidr ?? 'Address range', label: c.cidr, officialId: listed?.range.sblId ?? null, indicator: false };
+}
+
+/** Spamhaus's own page for a DROP record. */
+function sblRef(sblId: string): ApiThreatRef {
+  return { name: `Spamhaus ${sblId}`, url: `https://check.spamhaus.org/sbl/query/${encodeURIComponent(sblId)}` };
+}
+
+function dropEdge(ctx: PivotContext, d: DropListing, statement: string | null): ApiPivotEdge | null {
+  const node = cidrNode(ctx, d.range.cidr);
+  if (!node || !ctx.infra.dropBasis) return null;
+  return { node, statement, refs: [sblRef(d.range.sblId)], basis: ctx.infra.dropBasis, strength: 'stated', detail: `${d.range.sblId} · ${addressesText(d.end - d.start + 1)}` };
+}
+
+const DROP_MEANS = 'Spamhaus says the range is leased or taken over by a professional spam or cyber-crime operation, and advises dropping all its traffic.';
+const TOR_MEANS =
+  'A Tor exit carries traffic for many unrelated Tor users, so traffic from it says nothing about who sent it. Exits are common on blocklists for that reason.';
 
 function countryNode(ctx: PivotContext, iso2: string): ApiNode {
   return { id: entityId('country', iso2), kind: 'country', kindLabel: 'Country', label: ctx.countryName(iso2) ?? iso2, officialId: iso2, indicator: false };
@@ -108,12 +163,26 @@ export function nodeFor(ctx: PivotContext, id: string): ApiNode | null {
     case 'cve':
       return cveNode(ctx, p.value);
     case 'actor': {
+      if (p.value.startsWith('ransomlook:')) {
+        const g = ctx.threat.ransomGroups.get(id);
+        return g ? ransomGroupNode(id, g.name) : null;
+      }
       const uuid = p.value.replace(/^misp:/, '');
       const a = ctx.threat.mispActors.get(uuid);
       return a ? mispNode(uuid, a.name) : null;
     }
+    case 'breach': {
+      const b = ctx.threat.breaches.get(p.value.replace(/^hibp:/, ''));
+      return b && p.value.startsWith('hibp:') ? breachNode(b) : null;
+    }
+    case 'event': {
+      const c = p.value.startsWith('ransomlook:') ? ctx.threat.claimsByUuid.get(p.value.slice('ransomlook:'.length)) : null;
+      return c ? claimNode(c) : { id, kind: p.kind, kindLabel: 'Event', label: p.value, officialId: null, indicator: false };
+    }
     case 'country':
       return countryNode(ctx, p.value);
+    case 'cidr':
+      return cidrNode(ctx, p.value);
     default:
       return { id, kind: p.kind, kindLabel: KIND_LABEL[p.kind] ?? p.kind, label: p.value, officialId: null, indicator: false };
   }
@@ -185,7 +254,7 @@ function sameNameGroup(ctx: PivotContext, id: string, names: string[], shown: Ap
   for (const o of others) {
     const node = nodeFor(ctx, o);
     if (!node) continue;
-    const basis = o.startsWith('attack:') ? ctx.threat.attackBasis : ctx.threat.mispBasis;
+    const basis = o.startsWith('attack:') ? ctx.threat.attackBasis : o.startsWith('actor:ransomlook:') ? ctx.threat.claimsBasis : ctx.threat.mispBasis;
     if (!basis) continue;
     edges.push({ node, statement: null, refs: [], basis, strength: 'weak' });
   }
@@ -215,6 +284,10 @@ export function idForQuery(query: string): string | null {
   const q = refang(query.trim());
   if (!q) return null;
   if (parseEntityId(q) && /^[a-z]+:/.test(q)) return q;
+  if (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(q)) {
+    const c = canonicalCidr(q);
+    return c ? entityId('cidr', c.cidr) : null;
+  }
   if (isIpv4(q)) return entityId('ip', q);
   if (/^AS\d{1,10}$/i.test(q)) return entityId('asn', q);
   if (/^CVE-\d{4}-\d{4,}$/i.test(q)) return entityId('cve', q);
@@ -262,6 +335,8 @@ export function dossier(ctx: PivotContext, input: DossierInput): Omit<ApiDossier
       return { ...base, ...urlDossier(p.value) };
     case 'asn':
       return { ...base, ...asnDossier(ctx, Number(p.value.slice(2)), from) };
+    case 'cidr':
+      return { ...base, ...cidrDossier(ctx, p.value, from) };
     case 'attack': {
       const o = ctx.threat.byAttackId.get(p.value);
       if (!o) return { ...base, verdict: `ATT&CK holds no object ${p.value} in the stored release.`, verdictLevel: 'unlisted', pivots: [] };
@@ -270,7 +345,13 @@ export function dossier(ctx: PivotContext, input: DossierInput): Omit<ApiDossier
     case 'cve':
       return { ...base, ...cveDossier(ctx, p.value) };
     case 'actor':
+      if (p.value.startsWith('ransomlook:')) return { ...base, ...ransomGroupDossier(ctx, id) };
       return { ...base, ...mispDossier(ctx, p.value.replace(/^misp:/, '')) };
+    case 'breach':
+      return { ...base, ...breachDossier(ctx, p.value) };
+    case 'event':
+      if (p.value.startsWith('ransomlook:')) return { ...base, ...claimDossier(ctx, p.value.slice('ransomlook:'.length)) };
+      return { ...base, verdict: 'Tesserae has no investigation for this kind of event yet.', verdictLevel: 'unrecognised', pivots: [] };
     case 'country':
       return { ...base, ...countryDossier(ctx, p.value) };
     case 'hash':
@@ -362,7 +443,15 @@ function ipDossier(ctx: PivotContext, ip: string, from: string | null): Part {
     );
   }
 
+  const drop = dropOf(ctx.infra, ip);
+  if (drop) {
+    const e = dropEdge(ctx, drop, DROP_MEANS);
+    if (e) pivots.push(group('drop', 'Range on Spamhaus DROP', 'stated', null, [e]));
+  }
+  const tor = ctx.infra.tor.has(ip);
+
   const parts: string[] = [];
+  if (drop) parts.push(`Spamhaus DROP lists the range that holds it, ${drop.range.cidr} (${drop.range.sblId})`);
   if (c2.length) parts.push(c2Sentence(c2));
   if (domains.length) parts.push(`C2IntelFeeds gives it as the address of ${domains.length === 1 ? 'a listed domain' : `${domains.length} listed domains`}`);
   if (lists) parts.push(`${lists === 1 ? 'one of the public blocklists' : `${lists} of the public blocklists`} IPsum counts ${lists === 1 ? 'names' : 'name'} it`);
@@ -370,8 +459,20 @@ function ipDossier(ctx: PivotContext, ip: string, from: string | null): Part {
   const where = net ? ` It is in AS${net.asn}${net.name ? ` (${net.name})` : ''}.` : ctx.infra.asnState ? ' No stored routing range holds it.' : '';
   if (!net && ctx.infra.asnState?.mode === 'sample') notes.push('The stored network data is a sample that keeps only the ranges around listed addresses, so most addresses have no network here.');
   if (from && from.startsWith('asn:')) notes.push('You came here from its network. Sharing a network is a weak link on its own.');
+  if (!parts.length && tor) {
+    return {
+      verdict: `A Tor exit: the Tor Project saw Tor traffic leave the Tor network from this address. No stored list names it.${where}`,
+      verdictLevel: 'known',
+      pivots,
+      notes: [TOR_MEANS, ...notes],
+    };
+  }
   if (!parts.length) {
     return { verdict: `No stored list names this address.${where}`, verdictLevel: 'unlisted', pivots, notes: [UNLISTED_NOTE, ...notes] };
+  }
+  if (tor) {
+    parts.push('it is also a Tor exit, by the Tor Project’s measurement');
+    notes.unshift(TOR_MEANS);
   }
   const sentence = parts.join('; ');
   return { verdict: `${sentence[0]!.toUpperCase()}${sentence.slice(1)}.${where}`, verdictLevel: 'listed', pivots, notes };
@@ -394,10 +495,46 @@ function domainDossier(ctx: PivotContext, domain: string): Part {
   }
   const sw = softwareEdges(ctx, c2.map((l) => l.host.label));
   if (sw.length) pivots.push(group('software', 'Software it is listed for', 'mapped', null, sw));
+
+  // As a victim: named in a ransomware claim, or a breached service. Neither says the domain is hostile.
+  const d = domain.toLowerCase().replace(/^www\./, '');
+  const claims = ctx.threat.claimsByDomain.get(d) ?? [];
+  const breaches = [...(ctx.threat.breachesByDomain.get(d) ?? [])].sort((a, b) => b.addedDate.localeCompare(a.addedDate));
+  if (claims.length && ctx.threat.claimsBasis) {
+    pivots.push(
+      group(
+        'claims',
+        'Ransomware claims that name it as a victim',
+        'stated',
+        CLAIM_MEANS,
+        claims.map((c) => ({ node: claimNode(c), statement: null, refs: [ransomlookRef(c.group)], basis: ctx.threat.claimsBasis!, strength: 'stated' as const, detail: `${c.group} · ${day(c.discovered)}` })),
+      ),
+    );
+  }
+  if (breaches.length && ctx.threat.breachBasis) {
+    pivots.push(
+      group(
+        'breaches',
+        'Breaches of it that Have I Been Pwned records',
+        'stated',
+        null,
+        breaches.map((b) => ({ node: breachNode(b), statement: null, refs: [hibpRef(b)], basis: ctx.threat.breachBasis!, strength: 'stated' as const, detail: `added ${day(b.addedDate)}` })),
+      ),
+    );
+  }
+  const victim: string[] = [];
+  if (claims.length) victim.push(`RansomLook recorded ${claims.length === 1 ? 'a ransomware claim' : `${claims.length} ransomware claims`} naming it as a victim, the latest by ${claims[0]!.group}, first seen ${day(claims[0]!.discovered)}`);
+  if (breaches.length) victim.push(`Have I Been Pwned records ${breaches.length === 1 ? 'a breach' : `${breaches.length} breaches`} of it, the latest added ${day(breaches[0]!.addedDate)}`);
+  const victimText = victim.length ? ` ${victim.map((v) => `${v[0]!.toUpperCase()}${v.slice(1)}.`).join(' ')}` : '';
+  const victimNote = 'Being named as a victim says nothing against the domain itself.';
+
+  if (!c2.length && victim.length) {
+    return { verdict: victimText.trim(), verdictLevel: 'known', pivots, notes: [victimNote, ...(claims.length ? [CLAIM_MEANS] : [])] };
+  }
   if (!c2.length) return { verdict: 'No stored list names this domain.', verdictLevel: 'unlisted', pivots, notes: [UNLISTED_NOTE] };
   const paths = [...new Set(c2.map((l) => l.host.path).filter(Boolean))];
   return {
-    verdict: `${c2Sentence(c2)}.${paths.length ? ` Path seen: ${paths.slice(0, 2).join(', ')}.` : ''}`,
+    verdict: `${c2Sentence(c2)}.${paths.length ? ` Path seen: ${paths.slice(0, 2).join(', ')}.` : ''}${victimText}`,
     verdictLevel: 'listed',
     pivots,
     notes: ['A listed domain can be a legitimate service used as a front. Read the label before acting on it.'],
@@ -415,11 +552,244 @@ function urlDossier(url: string): Part {
   };
 }
 
+function ransomGroupDossier(ctx: PivotContext, id: string): Part {
+  const g = ctx.threat.ransomGroups.get(id);
+  const basis = ctx.threat.claimsBasis;
+  if (!g || !basis) return { verdict: 'RansomLook’s stored claims do not name this group.', verdictLevel: 'unlisted', pivots: [] };
+  const pivots: ApiPivotGroup[] = [
+    group(
+      'claims',
+      'Claims it posted',
+      'stated',
+      CLAIM_MEANS,
+      g.claims.map((c) => ({ node: claimNode(c), statement: null, refs: [ransomlookRef(g.name)], basis, strength: 'stated' as const, detail: day(c.discovered) })),
+    ),
+  ];
+  const same = sameNameGroup(ctx, id, [g.name], pivots);
+  if (same) pivots.push(same);
+  const n = g.claims.length;
+  return {
+    verdict: `${g.name}: a group that posts claims on a leak site, as RansomLook tracks it. RansomLook first saw ${n === 1 ? 'one claim' : `${n} claims`} from it in the 7 days its stored list covers, the latest on ${day(g.claims[0]!.discovered)}.`,
+    verdictLevel: 'known',
+    pivots,
+    notes: ['RansomLook’s name for the group is its only identifier here. Groups rename and split, and a shared name with an ATT&CK or MISP entry is not evidence they are the same.'],
+  };
+}
+
+function claimDossier(ctx: PivotContext, uuid: string): Part {
+  const c = ctx.threat.claimsByUuid.get(uuid);
+  const basis = ctx.threat.claimsBasis;
+  if (!c || !basis) return { verdict: 'RansomLook’s stored list holds no such claim.', verdictLevel: 'unlisted', pivots: [] };
+  const gid = groupId(c.group);
+  const pivots: ApiPivotGroup[] = [
+    group('group', 'Group that posted it', 'stated', null, [
+      { node: ransomGroupNode(gid, c.group), statement: null, refs: [ransomlookRef(c.group)], basis, strength: 'stated' },
+    ]),
+  ];
+  const domain = victimDomain(c.victim);
+  if (domain) {
+    pivots.push(
+      group('victim', 'Victim, by the domain the post names', 'stated', 'A victim, not a hostile host. Tesserae never contacts it.', [
+        { node: indicatorNode('domain', domain), statement: null, refs: [], basis, strength: 'stated' },
+      ]),
+    );
+  }
+  return {
+    verdict: `${c.group} claims “${domain ? defang(c.victim) : c.victim}” on its leak site. RansomLook first saw the post on ${day(c.discovered)}.`,
+    verdictLevel: 'known',
+    pivots,
+    notes: [CLAIM_MEANS],
+  };
+}
+
+const BREACH_FLAGS: [keyof BreachRecord, string][] = [
+  ['fabricated', 'HIBP found the data to be fabricated: it is not a real breach of the service.'],
+  ['spamList', 'It is a spam list, not a breach of the service.'],
+  ['stealerLog', 'The data comes from information-stealing malware logs, not from the service itself.'],
+  ['malware', 'The data comes from malware.'],
+  ['retired', 'HIBP has retired it.'],
+  ['sensitive', 'HIBP marks it sensitive: it does not show it in public searches of an address.'],
+];
+
+/** Plain-language flags HIBP sets on a breach, worst first. */
+export function breachFlags(b: BreachRecord): string[] {
+  const out = BREACH_FLAGS.filter(([k]) => b[k] === true).map(([, text]) => text);
+  if (!b.verified && !b.fabricated) out.unshift('HIBP has not verified it.');
+  if (b.malware && b.stealerLog) out.splice(out.indexOf('The data comes from malware.'), 1);
+  return out;
+}
+
+function breachDossier(ctx: PivotContext, value: string): Part {
+  const b = value.startsWith('hibp:') ? ctx.threat.breaches.get(value.slice(5)) : null;
+  const basis = ctx.threat.breachBasis;
+  if (!b || !basis) return { verdict: 'Have I Been Pwned’s stored catalogue holds no such breach.', verdictLevel: 'unlisted', pivots: [] };
+  const pivots: ApiPivotGroup[] = [];
+  if (b.domain) {
+    pivots.push(
+      group('service', 'The breached service', 'stated', 'A victim, not a hostile host. Tesserae never contacts it.', [
+        { node: indicatorNode('domain', b.domain), statement: null, refs: [hibpRef(b)], basis, strength: 'stated' },
+      ]),
+    );
+    const claims = ctx.threat.claimsByDomain.get(b.domain.replace(/^www\./, '')) ?? [];
+    if (claims.length && ctx.threat.claimsBasis) {
+      pivots.push(
+        group(
+          'claims',
+          'Ransomware claims naming the same domain',
+          'weak',
+          `Matched by domain only: a claim and a breach of the same service can be unrelated. ${CLAIM_MEANS}`,
+          claims.map((c) => ({ node: claimNode(c), statement: null, refs: [ransomlookRef(c.group)], basis: ctx.threat.claimsBasis!, strength: 'weak' as const, detail: `${c.group} · ${day(c.discovered)}` })),
+        ),
+      );
+    }
+  }
+  const classes = b.dataClasses.map((x) => x.toLowerCase());
+  const exposed = classes.length ? `, exposing ${list(classes.length > 4 ? [...classes.slice(0, 4), `${classes.length - 4} more kinds of data`] : classes)}` : '';
+  return {
+    verdict:
+      `${b.title}: a breach Have I Been Pwned records${b.breachDate ? `, which it dates to ${day(b.breachDate)}` : ''}. ` +
+      `HIBP added it on ${day(b.addedDate)} with ${b.pwnCount.toLocaleString('en-GB')} accounts in its copy${exposed}.` +
+      (breachFlags(b).length ? ` ${breachFlags(b).join(' ')}` : ''),
+    verdictLevel: 'known',
+    pivots,
+    notes: [
+      'The count is of unique accounts in HIBP’s copy: not people, and not necessarily everyone the breach affected.',
+      ...(b.description ? [`HIBP’s description: ${b.description}`] : []),
+    ],
+  };
+}
+
+/** Addresses a stored list names inside a block, sorted. */
+function within(ips: Iterable<string>, start: number, end: number): string[] {
+  const out: string[] = [];
+  for (const ip of ips) {
+    const n = ipv4ToInt(ip);
+    if (n !== null && n >= start && n <= end) out.push(ip);
+  }
+  return out.sort((a, b) => (ipv4ToInt(a) ?? 0) - (ipv4ToInt(b) ?? 0));
+}
+
+function cidrDossier(ctx: PivotContext, value: string, from: string | null): Part {
+  const c = canonicalCidr(value);
+  if (!c) return { verdict: 'This does not read as an IPv4 address range.', verdictLevel: 'unrecognised', pivots: [] };
+  const size = c.end - c.start + 1;
+  const pivots: ApiPivotGroup[] = [];
+  const notes: string[] = [];
+  const skip = from?.startsWith('ip:') ? from.slice(3) : null;
+
+  const drops = dropWithin(ctx.infra, c.start, c.end);
+  const exact = drops.find((d) => d.start === c.start && d.end === c.end) ?? null;
+  const holding = drops.filter((d) => d !== exact && d.start <= c.start && d.end >= c.end).sort((a, b) => a.end - a.start - (b.end - b.start));
+  const inside = drops.filter((d) => d !== exact && !holding.includes(d));
+  const others = [...holding, ...inside].map((d) => dropEdge(ctx, d, null)).filter((e): e is ApiPivotEdge => !!e);
+  if (others.length) {
+    pivots.push(group('drop', exact ? 'Other DROP ranges that overlap it' : 'DROP ranges that overlap it', 'stated', DROP_MEANS, others));
+  }
+
+  // Networks that announce some of it, from the routing ranges held.
+  const nets = new Map<number, number>();
+  for (const r of ctx.infra.ranges) {
+    if (r[0] > c.end) break;
+    if (r[1] < c.start) continue;
+    const overlap = Math.min(r[1], c.end) - Math.max(r[0], c.start) + 1;
+    nets.set(r[2], (nets.get(r[2]) ?? 0) + overlap);
+  }
+  if (nets.size && ctx.infra.asnBasis) {
+    pivots.push(
+      group(
+        'network',
+        nets.size === 1 ? 'Network that announces it' : 'Networks that announce parts of it',
+        'stated',
+        null,
+        [...nets]
+          .sort((a, b) => b[1] - a[1])
+          .map(([asn, n]) => ({
+            node: asnNode(ctx, asn),
+            statement: `Announces ${addressesText(n)} of it, from public routing data.`,
+            refs: [],
+            basis: ctx.infra.asnBasis!,
+            strength: 'stated' as const,
+          })),
+      ),
+    );
+  } else if (ctx.infra.asnState) {
+    notes.push(
+      ctx.infra.asnState.mode === 'sample'
+        ? 'No stored routing range overlaps it. The stored network data is a sample, so it may be announced all the same.'
+        : 'No routing range in the stored data overlaps it: nobody announced it when the data was built. Unannounced space on DROP is often held for later misuse.',
+    );
+  }
+
+  const c2 = within(new Set([...ctx.infra.c2.keys(), ...ctx.infra.c2DomainsByIp.keys()].filter(isIpv4)), c.start, c.end).filter((ip) => ip !== skip);
+  if (c2.length && ctx.infra.c2Basis) {
+    pivots.push(
+      group(
+        'c2',
+        'Command-and-control hosts listed in it',
+        'weak',
+        'Sharing a range is a weak link on its own.',
+        c2.map((ip) => ({ node: indicatorNode('ip', ip), statement: null, refs: [], basis: ctx.infra.c2Basis!, strength: 'weak' as const })),
+      ),
+    );
+  }
+  const listed = within(ctx.infra.listed.keys(), c.start, c.end).filter((ip) => ip !== skip && !c2.includes(ip));
+  if (listed.length && ctx.infra.ipsumBasis) {
+    pivots.push(
+      group(
+        'listed',
+        'Blocklisted addresses in it',
+        'weak',
+        `Sharing a range is a weak link on its own.${ctx.infra.ipsumState?.mode === 'sample' ? ' The stored IPsum sample keeps addresses on three or more lists, so it undercounts.' : ''}`,
+        listed.map((ip) => {
+          const n = ctx.infra.listed.get(ip) ?? 0;
+          return { node: indicatorNode('ip', ip), statement: null, refs: [], basis: ctx.infra.ipsumBasis!, strength: 'weak' as const, detail: `on ${n} ${n === 1 ? 'list' : 'lists'}` };
+        }),
+        25,
+      ),
+    );
+  }
+  const tor = within(ctx.infra.tor, c.start, c.end).filter((ip) => ip !== skip);
+  if (tor.length && ctx.infra.torBasis) {
+    pivots.push(
+      group('tor', 'Tor exits in it', 'weak', TOR_MEANS, tor.map((ip) => ({ node: indicatorNode('ip', ip), statement: null, refs: [], basis: ctx.infra.torBasis!, strength: 'weak' as const })), 25),
+    );
+  }
+
+  const what = `${c.cidr}: ${addressesText(size)}.`;
+  const counts = [
+    c2.length ? `${c2.length} command-and-control ${c2.length === 1 ? 'host' : 'hosts'}` : null,
+    listed.length ? `${listed.length} blocklisted ${listed.length === 1 ? 'address' : 'addresses'}` : null,
+    tor.length ? `${tor.length} Tor ${tor.length === 1 ? 'exit' : 'exits'}` : null,
+  ].filter(Boolean);
+  const countText = counts.length ? ` Stored lists name ${counts.length > 1 ? `${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}` : counts[0]} in it.` : '';
+  if (exact || holding.length) {
+    const d = exact ?? holding[0]!;
+    const e = exact ? dropEdge(ctx, exact, DROP_MEANS) : null;
+    if (e) pivots.unshift(group('listing', 'Spamhaus listing', 'stated', null, [e]));
+    return {
+      verdict: `${what} ${
+        exact
+          ? `Spamhaus DROP lists it as ${d.range.sblId}.${holding[0] ? ` It lies inside ${holding[0].range.cidr} (${holding[0].range.sblId}), also on DROP.` : ''}`
+          : `It lies inside ${d.range.cidr}, which Spamhaus DROP lists as ${d.range.sblId}.`
+      }${countText}`,
+      verdictLevel: 'listed',
+      pivots,
+      notes,
+    };
+  }
+  if (inside.length || counts.length) {
+    const dropText = inside.length ? ` Spamhaus DROP lists ${inside.length === 1 ? 'one range' : `${inside.length} ranges`} inside it.` : '';
+    return { verdict: `${what}${dropText}${countText}`, verdictLevel: inside.length || c2.length || listed.length ? 'listed' : 'known', pivots, notes };
+  }
+  return { verdict: `${what} No stored list names it or anything in it.`, verdictLevel: 'unlisted', pivots, notes: [UNLISTED_NOTE, ...notes] };
+}
+
 function asnDossier(ctx: PivotContext, asn: number, from: string | null): Part {
-  const name = ctx.infra.asnNames.get(asn) ?? null;
+  const dropNet = ctx.infra.dropNetworks.get(asn) ?? null;
+  const name = ctx.infra.asnNames.get(asn) ?? dropNet?.name ?? null;
   const held = ctx.infra.held.get(asn);
   const footprint = ctx.infra.complete(asn) ? held : null;
-  const hosts = ctx.infra.byAsn.get(asn) ?? { c2: [], listed: [] };
+  const hosts = ctx.infra.byAsn.get(asn) ?? { c2: [], listed: [], tor: [], drop: [] };
   const skip = from?.startsWith('ip:') ? from.slice(3) : null;
   const large = footprint ? footprint.addresses >= LARGE_NETWORK : null;
   const sizeText = footprint
@@ -471,21 +841,55 @@ function asnDossier(ctx: PivotContext, asn: number, from: string | null): Part {
       ),
     );
   }
+  const dropEdges = hosts.drop.map((d) => dropEdge(ctx, d, null)).filter((e): e is ApiPivotEdge => !!e);
+  if (dropEdges.length) {
+    pivots.unshift(
+      group(
+        'drop',
+        'Ranges it announces that are on Spamhaus DROP',
+        'stated',
+        `${DROP_MEANS} Which network announces a range is from public routing data.`,
+        dropEdges,
+      ),
+    );
+  }
+  const tor = hosts.tor.filter((ip) => ip !== skip).sort((a, b) => (ipv4ToInt(a) ?? 0) - (ipv4ToInt(b) ?? 0));
+  if (tor.length && ctx.infra.torBasis) {
+    pivots.push(
+      group(
+        'tor',
+        'Tor exits in this network',
+        'weak',
+        `${TOR_MEANS} Volunteers run them in ordinary hosting networks, so they say little about the network.`,
+        tor.map((ip) => ({ node: indicatorNode('ip', ip), statement: null, refs: [], basis: ctx.infra.torBasis!, strength: 'weak' as const })),
+        25,
+      ),
+    );
+  }
+  const dropSentence = dropNet
+    ? `Spamhaus ASN-DROP lists it${dropNet.name && dropNet.name !== name ? ` as ${dropNet.name}` : ''}${dropNet.cc ? `, with the country ${ctx.countryName(dropNet.cc) ?? dropNet.cc}` : ''}: Spamhaus says spam or cyber-crime operations control it, or took it over. `
+    : '';
+  const counts = [
+    hosts.drop.length ? `${hosts.drop.length} ${hosts.drop.length === 1 ? 'range' : 'ranges'} on Spamhaus DROP` : null,
+    hosts.c2.length ? `${hosts.c2.length} command-and-control ${hosts.c2.length === 1 ? 'host' : 'hosts'}` : null,
+    hosts.listed.length ? `${hosts.listed.length} blocklisted ${hosts.listed.length === 1 ? 'address' : 'addresses'}` : null,
+  ].filter(Boolean);
+  const countText = counts.length
+    ? ` Stored lists name ${counts.length > 1 ? `${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}` : counts[0]} in it.`
+    : ' No stored list names an address in it.';
+  const torText = hosts.tor.length ? ` It also holds ${hosts.tor.length} Tor ${hosts.tor.length === 1 ? 'exit' : 'exits'}.` : '';
+  const title = name ? `${name} (AS${asn})` : `AS${asn}`;
   if (!held) {
     return {
-      verdict: `Tesserae holds no routing ranges for AS${asn}.`,
-      verdictLevel: 'unlisted',
+      verdict: dropNet ? `${title}. ${dropSentence}Tesserae holds no routing ranges for it.` : `Tesserae holds no routing ranges for AS${asn}.`,
+      verdictLevel: dropNet ? 'listed' : 'unlisted',
       pivots,
       notes: ctx.infra.asnState?.mode === 'sample' ? ['The stored network data is a sample that keeps only the networks around listed addresses.'] : [],
     };
   }
-  const counts = [
-    hosts.c2.length ? `${hosts.c2.length} command-and-control ${hosts.c2.length === 1 ? 'host' : 'hosts'}` : null,
-    hosts.listed.length ? `${hosts.listed.length} blocklisted ${hosts.listed.length === 1 ? 'address' : 'addresses'}` : null,
-  ].filter(Boolean);
   return {
-    verdict: `${name ? `${name} (AS${asn})` : `AS${asn}`}. ${sizeText}${counts.length ? ` Stored lists name ${counts.join(' and ')} in it.` : ' No stored list names an address in it.'}`,
-    verdictLevel: 'known',
+    verdict: `${title}. ${dropSentence}${sizeText}${countText}${torText}`,
+    verdictLevel: dropNet ? 'listed' : 'known',
     pivots,
   };
 }
@@ -779,6 +1183,21 @@ export function infraSummary(ctx: PivotContext): ApiInfraSummary {
       count: infra.ipsumState.records.length,
       sampleNote: infra.ipsumState.mode === 'sample' ? 'The stored sample keeps addresses on three or more lists.' : null,
     });
+  }
+  if (infra.dropBasis && infra.drop.length) {
+    lists.push({
+      sourceId: 'spamhaus-drop',
+      basis: infra.dropBasis,
+      what: 'Address ranges Spamhaus says spam or cyber-crime operations lease or took over',
+      count: infra.drop.length,
+      sampleNote: null,
+    });
+  }
+  if (infra.dropNetworksBasis && infra.dropNetworks.size) {
+    lists.push({ sourceId: 'spamhaus-drop', basis: infra.dropNetworksBasis, what: 'Networks Spamhaus says such operations control', count: infra.dropNetworks.size, sampleNote: null });
+  }
+  if (infra.torBasis && infra.tor.size) {
+    lists.push({ sourceId: 'tor-exits', basis: infra.torBasis, what: 'Tor exit addresses: context, not a finding', count: infra.tor.size, sampleNote: null });
   }
   const networks: ApiInfraNetwork[] = [...infra.byAsn]
     .filter(([, v]) => v.c2.length > 0)

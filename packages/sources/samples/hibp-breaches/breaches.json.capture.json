@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "hibp-breaches",
+  "endpoint": "breaches",
+  "url": "https://haveibeenpwned.com/api/v3/breaches",
+  "capturedAt": "2026-12-16T16:48:04.322Z",
+  "serverDate": "2026-12-16T16:48:04.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "breaches.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "16a1d83814c37db2f617795cd50b8a45e339f8ca82f611bc58641e7db8474d5f",
+  "bytes": 1146449,
+  "truncation": null,
+  "dataTime": "2026-12-12T15:59:56.000Z"
+}

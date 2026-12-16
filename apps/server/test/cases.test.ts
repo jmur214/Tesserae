@@ -196,6 +196,28 @@ describe('cases', () => {
     expect(e.EventReport).toEqual([expect.objectContaining({ name: 'Case notes', content: '# Working notes\n\nStarted from a C2 list entry.' })]);
   });
 
+  it('exports a range on Spamhaus DROP as an address block, matched by ISSUBSET', async () => {
+    const c = await call<ApiCase>('POST', '/api/cases', { title: 'DROP range' }, 201);
+    const pinned = await call<ApiCase>('PUT', `/api/cases/${c.id}/items`, { subjectId: 'cidr:1.10.16.0/20' });
+    expect(pinned.pinned[0]!.snapshot.listed).toBe(true);
+    expect(pinned.pinned[0]!.snapshot.provenance.map((p) => p.sourceId)).toContain('spamhaus-drop');
+    const bundle = await call<{ objects: Record<string, unknown>[] }>('GET', `/api/cases/${c.id}/export/stix`);
+    const ajv = new Ajv2020({ strict: false, allErrors: true, unicodeRegExp: false, logger: false });
+    addFormats.default(ajv);
+    for (const dir of ['common', 'sdos', 'observables']) {
+      for (const f of readdirSync(join(SCHEMAS, dir))) ajv.addSchema(JSON.parse(readFileSync(join(SCHEMAS, dir, f), 'utf8')));
+    }
+    const base = 'http://raw.githubusercontent.com/oasis-open/cti-stix2-json-schemas/stix2.1/schemas';
+    const block = bundle.objects.find((o) => o.type === 'ipv4-addr')!;
+    expect(block.value).toBe('1.10.16.0/20');
+    expect(ajv.validate(`${base}/observables/ipv4-addr.json`, block), JSON.stringify(ajv.errors)).toBe(true);
+    const ind = bundle.objects.find((o) => o.type === 'indicator')!;
+    expect(ind.pattern).toBe("[ipv4-addr:value ISSUBSET '1.10.16.0/20']");
+    expect(ajv.validate(`${base}/sdos/indicator.json`, ind), JSON.stringify(ajv.errors)).toBe(true);
+    const misp = await call<{ Event: { Attribute: Record<string, unknown>[] } }>('GET', `/api/cases/${c.id}/export/misp`);
+    expect(misp.Event.Attribute.map((a) => [a.type, a.value, a.to_ids])).toEqual([['ip-dst', '1.10.16.0/20', true]]);
+  });
+
   it('says plainly when nothing in a case can be exported', async () => {
     const c = await call<ApiCase>('POST', '/api/cases', { title: 'Countries' }, 201);
     const after = await call<ApiCase>('PUT', `/api/cases/${c.id}/items`, { subjectId: 'country:FR' });
@@ -203,6 +225,21 @@ describe('cases', () => {
     const res = await app.inject(`/api/cases/${c.id}/export/stix`);
     expect(res.statusCode).toBe(409);
     expect(res.json()).toMatchObject({ error: 'nothing-to-export' });
+  });
+
+  it('pins a leak-site group and a breach, but leaves them out of the exchange formats', async () => {
+    const c = await call<ApiCase>('POST', '/api/cases', { title: 'Exposure' }, 201);
+    await call('PUT', `/api/cases/${c.id}/items`, { subjectId: 'actor:ransomlook:qilin' });
+    const after = await call<ApiCase>('PUT', `/api/cases/${c.id}/items`, { subjectId: 'breach:hibp:DoorDash2026' });
+    const group = after.pinned.find((i) => i.subjectId === 'actor:ransomlook:qilin')!;
+    expect(group.snapshot.summary).toMatch(/^qilin: a group that posts claims on a leak site/);
+    expect(group.snapshot.provenance.map((p) => p.sourceId)).toEqual(['ransomlook']);
+    // No shared ID exists for a group a tracker names, so none is made up.
+    expect(group.exports).toEqual({ stix: false, misp: false });
+    const breach = after.pinned.find((i) => i.subjectId === 'breach:hibp:DoorDash2026')!;
+    expect(breach.snapshot.summary).toMatch(/^DoorDash \(2026\): a breach Have I Been Pwned records, which it dates to 22 Oct 2026/);
+    expect(breach.exports).toEqual({ stix: false, misp: false });
+    expect((await app.inject(`/api/cases/${c.id}/export/misp`)).statusCode).toBe(409);
   });
 
   it('keeps a pinned host under guard, across a restart', async () => {

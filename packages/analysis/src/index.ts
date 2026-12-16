@@ -13,3 +13,4 @@ export * from './space';
 export * from './threat';
 export * from './infra';
 export * from './pivot';
+export * from './exposure';

@@ -12,6 +12,12 @@ export function day(iso: string): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
+/** "9 Dec 2026", in UTC: for dates that may fall in another year. */
+export function date(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
 /** "A", "A and B", "A, B and C" */
 export function list(items: string[]): string {
   if (items.length <= 1) return items.join('');

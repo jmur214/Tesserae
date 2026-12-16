@@ -135,7 +135,7 @@ export function snapshotFor(deps: CaseDeps, r: IntelReader, t: Date, subjectId: 
     if (n) exchange.network = { asn: n.asn, name: n.name };
   } else if (kind === 'asn' && parsed) {
     const number = Number(parsed.value.replace(/^AS/i, ''));
-    exchange.asn = { number, name: ctx.infra.asnNames.get(number) ?? null };
+    exchange.asn = { number, name: ctx.infra.asnNames.get(number) ?? ctx.infra.dropNetworks.get(number)?.name ?? null };
   }
   if (INDICATORS.has(kind)) {
     const software = d?.pivots.find((g) => g.key === 'software');
@@ -149,7 +149,7 @@ export function snapshotFor(deps: CaseDeps, r: IntelReader, t: Date, subjectId: 
       label: item?.label ?? d!.node.label,
       kindLabel: item?.kindLabel ?? d!.node.kindLabel,
       summary: d?.verdict ?? item?.summary ?? null,
-      listed: INDICATORS.has(kind) ? d?.verdictLevel === 'listed' : null,
+      listed: INDICATORS.has(kind) || kind === 'cidr' ? d?.verdictLevel === 'listed' : null,
       provenance,
       statements: item?.statements ?? [],
       exchange,

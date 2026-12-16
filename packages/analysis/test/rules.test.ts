@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ApiAttention } from '@tesserae/core';
-import { RULES, outages, posture, rank, runRules, type IntelReader, type Rule, type SourceInfo, type StoredEvent } from '../src';
+import { RULES, changes, outages, posture, rank, runRules, type IntelReader, type JournalEntry, type Rule, type SourceInfo, type StoredEvent } from '../src';
 
 const OBTAINED = '2026-12-11T18:56:59.000Z';
 const IODA: SourceInfo = {
@@ -144,5 +144,40 @@ describe('ranking', () => {
       item('c5', 'cyber', 'high', { watched: true }),
     ]).map((i) => i.key);
     expect(ranked).toEqual(['s1', 'c5', 'c1', 'g1', 'c2', 'c3', 'g2', 'c4']);
+  });
+});
+
+describe('since you last looked', () => {
+  // Shaped after the 16 Dec RansomLook capture: 2027 dataleaks posted farrer.co.uk at 16:14:39 UTC.
+  const claim: JournalEntry = {
+    id: 1,
+    at: '2026-12-16T16:48:09.365Z',
+    subjectId: 'event:ransomlook:00489eee-743b-5919-a6a0-5151549a204c',
+    subjectKind: 'claim',
+    subjectLabel: '2027 dataleaks claims farrer[.]co[.]uk',
+    domain: 'cyber',
+    sourceId: 'ransomlook',
+    mode: 'sample',
+    field: 'added',
+    summary: '2027 dataleaks claims farrer[.]co[.]uk on its leak site.',
+    significance: 'routine',
+  };
+  const r: IntelReader = {
+    ...reader([]),
+    journal: () => [claim],
+    linksTo: (id, relation) => (id === 'domain:farrer.co.uk' && relation === 'names-victim' ? [{ fromId: claim.subjectId, sourceId: 'ransomlook' }] : []),
+  };
+
+  it('puts a routine claim first when it names a domain you watch, and says which', () => {
+    const c = changes(r, { since: null, watched: new Set(['domain:farrer.co.uk']) });
+    expect(c.notable).toHaveLength(1);
+    expect(c.notable[0]).toMatchObject({ watched: true, via: 'domain:farrer.co.uk' });
+    expect(c.routine).toEqual([]);
+  });
+
+  it('leaves it among the routine changes when nothing it names is watched', () => {
+    const c = changes(r, { since: null, watched: new Set(['domain:example.org']) });
+    expect(c.notable).toEqual([]);
+    expect(c.routine[0]!.examples[0]).toMatchObject({ watched: false, via: null });
   });
 });

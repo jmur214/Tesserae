@@ -137,6 +137,28 @@ export function toIso(v: unknown): string | null {
   return d ? iso(d) : null;
 }
 
+/**
+ * A zone-less local time ("2026-12-16 17:15:16.598779") read in a named time
+ * zone, to ISO UTC. Daylight saving is followed. Null if unreadable.
+ */
+export function zonedToIso(local: string, timeZone: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?$/.exec(local.trim());
+  if (!m) return null;
+  const ms = m[7] ? Math.round(Number(m[7]) * 1000) : 0;
+  const asUtc = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +(m[6] ?? 0), ms);
+  if (Number.isNaN(asUtc)) return null;
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  /** The zone's offset from UTC at an instant, in ms. */
+  const offset = (t: number) => {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!) - Math.floor(t / 1000) * 1000;
+  };
+  // Two passes settle the offset either side of a daylight-saving change.
+  let t = asUtc - offset(asUtc);
+  t = asUtc - offset(t);
+  return new Date(t).toISOString();
+}
+
 export function num(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = typeof v === 'number' ? v : Number(String(v).trim());

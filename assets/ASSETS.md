@@ -12,6 +12,7 @@ where it came from and the terms it is used under.
 | Globe | The Natural Earth countries above | Public domain | No imagery is bundled. The Orbit screen paints the same `countries-50m.geojson` into a texture in the browser, with a 30° graticule, and shades night from the Sun's position at the clock time. NASA Blue Marble was planned, but its host is not reachable from the build environment; it remains an option. |
 | Space weather effects | [NOAA Space Weather Scales](https://www.swpc.noaa.gov/noaa-scales-explanation), read 2026-12-11 | US government work (public domain) | Quoted word for word in `packages/sources/src/catalog/noaa-scale-effects.ts`. The page was read through a web-fetch service because www.swpc.noaa.gov is not reachable from the build environment; where NOAA's alert messages repeat a line, the words match. |
 | Owner codes | [CelesTrak SATCAT sources](https://celestrak.org/satcat/sources.php), read 2026-12-11 | CelesTrak's terms | `packages/sources/src/catalog/satcat-codes.ts`, the code-to-name table only |
+| STIX 2.1 JSON schemas (tests only) | [OASIS Open](https://github.com/oasis-open/cti-stix2-json-schemas), copied 2026-12-12 | BSD 3-Clause | `apps/server/test/fixtures/stix-2.1-schemas`, with its licence; used to check every exported object, never served |
 
 ## Notes on the basemap
 
@@ -21,3 +22,11 @@ where it came from and the terms it is used under.
   reads `-99` for France and Norway, so the codes come from `ISO_A2_EH`.
 - Northern Cyprus, Somaliland and the Siachen Glacier have no ISO code and
   carry no country ID. Kosovo carries the user-assigned code `XK`.
+
+## Credits for bundled data
+
+Samples of each source's data are listed in [docs/SOURCES.md](../docs/SOURCES.md)
+with their terms, and each source's page in the app shows its licence. Where a
+licence asks for visible credit, the panel that shows the data carries it with
+a link: Have I Been Pwned (CC BY 4.0), RansomLook (CC BY 4.0) and Spamhaus
+(DROP lists, free with credit; its copyright line is kept in the sample).

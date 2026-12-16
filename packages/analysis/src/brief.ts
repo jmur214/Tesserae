@@ -162,7 +162,12 @@ export function posture(r: IntelReader, runs: DomainRun[]): ApiPosture {
 /* Since you last looked                                               */
 /* ------------------------------------------------------------------ */
 
+/** Links by which a change names something you watch without being about it: a claim or a breach naming your domain. */
+const NAMES_RELATIONS = ['names-victim', 'breach-of'];
+
 export function changes(r: IntelReader, opts: { since: string | null; watched: ReadonlySet<string> }): ApiChanges {
+  const via = new Map<string, string>();
+  for (const w of opts.watched) for (const rel of NAMES_RELATIONS) for (const l of r.linksTo(w, rel)) via.set(l.fromId, w);
   const start = r.journalStart();
   const entries = r.journal({ since: opts.since, limit: 2_000 });
   const toApi = (j: JournalEntry): ApiChange => {
@@ -179,7 +184,8 @@ export function changes(r: IntelReader, opts: { since: string | null; watched: R
         : { sourceId: j.sourceId, sourceName: j.sourceId, mode: j.mode, dataTime: null, obtainedAt: j.at, stale: false },
       summary: j.summary,
       significance: j.significance,
-      watched: opts.watched.has(j.subjectId),
+      watched: opts.watched.has(j.subjectId) || via.has(j.subjectId),
+      via: opts.watched.has(j.subjectId) ? null : (via.get(j.subjectId) ?? null),
     };
   };
   const all = entries.map(toApi);

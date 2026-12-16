@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ApiDossier, ApiItem, ApiSearch, ApiThreatLandscape } from '@tesserae/core';
+import type { ApiBreaches, ApiDossier, ApiItem, ApiRansomware, ApiSearch, ApiThreatLandscape } from '@tesserae/core';
 import { defang } from '@tesserae/core';
 import { REPO_ROOT, SOURCES, listSamples, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
@@ -119,7 +119,7 @@ describe('the pivot chain on real sample data', () => {
   });
 
   it('gives every link its source and how it was made', async () => {
-    for (const q of ['1.117.74.144', 'AS45090', 'S0154', 'G0016', 'T1190', 'CVE-2019-19781']) {
+    for (const q of ['1.117.74.144', 'AS45090', 'S0154', 'G0016', 'T1190', 'CVE-2019-19781', '45.9.168.192', '27.124.0.0/18', 'AS245']) {
       const d = await investigate(q);
       for (const g of d.pivots) {
         for (const e of g.edges) {
@@ -137,6 +137,115 @@ describe('the pivot chain on real sample data', () => {
     const priv = await investigate('192.168.1.10');
     expect(priv.verdictLevel).toBe('special');
     expect(priv.pivots).toEqual([]);
+  });
+});
+
+/*
+ * Read by hand from the samples: 171.25.193.25 is the first line of the Tor
+ * exit list; 45.9.168.192 is also a Tor exit, inside 45.9.168.0/24, which DROP
+ * lists as SBL655464; 27.124.0.0/18 (SBL668364) holds 27.124.17.0/24
+ * (SBL613430); ASN-DROP lists AS245 as PRC-AS, which announces 130.222.0.0/16
+ * (SBL101196); IPsum lists 93.123.109.181, inside 93.123.109.0/24 on DROP.
+ */
+describe('Spamhaus DROP and Tor exits', () => {
+  it('calls a Tor exit known, not listed, and says what an exit means', async () => {
+    const d = await investigate('171.25.193.25');
+    expect(d.verdictLevel).toBe('known');
+    expect(d.verdict).toMatch(/^A Tor exit/);
+    expect(d.notes.join(' ')).toContain('many unrelated Tor users');
+  });
+
+  it('names the narrowest DROP range that holds an address, with Spamhaus’s own record', async () => {
+    const d = await investigate('45.9.168.192');
+    expect(d.verdictLevel).toBe('listed');
+    expect(d.verdict).toContain('45.9.168.0/24 (SBL655464)');
+    expect(d.verdict).toContain('also a Tor exit');
+    const drop = groupOf(d, 'drop')!.edges[0]!;
+    expect(drop.node).toMatchObject({ id: 'cidr:45.9.168.0/24', officialId: 'SBL655464', indicator: false });
+    expect(drop.refs[0]!.url).toBe('https://check.spamhaus.org/sbl/query/SBL655464');
+    expect(drop.basis.sourceId).toBe('spamhaus-drop');
+    expect(drop.strength).toBe('stated');
+
+    const nested = await investigate('27.124.17.5');
+    expect(nested.verdict).toContain('27.124.17.0/24 (SBL613430)');
+  });
+
+  it('investigates a range, in canonical form, with the ranges nested in it', async () => {
+    const outer = await investigate('27.124.0.0/18');
+    expect(outer.node.id).toBe('cidr:27.124.0.0/18');
+    expect(outer.verdictLevel).toBe('listed');
+    expect(outer.verdict).toContain('16 thousand addresses');
+    expect(outer.verdict).toContain('SBL668364');
+    expect(groupOf(outer, 'drop')!.edges.map((e) => e.node.officialId)).toEqual(expect.arrayContaining(['SBL613430', 'SBL613196']));
+
+    const loose = await investigate('27.124.17.9/24');
+    expect(loose.node.id).toBe('cidr:27.124.17.0/24');
+    expect(loose.verdict).toContain('It lies inside 27.124.0.0/18');
+    expect((await app.inject(`/api/investigate?q=${encodeURIComponent('300.1.1.1/24')}`)).statusCode).toBe(404);
+  });
+
+  it('marks a network on ASN-DROP as listed and shows the DROP ranges it announces', async () => {
+    const d = await investigate('AS245');
+    expect(d.verdictLevel).toBe('listed');
+    expect(d.verdict).toContain('Spamhaus ASN-DROP lists it as PRC-AS');
+    expect(groupOf(d, 'drop')!.edges.map((e) => e.node.id)).toContain('cidr:130.222.0.0/16');
+  });
+
+  it('joins a blocklisted address to the DROP range around it', async () => {
+    const d = await investigate('93.123.109.181');
+    expect(d.verdict).toContain('93.123.109.0/24');
+    expect(d.verdict).toMatch(/blocklists IPsum counts/);
+  });
+});
+
+describe('exposure: leak-site claims and breaches', () => {
+  it('counts claims by group over the stored list’s own window, in UTC', async () => {
+    const r = await get<ApiRansomware>('/api/threats/ransomware');
+    expect(r.basis).toMatchObject({ sourceId: 'ransomlook', mode: 'sample' });
+    expect([r.total, r.groupCount]).toEqual([476, 66]);
+    expect(r.groups[0]).toMatchObject({ node: { id: 'actor:ransomlook:n0n', kind: 'actor', officialId: null }, claims: 67 });
+    // RansomLook writes Luxembourg time with no zone: 17:15:16.598779 there is 16:15:16.599 UTC, the list's data time.
+    expect(r.to).toBe('2026-12-16T16:15:16.599Z');
+    expect(r.recent[0]!.discovered).toBe(r.to);
+    expect(r.recent.map((c) => c.discovered)).toEqual([...r.recent.map((c) => c.discovered)].sort().reverse());
+    // A victim named by its domain is shown defanged, never as a link.
+    expect(r.recent.map((c) => c.node.label)).toContain('IPHOST[.]GR');
+    expect(r.notes.join(' ')).toContain('without checking it');
+  });
+
+  it('shows a group’s claims as RansomLook states them, and a shared name only as a weak link', async () => {
+    const d = await investigate('actor:ransomlook:qilin');
+    expect(d.verdict).toMatch(/^qilin: a group that posts claims on a leak site, as RansomLook tracks it\. RansomLook first saw 21 claims/);
+    const claims = groupOf(d, 'claims')!.edges;
+    expect(claims).toHaveLength(21);
+    expect(claims.every((e) => e.strength === 'stated' && e.basis.sourceId === 'ransomlook')).toBe(true);
+    expect(claims[0]!.refs[0]!.url).toBe('https://www.ransomlook.io/group/qilin');
+    expect(groupOf(d, 'same-name')!.edges.map((e) => [e.node.id, e.strength])).toEqual([['attack:S1242', 'weak']]);
+  });
+
+  it('lists breaches added in the 30 days to the newest addition, with HIBP’s own flags', async () => {
+    const b = await get<ApiBreaches>('/api/threats/breaches');
+    expect(b.basis).toMatchObject({ sourceId: 'hibp-breaches', mode: 'sample' });
+    expect([b.total, b.windowDays, b.to]).toEqual([1062, 30, '2026-12-12T15:59:56.000Z']);
+    expect(b.recent).toHaveLength(11);
+    expect(b.recent[0]).toMatchObject({ node: { id: 'breach:hibp:Fnatic', officialId: 'Fnatic' }, domain: 'fnatic[.]com', pwnCount: 269_727, breachDate: '2026-12-11' });
+    expect(b.recent.find((r) => r.node.officialId === 'LifeStance')!.flags.join(' ')).toContain('sensitive');
+    expect(b.recent.find((r) => r.node.officialId === 'CastleRAT')).toMatchObject({ domain: null, flags: ['The data comes from malware.'] });
+    expect(b.notes.join(' ')).toContain('not people');
+  });
+
+  it('calls a domain named as a victim known, never listed, and says why', async () => {
+    const dd = await investigate('doordash.com');
+    expect(dd.verdictLevel).toBe('known');
+    expect(groupOf(dd, 'breaches')!.edges.map((e) => e.node.id)).toEqual(['breach:hibp:DoorDash2026', 'breach:hibp:DoorDash']);
+    expect(dd.notes).toContain('Being named as a victim says nothing against the domain itself.');
+
+    const victim = await investigate('farrer.co.uk');
+    expect(victim.verdictLevel).toBe('known');
+    expect(victim.verdict).toContain('the latest by 2027 dataleaks');
+    const claim = groupOf(victim, 'claims')!.edges[0]!;
+    const detail = await investigate(claim.node.id);
+    expect(detail.verdict).toMatch(/^2027 dataleaks claims “farrer\[\.\]co\[\.\]uk” on its leak site/);
   });
 });
 
@@ -207,7 +316,9 @@ describe('no two actors or malware families are merged by name', () => {
     const rows = stores.intel.prepare("SELECT id, kind FROM entities WHERE kind IN ('actor', 'attack', 'sparta')").all() as { id: string; kind: string }[];
     expect(rows.length).toBeGreaterThan(2000);
     for (const r of rows) {
-      if (r.kind === 'actor') expect(r.id).toMatch(/^actor:misp:[0-9a-f-]{36}$/);
+      // RansomLook keys a group by its lower-case name (its page is /group/<key>) and has no other ID. The key stays in
+      // RansomLook's own namespace, so it is never merged with an ATT&CK or MISP actor of the same name.
+      if (r.kind === 'actor') expect(r.id).toMatch(/^actor:(misp:[0-9a-f-]{36}|ransomlook:[^:A-Z]+)$/);
       if (r.kind === 'attack') expect(r.id).toMatch(/^attack:(T\d{4}(\.\d{3})?|TA\d{4}|G\d{4}|S\d{4}|C\d{4})$/);
     }
     // Names repeat across entities; identities do not.

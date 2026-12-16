@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "spamhaus-drop",
+  "endpoint": "networks",
+  "url": "https://www.spamhaus.org/drop/asndrop.json",
+  "capturedAt": "2026-12-16T16:39:53.697Z",
+  "serverDate": "2026-12-16T16:39:53.000Z",
+  "httpStatus": 200,
+  "contentType": "text/json; charset=UTF-8",
+  "lastModified": "2026-12-16T15:56:44.000Z",
+  "route": "direct",
+  "file": "asndrop.json",
+  "storedEncoding": "identity",
+  "sha256": "4ed51fd1755a638cae5606639d553af34b4128c9f0295f0e597a1c3632bf0c10",
+  "bytes": 44783,
+  "truncation": null,
+  "dataTime": "2026-12-16T15:56:44.000Z"
+}

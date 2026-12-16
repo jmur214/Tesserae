@@ -115,6 +115,26 @@ test.describe('investigate', () => {
     await expect(page.getByRole('region', { name: /Restructured in ATT&CK/ })).toContainText('revoked');
     await shot(page, 'threat-landscape', info.project.name);
 
+    // Claims and breaches: counted over the stored list's own window, each with its caveat and a visible credit.
+    const claims = page.getByRole('region', { name: 'Ransomware leak-site claims' });
+    // Scroll its title clear of the sticky header for the screenshot.
+    await claims.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+      window.scrollBy(0, -(document.querySelector('header')?.getBoundingClientRect().height ?? 0) - 16);
+    });
+    await expect(claims).toContainText('476 claims from 66 groups');
+    await expect(claims).toContainText('without checking it');
+    await expect(claims.getByRole('link', { name: 'RansomLook' })).toHaveAttribute('href', 'https://www.ransomlook.io/');
+    const breaches = page.getByRole('region', { name: 'Breaches added to Have I Been Pwned' });
+    await expect(breaches).toContainText('fnatic[.]com');
+    await expect(breaches).toContainText('not people');
+    await expect(breaches.getByRole('link', { name: 'Have I Been Pwned' })).toHaveAttribute('href', 'https://haveibeenpwned.com/');
+    await shot(page, 'exposure', info.project.name);
+    await breaches.getByRole('link', { name: 'DoorDash (2026)' }).click();
+    await expect(page.getByRole('heading', { name: 'DoorDash (2026)' })).toBeVisible();
+    await expect(page.getByText(/which it dates to 22 Oct 2026/)).toBeVisible();
+    await page.goBack();
+
     await page.goto('/cyber?open=attack%3AG0016');
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: 'APT29' })).toBeVisible();

@@ -310,7 +310,8 @@ export function asnSubset(body: Uint8Array, ctx: SubsetContext): Subset | null {
     body: zip({ ...files, 'origin-asn-ipv4.csv': new TextEncoder().encode(kept.join('\n') + '\n') }),
     kept:
       `${kept.length} of ${lines.length} IPv4 ranges, rows verbatim and in the original order: every range of the ${wholeAsns.size} networks that host a ` +
-      'C2IntelFeeds address, and the range holding each address the bundled IPsum sample lists. package.json is kept whole.',
+      'C2IntelFeeds address, the range holding each address the bundled IPsum and Tor exit samples list, and the range holding the first address ' +
+      'of each Spamhaus DROP range. package.json is kept whole.',
     original: `${lines.length} ranges, ${csv.byteLength} bytes`,
   };
 }

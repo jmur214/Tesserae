@@ -39,7 +39,7 @@ import {
   type DefinedSource,
   type SampleScope,
 } from '@tesserae/sources';
-import { extractCveIds } from '@tesserae/core';
+import { cidrRange, extractCveIds, intToIpv4 } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
 import { buildVulnIndex, conjunctionObjectsWanted, recordsWanted } from '@tesserae/analysis';
 import { ingestSamples } from './collector';
@@ -122,15 +122,20 @@ function relatedIps(sourceId: string, c2Only = false): Set<string> {
     ['c2intel-feeds', 'ips'],
     ['c2intel-feeds', 'domains'],
   ];
-  if (sourceId === 'ip-asn' && !c2Only) from.push(['ipsum', 'list']);
+  if (sourceId === 'ip-asn' && !c2Only) from.push(['ipsum', 'list'], ['tor-exits', 'exits'], ['spamhaus-drop', 'ranges']);
   const ips = new Set<string>();
   for (const [s, e] of from) {
     const sample = loadSample(s, e);
     if (!sample || sample.scope !== 'bundled') continue;
     const res = need(s).parse(e, sample.body, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: null });
-    for (const r of res.records as { ip?: string | null; host?: string; kind?: string }[]) {
+    for (const r of res.records as { ip?: string | null; host?: string; kind?: string; cidr?: string }[]) {
       if (r.kind === 'ip' && r.host) ips.add(r.host);
       if (r.ip) ips.add(r.ip);
+      // A DROP range: its first address, to learn which network (if any) announces it.
+      if (r.kind === 'range' && r.cidr) {
+        const c = cidrRange(r.cidr);
+        if (c) ips.add(intToIpv4(c.start));
+      }
     }
   }
   return ips;

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "tor-exits",
+  "endpoint": "exits",
+  "url": "https://check.torproject.org/torbulkexitlist",
+  "capturedAt": "2026-12-16T16:39:48.244Z",
+  "serverDate": "2026-12-16T16:39:48.000Z",
+  "httpStatus": 200,
+  "contentType": null,
+  "lastModified": "2026-12-16T15:50:28.000Z",
+  "route": "direct",
+  "file": "torbulkexitlist.txt",
+  "storedEncoding": "identity",
+  "sha256": "98fed3741bb57a44265081818cebb288505a831212a252e80d8a43750adee74d",
+  "bytes": 19503,
+  "truncation": null,
+  "dataTime": "2026-12-16T15:50:28.000Z"
+}

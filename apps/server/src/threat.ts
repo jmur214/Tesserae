@@ -2,8 +2,8 @@
  * Actors, software and techniques. The index reads the whole ATT&CK release
  * and MISP's galaxy, so it is built once per data version and reused.
  */
-import { buildThreatIndex, threatDetail, threatLandscape, type IntelReader, type ThreatIndex, type VulnIndex } from '@tesserae/analysis';
-import type { ApiThreatDetail, ApiThreatLandscape } from '@tesserae/core';
+import { breachSummary, buildThreatIndex, ransomwareSummary, threatDetail, threatLandscape, type IntelReader, type ThreatIndex, type VulnIndex } from '@tesserae/analysis';
+import type { ApiBreaches, ApiRansomware, ApiThreatDetail, ApiThreatLandscape } from '@tesserae/core';
 import type { FastifyInstance } from 'fastify';
 import type { Repos } from './repos';
 
@@ -42,5 +42,13 @@ export function threatRoutes(app: FastifyInstance, deps: { cache: ThreatCache; r
   app.get('/api/threats', async (): Promise<ApiThreatLandscape> => {
     const t = deps.now();
     return threatLandscape(deps.cache.get(deps.reader(t), t));
+  });
+  app.get('/api/threats/ransomware', async (): Promise<ApiRansomware> => {
+    const t = deps.now();
+    return ransomwareSummary(deps.cache.get(deps.reader(t), t));
+  });
+  app.get('/api/threats/breaches', async (): Promise<ApiBreaches> => {
+    const t = deps.now();
+    return breachSummary(deps.cache.get(deps.reader(t), t));
   });
 }

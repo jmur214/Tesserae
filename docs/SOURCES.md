@@ -1,6 +1,6 @@
 # Tesserae — source register
 
-*Checked 2026-12-11. Companion to [PLAN.md](PLAN.md).*
+*Checked 2026-12-11; M4's sources re-checked 2026-12-16. Companion to [PLAN.md](PLAN.md).*
 
 Every source considered for the platform: what it is for, how it is reached,
 whether a real sample may be committed to this public repo, and what was found
@@ -161,8 +161,8 @@ How the watchlist finds them, most reliable first:
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| ransomware.live | Victims, groups, trends by sector and country | Legacy API keyless but frozen: 1 request/min per endpoint, delayed. Supported API needs a free key (500k calls/month). | Local only: terms forbid publishing raw data | Changed (D) | Newest first by discovery date, which is not the attack date. About 35,400 victims, 442 groups. Descriptions include leak-site and machine-written text. Free for non-commercial use with credit. |
-| RansomLook | Second source and cross-check | Keyless API | To settle: data licence not found | Live (D) | Code is GPL-3. |
+| ransomware.live | Not used | Legacy API keyless but frozen: 1 request/min per endpoint, delayed. Supported API needs a free key (500k calls/month). | No: terms forbid publishing raw data | Changed (D) | Re-checked 2026-12-16: the free API is "personal use only" and raw data may not be republished, so it was dropped for RansomLook. |
+| RansomLook | Leak-site claims and the groups that post them (M4) | Keyless API, `www.ransomlook.io/api/last/7` (the bare domain redirects) | Yes (CC BY 4.0, per its About page; credit shown with a link) | Live (D) | Captured 2026-12-16: 476 claims from 66 groups in 7 days. **Times carry no zone and are Luxembourg time**: the newest post read 17:15:16 when the server's own clock said 16:37 GMT, so read as UTC it would be in the future. Converted with the zone's own rules (UTC+1 in winter, +2 in summer). Groups are keyed by RansomLook's lower-case name, its only ID. Private posts are dropped; descriptions, screenshots and onion links are never kept. A claim is the group's word, unchecked. |
 | ransomwatch archive | Candidate for a bundled historical sample | Static file | To settle | Dead since 2025-06 | Still serves a valid file with nothing new in it. A stale-but-valid trap. |
 | MISP galaxy `ransomware` cluster | Group naming authority | GitHub | Yes (CC0) | Live (D) | |
 
@@ -170,7 +170,11 @@ How the watchlist finds them, most reliable first:
 
 abuse.ch changed its terms on 2026-10-21. Access is for authenticated users
 only, anonymous bulk exports are off, and the public-domain dedication now
-covers only Feodo Tracker, SSLBL and YARAify.
+covers only Feodo Tracker, SSLBL and YARAify. Re-checked on 2026-12-16: the
+URLhaus recent export answers 410 without an Auth-Key, Feodo Tracker's page
+says its datasets are "currently empty" (the file has held the same 5 rows
+since 30 June 2026), and SSLBL's address list was deprecated on 2025-01-03.
+None of the three is used.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
@@ -190,11 +194,11 @@ covers only Feodo Tracker, SSLBL and YARAify.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| Spamhaus DROP | Hijacked and criminal networks | Keyless | Yes, keeping the date and copyright line | Changed (D) | One JSON object per line, not a JSON array. EDROP is merged in. The text version is being retired. About 1,480 IPv4 networks. |
+| Spamhaus DROP and ASN-DROP | Ranges and networks run by spam or cyber-crime operations (M4) | Keyless: `drop_v4.json`, `asndrop.json` | Yes: free of charge with credit; the copyright line is kept and the name is never used to promote Tesserae | Changed (D) | One JSON object per line, not a JSON array, ending with a metadata line that holds the data time. EDROP is merged in. Captured 2026-12-16: 1,751 IPv4 ranges, 502 networks. Ranges nest (27.124.17.0/24 sits inside 27.124.0.0/18), so an address is matched to the narrowest. 687 of IPsum's level-3 addresses and 35 Tor exits fall inside DROP ranges. |
 | FireHOL blocklist-ipsets | Aggregated lists | GitHub | Per list: licences vary | Live (D) | Still carries dead upstreams. Check each file's "Source File Date" header. |
 | stamparm/ipsum | Multi-list consensus IPs | GitHub | To settle | Live (D) | 153,900 IPs daily with a hit count. Level 3 and above is 17,400. |
 | Emerging Threats | Compromised IPs, open rules | Keyless | To settle | Live (D via mirror) | 1,750 compromised IPs, 1,500 block networks. |
-| Tor exit list, Onionoo | Tor exits and relays | Keyless | Yes | Live (D) | About 1,300 exits, 10,800 relays. |
+| Tor exit list (`check.torproject.org/torbulkexitlist`) | Tor exits, as context (M4) | Keyless | Yes (CC0: the bulk list names no licence; Tor Metrics publishes the same data under CC0) | Live (D) | Captured 2026-12-16: 1,368 exits. Plain text with no date inside: the data time is the response's Last-Modified. An exit carries many people's traffic, so being one is context, never a finding. Onionoo (10,800 relays) not used yet. |
 | blocklist.de, CINS Army | Attack-source IPs | Keyless | To settle | Live (D) | 25,500 and 15,000 (capped) IPs. |
 | MISP warning lists | Suppressing false positives in Investigate | GitHub | Yes (CC0) | Live (D) | Added during this check. |
 
@@ -205,7 +209,7 @@ covers only Feodo Tracker, SSLBL and YARAify.
 | IODA (Georgia Tech) | Outages by country, region and network | Keyless | Local only: responses say "All Rights Reserved" | Live (D) | Times are Unix seconds. Alerts include "normal" recovery rows, which are not outages. Re-checked directly: with no entity type, a 7-day request holds thousands of network-level events and comes back oldest first, so a limit of 500 returned only events that began before the window. Fetched per entity type instead: about 330 country and 1,000 region events a week. A full page is flagged as cut off. |
 | OONI | Censorship incidents and measurements | Keyless, rate-limited | To settle | Live (D) | Not for bulk pulls. |
 | Cloudflare Radar | Outage annotations, routing hijacks and leaks | Free token | Yes (CC BY-NC 4.0, attribution) | Live (S) | The bundled offline sample for this panel. |
-| RIPEstat, RIS Live | Routing and network lookups, live routing stream | Keyless | To settle | Live (D) | 8 concurrent requests. Identify the app in a parameter. |
+| RIPEstat, RIS Live | Routing and network lookups, live routing stream | Keyless | Local only: terms forbid redistribution | Live (D) | 8 concurrent requests. Identify the app in the `sourceapp` parameter. Credit RIPE NCC. |
 | GRIP (Georgia Tech) | Routing-hijack events | Keyless | Local only | Live, restrictive (D) | Academic and educational use only. Held back unless that fits. |
 | Internet Society Pulse | Shutdown tracker | Free token | To settle | Changed (S) | |
 
@@ -213,7 +217,7 @@ covers only Feodo Tracker, SSLBL and YARAify.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| Have I Been Pwned breach catalogue | Breach list | Keyless | Yes (CC BY 4.0) | Live (D) | **Sorted alphabetically by name.** Sort on the added date. Descriptions are HTML: render as text. 1,060 breaches. |
+| Have I Been Pwned breach catalogue | Breach list (M4) | Keyless | Yes (CC BY 4.0: a visible credit with a link to haveibeenpwned.com is shown) | Live (D) | **Sorted alphabetically by name.** Sort on the added date. Descriptions are HTML: render as text. Captured 2026-12-16: 1,062 breaches, newest added 12 Dec. Counts are accounts in HIBP's copy, not people. The breach date is HIBP's estimate and often only a month; the added date can be years later. Flags (unverified, fabricated, spam list, malware, stealer log, sensitive) are shown in plain words. |
 | News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only: bundled samples have the elements carrying article text removed, the rest verbatim; at most 200 items. NCSC (Open Government Licence) is bundled whole. | Live (D) | Publisher terms not individually read. Timestamps carry mixed time-zone offsets and RFC 2822 zone names (GMT): normalise to UTC before sorting. Microsoft's feed holds about 5,900 items. |
 
 **CISA's advisories feed refuses automated clients** (its bot protection

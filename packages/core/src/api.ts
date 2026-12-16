@@ -193,6 +193,8 @@ export interface ApiChange {
   summary: string;
   significance: Severity;
   watched: boolean;
+  /** The watched thing this change names, when the change is not about it directly: a leak-site claim or breach naming a watched domain. */
+  via: string | null;
 }
 
 export interface ApiChanges {
@@ -938,6 +940,46 @@ export interface ApiThreatLandscape {
   onInfrastructure: { software: ApiThreatRefTo; listed: number; listSource: string; users: ApiThreatSummary[] }[];
   /** Objects revoked or deprecated in the year to the stored release, newest first, with successors. */
   changed: { id: string; officialId: string; label: string; status: 'revoked' | 'deprecated'; successor: ApiThreatRefTo | null; modified: string | null }[];
+  notes: string[];
+}
+
+/** Claims on ransomware and extortion leak sites, as one tracker recorded them. */
+export interface ApiRansomware {
+  basis: ApiBasis | null;
+  total: number;
+  groupCount: number;
+  /** When the earliest and latest claims in the stored list were first seen. */
+  from: string | null;
+  to: string | null;
+  /** Groups by number of claims, most first. */
+  groups: { node: ApiNode; claims: number; latest: string }[];
+  /** The newest claims. A victim named by a domain is defanged. */
+  recent: { node: ApiNode; group: ApiNode; discovered: string }[];
+  notes: string[];
+}
+
+export interface ApiBreachRow {
+  node: ApiNode;
+  /** The breached service's domain, defanged for display. */
+  domain: string | null;
+  /** As the source states it: a date, often approximate. */
+  breachDate: string | null;
+  addedDate: string;
+  /** Unique accounts in the source's copy. */
+  pwnCount: number;
+  dataClasses: string[];
+  /** The source's own flags, in plain words: unverified, fabricated, spam list… */
+  flags: string[];
+}
+
+export interface ApiBreaches {
+  basis: ApiBasis | null;
+  total: number;
+  /** Added in the window to the newest addition, newest first. */
+  recent: ApiBreachRow[];
+  windowDays: number;
+  /** The newest addition: the end of the window. */
+  to: string | null;
   notes: string[];
 }
 

@@ -3,7 +3,7 @@
   "sourceId": "ip-asn",
   "endpoint": "ranges",
   "url": "https://raw.githubusercontent.com/sapics/ip-location-db/main/origin-asn/",
-  "capturedAt": "2026-12-11T23:46:21.312Z",
+  "capturedAt": "2026-12-16T16:40:18.439Z",
   "serverDate": null,
   "httpStatus": 200,
   "contentType": "application/zip",
@@ -11,12 +11,12 @@
   "route": "direct",
   "file": "origin-asn.zip",
   "storedEncoding": "identity",
-  "sha256": "b1ec4870b16252ace45065c6896f189374133bcd80032d552fbb911bd11e0cef",
-  "bytes": 229121,
+  "sha256": "873281f349f4336aff83aed3b41af3af5c5322be74c3912aabc050ba65a8712d",
+  "bytes": 253886,
   "truncation": {
-    "kept": "22977 of 448441 IPv4 ranges, rows verbatim and in the original order: every range of the 74 networks that host a C2IntelFeeds address, and the range holding each address the bundled IPsum sample lists. package.json is kept whole.",
-    "original": "448441 ranges, 27321118 bytes"
+    "kept": "24183 of 448874 IPv4 ranges, rows verbatim and in the original order: every range of the 73 networks that host a C2IntelFeeds address, the range holding each address the bundled IPsum and Tor exit samples list, and the range holding the first address of each Spamhaus DROP range. package.json is kept whole.",
+    "original": "448874 ranges, 27349738 bytes"
   },
-  "dataTime": "2026-12-11T11:18:00.000Z",
+  "dataTime": "2026-12-16T11:07:00.000Z",
   "notes": "Two files from one directory of the repository, byte-exact: package.json (its version carries the build time) and origin-asn-ipv4.csv. The zip container is ours."
 }

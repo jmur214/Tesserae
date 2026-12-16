@@ -61,7 +61,9 @@ const MISP_ATTACK_GALAXY: Record<string, string> = {
 
 /** Which exchange formats can carry an item. Only cyber objects in this version. */
 export function exportsFor(kind: string, exchange: ApiCaseItem['snapshot']['exchange']): ApiCaseItem['exports'] {
-  if (['ip', 'domain', 'url', 'asn', 'cve', 'actor', 'sparta'].includes(kind)) return { stix: true, misp: true };
+  if (['ip', 'cidr', 'domain', 'url', 'asn', 'cve', 'sparta'].includes(kind)) return { stix: true, misp: true };
+  // Only an actor MISP's galaxy describes has an ID the exchange formats share. A leak-site group is left out, not invented.
+  if (kind === 'actor' && exchange.misp) return { stix: true, misp: true };
   if (kind === 'attack' && exchange.attack && ATTACK_STIX_TYPES.has(exchange.attack.type)) return { stix: true, misp: true };
   return { stix: false, misp: false };
 }
@@ -113,8 +115,9 @@ export function stixBundle(c: ApiCase): StixExport | null {
     const pinned = ts(item.pinnedAt);
     const ex = item.snapshot.exchange;
     const own: string[] = [];
-    if (kind === 'ip' || kind === 'domain' || kind === 'url') {
-      const type = kind === 'ip' ? (value.includes(':') ? 'ipv6-addr' : 'ipv4-addr') : kind === 'domain' ? 'domain-name' : 'url';
+    if (kind === 'ip' || kind === 'cidr' || kind === 'domain' || kind === 'url') {
+      // STIX 2.1 lets an address object hold a CIDR block; a pattern matches the block with ISSUBSET.
+      const type = kind === 'ip' || kind === 'cidr' ? (value.includes(':') ? 'ipv6-addr' : 'ipv4-addr') : kind === 'domain' ? 'domain-name' : 'url';
       const sco = add({
         type,
         spec_version: '2.1',
@@ -133,7 +136,7 @@ export function stixBundle(c: ApiCase): StixExport | null {
           name: value,
           description: item.snapshot.summary ?? undefined,
           indicator_types: ['malicious-activity'],
-          pattern: `[${type}:value = ${literal(value)}]`,
+          pattern: `[${type}:value ${kind === 'cidr' ? 'ISSUBSET' : '='} ${literal(value)}]`,
           pattern_type: 'stix',
           valid_from: pinned,
         });
@@ -394,7 +397,7 @@ export function mispEvent(c: ApiCase): MispExport | null {
         timestamp: epoch(item.pinnedAt),
         comment: `${provenanceText(item)}${item.note ? `\n\n${item.note}` : ''}`,
       });
-    if (kind === 'ip') attr('ip-dst', 'Network activity', value, item.snapshot.listed === true);
+    if (kind === 'ip' || kind === 'cidr') attr('ip-dst', 'Network activity', value, item.snapshot.listed === true);
     else if (kind === 'domain') attr('domain', 'Network activity', value, item.snapshot.listed === true);
     else if (kind === 'url') attr('url', 'Network activity', value, item.snapshot.listed === true);
     else if (kind === 'asn' && ex.asn) attr('AS', 'Network activity', `AS${ex.asn.number}`, false);
