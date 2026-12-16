@@ -25,7 +25,7 @@ Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
 intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
 are complete. M5 (geopolitics and the map) is in progress: the Map screen,
 sanctions lists, navigational and airspace warnings, researched conflict
-events and GNSS interference from aircraft are built.
+events, and GNSS interference and spoofing from aircraft are built.
 
 **The Brief** answers the main questions from 49 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -118,7 +118,12 @@ a day of adsb.lol's open aircraft archive: each grid cell is shaded by the
 share of aircraft whose reported position accuracy dropped from good to poor
 there, a sign of jamming or spoofing, not proof. Cells where aircraft were
 seen are tinted, so blank reads as no data, not clear. For 15 December 2026,
-97.2% of the cells it shares with GPSJam fall in the same band. NGA publishes its warnings as text only, so each shape is read from
+97.2% of the cells it shares with GPSJam fall in the same band. Spoofing is
+found separately, from movement: places where two or more aircraft at cruise
+height, by barometric altitude, reported barely moving at one point for five
+minutes or more, with how many jumped there faster than any aircraft can fly.
+That day had 11, the largest ten aircraft at Moscow's Sheremetyevo; no
+aircraft is named. NGA publishes its warnings as text only, so each shape is read from
 the coordinates written and shown beside those words, marked as read by
 Tesserae; the FAA's shapes are its own. Borders are
 Natural Earth's de facto lines, with 28 disputed and breakaway areas hatched
@@ -134,6 +139,8 @@ brief raises. A list view gives the same marks as text.
 ![A UCDP event placed only at a country, with its estimates as published](docs/screenshots/m5/map-ucdp-desktop.png)
 
 ![GNSS interference over the Black Sea and the eastern Mediterranean, from one day of aircraft reports](docs/screenshots/m5/map-gnss-zoomed-desktop.png)
+
+![Eight aircraft at cruise height reported standing at Amman, five after a jump from the eastern Mediterranean](docs/screenshots/m5/map-spoofing-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
 time and a hash of the raw response, with your notes. Cyber objects export as

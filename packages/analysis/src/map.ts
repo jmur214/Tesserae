@@ -14,6 +14,7 @@ import type { InfraIndex } from './infra';
 import { airspace, launchHazards, seaHazards } from './map-areas';
 import type { BuiltLayer } from './map-built';
 import { gnss } from './map-gnss';
+import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
 import { gdacsAlerts, outages, quakeImpact } from './rules/geo';
@@ -127,6 +128,23 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'spoofing',
+    title: 'GNSS spoofing, from aircraft',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'triangle-down',
+    defaultOn: true,
+    mark: 'A position that two or more aircraft at cruise height reported while barely moving, over one UTC day: a position no aircraft could have flown, the clearest sign of GNSS spoofing.',
+    scale: 'Larger means more aircraft.',
+    method: [
+      'Aircraft broadcast the position their satellite navigation gives, and their barometric altitude, which does not come from GNSS. A spoofer makes receivers nearby compute a false position, often one fixed point, so unrelated aircraft are shown standing at the same place.',
+      'Tesserae reads one UTC day of adsb.lol’s open archive. In each aircraft’s own ADS-B positions it looks for stretches of five minutes or more at or above 20,000 ft where the reported position moved slower than 40 m/s (about 78 knots): no aircraft flies that slowly at that height. Stretches within 10 km of each other are one place, drawn where two or more different aircraft reported it, as the ZHAW and SkAI detector looks for aircraft at one place at once.',
+      'Each place says how many of its aircraft arrived by a move between two positions faster than 650 m/s, the threshold Stanford’s detector uses, and in which countries they were reported just before. Positions on the ground, stale, relayed by ground stations, from radar or multilateration are left out.',
+      'Only the clearest spoofing is found: aircraft moved along a plausible path, below 20,000 ft, or alone are missed. A third sign, GNSS and barometric altitude disagreeing, was tested on 15 December 2026 and dropped: large gaps followed the weather (warm tropical and cold Arctic air), and sudden steps came mostly from ordinary flights over the United States and western Europe.',
+      'No aircraft is named and no track is kept: only counts per place. A day behind at best. Not raised in the brief.',
+    ],
+  },
+  {
     id: 'sea-hazards',
     title: 'Firing, operations and attacks at sea',
     domain: 'geo',
@@ -229,6 +247,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     violence: ['ucdp-candidate'],
     conflict: ['gdelt-events'],
     gnss: ['adsb-history'],
+    spoofing: ['adsb-history'],
     launches: ['launch-library'],
     'launch-hazards': ['faa-tfr', 'nga-warnings'],
     'sea-hazards': ['nga-warnings'],
@@ -257,6 +276,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   'sea-hazards': (ctx) => seaHazards(ctx.r),
   violence: (ctx) => violence(ctx.r),
   gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');
@@ -292,6 +312,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
           severity: sev.get(q.id) ?? null,
           open: q.id,
           members: [],
+          facts: [],
         };
       })
       .sort((a, b) => a.size - b.size);
@@ -363,6 +384,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
           severity: null,
           open: g.length === 1 ? first.id : null,
           members: g.length === 1 ? [] : sorted.map(member),
+          facts: [],
         };
       })
       .sort((a, b) => b.size - a.size);
@@ -432,6 +454,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
         severity: null,
         open: ls.length === 1 ? entityId('launch', first.id) : null,
         members: ls.length === 1 ? [] : ls.map(member),
+        facts: [],
       };
     });
     const unplaced = next.length - located.length;
@@ -650,6 +673,7 @@ function hazards(ctx: MapContext, older: boolean): Built {
       severity: sev.get(e.id) ?? null,
       open: e.id,
       members: [],
+      facts: [],
     }),
   );
   const unplaced = all.filter((e) => !e.location && recent(e) !== older).length;

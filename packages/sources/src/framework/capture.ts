@@ -33,9 +33,48 @@ export function fetchContext(gateway: EgressGateway, source: DefinedSource, now:
     streamBytes: async (url) => {
       const r = await gateway.stream(source.manifest.id, url);
       const lm = r.headers['last-modified'];
-      return { body: r.body, bytes: r.bytes, url: r.url, lastModified: lm ? new Date(lm).toISOString() : null };
+      return { body: resuming(gateway, source.manifest.id, url, r.body, r.bytes, r.headers['content-encoding']), bytes: r.bytes, url: r.url, lastModified: lm ? new Date(lm).toISOString() : null };
     },
   };
+}
+
+/** How many times one transfer is taken up again after the connection drops. */
+const RESUMES = 4;
+
+/**
+ * A body of gigabytes that is cut off part-way (a connection reset) is
+ * asked for again from the byte reached, when the server stated the length
+ * and sent the bytes unencoded. The server must answer with exactly that
+ * range of the same length, or the transfer fails as before: bytes are
+ * never guessed or repeated.
+ */
+async function* resuming(
+  gateway: EgressGateway,
+  sourceId: string,
+  url: string,
+  first: AsyncIterable<Uint8Array>,
+  total: number | null,
+  encoding: string | undefined,
+): AsyncGenerator<Uint8Array> {
+  let got = 0;
+  let body = first;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      for await (const chunk of body) {
+        got += chunk.length;
+        yield chunk;
+      }
+      return;
+    } catch (err) {
+      if (total === null || encoding || got >= total || attempt >= RESUMES) throw err;
+      const next = await gateway.stream(sourceId, url, { headers: { range: `bytes=${got}-` } });
+      const range = next.headers['content-range'] ?? '';
+      if (next.status !== 206 || next.headers['content-encoding'] || range !== `bytes ${got}-${total - 1}/${total}`) {
+        throw new Error(`${url} was cut off at ${got} of ${total} bytes (${(err as Error).message}), and the server would not send the rest (HTTP ${next.status}, ${range || 'no range'}).`, { cause: err });
+      }
+      body = next.body;
+    }
+  }
 }
 
 export async function resolveUrl(endpoint: Endpoint, ctx: FetchContext): Promise<string> {

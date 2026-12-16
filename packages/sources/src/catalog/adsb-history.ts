@@ -2,7 +2,9 @@
  * adsb.lol's daily flight archive, reduced by Tesserae to GNSS interference
  * per H3 cell: how many aircraft flew through each cell that day, and how
  * many of them reported a poor position accuracy there after reporting a
- * good one earlier in the day.
+ * good one earlier in the day. Also reduced to the places where several
+ * aircraft at cruise height reported a position they could not have flown,
+ * the clearest sign of GNSS spoofing in what aircraft broadcast.
  *
  * A day's archive is 3 to 4 GB, so it is read as it arrives and only the
  * reduction is kept, with the size and SHA-256 of every part read, so
@@ -22,7 +24,8 @@ import { text } from '../formats';
 
 /** Tesserae's rule, versioned so a stored day says which rule made it. */
 export const INTERFERENCE_RULE = {
-  version: 1,
+  /** 1: interference per cell. 2: the same, plus spoofing places. */
+  version: 2,
   /** H3 resolution 4: cells of about 1,770 km², as GPSJam uses. */
   resolution: 4,
   /** NACp 8 or more: estimated position error under 93 m, what ADS-B mandates require. */
@@ -31,6 +34,32 @@ export const INTERFERENCE_RULE = {
   poorUpToNacp: 6,
   /** Positions from the aircraft's own ADS-B transmissions. */
   positionTypes: ['adsb_icao', 'adsb_icao_nt', 'adsb_other'] as const,
+  /**
+   * Spoofing, from movement. A stretch: an aircraft at or above minHeightFt
+   * whose reported positions, for minSeconds or longer, moved slower than
+   * maxSpeed. Barometric altitude does not come from GNSS, so the height is
+   * the aircraft's own; no aircraft flies that slowly up there. A place:
+   * stretch centres within joinKm of each other, kept when minAircraft or
+   * more different aircraft reported it: unrelated aircraft standing at one
+   * point is what spoofing to a fixed position looks like (ZHAW and SkAI's
+   * method). A jump: consecutive positions more than jumpMinKm apart and at
+   * most jumpMaxSeconds apart, implying more than jumpSpeed (Stanford's
+   * threshold, about Mach 2).
+   */
+  spoofing: {
+    minHeightFt: 20_000,
+    /** Metres per second: about 78 knots. */
+    maxSpeed: 40,
+    minSeconds: 300,
+    /** A longer gap between positions ends a stretch. */
+    maxGapSeconds: 120,
+    joinKm: 10,
+    minAircraft: 2,
+    /** Metres per second. */
+    jumpSpeed: 650,
+    jumpMinKm: 10,
+    jumpMaxSeconds: 1800,
+  },
 } as const;
 
 export interface InterferenceCounts {
@@ -62,6 +91,43 @@ export interface InterferenceCounts {
   };
 }
 
+/** A position several aircraft at cruise height reported while barely moving. Counts only: no aircraft is named. */
+export interface SpoofPlace {
+  /** The median of its stretches' centres, to 3 decimals. */
+  lat: number;
+  lon: number;
+  /** Different aircraft. */
+  aircraft: number;
+  stretches: number;
+  /** The first stretch's start and the last one's end. */
+  from: string;
+  to: string;
+  /** Barometric altitude, in feet. */
+  lowestFt: number;
+  highestFt: number;
+  /** The slowest and fastest of its stretches' average speeds, in m/s, to 1 decimal. */
+  slowest: number;
+  fastest: number;
+  /** How far the furthest stretch centre lies from the place, in km, to 1 decimal. */
+  spreadKm: number;
+  /** Aircraft that arrived here, or left, by a move no aircraft can fly. */
+  jumpedIn: number;
+  jumpedOut: number;
+  /** Where each aircraft that jumped in was just before, to 0.1°, sorted. */
+  cameFrom: [number, number][];
+}
+
+export interface SpoofingDay {
+  /** Moves between consecutive positions that no aircraft can fly, and the aircraft that made one or more. */
+  jumps: number;
+  aircraftJumped: number;
+  /** Stretches at cruise height barely moving, and how many of them fell in a place. */
+  stretches: number;
+  stretchesInPlaces: number;
+  /** Most aircraft first. */
+  places: SpoofPlace[];
+}
+
 export interface InterferenceDay {
   /** YYYY-MM-DD, UTC. */
   day: string;
@@ -72,6 +138,7 @@ export interface InterferenceDay {
   counts: InterferenceCounts;
   /** [H3 index, aircraft, affected], sorted by index. Only cells with at least one aircraft. */
   cells: [string, number, number][];
+  spoofing: SpoofingDay;
 }
 
 /** One aircraft's trace file, as readsb writes it. */
@@ -82,6 +149,58 @@ export interface TraceFile {
 }
 
 const POSITION_TYPES = new Set<string>(INTERFERENCE_RULE.positionTypes);
+const SPOOF = INTERFERENCE_RULE.spoofing;
+
+/** An airborne position from the aircraft's own ADS-B, for the movement checks. */
+interface Fix {
+  t: number;
+  lat: number;
+  lon: number;
+  /** Barometric altitude in feet, when given. */
+  alt: number | null;
+}
+
+interface Stretch {
+  icao: string;
+  lat: number;
+  lon: number;
+  from: number;
+  to: number;
+  low: number;
+  high: number;
+  speed: number;
+  cameFrom: [number, number] | null;
+  jumpedOut: boolean;
+}
+
+const RAD = Math.PI / 180;
+
+/** Great-circle distance in metres, on a sphere of radius 6,371 km. */
+function metres(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const la1 = aLat * RAD;
+  const la2 = bLat * RAD;
+  const s1 = Math.sin((la2 - la1) / 2);
+  const s2 = Math.sin((bLon * RAD - aLon * RAD) / 2);
+  const h = s1 * s1 + Math.cos(la1) * Math.cos(la2) * s2 * s2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** A move between consecutive positions that no aircraft can fly. */
+function isJump(a: Fix, b: Fix): boolean {
+  const dt = b.t - a.t;
+  if (!(dt > 0 && dt <= SPOOF.jumpMaxSeconds)) return false;
+  const d = metres(a.lat, a.lon, b.lat, b.lon);
+  return d > SPOOF.jumpMinKm * 1000 && d / dt > SPOOF.jumpSpeed;
+}
+
+const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
+const iso = (t: number) => new Date(Math.floor(t) * 1000).toISOString();
 
 /**
  * Reduces one UTC day, an aircraft at a time. An aircraft is counted in a
@@ -101,6 +220,9 @@ export class DayReducer {
     excluded: { relayed: 0, radar: 0, multilateration: 0, other: 0, ground: 0, stale: 0, noNacp: 0, outsideDay: 0 },
   };
   private readonly cells = new Map<string, [number, number]>();
+  private readonly stretches: Stretch[] = [];
+  private jumps = 0;
+  private aircraftJumped = 0;
   private readonly from: number;
   private readonly to: number;
 
@@ -166,6 +288,143 @@ export class DayReducer {
       if (affected) v[1]++;
       this.cells.set(cell, v);
     }
+    this.movement(file);
+  }
+
+  /**
+   * The movement checks, on every airborne ADS-B position in the day, with
+   * or without an accuracy report: jumps no aircraft can fly, and stretches
+   * at cruise height where the reported position barely moved.
+   */
+  private movement(file: TraceFile): void {
+    const fixes: Fix[] = [];
+    for (const p of file.trace) {
+      const t = file.timestamp + (p[0] as number);
+      if (!(t >= this.from && t < this.to)) continue;
+      const type = typeof p[9] === 'string' ? p[9] : '';
+      if (!POSITION_TYPES.has(type) || p[3] === 'ground' || ((p[6] as number) & 1) === 1) continue;
+      const lat = p[1];
+      const lon = p[2];
+      if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      fixes.push({ t, lat, lon, alt: typeof p[3] === 'number' && Number.isFinite(p[3]) ? p[3] : null });
+    }
+    let jumped = false;
+    // Path length from the first fix, so a window's path is a difference.
+    const cum = new Float64Array(fixes.length);
+    for (let i = 1; i < fixes.length; i++) {
+      const a = fixes[i - 1]!;
+      const b = fixes[i]!;
+      cum[i] = cum[i - 1]! + metres(a.lat, a.lon, b.lat, b.lon);
+      if (isJump(a, b)) {
+        this.jumps++;
+        jumped = true;
+      }
+    }
+    if (jumped) this.aircraftJumped++;
+    const high = (f: Fix) => f.alt !== null && f.alt >= SPOOF.minHeightFt;
+    let i = 0;
+    while (i < fixes.length) {
+      if (!high(fixes[i]!)) {
+        i++;
+        continue;
+      }
+      // A run of high fixes with no long gap: i to k.
+      let k = i;
+      while (k + 1 < fixes.length && high(fixes[k + 1]!) && fixes[k + 1]!.t - fixes[k]!.t <= SPOOF.maxGapSeconds) k++;
+      // Every window from a fix to the first fix minSeconds later; slow ones are merged into stretches.
+      const slow: [number, number][] = [];
+      let e = i;
+      for (let s = i; s <= k; s++) {
+        if (e < s) e = s;
+        while (e <= k && fixes[e]!.t - fixes[s]!.t < SPOOF.minSeconds) e++;
+        if (e > k) break;
+        if ((cum[e]! - cum[s]!) / (fixes[e]!.t - fixes[s]!.t) < SPOOF.maxSpeed) {
+          const last = slow[slow.length - 1];
+          if (last && s <= last[1]) last[1] = Math.max(last[1], e);
+          else slow.push([s, e]);
+        }
+      }
+      for (const [a, b] of slow) {
+        const seg = fixes.slice(a, b + 1);
+        let low = Infinity;
+        let top = -Infinity;
+        for (const f of seg) {
+          low = Math.min(low, f.alt!);
+          top = Math.max(top, f.alt!);
+        }
+        const before = a > 0 && isJump(fixes[a - 1]!, fixes[a]!) ? fixes[a - 1]! : null;
+        this.stretches.push({
+          icao: file.icao,
+          lat: median(seg.map((f) => f.lat)),
+          lon: median(seg.map((f) => f.lon)),
+          from: fixes[a]!.t,
+          to: fixes[b]!.t,
+          low,
+          high: top,
+          speed: (cum[b]! - cum[a]!) / (fixes[b]!.t - fixes[a]!.t),
+          cameFrom: before ? [before.lat, before.lon] : null,
+          jumpedOut: b + 1 < fixes.length && isJump(fixes[b]!, fixes[b + 1]!),
+        });
+      }
+      i = k + 1;
+    }
+  }
+
+  /** Stretch centres joined when within joinKm of each other; a place where enough different aircraft stood. */
+  private places(): SpoofingDay {
+    const st = this.stretches;
+    const parent = st.map((_, i) => i);
+    const find = (x: number): number => {
+      while (parent[x] !== x) {
+        parent[x] = parent[parent[x]!]!;
+        x = parent[x]!;
+      }
+      return x;
+    };
+    for (let a = 0; a < st.length; a++) {
+      for (let b = a + 1; b < st.length; b++) {
+        if (metres(st[a]!.lat, st[a]!.lon, st[b]!.lat, st[b]!.lon) <= SPOOF.joinKm * 1000) {
+          const ra = find(a);
+          const rb = find(b);
+          if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
+        }
+      }
+    }
+    const groups = new Map<number, Stretch[]>();
+    st.forEach((s, i) => {
+      const g = groups.get(find(i)) ?? [];
+      g.push(s);
+      groups.set(find(i), g);
+    });
+    const places: SpoofPlace[] = [];
+    let inPlaces = 0;
+    for (const members of groups.values()) {
+      const aircraft = new Set(members.map((s) => s.icao));
+      if (aircraft.size < SPOOF.minAircraft) continue;
+      inPlaces += members.length;
+      const lat = median(members.map((s) => s.lat));
+      const lon = median(members.map((s) => s.lon));
+      const came = new Map<string, [number, number]>();
+      for (const s of [...members].sort((x, y) => x.from - y.from)) if (s.cameFrom && !came.has(s.icao)) came.set(s.icao, s.cameFrom);
+      places.push({
+        lat: round(lat, 3),
+        lon: round(lon, 3),
+        aircraft: aircraft.size,
+        stretches: members.length,
+        from: iso(Math.min(...members.map((s) => s.from))),
+        to: iso(Math.max(...members.map((s) => s.to))),
+        lowestFt: Math.min(...members.map((s) => s.low)),
+        highestFt: Math.max(...members.map((s) => s.high)),
+        slowest: round(Math.min(...members.map((s) => s.speed)), 1),
+        fastest: round(Math.max(...members.map((s) => s.speed)), 1),
+        spreadKm: round(Math.max(...members.map((s) => metres(s.lat, s.lon, lat, lon))) / 1000, 1),
+        jumpedIn: new Set(members.filter((s) => s.cameFrom).map((s) => s.icao)).size,
+        jumpedOut: new Set(members.filter((s) => s.jumpedOut).map((s) => s.icao)).size,
+        cameFrom: [...came.values()].map(([a, b]) => [round(a, 1), round(b, 1)] as [number, number]).sort((x, y) => x[0] - y[0] || x[1] - y[1]),
+      });
+    }
+    places.sort((a, b) => b.aircraft - a.aircraft || b.stretches - a.stretches || a.from.localeCompare(b.from) || a.lat - b.lat || a.lon - b.lon);
+    return { jumps: this.jumps, aircraftJumped: this.aircraftJumped, stretches: st.length, stretchesInPlaces: inPlaces, places };
   }
 
   result(release: string, parts: InterferenceDay['parts']): InterferenceDay {
@@ -176,6 +435,7 @@ export class DayReducer {
       rule: INTERFERENCE_RULE,
       counts: this.counts,
       cells: [...this.cells].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([cell, [n, bad]]) => [cell, n, bad]),
+      spoofing: this.places(),
     };
   }
 }
@@ -323,6 +583,15 @@ export const adsbHistory = defineSource<InterferenceDay>({
     }
     // A day that reduces to a few hundred cells is a broken or partial archive, not a quiet day.
     if (d.cells.length < 5_000) throw new Error(`only ${d.cells.length} cells: the archive looks partial`);
+    const sp = d.spoofing;
+    if (!sp || !Array.isArray(sp.places) || !Number.isInteger(sp.stretches) || !Number.isInteger(sp.jumps)) throw new Error('no spoofing reduction');
+    for (const p of sp.places) {
+      const fine = Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+      if (!fine || !(p.aircraft >= d.rule.spoofing.minAircraft) || p.stretches < p.aircraft || p.jumpedIn > p.aircraft || p.cameFrom.length !== p.jumpedIn || !(p.from <= p.to)) {
+        throw new Error(`a spoofing place does not add up: ${JSON.stringify(p).slice(0, 120)}`);
+      }
+    }
+    if (sp.stretchesInPlaces > sp.stretches) throw new Error('more stretches in places than stretches');
     const t = `${d.day}T00:00:00.000Z`;
     return { records: [d], rejected: [], dataTime: t, newest: t };
   },

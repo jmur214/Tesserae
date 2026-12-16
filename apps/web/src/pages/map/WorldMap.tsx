@@ -97,6 +97,9 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
     }
     case 'triangle':
       return <path className={className} d={`M${x},${y - r * 1.25}L${x + r * 1.1},${y + r * 0.75}L${x - r * 1.1},${y + r * 0.75}Z`} />;
+    case 'triangle-down':
+      // Pointing at the place, as a position marker does.
+      return <path className={className} d={`M${x},${y + r * 1.25}L${x + r * 1.1},${y - r * 0.75}L${x - r * 1.1},${y - r * 0.75}Z`} />;
     case 'hex': {
       const R = r * 1.2;
       const d = [0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('');

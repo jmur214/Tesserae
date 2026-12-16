@@ -24,8 +24,13 @@
  * fewer than 10 aircraft; the highest shares are at 42.56° N 32.28° E (8 of
  * 8, over the Black Sea), in Russia west of St Petersburg (12 of 13), over
  * the Strait of Hormuz (18 of 21), in India at Jammu (12 of 14) and in
- * Myanmar (11 of 13). Countries were checked by a separate ray-casting
- * script over the bundled basemap.
+ * Myanmar (11 of 13). The same day's spoofing places come from a separate
+ * Python implementation of rule 2 over the same archive: 76 stretches at or
+ * above 20,000 ft slower than 40 m/s, 53 of them in 11 places of two or
+ * more aircraft (10 near Moscow, 9 in the Gulf between Qatar and the UAE, 8 at Amman, then
+ * Myanmar, western Ukraine, Smolensk, St Petersburg and Jammu); 343
+ * aircraft made 964 moves faster than 650 m/s. Countries were checked by
+ * a separate ray-casting script over the bundled basemap.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -78,7 +83,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'gnss', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'gnss', 'spoofing', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -192,8 +197,61 @@ describe('map layers', () => {
     expect(g.coverage?.type).toBe('MultiPolygon');
     expect(g.notes.join(' ')).toMatch(/Blank is no data, not clear.* 30,378 of the 31,460 were under 2%\./);
     expect(g.notes.join(' ')).toMatch(/19,587,673 reports from 50,640 of 64,426 aircraft were used; left out were 254,682 relayed by ground stations \(ADS-R\), 137,817 from radar \(TIS-B\), 2,886,880 on the ground, 225,589 stale, 617,712 with no accuracy value, 1 outside the day\./);
-    expect(g.notes.join(' ')).toMatch(/release v2026\.12\.15-planes-readsb-prod-0 with rule 1\. .* each of its 2 parts/);
+    expect(g.notes.join(' ')).toMatch(/release v2026\.12\.15-planes-readsb-prod-0 with rule 2\. .* each of its 2 parts/);
     expect(g.points).toEqual([]);
+  });
+
+  it('marks places where two or more aircraft at cruise height reported barely moving, with how many jumped there', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'spoofing')).toMatchObject({ kind: 'points', glyph: 'triangle-down', defaultOn: true, sources: [{ id: 'adsb-history', name: 'Aircraft navigation accuracy' }] });
+    const sp = await layer('spoofing');
+    expect(sp.state).toBe('shown');
+    expect(sp.summary).toBe('15 Dec 2026, UTC day: 11 places where two or more aircraft at cruise height reported barely moving, a sign of GNSS spoofing. The largest: 10 aircraft, in Russia.');
+    expect(sp.bases.map((b) => [b.sourceId, b.dataTime, b.day])).toEqual([['adsb-history', '2026-12-15T00:00:00.000Z', true]]);
+    expect(sp.points.map((p) => [p.lat, p.lon, p.label.split(' ')[0], p.facts.find((f) => f.label === 'Place')!.value.split(', ').slice(2).join(', ')])).toEqual([
+      [55.974, 37.414, '10', 'in Russia'],
+      [24.777, 51.976, '9', 'over water'],
+      [31.717, 35.999, '8', 'in Jordan'],
+      [14.633, 97.902, '5', 'over water'],
+      [48.986, 24.526, '5', 'in Ukraine'],
+      [19.886, 95.977, '4', 'in Myanmar'],
+      [20.952, 95.751, '4', 'in Myanmar'],
+      [55.276, 34.458, '2', 'in Russia'],
+      [25.133, 52.892, '2', 'over water'],
+      [59.885, 30.54, '2', 'in Russia'],
+      [32.516, 74.8, '2', 'in India'],
+    ]);
+    const gulf = sp.points[1]!;
+    expect([gulf.label, gulf.detail, gulf.time, gulf.placed, gulf.severity]).toEqual([
+      '9 aircraft at cruise height reported barely moving here',
+      '01:05 to 01:13 UTC, at 26,025 to 38,550 ft · 8 jumped here faster than any aircraft can fly',
+      '2026-12-15T01:05:39.000Z',
+      'point',
+      null,
+    ]);
+    expect(gulf.facts.map((f) => [f.label, f.value])).toEqual([
+      ['Aircraft', '9 different aircraft'],
+      ['Height', '26,025 to 38,550 ft, barometric: not from GNSS'],
+      ['Movement', '0.1 to 3 m/s, averaged over each stretch of 5 minutes or more'],
+      ['When', '01:05 to 01:13 UTC, 15 Dec 2026'],
+      ['Jumped here', '8 of 9, moving more than 650 m/s between two positions; 4 left the same way'],
+      ['Before the jump', 'Over water 7, United Arab Emirates 1: where each was reported just before, to 0.1°'],
+      ['Spread', 'All within 50 m of this point'],
+      ['Place', '24.78° N, 51.98° E, over water'],
+    ]);
+    // Near Moscow the positions crawled rather than stood, and no aircraft was seen jumping there.
+    expect(sp.points[0]!.facts.filter((f) => ['Movement', 'Jumped here', 'Spread'].includes(f.label)).map((f) => f.value)).toEqual([
+      '23 to 30 m/s, averaged over each stretch of 5 minutes or more',
+      'None seen',
+      'All within 0.7 km of this point',
+    ]);
+    expect(sp.points[2]!.facts.find((f) => f.label === 'Before the jump')!.value).toMatch(/^Over water 5:/);
+    // Larger for more aircraft: two is the smallest drawn.
+    expect(sp.points.map((p) => p.size)).toEqual([1, 0.875, 0.75, 0.375, 0.375, 0.25, 0.25, 0, 0, 0, 0]);
+    expect(sp.notes.join(' ')).toMatch(/76 stretches at cruise height barely moving were found; 53 fell in these places\./);
+    expect(sp.notes.join(' ')).toMatch(/343 aircraft made 964 moves between two positions faster than 650 m\/s\./);
+    expect(sp.notes.join(' ')).toMatch(/release v2026\.12\.15-planes-readsb-prod-0 with rule 2\. No aircraft is named/);
+    expect(sp.cells).toEqual([]);
   });
 
   it('opens a UCDP event with its range of days, its place as UCDP knows it, and its estimates as published', async () => {

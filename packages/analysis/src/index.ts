@@ -21,4 +21,5 @@ export * from './map';
 export * from './map-areas';
 export * from './map-violence';
 export * from './map-gnss';
+export * from './map-spoof';
 export * from './sanctions';

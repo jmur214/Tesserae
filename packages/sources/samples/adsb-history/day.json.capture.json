@@ -3,7 +3,7 @@
   "sourceId": "adsb-history",
   "endpoint": "day",
   "url": "https://github.com/adsblol/globe_history_2026/releases/download/v2026.12.15-planes-readsb-prod-0/",
-  "capturedAt": "2026-12-16T20:32:44.262Z",
+  "capturedAt": "2026-12-16T21:59:48.949Z",
   "serverDate": null,
   "httpStatus": 200,
   "contentType": "application/json",
@@ -11,9 +11,9 @@
   "route": "direct",
   "file": "day.json.gz",
   "storedEncoding": "gzip",
-  "sha256": "ff3d6639b2358b7ec51377d55c6caa375669bf8342b35d23d9be7539d748a5af",
-  "bytes": 784285,
+  "sha256": "e3c3600fe854ae949fc15357e5087d45fc16935c5c639192a1cbabf6883b63a0",
+  "bytes": 787422,
   "truncation": null,
   "dataTime": "2026-12-15T00:00:00.000Z",
-  "notes": "Computed by Tesserae (rule 1) from v2026.12.15-planes-readsb-prod-0: 2 parts, 3.42 GB, 64,426 aircraft. The archive itself is not stored; its parts' SHA-256 are in the file."
+  "notes": "Computed by Tesserae (rule 2) from v2026.12.15-planes-readsb-prod-0: 2 parts, 3.42 GB, 64,426 aircraft. The archive itself is not stored; its parts' SHA-256 are in the file."
 }

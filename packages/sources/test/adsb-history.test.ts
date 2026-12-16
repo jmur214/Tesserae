@@ -84,6 +84,98 @@ describe('a day of traces reduced to cells', () => {
   });
 });
 
+describe('spoofing, from movement', () => {
+  // Constructed traces, not real aircraft: each isolates one part of the rule.
+  const fix = (s: number, lat: number, lon: number, alt: number | 'ground' = 35_000, opts: { stale?: boolean; type?: string } = {}) => [s, lat, lon, alt, 450, 90, opts.stale ? 1 : 0, 0, null, opts.type ?? 'adsb_icao'];
+  const day0 = Date.parse('2026-12-15T00:00:00Z') / 1000;
+  const aircraft = (icao: string, points: unknown[][], start = 3600): TraceFile => ({ icao, timestamp: day0 + start, trace: points });
+  /** Every 10 s from `from` to `to` seconds, at one place, or moving east at `speed` m/s along 31.7° N. */
+  const still = (from: number, to: number, lat: number, lon: number, alt: number | 'ground' = 35_000, speed = 0) => {
+    const out: unknown[][] = [];
+    for (let s = from; s <= to; s += 10) out.push(fix(s, lat, lon + (speed * (s - from)) / (111_320 * Math.cos((lat * Math.PI) / 180)), alt));
+    return out;
+  };
+  const cruise = (from: number, to: number, lat: number, lon: number) => still(from, to, lat, lon, 35_000, 230);
+
+  it('finds a place where two aircraft at cruise height stood at one point, with the one that jumped there', () => {
+    const r = new DayReducer('2026-12-15');
+    // Flies normally over Iraq, then reports a point 700 km away 10 s later and stays there.
+    r.add(aircraft('aaaaa1', [...cruise(0, 600, 33.3, 43.0), ...still(610, 1200, 31.717, 35.999)]));
+    r.add(aircraft('aaaaa2', still(0, 480, 31.718, 36.0, 30_000)));
+    // Alone at another point: a stretch, but no place.
+    r.add(aircraft('aaaaa3', still(0, 600, 10, 10)));
+    const sp = r.result('test', []).spoofing;
+    expect(sp).toMatchObject({ jumps: 1, aircraftJumped: 1, stretches: 3, stretchesInPlaces: 2 });
+    expect(sp.places).toHaveLength(1);
+    expect(sp.places[0]).toMatchObject({ aircraft: 2, stretches: 2, lowestFt: 30_000, highestFt: 35_000, slowest: 0, fastest: 0, jumpedIn: 1, jumpedOut: 0, from: '2026-12-15T01:00:00.000Z', to: '2026-12-15T01:20:00.000Z' });
+    // Between the two points, rounded to 100 m; and the real position before the jump, rounded to 0.1°.
+    expect([sp.places[0]!.lat, sp.places[0]!.lon]).toEqual([31.718, 36]);
+    expect(sp.places[0]!.cameFrom).toHaveLength(1);
+    expect(sp.places[0]!.cameFrom[0]![0]).toBe(33.3);
+  });
+
+  it('needs cruise height, a slow position, five minutes and no long gap', () => {
+    const r = new DayReducer('2026-12-15');
+    // Below 20,000 ft: helicopters and balloons hover there.
+    r.add(aircraft('bbbbb1', still(0, 600, 40, 20, 15_000)));
+    r.add(aircraft('bbbbb2', still(0, 600, 40, 20, 15_000)));
+    // Moving at 50 m/s, as a turboprop into a strong headwind can.
+    r.add(aircraft('bbbbb3', still(0, 600, 41, 20, 25_000, 50)));
+    r.add(aircraft('bbbbb4', still(0, 600, 41, 20, 25_000, 50)));
+    // Four minutes only.
+    r.add(aircraft('bbbbb5', still(0, 240, 42, 20)));
+    r.add(aircraft('bbbbb6', still(0, 240, 42, 20)));
+    // Five minutes, but with a three-minute gap in the middle.
+    r.add(aircraft('bbbbb7', [...still(0, 120, 43, 20), ...still(300, 420, 43, 20)]));
+    // On the ground, stale, or relayed by a ground station: not the aircraft's own airborne position.
+    r.add(aircraft('bbbbb8', still(0, 600, 44, 20, 'ground')));
+    r.add(aircraft('bbbbb9', still(0, 600, 44, 20).map((p) => fix(p[0] as number, 44, 20, 35_000, { type: 'adsr_icao' }))));
+    expect(r.result('test', []).spoofing).toMatchObject({ stretches: 0, places: [] });
+  });
+
+  it('counts a move no aircraft can fly, but not a short one, nor one across a long gap', () => {
+    const r = new DayReducer('2026-12-15');
+    // 700 km in 10 s.
+    r.add(aircraft('ccccc1', [fix(0, 33.3, 43.0), fix(10, 31.7, 36.0)]));
+    // 9 km in a second: faster than 650 m/s but under 10 km, within the noise of a bad fix.
+    r.add(aircraft('ccccc2', [fix(0, 33.3, 43.0), fix(1, 33.3, 43.097)]));
+    // 1,000 km after 40 minutes unheard: possible to cover? No, but too long a gap to call it a jump.
+    r.add(aircraft('ccccc3', [fix(0, 33.3, 43.0), fix(2400, 33.3, 53.7)]));
+    // 300 km in 25 minutes: 200 m/s, an airliner.
+    r.add(aircraft('ccccc4', [fix(0, 33.3, 43.0), fix(1500, 33.3, 46.2)]));
+    expect(r.result('test', []).spoofing).toMatchObject({ jumps: 1, aircraftJumped: 1 });
+  });
+
+  it('finds Amman from two real airliners that reported standing there at cruise height after a jump from the eastern Mediterranean', () => {
+    const r = new DayReducer('2026-12-15');
+    r.add(trace('06a2fe'));
+    r.add(trace('3c4582'));
+    const sp = r.result('test', []).spoofing;
+    expect(sp).toMatchObject({ jumps: 5, aircraftJumped: 2, stretches: 3, stretchesInPlaces: 2 });
+    expect(sp.places).toEqual([
+      {
+        lat: 31.717,
+        lon: 35.999,
+        aircraft: 2,
+        stretches: 2,
+        from: '2026-12-15T11:40:15.000Z',
+        to: '2026-12-15T11:57:22.000Z',
+        lowestFt: 32_000,
+        highestFt: 39_000,
+        slowest: 0,
+        fastest: 0.2,
+        spreadKm: 0,
+        jumpedIn: 2,
+        jumpedOut: 0,
+        cameFrom: [
+          [35.1, 35.9],
+          [36.1, 33.7],
+        ],
+      },
+    ]);
+  });
+});
+
 describe('the archive', () => {
   it('picks the newest day from the preferred list, skipping multilateration-only releases', () => {
     const base = 'https://github.com/adsblol/globe_history_2026/releases/download';
@@ -114,6 +206,21 @@ describe('the archive', () => {
     expect(d.counts).toMatchObject({ aircraft: 64_426, aircraftUsed: 50_640, used: 19_587_673 });
     expect(d.cells.reduce((n, c) => n + c[2], 0)).toBe(14_602);
     expect(d.rule).toEqual(INTERFERENCE_RULE);
+    // Worked out separately in Python from the same archive.
+    expect(d.spoofing).toMatchObject({ jumps: 964, aircraftJumped: 343, stretches: 76, stretchesInPlaces: 53 });
+    expect(d.spoofing.places.map((p) => [p.aircraft, p.lat, p.lon, p.jumpedIn])).toEqual([
+      [10, 55.974, 37.414, 0],
+      [9, 24.777, 51.976, 8],
+      [8, 31.717, 35.999, 5],
+      [5, 14.633, 97.902, 2],
+      [5, 48.986, 24.526, 2],
+      [4, 19.886, 95.977, 1],
+      [4, 20.952, 95.751, 3],
+      [2, 55.276, 34.458, 0],
+      [2, 25.133, 52.892, 0],
+      [2, 59.885, 30.54, 0],
+      [2, 32.516, 74.8, 0],
+    ]);
   });
 
   it('refuses a reduction made by another rule, or one whose cells do not add up', () => {
@@ -123,6 +230,11 @@ describe('the archive', () => {
     expect(() => adsbHistory.parse('day', enc({ ...good, rule: { ...good.rule, version: 0 } }), ctx)).toThrow(/rule 0/);
     expect(() => adsbHistory.parse('day', enc({ ...good, cells: [['8408997ffffffff', 2, 3], ...good.cells] }), ctx)).toThrow(/does not add up/);
     expect(() => adsbHistory.parse('day', enc({ ...good, cells: good.cells.slice(0, 100) }), ctx)).toThrow(/looks partial/);
+    const [first, ...rest] = good.spoofing.places;
+    expect(() => adsbHistory.parse('day', enc({ ...good, spoofing: { ...good.spoofing, places: [{ ...first, aircraft: 1, stretches: 1 }, ...rest] } }), ctx)).toThrow(/spoofing place does not add up/);
+    // The Gulf place: eight aircraft jumped in, so eight positions before the jump.
+    expect(() => adsbHistory.parse('day', enc({ ...good, spoofing: { ...good.spoofing, places: [first, { ...rest[0], cameFrom: [] }, ...rest.slice(1)] } }), ctx)).toThrow(/spoofing place does not add up/);
+    expect(() => adsbHistory.parse('day', enc({ ...good, spoofing: undefined }), ctx)).toThrow(/no spoofing reduction/);
   });
 });
 

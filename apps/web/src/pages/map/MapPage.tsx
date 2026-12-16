@@ -179,6 +179,7 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
             {PLACED_LABEL[point.placed]}
           </p>
           <MemberList members={point.members} more={0} />
+          <Facts facts={point.facts} />
         </>
       )}
       {area && <AreaBody a={area} />}

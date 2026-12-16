@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fetchContext } from '../src/framework/capture';
 import { EgressError, EgressGateway } from '../src/framework/egress';
 import type { SourceManifest } from '@tesserae/core';
 
@@ -69,6 +70,47 @@ describe('egress gateway', () => {
     await expect(g.stream('a', 'https://data.example.org/gone')).rejects.toMatchObject({ code: 'http', status: 404 });
     g.guardInvestigatedHost('cdn.example.org');
     await expect(g.stream('a', 'https://data.example.org/big')).rejects.toMatchObject({ code: 'investigated-host' });
+  });
+
+  it('takes a long transfer up again from the byte reached when the connection drops, and only with the exact range', async () => {
+    const whole = new Uint8Array(100_000).map((_, i) => i % 251);
+    /** A body that sends the first `upTo` bytes, then breaks as a reset connection does. */
+    const breaking = (upTo: number) => {
+      let sent = false;
+      return new ReadableStream<Uint8Array>({
+        pull(c) {
+          // Erroring discards anything still queued, so the bytes go out on one pull and the break comes on the next.
+          if (sent || !upTo) c.error(new TypeError('terminated'));
+          else c.enqueue(whole.slice(0, upTo));
+          sent = true;
+        },
+      });
+    };
+    const routes = (rangeAnswer: () => Response) => {
+      let n = 0;
+      return (async (url: string, init: { headers: Record<string, string> }) => {
+        calls.push(init.headers.range ?? 'whole');
+        if (url !== 'https://data.example.org/big') throw new TypeError('no route');
+        if (!init.headers.range) return new Response(breaking(60_000), { status: 200, headers: { 'content-length': '100000' } });
+        return n++ ? new Response(whole.slice(60_000), { status: 206, headers: { 'content-range': 'bytes 60000-99999/100000' } }) : rangeAnswer();
+      }) as never;
+    };
+    let calls: string[] = [];
+    const read = async (rangeAnswer: () => Response) => {
+      calls = [];
+      const g = new EgressGateway({ fetchImpl: routes(rangeAnswer), env: {} });
+      g.register(manifest('a', ['data.example.org']), { 'data.example.org': { minIntervalMs: 0 } });
+      const s = await fetchContext(g, { manifest: { id: 'a' } } as never, new Date()).streamBytes('https://data.example.org/big');
+      const parts: Uint8Array[] = [];
+      for await (const chunk of s.body) parts.push(chunk);
+      return Buffer.concat(parts);
+    };
+    // Dropped twice: at 60,000 bytes, then again at 60,000 (the range breaks too), then served whole.
+    const got = await read(() => new Response(breaking(0), { status: 206, headers: { 'content-range': 'bytes 60000-99999/100000' } }));
+    expect(Buffer.compare(got, Buffer.from(whole))).toBe(0);
+    expect(calls).toEqual(['whole', 'bytes=60000-', 'bytes=60000-']);
+    // A server that ignores the range and starts again from byte 0 is refused, not appended.
+    await expect(read(() => new Response(whole, { status: 200 }))).rejects.toThrow(/cut off at 60000 of 100000 bytes .*HTTP 200/);
   });
 
   it('never contacts a host under investigation, or any of its subdomains', async () => {

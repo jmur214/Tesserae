@@ -1277,7 +1277,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'spoofing' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1292,7 +1292,7 @@ export interface ApiMapLayerInfo {
    */
   kind: 'points' | 'areas' | 'countries' | 'cells';
   /** Areas are told apart by their outline: solid, dashed or dotted. */
-  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'cross' | 'hex' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
   /** What one mark means. */
   mark: string;
@@ -1334,6 +1334,8 @@ export interface ApiMapPoint {
   open: string | null;
   /** When the mark stands for several things at one place. */
   members: ApiMapMember[];
+  /** Counts and measures behind the mark, in words. */
+  facts: { label: string; value: string }[];
 }
 
 /** GeoJSON geometry, longitude first, in degrees. Edges are great circles. */

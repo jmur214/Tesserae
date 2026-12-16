@@ -30,12 +30,12 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
-    // 121 earthquakes, 4 disaster alerts and 90 places of coded conflict, 36 launch and re-entry hazard areas, and 1,082 interference cells.
+    // 121 earthquakes, 4 disaster alerts, 90 places of coded conflict and 11 spoofing places, 36 launch and re-entry hazard areas, and 1,082 interference cells.
     await expect(layers.getByLabel('Launch and re-entry hazard areas')).toBeChecked();
     await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
-    await expect(map.locator('g[data-tip]')).toHaveCount(251);
+    await expect(map.locator('g[data-tip]')).toHaveCount(262);
     await expect(map.locator('path[data-tip*="% of aircraft, centre"]')).toHaveCount(1082);
-    await expect(page.getByText('215 marks, 36 areas and 1,082 shaded cells from 5 layers.')).toBeVisible();
+    await expect(page.getByText('226 marks, 36 areas and 1,082 shaded cells from 6 layers.')).toBeVisible();
     await shot(page, 'map', info.project.name);
 
     // Zoom works, and returns to the whole world.
@@ -111,7 +111,7 @@ test.describe('map', () => {
     await expect(toggle).not.toBeChecked();
     await toggle.check();
     await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
-    await expect(page.getByText('1,662 marks, 36 areas and 1,082 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('1,673 marks, 36 areas and 1,082 shaded cells from 7 layers.')).toBeVisible();
     // A monthly release dated by its events' days: shown as a date, never as midnight UTC.
     await expect(layers).toContainText('data 31 October 2026');
 
@@ -182,6 +182,52 @@ test.describe('map', () => {
     expect(await gpsjam.getAttribute('rel')).toContain('noreferrer');
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'map-gnss', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('spoofing places say how many aircraft stood at cruise height and how many jumped there, and name none', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    await expect(layers.getByLabel('GNSS spoofing, from aircraft')).toBeChecked();
+    await expect(layers).toContainText(
+      '15 Dec 2026, UTC day: 11 places where two or more aircraft at cruise height reported barely moving, a sign of GNSS spoofing. The largest: 10 aircraft, in Russia.',
+    );
+    const map = page.getByRole('img', { name: /World map/ });
+    await expect(map.locator('g[data-tip$="reported barely moving here"]')).toHaveCount(11);
+
+    if (info.project.name === 'desktop') {
+      // Zoomed to Amman: the mark sits over the interference cells, and hovering it says when and how high.
+      const mark = map.locator('g[data-tip="8 aircraft at cruise height reported barely moving here"]');
+      for (let i = 0; i < 6; i++) {
+        const b = (await mark.boundingBox())!;
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.wheel(0, -380);
+        await page.waitForTimeout(250);
+      }
+      const b = (await mark.boundingBox())!;
+      await page.mouse.move(b.x - 40, b.y - 40);
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+      await expect(page.getByText('11:40 to 11:57 UTC, at 20,000 to 39,000 ft · 5 jumped here faster than any aircraft can fly')).toBeVisible();
+      await shot(page, 'map-spoofing-zoomed', info.project.name);
+      await page.getByRole('button', { name: 'Show the whole world' }).click();
+    }
+
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'GNSS spoofing, from aircraft' });
+    await list.getByRole('button', { name: '8 aircraft at cruise height reported barely moving here' }).click();
+    const card = page.getByRole('region', { name: 'Selected: 8 aircraft at cruise height reported barely moving here' });
+    await expect(card).toContainText('20,000 to 39,000 ft, barometric: not from GNSS');
+    await expect(card).toContainText('5 of 8, moving more than 650 m/s between two positions');
+    await expect(card).toContainText('Over water 5: where each was reported just before, to 0.1°');
+    await expect(card).toContainText('31.72° N, 36.00° E, in Jordan');
+    await expect(card.getByRole('button', { name: 'Aircraft navigation accuracy' })).toBeVisible();
+    // Counts only: no aircraft is named, and nothing links out.
+    await expect(card.getByRole('link')).toHaveCount(0);
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, 'map-spoofing', info.project.name);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

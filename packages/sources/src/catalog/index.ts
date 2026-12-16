@@ -180,5 +180,5 @@ export { RADIO_TARGETS, RADIO_IDS, CREWED_STATIONS, RTL_SDR_RANGE } from './radi
 export { OWNER_NAMES, OWNER_CODES_SOURCE } from './satcat-codes';
 export type { ScaleEffect, ScaleEffectArea } from './noaa-scale-effects';
 export { SCALE_EFFECTS, SCALE_EFFECTS_SOURCE, SCALE_TITLES, SCALE_MEASURE, scaleEffect } from './noaa-scale-effects';
-export type { InterferenceCounts, InterferenceDay, TraceFile } from './adsb-history';
+export type { InterferenceCounts, InterferenceDay, SpoofPlace, SpoofingDay, TraceFile } from './adsb-history';
 export { DayReducer, INTERFERENCE_RULE, newestDay, readTrace } from './adsb-history';

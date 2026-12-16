@@ -103,6 +103,7 @@ export function violence(r: IntelReader): Built {
         severity: null,
         open: g.length === 1 ? ucdpEventId(first.id) : null,
         members: g.length === 1 ? [] : sorted.map(member),
+        facts: [],
       };
     })
     .sort((a, b) => b.size - a.size);

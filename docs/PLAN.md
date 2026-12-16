@@ -1131,6 +1131,56 @@ Not done in part 5: the **movement-based spoofing detector** and **live
 sampling of chosen areas** through the adsb.lol API (reachable, 500 requests
 a day keyless) come next.
 
+**Progress (2026-12-16): part 6, GNSS spoofing from movement**
+
+- **A new map layer, on at first.** A downward triangle marks each place
+  where two or more aircraft at cruise height reported barely moving at the
+  same point; larger means more aircraft. Each opens with its facts: how many
+  aircraft, their height (barometric, so not from GNSS), how fast they
+  reported moving, when, how many jumped there faster than any aircraft can
+  fly and where each was just before (to 0.1°, by country), how far apart
+  they were, and the place. No aircraft is named: the bundled day keeps
+  counts and places only, no address, registration or track.
+- **Rule 2, stored with the day.** Airborne ADS-B positions only, as rule
+  1 takes them. A stretch is five minutes or more at 20,000 ft or higher,
+  averaging under 40 m/s, with no gap over two minutes. Stretches within
+  10 km of each other are joined, and a place needs two or more aircraft. A
+  jump is a move of over 10 km at over 650 m/s within 30 minutes: counted on
+  each place as evidence, not drawn alone. Rule 1's cells and counts are
+  unchanged.
+- **15 December 2026: 11 places**, from 76 stretches (53 of them in places)
+  and 964 jumps by 343 aircraft. Ten aircraft at Moscow's Sheremetyevo
+  between 05:36 and 19:45 UTC, none of them jumping there; nine within 50 m
+  of one point in the Gulf between Qatar and the UAE, eight after a jump;
+  eight at Amman's airport, five after a jump from over the eastern
+  Mediterranean. The rest: three in and off Myanmar, one in western Ukraine,
+  near Vyazma and in St Petersburg in Russia, one more in the Gulf, and one
+  south of Jammu in India.
+- **Checked twice.** A separate Python reading of the same archive gives the
+  same places, stretches and jumps. The unit test reads two real airliners
+  (a Qatar Airways 787-9 and an AeroLogic 777F) that reported standing at
+  Amman, with values worked out in Python from the same bytes.
+- **The capture takes up a dropped download again.** The 3.4 GB transfer was
+  cut off twice in one evening. The capture now asks for the rest from the
+  byte reached, up to four times, and accepts only exactly that range of the
+  same length; anything else fails the capture as before.
+
+What building against real data changed:
+
+- **Altitude divergence was dropped** as a sign. Gaps over 2,000 ft between
+  GNSS and barometric altitude were the weather's doing in tropical and
+  Alaskan cells; steps of 1,000 ft or more came from 440 ordinary flights.
+- **40 m/s, not 60.** At 60 m/s two US Army King Airs flying slowly into a
+  headwind together made a place.
+- **One aircraft is not enough.** Alone, slow stretches at cruise height
+  were mostly high-altitude balloons.
+- **Jumps are not drawn alone.** readsb has already dropped the positions it
+  could not believe, and many jumps left are a position decoded about 6° (one
+  latitude zone) out, which faults and shared addresses also cause.
+
+Not done in part 6: **live sampling of chosen areas** through the adsb.lol
+API, the **Geo screen** with its sanctions panel, and **country pages**.
+
 ### M6 · Fusion
 
 **Build**

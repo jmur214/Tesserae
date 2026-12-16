@@ -296,7 +296,7 @@ a suspect name live are both excluded.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| adsb.lol daily archive (`globe_history`) | The interference layer: one UTC day, reduced by Tesserae to counts per H3 cell | The list of releases (`PREFERRED_RELEASES.txt`) from raw.githubusercontent.com; the parts as GitHub release downloads, which redirect to signed release-assets links. The GitHub API and releases page answered 403 until the repository was attached read-only to this environment. | Yes, but not the archive: Tesserae's counts per cell for 15 December 2026 (784 KB; ODbL, with attribution, share-alike), and two airline aircraft's traces as test fixtures. No private aircraft's track is bundled: it can show an owner's movements. | Live (D) | **3.42 GB a day in two parts** (`.tar.aa` exactly 2,000,000,000 bytes, `.tar.ab` the rest) that are one tar only when joined: streamed in order, hashed (the SHA-256 is kept) and never stored. 15 December took 2 min 44 s. **The list names one release per day, newest first**, from production or staging (14 December came from staging); `mlatonly` releases are skipped, and every part must come from the same release. Inside, `traces/xx/trace_full_<hex>.json` is gzip despite its name. A trace point is `[seconds after the file's timestamp, lat, lon, altitude or "ground", speed, track, flags, vertical rate, details or null, type, …]`. **Only about one point in four carries the details that hold `nac_p`** (23.7 million of 94.8 million on 15 December): only those are counted, never carried forward. **The point type matters:** `adsr_*` points are relayed by ground stations (254,682 reports) and `tisb_*` come from radar (137,817); their accuracy is the relay's or the radar's, not the aircraft's, so they are left out, as are 2.9 million reports on the ground and 225,589 stale ones (flag 1). **Some fleets report NACp 6 or 7 all day with no interference**, many Japanese-registered aircraft among them: counting anything under 8 shaded 306 cells over Japan that GPSJam shows clear. Requiring a good report (8 or more) before a poor one (6 or less) leaves 1. |
+| adsb.lol daily archive (`globe_history`) | The interference and spoofing layers: one UTC day, reduced by Tesserae to counts per H3 cell and per spoofing place | The list of releases (`PREFERRED_RELEASES.txt`) from raw.githubusercontent.com; the parts as GitHub release downloads, which redirect to signed release-assets links. The GitHub API and releases page answered 403 until the repository was attached read-only to this environment. | Yes, but not the archive: Tesserae's counts per cell and spoofing places for 15 December 2026 (769 KB; ODbL, with attribution, share-alike; no aircraft address, registration or track), and four airline aircraft's traces as test fixtures. No private aircraft's track is bundled: it can show an owner's movements. | Live (D) | **3.42 GB a day in two parts** (`.tar.aa` exactly 2,000,000,000 bytes, `.tar.ab` the rest) that are one tar only when joined: streamed in order, hashed (the SHA-256 is kept) and never stored. 15 December took 2 min 44 s. **The list names one release per day, newest first**, from production or staging (14 December came from staging); `mlatonly` releases are skipped, and every part must come from the same release. Inside, `traces/xx/trace_full_<hex>.json` is gzip despite its name. A trace point is `[seconds after the file's timestamp, lat, lon, altitude or "ground", speed, track, flags, vertical rate, details or null, type, …]`. **Only about one point in four carries the details that hold `nac_p`** (23.7 million of 94.8 million on 15 December): only those are counted, never carried forward. **The point type matters:** `adsr_*` points are relayed by ground stations (254,682 reports) and `tisb_*` come from radar (137,817); their accuracy is the relay's or the radar's, not the aircraft's, so they are left out, as are 2.9 million reports on the ground and 225,589 stale ones (flag 1). **Some fleets report NACp 6 or 7 all day with no interference**, many Japanese-registered aircraft among them: counting anything under 8 shaded 306 cells over Japan that GPSJam shows clear. Requiring a good report (8 or more) before a poor one (6 or less) leaves 1. **The connection can drop part-way** (twice on 16 December, as "terminated" or a reset): the capture asks for the rest from the byte reached, and accepts it only as exactly that range of the same length. **readsb has already filtered the positions it could not believe**: in the whole day only 343 aircraft show a move faster than 650 m/s between two kept positions. |
 | adsb.lol API | Live sampling of chosen areas (not used yet) | Keyless: 500 requests a day, stated in the response headers. Free key: 1,000. | Yes (ODbL) | Live (D) | Re-checked directly 2026-12-16, once the host was allowed: the first requests were reset or refused (429), then answered. Carries `nic`, `nac_p`, `sil` and related fields. **Rows positioned by multilateration or relayed by ground stations report zero integrity and look exactly like jamming.** They must be excluded. Altitude can be the string "ground". |
 | airplanes.live, adsb.fi | Optional fallbacks | Keyless, 1 request/second | Local only | Live, tightening (S) | Non-commercial terms. No redistribution right. |
 | OpenSky Network | Not used | Account, OAuth | Local only | Changed (S) | State vectors carry no integrity fields. Automated use needs a written licence. Basic authentication ended 2026-03. |
@@ -310,11 +310,31 @@ have (30,891 and 31,610) fall in the same band on each day. Simpler rules
 agreed less on 15 December: any report under 8, 93.0%; good first, then under
 8, 95.0%. PLAN.md (M5, part 5) gives the regions and the differences.
 
-Jamming shows as a drop in reported integrity. Spoofing usually does not: the
-flags stay normal while positions jump. Spoofing detection therefore uses
-movement (implied speeds above about 650 m/s, several aircraft converging on
-one false position, barometric and geometric altitude diverging), following
-published work from Stanford (2024) and ZHAW.
+Jamming shows as a drop in reported integrity. Spoofing need not: an aircraft
+can report a false position with good accuracy. So spoofing is detected from
+movement, using the signs published work uses, each tested on 15 December
+2026:
+
+- **Several aircraft at one false position** (ZHAW and SkAI): kept, as the
+  detector. Unrelated aircraft at 20,000 ft or higher, by barometric altitude,
+  which does not come from GNSS, reported barely moving at the same point:
+  nine within 50 m of one point in the Gulf between Qatar and the UAE, eight
+  at Amman's airport,
+  ten near Moscow's Sheremetyevo. Rule 2: stretches of five minutes or more
+  slower than 40 m/s, joined within 10 km, shown where two or more aircraft
+  are. 60 m/s took in two US Army King Airs flying slowly into a headwind
+  together; a single aircraft took in high-altitude balloons.
+- **Implied speed above 650 m/s** (Stanford): kept as evidence on each place
+  (8 of the 9 in the Gulf jumped there), not drawn alone. Of the
+  day's 964 such moves, many are a CPR position decoded about 6° (one
+  latitude zone) out, which happens when an aircraft's own reported position
+  moves more than about 5.6 km between its two alternating position frames:
+  a sign that its navigation jumped, from spoofing or losing GNSS, but
+  also of faults, test transponders and shared addresses.
+- **GNSS and barometric altitude diverging**: dropped. Gaps over 2,000 ft
+  were held by every aircraft in tropical and Alaskan cells, the weather's
+  doing; sudden steps of 1,000 ft or more came from 440 aircraft, mostly
+  ordinary flights over the United States and western Europe.
 
 ### Military and government aircraft
 
