@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { constants as zlib } from 'node:zlib';
+import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { ApiHealth, ApiMode, ApiSources } from '@tesserae/core';
@@ -29,6 +31,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const startedAt = now().toISOString();
 
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
+  // Responses only: the basemap and the cell layers are large and repetitive, and a phone gets them in a fraction of the bytes.
+  // Request bodies are never decompressed, so the body limit holds. Registered before the static files, as the plugin requires.
+  await app.register(fastifyCompress, {
+    globalDecompression: false,
+    encodings: ['br', 'gzip'],
+    brotliOptions: { params: { [zlib.BROTLI_PARAM_QUALITY]: 5 } },
+  });
   securityHeaders(app);
   sameOriginWrites(app);
   if (config.passphrase) passphraseGate(app, config.passphrase, stores.user);

@@ -7,6 +7,7 @@ import type { ApiMapLayer, ApiMapMember, ApiMapPoint } from '@tesserae/core';
 import { VIOLENCE_TYPE_LABEL, conflictName, deathsText, sideName, statusText, ucdpEventId, type UcdpEvent } from '@tesserae/sources';
 import { basisOf, type IntelReader } from './reader';
 import { date, plural } from './text';
+import type { BuiltLayer } from './map-built';
 
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -30,7 +31,7 @@ export function whenText(e: Pick<UcdpEvent, 'dateStart' | 'dateEnd'>): string {
 
 const n = (v: number) => v.toLocaleString('en-GB');
 
-type Built = Omit<ApiMapLayer, 'areas'>;
+type Built = BuiltLayer;
 
 const empty = (bases: ApiMapLayer['bases'], summary: string, notes: string[] = [], state: ApiMapLayer['state'] = 'empty'): Built => ({
   id: 'violence',

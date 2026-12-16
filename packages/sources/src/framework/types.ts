@@ -79,6 +79,11 @@ export interface Endpoint {
 export interface AssembleContext extends FetchContext {
   fetchBytes(url: string): Promise<Uint8Array>;
   /**
+   * Read a body too large to hold (gigabytes) as it arrives, through the
+   * same gateway. The endpoint reduces it and keeps only what it needs.
+   */
+  streamBytes(url: string): Promise<StreamedBody>;
+  /**
    * CVE IDs worth a request each, for endpoints that fetch per
    * vulnerability: the space-software watchlist, the pinned test cases and
    * the heads of the urgent tiers (see recordsWanted in the analysis).
@@ -95,6 +100,15 @@ export interface CveInterest {
    * priority order; the endpoint takes only the first few.
    */
   objects?: readonly number[];
+}
+
+export interface StreamedBody {
+  body: AsyncIterable<Uint8Array>;
+  /** Content-Length, when the server states it. */
+  bytes: number | null;
+  /** The final URL, a signed redirect target shown without its signature. */
+  url: string;
+  lastModified: string | null;
 }
 
 export interface Assembled {

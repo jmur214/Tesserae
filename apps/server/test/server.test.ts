@@ -9,6 +9,9 @@ import { readConfig } from '../src/config';
 import { memoryStores, type Stores } from '../src/db';
 import { reposFor } from '../src/repos';
 
+/** Loading every sample takes several seconds, and more under a parallel run: the allowance the other tests that load them all give. */
+const ALL_SAMPLES = 60_000;
+
 // Bundled samples only, as in CI and a fresh clone: local-only samples never reach these tests.
 const previousLocal = process.env.TESSERAE_LOCAL_SAMPLES;
 beforeAll(() => {
@@ -78,7 +81,7 @@ describe('offline start', () => {
       expect(s.licence.name.length).toBeGreaterThan(3);
     }
     await app.close();
-  });
+  }, ALL_SAMPLES);
 
   it('serves a source in detail with its traps and run ledger', async () => {
     const { stores, config, repos } = setup();
@@ -91,7 +94,7 @@ describe('offline start', () => {
     expect(d.runs.every((r) => r.mode === 'sample' && r.outcome === 'ok')).toBe(true);
     expect((await app.inject('/api/sources/nope')).statusCode).toBe(404);
     await app.close();
-  });
+  }, ALL_SAMPLES);
 });
 
 describe('security', () => {
@@ -147,7 +150,7 @@ describe('failure containment', () => {
     expect(s.endpoints[0]!.mode).toBe('sample');
     expect(s.endpoints[0]!.lastRun).toMatchObject({ outcome: 'failed' });
     await app.close();
-  });
+  }, ALL_SAMPLES);
 
   it('never replaces state with an empty response from an endpoint that should not be empty', async () => {
     const { repos, intel } = setup();
@@ -160,5 +163,5 @@ describe('failure containment', () => {
     await collectLive(gateway, repos, usgs, usgs.endpoints[0]!);
     expect(intel.lastRun('usgs-earthquakes', 'm45-week')).toMatchObject({ outcome: 'flagged', records: 0 });
     expect(intel.state('usgs-earthquakes', 'm45-week')).toEqual(before);
-  });
+  }, ALL_SAMPLES);
 });

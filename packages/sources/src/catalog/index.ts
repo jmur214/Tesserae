@@ -22,6 +22,7 @@ import { euSanctions, ofacSdn, ukSanctions } from './sanctions';
 import { ngaWarnings } from './nav-warnings';
 import { faaTfr } from './faa-tfr';
 import { ucdpCandidate } from './ucdp';
+import { adsbHistory } from './adsb-history';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -70,6 +71,7 @@ export const SOURCES: DefinedSource[] = [
   euSanctions,
   ngaWarnings,
   faaTfr,
+  adsbHistory,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -80,6 +82,7 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  adsbHistory,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -177,3 +180,5 @@ export { RADIO_TARGETS, RADIO_IDS, CREWED_STATIONS, RTL_SDR_RANGE } from './radi
 export { OWNER_NAMES, OWNER_CODES_SOURCE } from './satcat-codes';
 export type { ScaleEffect, ScaleEffectArea } from './noaa-scale-effects';
 export { SCALE_EFFECTS, SCALE_EFFECTS_SOURCE, SCALE_TITLES, SCALE_MEASURE, scaleEffect } from './noaa-scale-effects';
+export type { InterferenceCounts, InterferenceDay, TraceFile } from './adsb-history';
+export { DayReducer, INTERFERENCE_RULE, newestDay, readTrace } from './adsb-history';

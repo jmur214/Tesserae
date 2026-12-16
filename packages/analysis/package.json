@@ -13,6 +13,7 @@
   "dependencies": {
     "@tesserae/core": "workspace:*",
     "@tesserae/orbit": "workspace:*",
-    "@tesserae/sources": "workspace:*"
+    "@tesserae/sources": "workspace:*",
+    "h3-js": "4.5.0"
   }
 }

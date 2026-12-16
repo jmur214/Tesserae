@@ -1045,6 +1045,92 @@ What building against real data changed:
   country's centre to six decimals; the event card now says "a point
   standing for the whole country" beside the coordinates.
 
+**Progress (2026-12-16): part 5, GNSS interference from aircraft**
+
+- **A new map layer, on at first.** It shades H3 cells where aircraft
+  reported their position accuracy dropping from good to poor over one UTC
+  day: light for 2 to 10% of the aircraft seen there, strong for over 10%,
+  as GPSJam bands its map, in the data hue rather than severity colours.
+  Cells where aircraft were seen but under 2% are tinted, so blank reads as
+  no aircraft heard, not clear, and the legend says so. Each cell opens with
+  its counts, its share, its centre and the country holding it (from the
+  bundled basemap, or "over water"), a caution under ten aircraft, and a
+  link to the same place and day on GPSJam. It is a sign of jamming or
+  spoofing, not proof, and it is not raised in the brief.
+- **Computed by Tesserae, the archive never stored.** `pnpm capture
+  adsb-history` streams the newest day of adsb.lol's open archive (3.4 GB in
+  two parts), hashes each part, reads the tar as it arrives and keeps only
+  counts per cell (784 KB), with each part's SHA-256 and the rule's version.
+  The bundled day is 15 December 2026: 64,426 aircraft, 94.8 million
+  positions, 19.6 million accuracy reports used, 31,460 cells. The gateway
+  gained a streamed fetch under the same host rules, budget and redirect
+  checks, and the sources package a tar reader.
+- **Rule 1, stored with the counts.** Only reports that carry the aircraft's
+  own accuracy (NACp) count, from ADS-B itself: positions relayed by ground
+  stations, from radar or multilateration, on the ground or stale are left
+  out, and every exclusion is counted on the layer. An aircraft is affected
+  in a cell when it reports NACp 6 or lower there (worse than about 185 m)
+  after reporting 8 or higher (within about 93 m) earlier that day. The
+  share leaves one affected aircraft out, as GPSJam does.
+- **Checked twice.** A separate Python reduction of the same archive gives
+  the same counts in all 31,460 cells, and the parts' hashes match a
+  separate download. The server test's expected values come from another
+  Python script over the bundled file and a separate point-in-polygon check.
+- **Responses are compressed** (Brotli or gzip): the layer is 989 KB as
+  JSON and 174 KB as sent, which matters on a phone. Request bodies are
+  never decompressed, so the body limit holds.
+
+Compared with GPSJam, as "Done when" asks. GPSJam reads other receiver
+networks (airplanes.live and ADS-B Exchange) and does not publish its
+accuracy cut-off; its daily files were used on this computer only, since no
+licence is stated.
+
+- **15 December 2026: 97.2% of shared cells in the same band** (30,029 of
+  30,891). Of GPSJam's 285 cells over 10%, 227 are shaded here.
+- **Known hot spots match**, as GPSJam's cells over 10% that are shaded
+  here: the Baltic 52 of 65, the Black Sea 51 of 63, the eastern
+  Mediterranean 13 of 15, the Gulf 6 of 8, Myanmar 14 of 14, Lahore and
+  Amritsar 19 of 23.
+- **Differences, explained.** The 58 of GPSJam's strongest cells left clear
+  here have a median of 3 aircraft here against 11 in GPSJam: adsb.lol
+  hears fewer aircraft there, and one aircraft moves the share a lot.
+  Of the 527 cells shaded here that GPSJam shows clear, 291 lie within two
+  cells of ones it shades: the edges of the same areas. GPSJam has 17,740
+  cells this archive lacks (264 of them shaded) and a median of 35 aircraft
+  per shared cell against 24 here. Not yet explained: 31 cells over Texas
+  and New Mexico, where GPSJam shades 3.
+- **14 December 2026, a second day: also 97.2%** (30,712 of 31,610 shared
+  cells, from 56,724 aircraft; that day's release came from adsb.lol's
+  staging feed). Of GPSJam's 292 cells over 10%, 218 are shaded here: the
+  Baltic 62 of 80, the Black Sea 42 of 50, the eastern Mediterranean 10 of
+  11, Lahore and Amritsar 18 of 27. The Gulf (3 of 8) and Myanmar (6 of 11)
+  match less well that day; across all of GPSJam's strongest cells left
+  clear here, the median is 3 aircraft here against 11.5 in GPSJam. Japan
+  shows 4 cells GPSJam leaves clear. This day was reduced on this computer
+  with the same code to check the method, and is not bundled.
+
+What building against real data changed:
+
+- **GPSJam's published method is thinner than recorded.** Its FAQ states
+  the share and the bands, not the "good first, then poor" rule SOURCES.md
+  had. Tesserae's rule is its own, chosen against the comparison: counting
+  any report under 8 agreed in 93.0% of cells and shaded 330 cells over
+  Japan that GPSJam shows clear, because many Japanese-registered aircraft
+  report NACp 6 or 7 all day; good first, then under 8, 95.0% and 306; the
+  rule kept, 97.2% and 1.
+- **Accuracy is not carried forward.** Only about one position in four
+  carries an accuracy report, and only those are counted, rather than
+  assuming a value holds until the next one.
+- **Relayed and radar positions carry someone else's accuracy.** ADS-R and
+  TIS-B points report the ground station's or the radar's figures, so the
+  point type is read before the accuracy.
+- **No private aircraft's track is bundled.** The test fixtures are two
+  airline aircraft; the other cases are constructed traces, labelled so.
+
+Not done in part 5: the **movement-based spoofing detector** and **live
+sampling of chosen areas** through the adsb.lol API (reachable, 500 requests
+a day keyless) come next.
+
 ### M6 · Fusion
 
 **Build**

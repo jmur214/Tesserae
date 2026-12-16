@@ -195,6 +195,55 @@ export class EgressGateway {
     urlTemplate: string,
     init: { headers?: Record<string, string>; accept?: string } = {},
   ): Promise<EgressResponse> {
+    const { res, url } = await this.open(sourceId, urlTemplate, init, this.timeoutMs);
+    const body = new Uint8Array(await res.arrayBuffer());
+    const obtainedAt = new Date().toISOString();
+    const headerRecord = this.headersOf(res);
+    return {
+      status: res.status,
+      contentType: res.headers.get('content-type'),
+      serverDate: headerRecord.date ? new Date(headerRecord.date).toISOString() : null,
+      headers: headerRecord,
+      body,
+      url,
+      obtainedAt,
+    };
+  }
+
+  /**
+   * The same checks, budget and redirect handling as fetch, for a body too
+   * large to hold in memory (a day's flight archive is gigabytes). The body
+   * is read as it arrives; the timeout covers the whole transfer.
+   */
+  async stream(
+    sourceId: string,
+    urlTemplate: string,
+    init: { headers?: Record<string, string>; accept?: string; timeoutMs?: number } = {},
+  ): Promise<Omit<EgressResponse, 'body'> & { bytes: number | null; body: AsyncIterable<Uint8Array> }> {
+    const { res, host, url } = await this.open(sourceId, urlTemplate, init, init.timeoutMs ?? 30 * 60_000);
+    if (!res.body) throw new EgressError('network', `${host} sent no body.`);
+    const obtainedAt = new Date().toISOString();
+    const headerRecord = this.headersOf(res);
+    const length = Number(res.headers.get('content-length'));
+    return {
+      status: res.status,
+      contentType: res.headers.get('content-type'),
+      serverDate: headerRecord.date ? new Date(headerRecord.date).toISOString() : null,
+      headers: headerRecord,
+      body: res.body as AsyncIterable<Uint8Array>,
+      bytes: Number.isFinite(length) && length > 0 ? length : null,
+      url,
+      obtainedAt,
+    };
+  }
+
+  /** Every request goes through here: rules, budget, then redirects followed by hand so each hop is checked. */
+  private async open(
+    sourceId: string,
+    urlTemplate: string,
+    init: { headers?: Record<string, string>; accept?: string },
+    timeoutMs: number,
+  ): Promise<{ res: Awaited<ReturnType<typeof undiciFetch>>; host: string; url: string }> {
     const { request, stored } = this.fillSecrets(urlTemplate);
     let current = request;
     let storedCurrent = stored;
@@ -222,7 +271,7 @@ export class EgressGateway {
         res = await this.fetchImpl(current, {
           headers,
           redirect: 'manual',
-          signal: AbortSignal.timeout(this.timeoutMs),
+          signal: AbortSignal.timeout(timeoutMs),
           ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
         });
       } catch (err) {
@@ -238,33 +287,24 @@ export class EgressGateway {
         continue;
       }
 
-      const body = new Uint8Array(await res.arrayBuffer());
-      const obtainedAt = new Date().toISOString();
-      const serverDateHeader = res.headers.get('date');
-      const serverDate = serverDateHeader ? new Date(serverDateHeader).toISOString() : null;
-      const headerRecord: Record<string, string> = {};
-      res.headers.forEach((v, k) => {
-        if (!/^(set-cookie|authorization)$/i.test(k)) headerRecord[k] = v;
-      });
-
       if (res.status >= 400) {
+        await res.body?.cancel();
         if (this.policies.get(host)?.haltOnHttpError) {
-          this.halted.set(host, `HTTP ${res.status} at ${obtainedAt}`);
+          this.halted.set(host, `HTTP ${res.status} at ${new Date().toISOString()}`);
         }
         throw new EgressError('http', `${host} answered HTTP ${res.status}.`, res.status);
       }
-
-      return {
-        status: res.status,
-        contentType: res.headers.get('content-type'),
-        serverDate,
-        headers: headerRecord,
-        body,
-        url: storedCurrent,
-        obtainedAt,
-      };
+      return { res, host, url: storedCurrent };
     }
     throw new EgressError('network', 'Too many redirects.');
+  }
+
+  private headersOf(res: Awaited<ReturnType<typeof undiciFetch>>): Record<string, string> {
+    const headerRecord: Record<string, string> = {};
+    res.headers.forEach((v, k) => {
+      if (!/^(set-cookie|authorization)$/i.test(k)) headerRecord[k] = v;
+    });
+    return headerRecord;
   }
 
   private async takeBudget(host: string): Promise<void> {

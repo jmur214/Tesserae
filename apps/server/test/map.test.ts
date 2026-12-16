@@ -18,7 +18,14 @@
  * 20,292); 12 are placed only at a country, 112 are totals over several
  * incidents, 311 span more than a day, 695 involve an unidentified group,
  * 1,067 are flagged as still being checked, and 9 have estimates that do
- * not nest.
+ * not nest. adsb.lol's 15 December 2026 archive, reduced by Tesserae to
+ * 31,460 H3 cells with aircraft, gives 30,378 cells under 2% by GPSJam's
+ * share, 735 from 2 to 10% and 347 over 10%; 87 of the 1,082 drawn have
+ * fewer than 10 aircraft; the highest shares are at 42.56° N 32.28° E (8 of
+ * 8, over the Black Sea), in Russia west of St Petersburg (12 of 13), over
+ * the Strait of Hormuz (18 of 21), in India at Jammu (12 of 14) and in
+ * Myanmar (11 of 13). Countries were checked by a separate ray-casting
+ * script over the bundled basemap.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -71,7 +78,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'gnss', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -144,6 +151,49 @@ describe('map layers', () => {
     expect(v.points.every((p) => p.time === null && p.members.every((m) => m.time === null))).toBe(true);
     expect(v.bases.map((b) => [b.sourceId, b.dataTime, b.day])).toEqual([['ucdp-candidate', '2026-10-31T00:00:00.000Z', true]]);
     expect(v.points.every((p) => p.severity === null)).toBe(true);
+  });
+
+  it('shades GNSS interference cells from one day of aircraft reports, with GPSJam’s share and where aircraft were seen at all', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'gnss')).toMatchObject({ kind: 'cells', glyph: 'hex', sources: [{ id: 'adsb-history', name: 'Aircraft navigation accuracy' }] });
+    const g = await layer('gnss');
+    expect(g.state).toBe('shown');
+    expect(g.summary).toBe(
+      '15 Dec 2026, UTC day: 347 cells where over 10% of aircraft reported their position accuracy dropping from good to poor, and 735 where 2 to 10% did, of 31,460 cells with aircraft.',
+    );
+    expect(g.bases.map((b) => [b.sourceId, b.dataTime, b.day])).toEqual([['adsb-history', '2026-12-15T00:00:00.000Z', true]]);
+    expect(g.cells).toHaveLength(1082);
+    expect(g.cells.filter((c) => c.step === 2)).toHaveLength(347);
+    expect(g.steps!.map((s) => s.label)).toEqual(['2 to 10% of aircraft', 'Over 10%']);
+    expect(g.cells.slice(0, 5).map((c) => [c.id, c.label, c.detail])).toEqual([
+      ['842d231ffffffff', '88% of aircraft, centre over water', '8 of 8 aircraft reported accuracy dropping from good to poor · few aircraft'],
+      ['8411317ffffffff', '85% of aircraft, centre in Russia', '12 of 13 aircraft reported accuracy dropping from good to poor'],
+      ['8443135ffffffff', '81% of aircraft, centre over water', '18 of 21 aircraft reported accuracy dropping from good to poor'],
+      ['843d363ffffffff', '79% of aircraft, centre in India', '12 of 14 aircraft reported accuracy dropping from good to poor'],
+      ['84649bbffffffff', '77% of aircraft, centre in Myanmar', '11 of 13 aircraft reported accuracy dropping from good to poor'],
+    ]);
+    expect(g.cells.filter((c) => c.facts.some((f) => f.label === 'Caution'))).toHaveLength(87);
+    // 25 of 229, less one, is 10.48%: shown to a decimal, since 10% would read as the lighter band.
+    expect(g.cells.find((c) => c.id === '841ee1bffffffff')!.label).toMatch(/^10\.4% of aircraft/);
+    const top = g.cells[0]!;
+    expect(top.facts.map((f) => [f.label, f.value])).toEqual([
+      ['Aircraft seen', '8'],
+      ['Good, then poor', '8 reported accuracy dropping from good to poor'],
+      ['Share', '88%: 7 of 8, one left out as GPSJam does'],
+      ['Centre', '42.56° N, 32.28° E, over water'],
+      ['Cell', expect.stringMatching(/^H3 842d231ffffffff, resolution 4, about [\d,]+ km²$/)],
+      ['Caution', 'Only 8 aircraft: one more or fewer moves the share a lot.'],
+    ]);
+    expect(g.cells[1]!.facts.find((f) => f.label === 'Centre')!.value).toBe('59.63° N, 29.13° E, in Russia');
+    expect(top.compare).toEqual({ label: 'Same day at GPSJam', url: 'https://gpsjam.org/?lat=42.56&lon=32.28&z=6&date=2026-12-15' });
+    expect(top.boundary).toHaveLength(7);
+    expect(top.boundary[0]).toEqual(top.boundary[6]);
+    // Coverage: every cell with aircraft, merged, so blank reads as no data.
+    expect(g.coverage?.type).toBe('MultiPolygon');
+    expect(g.notes.join(' ')).toMatch(/Blank is no data, not clear.* 30,378 of the 31,460 were under 2%\./);
+    expect(g.notes.join(' ')).toMatch(/19,587,673 reports from 50,640 of 64,426 aircraft were used; left out were 254,682 relayed by ground stations \(ADS-R\), 137,817 from radar \(TIS-B\), 2,886,880 on the ground, 225,589 stale, 617,712 with no accuracy value, 1 outside the day\./);
+    expect(g.notes.join(' ')).toMatch(/release v2026\.12\.15-planes-readsb-prod-0 with rule 1\. .* each of its 2 parts/);
+    expect(g.points).toEqual([]);
   });
 
   it('opens a UCDP event with its range of days, its place as UCDP knows it, and its estimates as published', async () => {
@@ -303,6 +353,7 @@ describe('map layers', () => {
       watched: new Set<string>(),
       since: null,
       countryName: () => null,
+      countryAt: () => null,
       infra: () => {
         throw new Error('index unavailable');
       },

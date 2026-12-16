@@ -2,7 +2,7 @@
 import { MAP_LAYER_IDS, buildCountryIndex, mapLayer, mapLayers, type CountryIndex, type IntelReader, type RuleContext } from '@tesserae/analysis';
 import type { ApiMapLayer, ApiMapLayerId, ApiMapLayers } from '@tesserae/core';
 import type { FastifyInstance } from 'fastify';
-import { COUNTRIES_AS_OF, countries } from './countries';
+import { COUNTRIES_AS_OF, countries, countryAt } from './countries';
 import type { InfraCache } from './investigate';
 import type { Repos } from './repos';
 
@@ -50,6 +50,7 @@ export function mapRoutes(
       {
         ...ctx,
         countryName: (iso2) => byIso.get(iso2) ?? null,
+        countryAt,
         infra: () => deps.infra.get(ctx.r, t),
         countries: () => ranges.get(ctx.r),
       },

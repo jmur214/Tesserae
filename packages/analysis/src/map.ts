@@ -7,11 +7,13 @@
  * Colour is kept for meaning: a mark is coloured only when the brief raises
  * it, at the brief's severity. Counts shade countries in one hue.
  */
-import type { ApiBasis, ApiMapArea, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
+import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
 import { defang, entityId, ipv4ToInt } from '@tesserae/core';
 import type { CountryRange, LaunchRecord } from '@tesserae/sources';
 import type { InfraIndex } from './infra';
 import { airspace, launchHazards, seaHazards } from './map-areas';
+import type { BuiltLayer } from './map-built';
+import { gnss } from './map-gnss';
 import { violence } from './map-violence';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
 import { gdacsAlerts, outages, quakeImpact } from './rules/geo';
@@ -21,6 +23,8 @@ import { DAY, ageSeconds, date, day, list, plural } from './text';
 export interface MapContext extends RuleContext {
   /** The basemap's name for a country code, or null when the basemap has no such country. */
   countryName(iso2: string): string | null;
+  /** The basemap's name for the country whose land holds a point, or null over water. */
+  countryAt(lat: number, lon: number): string | null;
   /** Attacker infrastructure, from the cache the server keeps. */
   infra(): InfraIndex;
   /** IPv4 ranges and their countries, sorted, from the cache the server keeps. */
@@ -103,6 +107,23 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
       'GDELT reads world news every 15 minutes and codes each reported event by machine. The map keeps material conflict (CAMEO classes 15 to 20: shows of force, reduced relations, coercion, assault, fighting, mass violence) from the 24 hours before the newest file held.',
       'Events GDELT places at the same coordinates are drawn as one mark. GDELT places some only at a country (drawn as a ring at the country’s centre) or a region (hollow): those marks are not locations.',
       'This is what was reported, not what happened. One incident reported many times can appear as several events, a place named in a story is not always where the event was, and nothing is verified. It is never raised in the brief.',
+    ],
+  },
+  {
+    id: 'gnss',
+    title: 'GNSS interference, from aircraft',
+    domain: 'geo',
+    kind: 'cells',
+    glyph: 'hex',
+    defaultOn: true,
+    mark: 'A cell where aircraft reported their position accuracy dropping from good to poor, over one UTC day: a sign of GNSS jamming or spoofing nearby, not proof.',
+    scale: 'Stronger means a larger share of the aircraft seen there.',
+    method: [
+      'Aircraft broadcast their position by ADS-B and, with it, how accurate their satellite navigation says that position is (NACp). Where GNSS signals are jammed or spoofed, many aircraft report poor accuracy at once. Each cell is shaded by the share of aircraft seen in it that reported accuracy dropping from good to poor there.',
+      'Tesserae reads one UTC day of adsb.lol’s open archive, fed by volunteer receivers, and keeps only counts per cell. An aircraft counts in a cell when it reports its accuracy there, and as affected when it reports poor accuracy there (NACp 6 or lower: worse than about 185 m) after reporting good accuracy (8 or higher: within about 93 m) earlier that day. Positions relayed by ground stations, from radar or multilateration, on the ground or stale are left out.',
+      'Cells are H3 hexagons averaging about 1,770 km² (resolution 4, as GPSJam uses). The share leaves one affected aircraft out, as GPSJam does, so a lone faulty receiver does not colour a cell. 2 to 10% is drawn light and over 10% strong; under 2% is only tinted as seen, and blank means no aircraft were heard.',
+      'Checked against GPSJam (gpsjam.org), which reads other receiver networks, for 15 December 2026: of the 30,891 cells both had, 97.2% fell in the same band. Most differences are cells with few aircraft; GPSJam has more cells, from more receivers.',
+      'A day behind at best: adsb.lol publishes each day’s archive after the day ends. Not raised in the brief.',
     ],
   },
   {
@@ -207,6 +228,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     'hazards-year': ['gdacs'],
     violence: ['ucdp-candidate'],
     conflict: ['gdelt-events'],
+    gnss: ['adsb-history'],
     launches: ['launch-library'],
     'launch-hazards': ['faa-tfr', 'nga-warnings'],
     'sea-hazards': ['nga-warnings'],
@@ -219,8 +241,8 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
 
 /* ------------------------------------------------------------------ */
 
-/** A layer as a builder returns it: point and country layers leave out areas. */
-type Built = Omit<ApiMapLayer, 'areas'> & { areas?: ApiMapArea[] };
+/** A layer as a builder returns it: what it does not draw may be left out. */
+type Built = BuiltLayer;
 
 function empty(id: ApiMapLayerId, bases: ApiBasis[], summary: string, notes: string[] = [], state: ApiMapLayer['state'] = 'empty'): Built {
   return { id, state, bases, summary, points: [], countries: [], steps: null, notes };
@@ -234,6 +256,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   'launch-hazards': (ctx) => launchHazards(ctx.r),
   'sea-hazards': (ctx) => seaHazards(ctx.r),
   violence: (ctx) => violence(ctx.r),
+  gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');
@@ -656,9 +679,9 @@ function hazards(ctx: MapContext, older: boolean): Built {
 export function mapLayer(ctx: MapContext, id: ApiMapLayerId): ApiMapLayer {
   try {
     const b = BUILDERS[id](ctx);
-    return { ...b, areas: b.areas ?? [] };
+    return { ...b, areas: b.areas ?? [], cells: b.cells ?? [], coverage: b.coverage ?? null };
   } catch (e) {
-    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [] };
+    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [], cells: [], coverage: null };
   }
 }
 

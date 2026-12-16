@@ -122,6 +122,41 @@
 .step4 { fill: color-mix(in oklab, var(--data) 76%, var(--map-land)); }
 .step5 { fill: var(--data); }
 
+/* ---- Cells: a share, in the same hue as counts, stronger with more ---- */
+
+/* Where the layer has data at all: blank is no data, not nothing found. */
+.coverage {
+  fill: var(--map-mark);
+  fill-opacity: 0.08;
+  stroke: none;
+  pointer-events: none;
+}
+
+/* Outlined in their own colour, so a cell a pixel wide at the whole-world view still shows. */
+.cell {
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.cell1 { fill: color-mix(in oklab, var(--data) 42%, var(--map-land)); stroke: color-mix(in oklab, var(--data) 42%, var(--map-land)); }
+.cell2 { fill: var(--data); stroke: var(--data); }
+
+/* In the legend the swatch keeps a plain edge. */
+.stepSwatch.cell1, .stepSwatch.cell2 { stroke: var(--map-border); stroke-width: 1; }
+
+.cell:hover {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+.selectedCell,
+.selectedCell:hover {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
 .disputed {
   fill: url(#map-hatch);
   stroke: var(--map-disputed);
@@ -293,6 +328,8 @@ rect.shape {
 
 .facts dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .tooltip {
@@ -667,6 +704,19 @@ rect.shape {
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
+}
+
+.swatchCoverage {
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--map-mark) 8%, var(--map-land));
+  border: 1px solid var(--map-border);
+}
+
+.stepsWorded span {
+  min-width: 0;
+  padding-right: var(--space-2);
 }
 
 .swatchHatch {

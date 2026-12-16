@@ -30,6 +30,11 @@ export function fetchContext(gateway: EgressGateway, source: DefinedSource, now:
     secret: (name) => process.env[name],
     fetchBytes,
     fetchText: async (url) => new TextDecoder().decode(await fetchBytes(url)),
+    streamBytes: async (url) => {
+      const r = await gateway.stream(source.manifest.id, url);
+      const lm = r.headers['last-modified'];
+      return { body: r.body, bytes: r.bytes, url: r.url, lastModified: lm ? new Date(lm).toISOString() : null };
+    },
   };
 }
 

@@ -30,10 +30,12 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
-    // 121 earthquakes, 4 disaster alerts and 90 places of coded conflict, and 36 launch and re-entry hazard areas.
+    // 121 earthquakes, 4 disaster alerts and 90 places of coded conflict, 36 launch and re-entry hazard areas, and 1,082 interference cells.
     await expect(layers.getByLabel('Launch and re-entry hazard areas')).toBeChecked();
+    await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
     await expect(map.locator('g[data-tip]')).toHaveCount(251);
-    await expect(page.getByText('215 marks and 36 areas from 4 layers.')).toBeVisible();
+    await expect(map.locator('path[data-tip*="% of aircraft, centre"]')).toHaveCount(1082);
+    await expect(page.getByText('215 marks, 36 areas and 1,082 shaded cells from 5 layers.')).toBeVisible();
     await shot(page, 'map', info.project.name);
 
     // Zoom works, and returns to the whole world.
@@ -109,7 +111,7 @@ test.describe('map', () => {
     await expect(toggle).not.toBeChecked();
     await toggle.check();
     await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
-    await expect(page.getByText('1,662 marks and 36 areas from 5 layers.')).toBeVisible();
+    await expect(page.getByText('1,662 marks, 36 areas and 1,082 shaded cells from 6 layers.')).toBeVisible();
     // A monthly release dated by its events' days: shown as a date, never as midnight UTC.
     await expect(layers).toContainText('data 31 October 2026');
 
@@ -129,6 +131,57 @@ test.describe('map', () => {
     await expect(dialog).toContainText('These do not nest as UCDP defines them; shown as published.');
     await expect(dialog).not.toContainText('00:00');
     await page.keyboard.press('Escape');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('GNSS interference cells say what was counted, where aircraft were seen at all, and link to GPSJam without fetching it', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
+    await expect(layers).toContainText(
+      '15 Dec 2026, UTC day: 347 cells where over 10% of aircraft reported their position accuracy dropping from good to poor, and 735 where 2 to 10% did, of 31,460 cells with aircraft.',
+    );
+    // A day, not a moment.
+    await expect(layers).toContainText('data 15 December 2026');
+    const legend = page.getByText('Tint: aircraft seen, under 2%. Blank: none heard');
+    await expect(legend).toBeVisible();
+
+    if (info.project.name === 'desktop') {
+      // Hovering a cell says what it is; zoomed to the Black Sea, the cells are distinct.
+      const map = page.getByRole('img', { name: /World map/ });
+      const cell = map.locator('path[data-tip="88% of aircraft, centre over water"]');
+      for (let i = 0; i < 6; i++) {
+        const b = (await cell.boundingBox())!;
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.wheel(0, -380);
+        await page.waitForTimeout(250);
+      }
+      // Off the cell and back, so the pointer moves onto it.
+      const b = (await cell.boundingBox())!;
+      await page.mouse.move(b.x - 40, b.y - 40);
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+      await expect(page.getByText('8 of 8 aircraft reported accuracy dropping from good to poor · few aircraft')).toBeVisible();
+      await shot(page, 'map-gnss-zoomed', info.project.name);
+      await page.getByRole('button', { name: 'Show the whole world' }).click();
+    }
+
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'GNSS interference, from aircraft' });
+    await list.getByRole('button', { name: '85% of aircraft, centre in Russia' }).click();
+    const card = page.getByRole('region', { name: 'Selected: 85% of aircraft, centre in Russia' });
+    await expect(card).toContainText('12 of 13 aircraft reported accuracy dropping from good to poor');
+    await expect(card).toContainText('85%: 11 of 13, one left out as GPSJam does');
+    await expect(card).toContainText('59.63° N, 29.13° E, in Russia');
+    await expect(card).toContainText('H3 8411317ffffffff, resolution 4');
+    await expect(card.getByRole('button', { name: 'Aircraft navigation accuracy' })).toBeVisible();
+    const gpsjam = card.getByRole('link', { name: /Same day at GPSJam/ });
+    expect(await gpsjam.getAttribute('href')).toBe('https://gpsjam.org/?lat=59.63&lon=29.13&z=6&date=2026-12-15');
+    expect(await gpsjam.getAttribute('rel')).toContain('noreferrer');
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, 'map-gnss', info.project.name);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

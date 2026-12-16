@@ -27,11 +27,12 @@ import {
 } from '@tesserae/sources';
 import { basisOf, type IntelReader } from './reader';
 import { date, plural } from './text';
+import type { BuiltLayer } from './map-built';
 
 export const NGA_ENDPOINTS = ['navarea-iv', 'navarea-xii', 'hydrolant', 'hydropac', 'hydroarc'] as const;
 const NGA_PAGE = 'https://msi.nga.mil/NavWarnings';
 
-type Built = Omit<ApiMapLayer, 'areas'> & { areas?: ApiMapArea[] };
+type Built = BuiltLayer;
 
 /* ------------------------------------------------------------------ */
 /* Geometry                                                            */

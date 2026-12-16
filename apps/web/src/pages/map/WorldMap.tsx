@@ -3,7 +3,7 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import type { ApiGeometry, ApiMapArea, ApiMapCountry, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
+import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
 import { geoArea, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -23,11 +23,14 @@ export interface DrawnLayer {
   info: ApiMapLayerInfo;
   points: ApiMapPoint[];
   areas: ApiMapArea[];
+  cells: ApiMapCell[];
+  /** Where a cell layer has data at all. */
+  coverage: ApiGeometry | null;
 }
 
 export interface Selection {
   layer: string;
-  kind: 'point' | 'area' | 'country';
+  kind: 'point' | 'area' | 'country' | 'cell';
   id: string;
 }
 
@@ -94,14 +97,25 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
     }
     case 'triangle':
       return <path className={className} d={`M${x},${y - r * 1.25}L${x + r * 1.1},${y + r * 0.75}L${x - r * 1.1},${y + r * 0.75}Z`} />;
+    case 'hex': {
+      const R = r * 1.2;
+      const d = [0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('');
+      return <path className={className} d={`${d}Z`} />;
+    }
     default:
       return <circle className={className} cx={x} cy={y} r={r} />;
   }
 }
 
-/** A small legend icon for a layer's glyph. */
-export function GlyphIcon({ glyph, placed = 'point' }: { glyph: ApiMapLayerInfo['glyph']; placed?: ApiMapPoint['placed'] }) {
+/** A small legend icon for a layer's glyph; a cell layer's, at one of its shade steps. */
+export function GlyphIcon({ glyph, placed = 'point', step = 2 }: { glyph: ApiMapLayerInfo['glyph']; placed?: ApiMapPoint['placed']; step?: number }) {
   const line = LINE_CLASS[glyph];
+  if (glyph === 'hex')
+    return (
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
+        <Glyph glyph="hex" x={8} y={8} r={5.6} className={`${s.cell} ${s[`cell${step}`]}`} />
+      </svg>
+    );
   if (line)
     return (
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
@@ -294,6 +308,47 @@ export function WorldMap({
     [layers, path, projection],
   );
 
+  // Cells are projected once per change of data: the coverage tint first, then the cells, lightest first so the strongest sit on top.
+  const cellShapes = useMemo(
+    () =>
+      layers
+        .filter((l) => l.cells.length || l.coverage)
+        .map((l) => ({
+          layer: l.info,
+          coverage: l.coverage ? (path(smallSide(l.coverage)) ?? '') : '',
+          cells: [...l.cells]
+            .sort((a, b) => a.step - b.step)
+            .map((c) => ({ c, d: path(smallSide({ type: 'Polygon', coordinates: [c.boundary] })) ?? '' })),
+        })),
+    [layers, path],
+  );
+  const cellMarks = useMemo(
+    () =>
+      cellShapes.map(({ layer, coverage, cells }) => (
+        <g key={layer.id}>
+          {coverage && <path d={coverage} className={s.coverage} />}
+          {cells.map(({ c, d }) => {
+            const sel = selected?.kind === 'cell' && selected.layer === layer.id && selected.id === c.id;
+            return (
+              <path
+                key={c.id}
+                d={d}
+                className={`${s.cell} ${s[`cell${c.step}`]} ${sel ? s.selectedCell : ''}`}
+                data-tip={c.label}
+                data-tip-text={c.detail ?? undefined}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clicked()) onSelect({ layer: layer.id, kind: 'cell', id: c.id });
+                }}
+              />
+            );
+          })}
+        </g>
+      )),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cellShapes, selected],
+  );
+
   // Marks keep roughly their size on screen as the map zooms.
   const scale = Math.pow(k, 0.85);
   const areaMarks = useMemo(
@@ -392,6 +447,7 @@ export function WorldMap({
               data-tip-text={a.note ? `Natural Earth: ${a.note}.` : 'Natural Earth gives no note.'}
             />
           ))}
+          {cellMarks}
           {areaMarks}
           {marks}
         </g>

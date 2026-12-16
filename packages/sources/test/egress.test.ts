@@ -46,6 +46,31 @@ describe('egress gateway', () => {
     expect(calls.map((c) => c.url)).toEqual(['https://data.example.org/r']);
   });
 
+  it('streams a large body through the same checks, showing a signed redirect without its signature', async () => {
+    const calls: Call[] = [];
+    const g = new EgressGateway({
+      fetchImpl: fakeFetch(
+        {
+          'https://data.example.org/big': () => new Response(null, { status: 302, headers: { location: 'https://cdn.example.org/blob?X-Amz-Signature=abc' } }),
+          'https://cdn.example.org/blob?X-Amz-Signature=abc': () => new Response('a'.repeat(100_000), { status: 200, headers: { 'content-length': '100000' } }),
+          'https://data.example.org/evil': () => new Response(null, { status: 302, headers: { location: 'https://evil.example.net/x' } }),
+          'https://data.example.org/gone': () => new Response('no', { status: 404 }),
+        },
+        calls,
+      ),
+      env: {},
+    });
+    g.register(manifest('a', ['data.example.org', 'cdn.example.org']), { 'data.example.org': { minIntervalMs: 0 }, 'cdn.example.org': { minIntervalMs: 0 } });
+    const s = await g.stream('a', 'https://data.example.org/big');
+    let n = 0;
+    for await (const chunk of s.body) n += chunk.length;
+    expect([n, s.bytes, s.url]).toEqual([100_000, 100_000, 'https://cdn.example.org/blob?[signed]']);
+    await expect(g.stream('a', 'https://data.example.org/evil')).rejects.toMatchObject({ code: 'host-not-allowed' });
+    await expect(g.stream('a', 'https://data.example.org/gone')).rejects.toMatchObject({ code: 'http', status: 404 });
+    g.guardInvestigatedHost('cdn.example.org');
+    await expect(g.stream('a', 'https://data.example.org/big')).rejects.toMatchObject({ code: 'investigated-host' });
+  });
+
   it('never contacts a host under investigation, or any of its subdomains', async () => {
     const calls: Call[] = [];
     const g = gateway({ 'https://data.example.org/x': ok() }, calls);

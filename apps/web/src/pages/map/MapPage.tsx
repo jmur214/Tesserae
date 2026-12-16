@@ -108,16 +108,7 @@ function AreaBody({ a }: { a: ApiMapArea }) {
     <>
       {a.detail && <p className={s.muted}>{a.detail}</p>}
       <AreaTimes a={a} />
-      {a.facts.length > 0 && (
-        <dl className={s.facts}>
-          {a.facts.map((f, i) => (
-            <div key={i} style={{ display: 'contents' }}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Facts facts={a.facts} />
       <div>
         <p className={s.faint}>
           {a.drawn === 'read-from-text'
@@ -132,6 +123,20 @@ function AreaBody({ a }: { a: ApiMapArea }) {
   );
 }
 
+function Facts({ facts }: { facts: { label: string; value: string }[] }) {
+  if (!facts.length) return null;
+  return (
+    <dl className={s.facts}>
+      {facts.map((f, i) => (
+        <div key={i} style={{ display: 'contents' }}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function SelectedCard({ layer, info, selection, onClose, inline = false }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; inline?: boolean }) {
   // Over the map on a wide screen; under it on a phone, and above the list in the list view: brought into view there.
   const reveal = (el: HTMLElement | null) => {
@@ -140,11 +145,12 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
   const point = selection.kind === 'point' ? layer.points.find((x) => x.id === selection.id) : undefined;
   const country = selection.kind === 'country' ? layer.countries.find((x) => x.iso2 === selection.id) : undefined;
   const area = selection.kind === 'area' ? layer.areas.find((x) => x.id === selection.id) : undefined;
-  if (!point && !country && !area) return null;
-  const title = point?.label ?? area?.label ?? country!.name;
+  const cell = selection.kind === 'cell' ? layer.cells.find((x) => x.id === selection.id) : undefined;
+  if (!point && !country && !area && !cell) return null;
+  const title = point?.label ?? area?.label ?? cell?.label ?? country!.name;
   const severity = point?.severity ?? area?.severity ?? country?.severity ?? null;
   const open = point?.open ?? area?.open ?? null;
-  const url = area?.url ?? null;
+  const link = area?.url ? { label: 'At the source', url: area.url } : (cell?.compare ?? null);
   return (
     <section className={`${s.card} ${inline ? s.cardInline : ''}`} aria-label={`Selected: ${title}`} ref={reveal}>
       <div className={s.cardHead}>
@@ -176,6 +182,12 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
         </>
       )}
       {area && <AreaBody a={area} />}
+      {cell && (
+        <>
+          {cell.detail && <p className={s.muted}>{cell.detail}</p>}
+          <Facts facts={cell.facts} />
+        </>
+      )}
       {country && (
         <>
           <p className={s.muted}>{country.label}</p>
@@ -186,16 +198,16 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
       <p className={s.faint}>
         <BasisList bases={area ? layer.bases.filter((b) => b.sourceId === area.sourceId) : layer.bases} />
       </p>
-      {(open || url) && (
+      {(open || link) && (
         <div className={s.actions}>
           {open && (
             <button type="button" className={s.button} onClick={() => setParam('open', open)}>
               Details
             </button>
           )}
-          {url && (
-            <a className={s.button} href={url} target="_blank" rel="noreferrer noopener">
-              At the source <ExternalLink size={14} aria-hidden />
+          {link && (
+            <a className={s.button} href={link.url} target="_blank" rel="noreferrer noopener">
+              {link.label} <ExternalLink size={14} aria-hidden />
             </a>
           )}
         </div>
@@ -204,15 +216,15 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
   );
 }
 
-function Steps({ steps }: { steps: NonNullable<ApiMapLayer['steps']> }) {
+function Steps({ steps, cells }: { steps: NonNullable<ApiMapLayer['steps']>; cells: boolean }) {
   return (
-    <div className={s.steps} aria-label="Shade steps">
+    <div className={`${s.steps} ${cells ? s.stepsWorded : ''}`} aria-label="Shade steps">
       {steps.map((x) => (
         <span key={x.step}>
           <svg width="34" height="10" aria-hidden>
-            <rect x="0.5" y="0.5" width="33" height="9" rx="2" className={`${s.stepSwatch} ${s[`step${x.step}`]}`} />
+            <rect x="0.5" y="0.5" width="33" height="9" rx="2" className={`${s.stepSwatch} ${s[cells ? `cell${x.step}` : `step${x.step}`]}`} />
           </svg>
-          {x.to === null ? `${x.from}+` : x.from === x.to ? `${x.from}` : `${x.from}–${x.to}`}
+          {x.label ?? (x.to === null ? `${x.from}+` : x.from === x.to ? `${x.from}` : `${x.from}–${x.to}`)}
         </span>
       ))}
     </div>
@@ -238,7 +250,9 @@ function LayerRow({
     layer?.state === 'shown'
       ? info.kind === 'countries'
         ? `${layer.countries.length} ${layer.countries.length === 1 ? 'country' : 'countries'}`
-        : `${(info.kind === 'areas' ? layer.areas.length : layer.points.length).toLocaleString('en-GB')}`
+        : info.kind === 'cells'
+          ? `${layer.cells.length.toLocaleString('en-GB')} ${layer.cells.length === 1 ? 'cell' : 'cells'}`
+          : `${(info.kind === 'areas' ? layer.areas.length : layer.points.length).toLocaleString('en-GB')}`
       : null;
   const stateText = error ? 'Could not load' : loading ? 'Loading…' : layer?.state === 'not-held' ? 'Not held' : layer?.state === 'failed' ? 'Failed' : layer?.state === 'empty' ? 'None' : null;
   const id = `layer-${info.id}`;
@@ -270,7 +284,7 @@ function LayerRow({
             {info.mark}
             {info.scale ? ` ${info.scale}` : ''}
           </p>
-          {layer?.steps && <Steps steps={layer.steps} />}
+          {layer?.steps && <Steps steps={layer.steps} cells={info.kind === 'cells'} />}
           {layer?.state === 'not-held' &&
             layer.notes.map((n, i) => (
               <p key={i} className={s.muted}>
@@ -335,6 +349,27 @@ function ListView({ drawn, countryLayer, countries, onSelect }: { drawn: DrawnLa
           <ShowAll total={countries.length} open={all.has(countryLayer.id)} onOpen={() => more(countryLayer.id)} />
         </section>
       )}
+      {drawn
+        .filter((l) => l.cells.length)
+        .map((l) => (
+          <section key={l.info.id} aria-label={l.info.title}>
+            <h3>{l.info.title}</h3>
+            <ul>
+              {cap(l.info.id, l.cells).map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'cell', id: c.id })}>
+                    {c.label}
+                  </button>
+                  <span className={s.listMeta}>
+                    <GlyphIcon glyph="hex" step={c.step} />
+                    {c.detail}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <ShowAll total={l.cells.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
+          </section>
+        ))}
       {drawn
         .filter((l) => l.areas.length)
         .map((l) => (
@@ -416,8 +451,11 @@ export default function MapPage() {
   const countries = countryData?.state === 'shown' ? countryData.countries : [];
   const drawn: DrawnLayer[] = infos
     .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
-    .map((l) => ({ info: l, points: byId.get(l.id)?.q.data?.points ?? [], areas: byId.get(l.id)?.q.data?.areas ?? [] }))
-    .filter((l) => l.points.length || l.areas.length);
+    .map((l) => {
+      const d = byId.get(l.id)?.q.data;
+      return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null };
+    })
+    .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage);
 
   // What the brief raises, from the layers shown: the first thing to read.
   const raised: Raised[] = [
@@ -442,6 +480,13 @@ export default function MapPage() {
   const selLayer = selected ? byId.get(selected.layer as ApiMapLayerId) : undefined;
   const markCount = drawn.reduce((n, l) => n + l.points.length, 0);
   const areaCount = drawn.reduce((n, l) => n + l.areas.length, 0);
+  const cellCount = drawn.reduce((n, l) => n + l.cells.length, 0);
+  const cellLayers = drawn.filter((l) => l.cells.length || l.coverage);
+  const counted = [
+    `${markCount.toLocaleString('en-GB')} ${markCount === 1 ? 'mark' : 'marks'}`,
+    areaCount ? `${areaCount.toLocaleString('en-GB')} ${areaCount === 1 ? 'area' : 'areas'}` : null,
+    cellCount ? `${cellCount.toLocaleString('en-GB')} shaded ${cellCount === 1 ? 'cell' : 'cells'}` : null,
+  ].filter((x): x is string => !!x);
   const loadingAny = info.isPending || results.some((r) => r.isPending);
 
   return (
@@ -471,8 +516,7 @@ export default function MapPage() {
         ) : (
           !loadingAny && (
             <p className={p.muted}>
-              {markCount.toLocaleString('en-GB')} {markCount === 1 ? 'mark' : 'marks'}
-              {areaCount ? ` and ${areaCount.toLocaleString('en-GB')} ${areaCount === 1 ? 'area' : 'areas'}` : ''} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
+              {counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted.at(-1)}` : counted[0]} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
               {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}. Severity colours are kept for what the brief raises.
             </p>
           )
@@ -541,6 +585,24 @@ export default function MapPage() {
                 </span>
               )}
             </div>
+            {cellLayers.map((l) => {
+              const steps = byId.get(l.info.id)?.q.data?.steps ?? [];
+              return (
+                <div key={l.info.id} className={s.legendRow}>
+                  <span>{l.info.title}:</span>
+                  {steps.map((x) => (
+                    <span key={x.step} className={s.legendItem}>
+                      <GlyphIcon glyph="hex" step={x.step} /> {x.label}
+                    </span>
+                  ))}
+                  {l.coverage && (
+                    <span className={s.legendItem}>
+                      <i className={s.swatchCoverage} aria-hidden /> Tint: aircraft seen, under 2%. Blank: none heard
+                    </span>
+                  )}
+                </div>
+              );
+            })}
             <div className={s.legendRow}>
               <span>Colour means the brief raises it:</span>
               <SeverityMark level="elevated" />

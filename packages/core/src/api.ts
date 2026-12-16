@@ -1277,7 +1277,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1286,12 +1286,13 @@ export interface ApiMapLayerInfo {
   domain: Domain;
   /**
    * Points are placed by coordinates; areas are drawn as the shapes their
-   * source gives or writes; countries are shaded whole. Only one country
-   * layer is shown at a time.
+   * source gives or writes; countries are shaded whole; cells are the
+   * equal-area grid cells a share was counted in, shaded by it. Only one
+   * country layer is shown at a time.
    */
-  kind: 'points' | 'areas' | 'countries';
+  kind: 'points' | 'areas' | 'countries' | 'cells';
   /** Areas are told apart by their outline: solid, dashed or dotted. */
-  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'cross' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'cross' | 'hex' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
   /** What one mark means. */
   mark: string;
@@ -1390,6 +1391,24 @@ export interface ApiMapCountry {
   more: number;
 }
 
+/** One grid cell a share was counted in, drawn as its own shape. */
+export interface ApiMapCell {
+  /** The cell's own index in its grid (H3). */
+  id: string;
+  /** Its corners, longitude first, in degrees. */
+  boundary: [number, number][];
+  /** Its centre. */
+  lat: number;
+  lon: number;
+  /** Shade step, 1 to the layer's number of steps. */
+  step: number;
+  label: string;
+  detail: string | null;
+  facts: { label: string; value: string }[];
+  /** The same place and day on another public map, to compare: a link out, nothing fetched. */
+  compare: { label: string; url: string } | null;
+}
+
 export interface ApiMapLayer {
   id: ApiMapLayerId;
   /** Shown: marks to draw. Empty: data held, nothing in the window. Not held: no data on this computer. Failed: building it broke. */
@@ -1401,8 +1420,14 @@ export interface ApiMapLayer {
   points: ApiMapPoint[];
   areas: ApiMapArea[];
   countries: ApiMapCountry[];
-  /** The shade steps of a count, for the legend. */
-  steps: { step: number; from: number; to: number | null }[] | null;
+  cells: ApiMapCell[];
+  /**
+   * Where a cell layer has data at all, drawn faintly under its cells, so
+   * that blank reads as no data rather than nothing found.
+   */
+  coverage: ApiGeometry | null;
+  /** The shade steps of a count or share, for the legend; label words a step that is not a plain count. */
+  steps: { step: number; from: number; to: number | null; label?: string }[] | null;
   notes: string[];
 }
 
