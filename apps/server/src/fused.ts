@@ -20,6 +20,8 @@ export const EVENT_RETENTION_DAYS: Record<string, number> = {
   outage: 30,
   alert: 45,
   conflict: 3,
+  // A year of monthly UCDP releases, measured from each event's end.
+  'organised-violence': 400,
 };
 const DEFAULT_RETENTION_DAYS = 30;
 

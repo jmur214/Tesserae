@@ -82,12 +82,21 @@ function Body({ item }: { item: ApiItem }) {
         {item.summary && <p className={s.summary}>{item.summary}</p>}
         <div className={s.meta}>
           {item.severity && <SeverityMark level={item.severity} />}
-          {item.time && (
-            <span>
-              <TimeText iso={item.time} />
+          {item.when ? (
+            <span>{item.when}</span>
+          ) : (
+            item.time && (
+              <span>
+                <TimeText iso={item.time} day={item.day} />
+              </span>
+            )
+          )}
+          {where && (
+            <span title="As the source reports it">
+              {where}
+              {item.location?.note && `, ${item.location.note}`}
             </span>
           )}
-          {where && <span title="As the source reports it">{where}</span>}
           <code className={s.id}>{displayId(item.id)}</code>
         </div>
         <div className={s.actions}>

@@ -12,6 +12,7 @@ import { defang, entityId, ipv4ToInt } from '@tesserae/core';
 import type { CountryRange, LaunchRecord } from '@tesserae/sources';
 import type { InfraIndex } from './infra';
 import { airspace, launchHazards, seaHazards } from './map-areas';
+import { violence } from './map-violence';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
 import { gdacsAlerts, outages, quakeImpact } from './rules/geo';
 import type { RuleContext } from './rules/types';
@@ -71,6 +72,22 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     method: [
       'The rest of GDACS’s feed of orange and red alerts, which reaches back about a year. Context only: nothing here is current.',
       'Placed as for current alerts: hollow where the point stands for a wider area.',
+    ],
+  },
+  {
+    id: 'violence',
+    title: 'Researched conflict events',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'cross',
+    // A month's events cover much of Africa and the Middle East and would hide the newer layers.
+    defaultOn: false,
+    mark: 'A place where UCDP’s researchers recorded deadly organised violence, in UCDP’s newest monthly release: one to two months behind, and preliminary.',
+    scale: 'Larger means more deaths at that place (UCDP’s best estimates, on a log scale).',
+    method: [
+      'The Uppsala Conflict Data Program codes each event of organised violence with at least one death from news and local sources, read by researchers: fighting where a government is a side (state-based), fighting between groups (non-state), and attacks on civilians (one-sided). Its Candidate release comes monthly, about a month after the month it covers.',
+      'Events UCDP places at the same point are drawn as one mark. UCDP says how precisely it knows each place: an exact place or within about 25 km is drawn solid; a district, province, road or region is drawn hollow at the point UCDP chose for it; a country is drawn as a ring at its centre, which is not a location.',
+      'Deaths are UCDP’s best estimate, with its low and high estimates beside it. Candidate events are preliminary: UCDP flags those it is still checking, and the flag is shown. Compare with news-coded conflict: GDELT is minutes old and unverified; UCDP is researched and weeks behind. It is off at first, because a month of events would hide the newer layers, and it is not raised in the brief.',
     ],
   },
   {
@@ -188,6 +205,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     quakes: ['usgs-earthquakes'],
     hazards: ['gdacs'],
     'hazards-year': ['gdacs'],
+    violence: ['ucdp-candidate'],
     conflict: ['gdelt-events'],
     launches: ['launch-library'],
     'launch-hazards': ['faa-tfr', 'nga-warnings'],
@@ -215,6 +233,7 @@ function raised(items: { subjectId: string; severity: Severity }[]): Map<string,
 const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   'launch-hazards': (ctx) => launchHazards(ctx.r),
   'sea-hazards': (ctx) => seaHazards(ctx.r),
+  violence: (ctx) => violence(ctx.r),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');

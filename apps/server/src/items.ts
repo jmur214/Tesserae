@@ -182,7 +182,7 @@ export function buildItem(
     if (!e) return null;
     const src = r.source(e.source_id);
     const body = JSON.parse(e.body) as Record<string, unknown>;
-    const { facts, url } = eventFacts(e.source_id, e.type, { time: e.time, endTime: e.end_time, body });
+    const { facts, url, when, placeNote } = eventFacts(e.source_id, e.type, { time: e.time, endTime: e.end_time, body });
     const statement: ApiStatement | null = src
       ? { basis: { ...basisOf(src), mode: e.mode ?? src.mode }, licence: src.licence, url, facts }
       : null;
@@ -195,7 +195,9 @@ export function buildItem(
       summary: null,
       severity: maxSev(attention),
       time: e.time,
-      location: e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null,
+      ...(src?.dataDay ? { day: true as const } : {}),
+      ...(when ? { when } : {}),
+      location: e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon, ...(placeNote ? { note: placeNote } : {}) } : null,
       statements: statement ? [statement] : [],
       links: linksFor(repos, id),
       journal: journalFor(repos, r, id, watched),

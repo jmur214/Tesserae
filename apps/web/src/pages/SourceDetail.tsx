@@ -25,7 +25,7 @@ function External({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function EndpointBlock({ e }: { e: ApiEndpoint }) {
+function EndpointBlock({ e, day }: { e: ApiEndpoint; day: boolean }) {
   return (
     <div className={s.endpoint}>
       <div className={s.endpointName}>
@@ -37,7 +37,7 @@ function EndpointBlock({ e }: { e: ApiEndpoint }) {
         {e.dataTime && (
           <>
             {' · data '}
-            <TimeText iso={e.dataTime} /> ({formatAge(ageOf(e.dataTime))} old)
+            <TimeText iso={e.dataTime} day={day} /> ({formatAge(ageOf(e.dataTime))} old)
           </>
         )}
         {e.captureOnly && ' · captured on request, not on a schedule'}
@@ -83,7 +83,7 @@ export function SourceDetailBody({ d }: { d: ApiSourceDetail }) {
       <section className={s.section}>
         <h3 className={s.h}>What it provides</h3>
         {d.endpoints.map((e) => (
-          <EndpointBlock key={e.name} e={e} />
+          <EndpointBlock key={e.name} e={e} day={d.dataDay} />
         ))}
       </section>
 

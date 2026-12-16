@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "ucdp-candidate",
+  "endpoint": "candidate",
+  "url": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_10.csv",
+  "capturedAt": "2026-12-16T19:45:55.242Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "candidate.zip",
+  "storedEncoding": "identity",
+  "sha256": "152d525ef0d20ed78383c1e2524aa3ff2523a88e1b6c7c66bb59d6349512829e",
+  "bytes": 300160,
+  "truncation": null,
+  "dataTime": "2026-10-31T00:00:00.000Z",
+  "notes": "GEDEvent_v26_0_10.csv, the newest monthly release the download page linked, byte-exact; the zip container is ours."
+}

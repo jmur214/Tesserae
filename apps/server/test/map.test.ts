@@ -12,7 +12,13 @@
  * operations, 48 for the 38 others (security 28, VIP 5, hazards 5).
  * NGA's warning categories are Tesserae's reading of each warning's words;
  * the shapes were checked against the coordinates written, warning by
- * warning, by a separate script.
+ * warning, by a separate script. UCDP's October 2026 Candidate file holds
+ * 2,418 events at 1,447 places (by latitude, longitude and how precisely
+ * placed) in 48 countries; best estimates sum to 13,420 (low 12,569, high
+ * 20,292); 12 are placed only at a country, 112 are totals over several
+ * incidents, 311 span more than a day, 695 involve an unidentified group,
+ * 1,067 are flagged as still being checked, and 9 have estimates that do
+ * not nest.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -65,7 +71,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'conflict', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -112,6 +118,50 @@ describe('map layers', () => {
     expect(c.points.every((p) => p.severity === null)).toBe(true);
     expect(c.summary).toMatch(/newest 15 minutes/);
     expect(c.notes.join(' ')).toMatch(/not verified/);
+  });
+
+  it('draws UCDP’s researched events per place, with its own estimates and flags', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'violence')!.defaultOn).toBe(false);
+    const v = await layer('violence');
+    expect(v.state).toBe('shown');
+    expect(v.points).toHaveLength(1447);
+    expect(v.points.reduce((n, p) => n + Math.max(1, p.members.length), 0)).toBe(2418);
+    expect(v.summary).toBe(
+      '2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release: 13,420 deaths by UCDP’s best estimates (low 12,569, high 20,292).',
+    );
+    const notes = v.notes.join(' ');
+    expect(notes).toMatch(/1,067 events of 2,418 as still being checked/);
+    expect(notes).toMatch(/12 events UCDP could place only at a country .* The largest is 5,640 deaths across Ukraine, 1 to 31 Oct 2026\./);
+    expect(notes).toMatch(/112 events are totals/);
+    expect(notes).toMatch(/311 events are dated only to a range/);
+    expect(notes).toMatch(/In 9 events UCDP’s low, best and high estimates do not nest/);
+    expect(notes).toMatch(/695 events involve a group UCDP has not identified/);
+    // The largest mark is the country-wide total for Ukraine, drawn as a ring, not a location.
+    const top = v.points[0]!;
+    expect([top.label, top.placed, top.size, top.open]).toEqual(['Ukraine (country only)', 'country', 1, 'event:ucdp-candidate:648947']);
+    // UCDP dates are days: no mark claims a time of day.
+    expect(v.points.every((p) => p.time === null && p.members.every((m) => m.time === null))).toBe(true);
+    expect(v.bases.map((b) => [b.sourceId, b.dataTime, b.day])).toEqual([['ucdp-candidate', '2026-10-31T00:00:00.000Z', true]]);
+    expect(v.points.every((p) => p.severity === null)).toBe(true);
+  });
+
+  it('opens a UCDP event with its range of days, its place as UCDP knows it, and its estimates as published', async () => {
+    const res = await app.inject(`/api/items/${encodeURIComponent('event:ucdp-candidate:648947')}`);
+    expect(res.statusCode).toBe(200);
+    const item = res.json<ApiItem>();
+    expect(item.kindLabel).toBe('Conflict event (UCDP)');
+    expect(item.label).toBe('State-based conflict in Ukraine (whole country): 5,640 deaths');
+    expect([item.when, item.day]).toEqual(['1 to 31 Oct 2026', true]);
+    expect(item.location).toEqual({ lat: 49, lon: 32, note: 'a point standing for the whole country' });
+    const facts = Object.fromEntries(item.statements[0]!.facts.map((f) => [f.label, f]));
+    expect(facts['Between']!.value).toBe('1 to 31 Oct 2026');
+    expect(facts['Deaths, best estimate']!.value).toBe(5640);
+    expect(facts['Deaths, best estimate']!.note).toBe('UCDP’s low 5,640, high 4,157. These do not nest as UCDP defines them; shown as published.');
+    expect(facts['Deaths by side, best estimate']!.value).toEqual(['Government of Russia (Soviet Union): 5,640', 'Government of Ukraine: 0', 'Civilians: 0', 'Unknown: 0']);
+    expect(facts['Reporting']!.value).toMatch(/^A total the source gave for several incidents/);
+    expect(facts['Release']!.value).toBe('UCDP Candidate 26.0.10 (October 2026)');
+    expect(item.statements[0]!.basis).toMatchObject({ sourceId: 'ucdp-candidate', mode: 'sample', day: true });
   });
 
   it('groups upcoming launches by pad', async () => {

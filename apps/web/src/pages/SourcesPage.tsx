@@ -50,7 +50,7 @@ function SourceRow({ source }: { source: ApiSource }) {
           <ModeBadge mode={source.mode} at={source.mode === 'sample' ? sampleAt : liveAt} dataTime={source.dataTime} />
           {source.dataTime ? (
             <span>
-              data <TimeText iso={source.dataTime} /> ({formatAge(ageOf(source.dataTime))} old)
+              data <TimeText iso={source.dataTime} day={source.dataDay} /> ({formatAge(ageOf(source.dataTime))} old)
             </span>
           ) : (
             <span>no data yet</span>

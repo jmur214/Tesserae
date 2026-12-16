@@ -101,6 +101,39 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('researched conflict events are off at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const toggle = layers.getByLabel('Researched conflict events');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
+    await expect(page.getByText('1,662 marks and 36 areas from 5 layers.')).toBeVisible();
+    // A monthly release dated by its events' days: shown as a date, never as midnight UTC.
+    await expect(layers).toContainText('data 31 October 2026');
+
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'Researched conflict events' });
+    await list.getByRole('button', { name: 'Ukraine (country only)' }).click();
+    const card = page.getByRole('region', { name: 'Selected: Ukraine (country only)' });
+    await expect(card).toContainText('1 to 31 Oct 2026 · 5,640 deaths (UCDP’s low 5,640, high 4,157)');
+    await expect(card).toContainText('Placed only at the country’s centre: not a location');
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, 'map-ucdp', info.project.name);
+    await card.getByRole('button', { name: 'Details' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Conflict event (UCDP)');
+    await expect(dialog).toContainText('1 to 31 Oct 2026');
+    await expect(dialog).toContainText('49.00, 32.00, a point standing for the whole country');
+    await expect(dialog).toContainText('These do not nest as UCDP defines them; shown as published.');
+    await expect(dialog).not.toContainText('00:00');
+    await page.keyboard.press('Escape');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
   test('command-and-control servers by estimated country, addresses defanged and never links out', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');

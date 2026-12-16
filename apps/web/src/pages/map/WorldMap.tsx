@@ -84,6 +84,14 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
       return <path className={className} d={`M${x},${y - r * 1.2}L${x + r * 1.2},${y}L${x},${y + r * 1.2}L${x - r * 1.2},${y}Z`} />;
     case 'square':
       return <rect className={className} x={x - r * 0.9} y={y - r * 0.9} width={r * 1.8} height={r * 1.8} />;
+    case 'cross': {
+      // A saltire: a plus sign turned 45 degrees, filled like the other marks.
+      const w = r * 0.42;
+      const R = r * 1.15;
+      const plus: [number, number][] = [[-w, -R], [w, -R], [w, -w], [R, -w], [R, w], [w, w], [w, R], [-w, R], [-w, w], [-R, w], [-R, -w], [-w, -w]];
+      const d = plus.map(([px, py], i) => `${i ? 'L' : 'M'}${(x + (px - py) * Math.SQRT1_2).toFixed(2)},${(y + (px + py) * Math.SQRT1_2).toFixed(2)}`).join('');
+      return <path className={className} d={`${d}Z`} />;
+    }
     case 'triangle':
       return <path className={className} d={`M${x},${y - r * 1.25}L${x + r * 1.1},${y + r * 0.75}L${x - r * 1.1},${y + r * 0.75}Z`} />;
     default:

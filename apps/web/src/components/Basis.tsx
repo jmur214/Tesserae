@@ -19,7 +19,7 @@ export function Basis({ basis, badge = true, className }: { basis: ApiBasis; bad
       {badge && <ModeBadge mode={basis.mode} />}
       {basis.dataTime ? (
         <span>
-          data <TimeText iso={basis.dataTime} />
+          data <TimeText iso={basis.dataTime} day={basis.day} />
         </span>
       ) : (
         <span>no data time stated</span>

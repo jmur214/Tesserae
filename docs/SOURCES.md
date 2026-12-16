@@ -1,6 +1,6 @@
 # Tesserae — source register
 
-*Checked 2026-12-11; M4's sources re-checked 2026-12-16. Companion to [PLAN.md](PLAN.md).*
+*Checked 2026-12-11; M4's and M5's sources checked or re-checked 2026-12-16. Companion to [PLAN.md](PLAN.md).*
 
 Every source considered for the platform: what it is for, how it is reached,
 whether a real sample may be committed to this public repo, and what was found
@@ -286,7 +286,7 @@ a suspect name live are both excluded.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| UCDP | Georeferenced conflict events: yearly final set plus monthly candidates | Bulk CSV keyless. API needs a free token requested by email (allow a week). | Yes (CC BY 4.0, citation) | Changed (D/S) | **The API returns records in no meaningful order, oldest IDs first.** The version in the path changes monthly. About one month behind. |
+| UCDP Candidate (monthly) | Researched conflict events on the map, beside GDELT | Bulk CSV keyless, from the download page (`ucdp.uu.se`). API needs a free token requested by email (allow a week); not used. | Yes, the October 2026 release (CC BY 4.0, citing Hegre et al. 2020: the download page says "you are free to use and redistribute them provided you cite") | Live (D) | **The file name changes every month** (`GEDEvent_v26_0_10.csv`) and the page links it in mixed case beside an Excel copy and a cumulative file, so the newest monthly CSV is found on the page each time. Released about three weeks after the month ends (October's on 21 November). **Fields hold line breaks**: 3,037 lines are 2,418 events. 1,067 events are flagged as still being checked, with what is being checked in `code_status`. 12 are placed only at a country and 112 are totals over several incidents, among them 5,640 deaths across Ukraine for the whole month. 9 events have low, best and high estimates that do not nest; shown as published. Unidentified groups are written `XXX` plus a country number. Country names are historical ("Russia (Soviet Union)"). Dates are days, not moments. The API, if used, returns records in no meaningful order, oldest IDs first. |
 | GDELT 2.0 event files | Machine-coded news events every 15 minutes | Keyless, from Google storage (reachable from the build environment) | Yes, with citation | Live (D) | Tab-separated, no header row. Links inside the index use a retired host and must be rewritten. The newest file can be missing for minutes. This is coded news, not verified events, and will be labelled so. |
 | GDELT DOC API | News search | Keyless | | Degraded (S) | Rate-limits unpredictably. Errors arrive as HTTP 200 with an HTML body. Default sort is relevance, not date. Never a dependency. |
 | GDELT GEO API | Not used | | | Dead (D) | Not found since November 2026. |

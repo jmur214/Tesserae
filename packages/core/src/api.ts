@@ -77,6 +77,8 @@ export interface ApiSource {
   mode: ApiMode;
   /** The newest data time among its endpoints. */
   dataTime: string | null;
+  /** The data time is a calendar day: shown as a date, never with a clock time. */
+  dataDay: boolean;
   stale: boolean;
   halted: string | null;
   endpoints: ApiEndpoint[];
@@ -116,6 +118,8 @@ export interface ApiBasis {
   mode: ApiMode;
   /** The data's own time. */
   dataTime: string | null;
+  /** Set when the data time is a calendar day, not a moment: shown as a date. */
+  day?: true;
   /** When it was fetched, or captured for a sample. */
   obtainedAt: string | null;
   stale: boolean;
@@ -304,7 +308,12 @@ export interface ApiItem {
   summary: string | null;
   severity: Severity | null;
   time: string | null;
-  location: { lat: number; lon: number } | null;
+  /** Set when the time is a calendar day the source gives without a time of day. */
+  day?: true;
+  /** Shown in place of the time when a time of day would claim too much: "1 to 31 Oct 2026". */
+  when?: string;
+  /** As the source reports it; `note` when the position stands for a wider area. */
+  location: { lat: number; lon: number; note?: string } | null;
   statements: ApiStatement[];
   links: ApiItemLink[];
   journal: ApiChange[];
@@ -1268,7 +1277,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'conflict' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1282,7 +1291,7 @@ export interface ApiMapLayerInfo {
    */
   kind: 'points' | 'areas' | 'countries';
   /** Areas are told apart by their outline: solid, dashed or dotted. */
-  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'cross' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
   /** What one mark means. */
   mark: string;

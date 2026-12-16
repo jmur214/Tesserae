@@ -92,6 +92,7 @@ export function describeSource(source: DefinedSource, store: IntelStore, gateway
     cadence: m.cadence,
     mode: endpoints.length ? weakest : 'none',
     dataTime: dataTimes.sort().at(-1) ?? null,
+    dataDay: !!m.dataTimeIsDay,
     stale: counted.some((e) => e.stale),
     halted,
     endpoints,

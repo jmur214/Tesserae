@@ -1014,6 +1014,37 @@ What building against real data changed:
   matches FAA restrictions 6/3489 and 6/3491 to the minute. This is a
   natural first correlation for M6, not drawn as one yet.
 
+**Progress (2026-12-16): part 4, researched conflict events**
+
+- **UCDP's monthly Candidate release** (October 2026 in the sample: 2,418
+  events at 1,447 places in 48 countries) is a new map layer beside GDELT's
+  news-coded conflict. The two are labelled by what they are: GDELT is
+  minutes old and unverified; UCDP is researched and weeks behind.
+- **Deaths are UCDP's own estimates**: best, with low and high beside it.
+  Nine events whose estimates do not nest are shown as published, and the
+  layer says so.
+- **UCDP's flags travel with each event.** Events it is still checking say
+  what is being checked (which sides, the number of deaths, the place, and
+  so on); a total over several incidents says so; an event placed only at a
+  country is drawn as a ring at the country's centre, "not a location".
+- **Days, not times.** A source can now say its data time is a calendar
+  day, and the app then shows "31 October 2026", not "31 Oct 00:00 UTC".
+  An event spanning days shows its range ("1 to 31 Oct 2026").
+- **Off at first on the map.** A month's events cover much of Africa and
+  the Middle East and would hide the newer layers; switching it on adds
+  1,447 marks. It is not raised in the brief.
+
+What building against real data changed:
+
+- **The planned API is not needed.** The monthly CSV is keyless; the API
+  needs a token requested by email. The file's name changes each month, so
+  the newest is found on the download page.
+- **A field can span lines** (219 events), so the CSV is read as quoted CSV,
+  never line by line, and the record count is checked against UCDP's IDs.
+- **Coordinates can claim too much.** A country-only event carries the
+  country's centre to six decimals; the event card now says "a point
+  standing for the whole country" beside the coordinates.
+
 ### M6 · Fusion
 
 **Build**

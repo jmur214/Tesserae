@@ -7,6 +7,8 @@ import type { ApiFact } from '@tesserae/core';
 import { defang } from '@tesserae/core';
 import type { CsafAdvisory, CveRecord, KevRecord, LaunchRecord, MsfModule, NucleiTemplate, NvdRecord, OmmRecord, OsvRecord, SatcatRecord } from '@tesserae/sources';
 import { SPACE_SOFTWARE, TFR_TYPE_LABEL, WARNING_CATEGORY_LABEL, formatProbability, regionName, tfrPlace, type WarningCategory } from '@tesserae/sources';
+import { DATE_PRECISION, VIOLENCE_TYPE_LABEL, WHERE_PRECISION, conflictName, sideName, statusText, type UcdpEvent } from '@tesserae/sources';
+import { releaseMonth, whenText } from './map-violence';
 
 type Body = Record<string, unknown>;
 
@@ -20,6 +22,7 @@ export const KIND_LABEL: Record<string, string> = {
   country: 'Country',
   earthquake: 'Earthquake',
   'nav-warning': 'Navigational warning',
+  'organised-violence': 'Conflict event (UCDP)',
   'airspace-restriction': 'Airspace restriction',
   hazard: 'Disaster alert',
   outage: 'Internet outage',
@@ -413,7 +416,16 @@ export function statementFacts(sourceId: string, body: Body): { facts: ApiFact[]
 }
 
 /** Facts an event's source states, and its address at the source. */
-export function eventFacts(sourceId: string, type: string, ev: { time: string; endTime: string | null; body: Body }): { facts: ApiFact[]; url: string | null } {
+/**
+ * What a source says about one stored event. `when` replaces the event's
+ * time in the heading when a time of day would claim too much (a range of
+ * days); `placeNote` says when the position stands for a wider area.
+ */
+export function eventFacts(
+  sourceId: string,
+  type: string,
+  ev: { time: string; endTime: string | null; body: Body },
+): { facts: ApiFact[]; url: string | null; when?: string; placeNote?: string } {
   const b = ev.body;
   switch (type) {
     case 'earthquake':
@@ -510,6 +522,51 @@ export function eventFacts(sourceId: string, type: string, ev: { time: string; e
           f('Altitudes', areas.map((a) => `${a.name ? `${a.name}: ` : ''}${a.floor ?? '?'} to ${a.ceiling ?? '?'}`), 'list', { missing: 'Not stated' }),
           f('The FAA’s own name for it', b.name as string | null, 'text', { missing: 'None given' }),
           f('NOTAM text', b.text as string | null, 'verbatim', { missing: 'The detail file was not read', note: 'As the FAA wrote it.' }),
+        ],
+      };
+    }
+    case 'organised-violence': {
+      const e = b as unknown as UcdpEvent;
+      const range = e.dateStart === e.dateEnd ? null : whenText(e);
+      const unnested = e.best > e.high || e.low > e.best;
+      const month = releaseMonth(e.release);
+      const count = (v: number) => v.toLocaleString('en-GB');
+      return {
+        url: 'https://ucdp.uu.se/downloads/#candidate',
+        when: whenText(e),
+        placeNote: e.wherePrec === 6 ? 'a point standing for the whole country' : e.wherePrec >= 3 && e.wherePrec <= 5 ? 'a point standing for a wider area' : undefined,
+        facts: [
+          f('Type of violence', VIOLENCE_TYPE_LABEL[e.type] ?? null),
+          f('Conflict', conflictName(e.conflict), 'text', {
+            note: /XXX\d/.test(e.conflict) ? `UCDP has not identified the group: it writes ${e.conflict}, a code for the country.` : undefined,
+          }),
+          f('Sides', [sideName(e.sideA), sideName(e.sideB)], 'list'),
+          f('Deaths, best estimate', e.best, 'number', {
+            digits: 0,
+            note: `UCDP’s low ${count(e.low)}, high ${count(e.high)}.${unnested ? ' These do not nest as UCDP defines them; shown as published.' : ''}`,
+          }),
+          f(
+            'Deaths by side, best estimate',
+            [
+              `${sideName(e.sideA)}: ${count(e.deaths.sideA)}`,
+              ...(e.type === 3 ? [] : [`${sideName(e.sideB)}: ${count(e.deaths.sideB)}`]),
+              `Civilians: ${count(e.deaths.civilians)}`,
+              `Unknown: ${count(e.deaths.unknown)}`,
+            ],
+            'list',
+          ),
+          f('Place', e.wherePrec === 6 ? e.country : [e.place, e.adm2, e.adm1, e.country].filter((x, i, a) => x && a.indexOf(x) === i).join(', '), 'text', {
+            note: WHERE_PRECISION[e.wherePrec],
+          }),
+          f('As the source describes the place', e.placeNote, 'text', { missing: 'Not given' }),
+          range ? f('Between', range) : f('On', e.dateStart, 'date'),
+          f('Date known to', DATE_PRECISION[e.datePrec] ?? null),
+          f('UCDP’s status', statusText(e.status), 'text', { note: e.status === 'Clear' ? 'Candidate events are preliminary until UCDP’s yearly dataset.' : `As written: “${e.status}”.` }),
+          f('Reporting', e.clarity === 2 ? 'A total the source gave for several incidents, which UCDP could not separate' : 'The source describes this incident'),
+          f('Sources', e.outlets.length ? e.outlets : null, 'list', { note: `${e.sources} source ${e.sources === 1 ? 'item' : 'items'} by UCDP’s count.` }),
+          f('Headlines', e.headlines, 'verbatim', { missing: 'None given', note: 'As UCDP recorded them.' }),
+          f('Release', `UCDP Candidate ${e.release}${month ? ` (${month})` : ''}`),
+          f('UCDP event ID', e.id, 'mono'),
         ],
       };
     }

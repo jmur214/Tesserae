@@ -125,6 +125,11 @@ export const SourceManifest = z.object({
    * local-only is on, which is the default.
    */
   lookup: z.object({ learns: z.string() }).optional(),
+  /**
+   * The data's own time is a calendar day, not a moment (a monthly release
+   * dated by its events' days). Shown as a date, never with a clock time.
+   */
+  dataTimeIsDay: z.boolean().optional(),
 });
 export type SourceManifest = z.infer<typeof SourceManifest>;
 

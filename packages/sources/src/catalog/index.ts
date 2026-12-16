@@ -21,6 +21,7 @@ import { ripestat } from './ripestat';
 import { euSanctions, ofacSdn, ukSanctions } from './sanctions';
 import { ngaWarnings } from './nav-warnings';
 import { faaTfr } from './faa-tfr';
+import { ucdpCandidate } from './ucdp';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -63,6 +64,7 @@ export const SOURCES: DefinedSource[] = [
   usgsEarthquakes,
   gdacs,
   gdeltEvents,
+  ucdpCandidate,
   ofacSdn,
   ukSanctions,
   euSanctions,
@@ -78,6 +80,7 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  ucdpCandidate,
   ngaWarnings,
   faaTfr,
   ofacSdn,
@@ -132,6 +135,8 @@ export type { NavWarning, TextShape, WarningCategory } from './nav-warnings';
 export { LAUNCH_CATEGORIES, SEA_HAZARD_CATEGORIES, WARNING_CATEGORY_LABEL, inSentence, navWarningId, readShapes, regionName } from './nav-warnings';
 export type { TfrArea, TfrNotam, TfrShape } from './faa-tfr';
 export { TFR_TYPE_LABEL, placeOf as tfrPlace, tfrEventId, tfrPage } from './faa-tfr';
+export type { UcdpEvent, ViolenceType } from './ucdp';
+export { DATE_PRECISION, VIOLENCE_TYPE_LABEL, WHERE_PRECISION, conflictName, deathsText, newestRelease, parseUcdpCsv, releaseOf, sideName, statusText, ucdpEventId } from './ucdp';
 export type { ClaimRecord } from './ransomware';
 export { groupId, victimDomain } from './ransomware';
 export type { RipeAsOverview, RipeOrigin, RipePrefixOverview, RipeRecord, RipeRoutingStatus } from './ripestat';

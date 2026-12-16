@@ -14,6 +14,8 @@ export interface SourceInfo {
   licence: string;
   mode: ApiMode;
   dataTime: string | null;
+  /** The data time is a calendar day, not a moment. */
+  dataDay?: boolean;
   obtainedAt: string | null;
   stale: boolean;
 }
@@ -90,6 +92,7 @@ export function basisOf(src: SourceInfo, override?: { dataTime?: string | null; 
     sourceName: src.name,
     mode: src.mode,
     dataTime: override?.dataTime !== undefined ? override.dataTime : src.dataTime,
+    ...(src.dataDay ? { day: true as const } : {}),
     obtainedAt: override?.obtainedAt !== undefined ? override.obtainedAt : src.obtainedAt,
     stale: override?.stale ?? src.stale,
   };

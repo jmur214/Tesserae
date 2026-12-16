@@ -24,9 +24,10 @@ one person, running on their own machine.
 Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
 intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
 are complete. M5 (geopolitics and the map) is in progress: the Map screen,
-sanctions lists and navigational and airspace warnings are built.
+sanctions lists, navigational and airspace warnings and researched conflict
+events are built.
 
-**The Brief** answers the main questions from 47 sources across cyber,
+**The Brief** answers the main questions from 48 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -108,7 +109,8 @@ name and says that is not evidence of being the same.
 
 **The Map screen** draws what Tesserae holds by layer: earthquakes,
 GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,
-not verified"), launch pads with the launches due from each, launch and
+not verified") and, off at first, UCDP's researched conflict events (weeks
+behind, with its own estimates and flags), launch pads with the launches due from each, launch and
 re-entry hazard areas, firing and security warnings at sea, US airspace
 restrictions, and, shaded by country, internet outages or command-and-control
 addresses. NGA publishes its warnings as text only, so each shape is read from
@@ -123,6 +125,8 @@ brief raises. A list view gives the same marks as text.
 ![The Map screen, offline, from stored samples](docs/screenshots/m5/map-desktop.png)
 
 ![A launch hazard area beside the words it was read from](docs/screenshots/m5/map-warning-desktop.png)
+
+![A UCDP event placed only at a country, with its estimates as published](docs/screenshots/m5/map-ucdp-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
 time and a hash of the raw response, with your notes. Cyber objects export as

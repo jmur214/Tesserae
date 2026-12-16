@@ -41,6 +41,7 @@ export class StoreReader implements IntelReader {
         licence: d.licence.name,
         mode: d.mode,
         dataTime: d.dataTime,
+        dataDay: d.dataDay,
         obtainedAt: obtained.at(-1) ?? null,
         stale: d.stale,
       });
