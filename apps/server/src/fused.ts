@@ -23,6 +23,13 @@ export const EVENT_RETENTION_DAYS: Record<string, number> = {
 };
 const DEFAULT_RETENTION_DAYS = 30;
 
+/**
+ * Retention runs from when an event ended; for one still open, from when it
+ * was last seen under way (its body's `lastSeen`) if that is later than its
+ * start. A warning in force since 2022 is kept while it is still listed.
+ */
+const MEASURED_FROM = `COALESCE(end_time, MAX(time, COALESCE(json_extract(body, '$.lastSeen'), time)))`;
+
 export interface ApplyMeta {
   endpoint: string;
   mode: StoredMode;
@@ -249,10 +256,10 @@ export class FusedStore {
       this.db
         .prepare(
           `DELETE FROM links WHERE source_id = ? AND from_id IN
-             (SELECT id FROM events WHERE source_id = ? AND type = ? AND COALESCE(end_time, time) < ?)`,
+             (SELECT id FROM events WHERE source_id = ? AND type = ? AND ${MEASURED_FROM} < ?)`,
         )
         .run(sourceId, sourceId, type, cutoff);
-      n += this.db.prepare('DELETE FROM events WHERE source_id = ? AND type = ? AND COALESCE(end_time, time) < ?').run(sourceId, type, cutoff).changes;
+      n += this.db.prepare(`DELETE FROM events WHERE source_id = ? AND type = ? AND ${MEASURED_FROM} < ?`).run(sourceId, type, cutoff).changes;
     }
     return n;
   }

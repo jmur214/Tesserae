@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "nga-warnings",
+  "endpoint": "hydrolant",
+  "url": "https://msi.nga.mil/apology_objects/DailyMemLAN.txt",
+  "capturedAt": "2026-12-16T19:12:58.623Z",
+  "serverDate": "2026-12-16T19:12:58.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-15T15:12:09.000Z",
+  "route": "direct",
+  "file": "hydrolant.txt",
+  "storedEncoding": "identity",
+  "sha256": "9054435b41abbe3ad67dfeff669123640329d8338782a2c1f709200925464dfb",
+  "bytes": 36511,
+  "truncation": null,
+  "dataTime": "2026-12-15T14:45:00.000Z"
+}

@@ -50,6 +50,8 @@ function Value({ fact }: { fact: ApiFact }) {
       );
     case 'paragraph':
       return <p className={s.paragraph}>{String(v)}</p>;
+    case 'verbatim':
+      return <pre className={s.verbatim}>{String(v)}</pre>;
     default:
       return <span>{String(v)}</span>;
   }
@@ -60,7 +62,7 @@ export function Facts({ facts }: { facts: ApiFact[] }) {
   return (
     <dl className={s.facts}>
       {facts.map((f, i) => (
-        <div key={`${f.label}-${i}`} className={`${s.row} ${f.format === 'paragraph' || f.format === 'list' ? s.wide : ''}`}>
+        <div key={`${f.label}-${i}`} className={`${s.row} ${f.format === 'paragraph' || f.format === 'verbatim' || f.format === 'list' ? s.wide : ''}`}>
           <dt>{f.label}</dt>
           <dd>
             <Value fact={f} />

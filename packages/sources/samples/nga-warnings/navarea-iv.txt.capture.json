@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "nga-warnings",
+  "endpoint": "navarea-iv",
+  "url": "https://msi.nga.mil/apology_objects/DailyMemIV.txt",
+  "capturedAt": "2026-12-16T19:12:57.065Z",
+  "serverDate": "2026-12-16T19:12:57.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-15T15:12:09.000Z",
+  "route": "direct",
+  "file": "navarea-iv.txt",
+  "storedEncoding": "identity",
+  "sha256": "cd2703dfa5a955fd6d1711b958d3a0621f5723a01ec1443daffa10e33c1b8039",
+  "bytes": 35261,
+  "truncation": null,
+  "dataTime": "2026-12-15T14:45:00.000Z"
+}

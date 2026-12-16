@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "nga-warnings",
+  "endpoint": "navarea-xii",
+  "url": "https://msi.nga.mil/apology_objects/DailyMemXII.txt",
+  "capturedAt": "2026-12-16T19:12:57.618Z",
+  "serverDate": "2026-12-16T19:12:57.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-15T15:12:09.000Z",
+  "route": "direct",
+  "file": "navarea-xii.txt",
+  "storedEncoding": "identity",
+  "sha256": "713e361978197b440356be2e09889dd72ab1a8c058c3a172d30d7f9f4a85e6fd",
+  "bytes": 12173,
+  "truncation": null,
+  "dataTime": "2026-12-15T14:45:00.000Z"
+}

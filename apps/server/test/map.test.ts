@@ -7,13 +7,18 @@
  * the GDELT file holds 219 located material-conflict events at 90 places
  * (32 placed only at a country); Launch Library lists 27 upcoming launches
  * with no outcome yet, from 13 pads; GDACS's feed holds 76 alerts, 4 of
- * them current or ended within 30 days of capture.
+ * them current or ended within 30 days of capture. The FAA's TFR map
+ * service lists 57 shapes for 47 restrictions: 9 shapes for space
+ * operations, 48 for the 38 others (security 28, VIP 5, hazards 5).
+ * NGA's warning categories are Tesserae's reading of each warning's words;
+ * the shapes were checked against the coordinates written, warning by
+ * warning, by a separate script.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mapLayer, type IntelReader } from '@tesserae/analysis';
-import type { ApiMapLayer, ApiMapLayers } from '@tesserae/core';
+import type { ApiItem, ApiMapLayer, ApiMapLayers } from '@tesserae/core';
 import { SOURCES, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
@@ -60,7 +65,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'conflict', 'launches', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'conflict', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -134,6 +139,100 @@ describe('map layers', () => {
     expect(q.points).toHaveLength(121);
     expect(q.points.every((p) => p.placed === 'point' && p.open === p.id)).toBe(true);
     expect(q.summary).toBe('121 earthquakes from 16 Nov 2026 to 11 Dec 2026.');
+  });
+
+  it('draws launch and re-entry hazard areas, the FAA’s as published and NGA’s as read from the words', async () => {
+    const l = await layer('launch-hazards');
+    expect(l.state).toBe('shown');
+    expect(l.bases.map((b) => b.sourceId)).toEqual(['faa-tfr', 'nga-warnings']);
+    expect(l.points).toEqual([]);
+    const faa = l.areas.filter((a) => a.drawn === 'published');
+    const nga = l.areas.filter((a) => a.drawn === 'read-from-text');
+    expect(faa).toHaveLength(9);
+    expect(faa.every((a) => a.label.endsWith('· Space operations'))).toBe(true);
+    expect(new Set(nga.map((a) => a.open)).size).toBe(17);
+    expect(l.summary).toBe('36 hazard areas from 9 FAA space-operations restrictions and 17 NGA warnings for rocket launches and falling stages or debris, as listed when the data was obtained.');
+    expect(l.notes.join(' ')).toMatch(/read by Tesserae from the coordinates/);
+
+    // The FAA's own times and limits, from its detail file.
+    const cape = l.areas.find((a) => a.open === 'event:faa-tfr:6-3494')!;
+    expect([cape.from, cape.until]).toEqual(['2026-12-20T08:22:00.000Z', '2026-12-20T11:49:00.000Z']);
+    const facts = Object.fromEntries(cape.facts.map((f) => [f.label, f.value]));
+    expect(facts['Issued under']).toBe('14 CFR 91.143');
+    expect(facts['Altitudes, Area A']).toBe('the surface to FL180');
+    expect(cape.words).toMatch(/^!FDC 6\/3494 /);
+    expect(cape.url).toBe('https://tfr.faa.gov/tfr3/?page=detail_6_3494');
+
+    // An NGA warning in three lettered parts, each with its own window as written.
+    const parts = nga.filter((a) => a.open === 'event:nga-warnings:NAVAREA-XII-887-26');
+    expect(parts.map((a) => a.label).sort()).toEqual(['A', 'B', 'C'].map((p) => `NAVAREA XII 887/26 · Rocket launch, part ${p}`));
+    const b = parts.find((a) => a.label.endsWith('part B'))!;
+    expect(b.when).toMatch(/^191635Z TO 192059Z DEC, ALTERNATE/);
+    expect(b.geometry.type).toBe('Polygon');
+    expect(b.words).toContain('30-46.00N 118-15.00W');
+    expect(b.detail).toBe('North Pacific, California');
+    // Every shape read from text carries the words it was read from, and a closed ring when it is an area.
+    for (const a of nga) {
+      expect(a.words.length, a.id).toBeGreaterThan(20);
+      if (a.geometry.type === 'Polygon') expect(a.geometry.coordinates[0]![0]).toEqual(a.geometry.coordinates[0]!.at(-1));
+    }
+  });
+
+  it('draws firing, operations and attacks at sea, and counts the routine notices it leaves out', async () => {
+    const s = await layer('sea-hazards');
+    expect(s.state).toBe('shown');
+    expect(s.areas.every((a) => a.drawn === 'read-from-text')).toBe(true);
+    expect(s.summary).toMatch(/^108 areas or positions from 77 warnings: hazardous operations 62, security incident 6, .*GNSS interference 1\.$/);
+    // Mines reported off Romania: within 5 miles of one position, drawn as that circle.
+    const mines = s.areas.find((a) => a.open === 'event:nga-warnings:HYDROLANT-2017-23')!;
+    expect(mines.shape).toBe('circle');
+    expect(mines.facts.find((f) => f.label === 'Shape')!.value).toBe('Within 5 nautical miles of one position');
+    // A position that the words do not say bounds an area stays a position.
+    const gnss = s.areas.find((a) => a.open === 'event:nga-warnings:HYDROPAC-627-26')!;
+    expect([gnss.shape, gnss.geometry.type]).toEqual(['points', 'MultiPoint']);
+    expect(gnss.detail).toContain('U.A.E.');
+    expect(s.notes.join(' ')).toMatch(/325 routine notices .* counted, not drawn/);
+    expect(s.notes.join(' ')).toMatch(/HYDROLANT 2305\/26/);
+  });
+
+  it('draws US airspace restrictions other than space operations, and counts those with no area', async () => {
+    const a = await layer('airspace');
+    expect(a.state).toBe('shown');
+    expect(a.areas).toHaveLength(48);
+    expect(new Set(a.areas.map((x) => x.id.split('#')[0])).size).toBe(38);
+    expect(a.areas.some((x) => /Space operations/.test(x.label))).toBe(false);
+    expect(a.summary).toBe('48 restricted areas from 38 FAA restrictions in force or scheduled when the list was obtained: security 28, VIP movement 5, hazard 5.');
+    expect(a.notes.join(' ')).toMatch(/16 restrictions in the FAA’s list have no area/);
+    // The map service draws some restrictions as several shapes and names none of them: they are numbered.
+    expect(a.areas.filter((x) => x.label.startsWith('TFR 6/2481 ')).map((x) => x.label).sort()).toEqual([1, 2, 3, 4].map((n) => `TFR 6/2481 · Security, shape ${n} of 4`));
+    expect(a.areas.every((x) => x.sourceId === 'faa-tfr')).toBe(true);
+  });
+
+  it('opens a warning or restriction with its own words and times', async () => {
+    const item = async (id: string) => {
+      const res = await app.inject(`/api/items/${encodeURIComponent(id)}`);
+      expect(res.statusCode, id).toBe(200);
+      return res.json<ApiItem>();
+    };
+    const tfr = await item('event:faa-tfr:6-3494');
+    expect(tfr.label).toBe('TFR 6/3494: space operations, Cape Canaveral, FL');
+    const t = Object.fromEntries(tfr.statements[0]!.facts.map((f) => [f.label, f.value]));
+    expect(t['In force from']).toBe('2026-12-20T08:22:00.000Z');
+    expect(t['Altitudes']).toEqual(['Area A: the surface to FL180']);
+    expect(tfr.statements[0]!.basis.mode).toBe('sample');
+
+    const nav = await item('event:nga-warnings:NAVAREA-XII-887-26');
+    expect(nav.label).toBe('NAVAREA XII 887/26: rocket launch, North Pacific, California');
+    const n = Object.fromEntries(nav.statements[0]!.facts.map((f) => [f.label, f.value]));
+    expect(n['To be cancelled']).toBe('2026-12-26T01:16:00.000Z');
+    expect(n['Replaces']).toEqual(['NAVAREA XII 879/26']);
+    expect(n['Shapes read from the text']).toBe(3);
+    expect(String(n['Warning text'])).toMatch(/^NAVAREA XII 887\/26\./);
+
+    // A warning first issued in 2023 and still listed is kept while NGA lists it.
+    const old = await item('event:nga-warnings:HYDROLANT-2017-23');
+    expect(old.time).toBe('2023-09-07T15:40:00.000Z');
+    expect(old.label).toBe('HYDROLANT 2017/23: security incident, Black Sea, Romania');
   });
 
   it('says plainly that outage data is not held on a fresh copy', async () => {

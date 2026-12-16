@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "faa-tfr",
+  "endpoint": "notams",
+  "url": "https://tfr.faa.gov/",
+  "capturedAt": "2026-12-16T19:13:07.693Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "notams.zip",
+  "storedEncoding": "identity",
+  "sha256": "ff2c9c8a29cae3db83bae798c1a06bdb7c4285ea2e83a966b6be1286674777bb",
+  "bytes": 298147,
+  "truncation": null,
+  "dataTime": "2026-12-16T15:30:49.000Z",
+  "notes": "The restriction list and the detail file for each of its 63 restrictions, each byte-exact; the zip container is ours."
+}

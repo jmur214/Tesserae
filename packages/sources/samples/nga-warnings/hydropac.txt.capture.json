@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "nga-warnings",
+  "endpoint": "hydropac",
+  "url": "https://msi.nga.mil/apology_objects/DailyMemPAC.txt",
+  "capturedAt": "2026-12-16T19:12:59.521Z",
+  "serverDate": "2026-12-16T19:12:59.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-15T15:12:09.000Z",
+  "route": "direct",
+  "file": "hydropac.txt",
+  "storedEncoding": "identity",
+  "sha256": "795d5eef2ce31b9e6b69db5975c370d84cf52badda16c464ab3650603663fd77",
+  "bytes": 41716,
+  "truncation": null,
+  "dataTime": "2026-12-15T14:45:00.000Z"
+}

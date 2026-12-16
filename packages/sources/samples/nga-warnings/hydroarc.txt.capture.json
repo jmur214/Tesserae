@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "nga-warnings",
+  "endpoint": "hydroarc",
+  "url": "https://msi.nga.mil/apology_objects/DailyMemARC.txt",
+  "capturedAt": "2026-12-16T19:13:00.510Z",
+  "serverDate": "2026-12-16T19:13:00.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-15T15:12:09.000Z",
+  "route": "direct",
+  "file": "hydroarc.txt",
+  "storedEncoding": "identity",
+  "sha256": "2deb836070168285aea2a15f5f963741224c1411fdcf5fc0d2a88b0dd5466dc7",
+  "bytes": 9294,
+  "truncation": null,
+  "dataTime": "2026-12-15T14:45:00.000Z"
+}

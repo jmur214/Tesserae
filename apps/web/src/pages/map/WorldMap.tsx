@@ -3,8 +3,8 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import type { ApiMapCountry, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
-import { geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
+import type { ApiGeometry, ApiMapArea, ApiMapCountry, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
+import { geoArea, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
@@ -22,13 +22,38 @@ export interface BasemapGeo {
 export interface DrawnLayer {
   info: ApiMapLayerInfo;
   points: ApiMapPoint[];
+  areas: ApiMapArea[];
 }
 
 export interface Selection {
   layer: string;
-  kind: 'point' | 'country';
+  kind: 'point' | 'area' | 'country';
   id: string;
 }
+
+/**
+ * Rings in the order d3 reads as the smaller side. A source can write an
+ * area either way round; on the sphere the other way round is the whole
+ * world outside it.
+ */
+function smallSide(g: ApiGeometry): GeoPermissibleObjects {
+  if (g.type === 'Polygon') {
+    return (geoArea(g as GeoPermissibleObjects) > 2 * Math.PI ? { type: 'Polygon', coordinates: g.coordinates.map((r) => [...r].reverse()) } : g) as GeoPermissibleObjects;
+  }
+  if (g.type === 'MultiPolygon') {
+    return {
+      type: 'MultiPolygon',
+      coordinates: g.coordinates.map((poly) => (geoArea({ type: 'Polygon', coordinates: poly } as GeoPermissibleObjects) > 2 * Math.PI ? poly.map((r) => [...r].reverse()) : poly)),
+    } as GeoPermissibleObjects;
+  }
+  return g as GeoPermissibleObjects;
+}
+
+const LINE_CLASS: Partial<Record<ApiMapLayerInfo['glyph'], string>> = {
+  'outline-solid': 'lineSolid',
+  'outline-dashed': 'lineDashed',
+  'outline-dotted': 'lineDotted',
+};
 
 interface Hover {
   x: number;
@@ -68,6 +93,13 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
 
 /** A small legend icon for a layer's glyph. */
 export function GlyphIcon({ glyph, placed = 'point' }: { glyph: ApiMapLayerInfo['glyph']; placed?: ApiMapPoint['placed'] }) {
+  const line = LINE_CLASS[glyph];
+  if (line)
+    return (
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
+        <rect x="2" y="3.5" width="12" height="9" rx="1.5" className={`${s.shape} ${s[line]}`} />
+      </svg>
+    );
   if (glyph === 'fill')
     return (
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
@@ -240,8 +272,52 @@ export function WorldMap({
     [land, byIso, selected, countryLayer, steps],
   );
 
+  // Shapes are projected once per change of data; drawn under the point marks, largest first.
+  const shapes = useMemo(
+    () =>
+      layers.flatMap((l) =>
+        l.areas.map((a) => ({
+          layer: l.info,
+          a,
+          d: a.geometry.type === 'MultiPoint' ? '' : (path(smallSide(a.geometry)) ?? ''),
+          pts: a.geometry.type === 'MultiPoint' ? a.geometry.coordinates.map((c) => projection(c)).filter((p): p is [number, number] => !!p) : [],
+        })),
+      ),
+    [layers, path, projection],
+  );
+
   // Marks keep roughly their size on screen as the map zooms.
   const scale = Math.pow(k, 0.85);
+  const areaMarks = useMemo(
+    () =>
+      shapes.map(({ layer, a, d, pts }) => {
+        const sel = selected?.kind === 'area' && selected.layer === layer.id && selected.id === a.id;
+        const line = LINE_CLASS[layer.glyph] ?? 'lineSolid';
+        return (
+          <g
+            key={`${layer.id}:${a.id}`}
+            className={[s.shape, s[line], a.shape === 'track' && s.track, sel && s.selectedShape, a.severity && s[`sev_${a.severity}`]].filter(Boolean).join(' ')}
+            data-tip={a.label}
+            data-tip-text={[a.detail, a.when].filter(Boolean).join(' · ') || undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (clicked()) onSelect({ layer: layer.id, kind: 'area', id: a.id });
+            }}
+          >
+            {d && a.shape === 'track' && <path d={d} className={s.trackHit} />}
+            {d && <path d={d} className={s.shapePath} />}
+            {pts.map((p, i) => (
+              <g key={i}>
+                <circle cx={p[0]} cy={p[1]} r={8 / scale} className={s.hit} />
+                <circle cx={p[0]} cy={p[1]} r={3.4 / scale} className={s.shapePoint} />
+              </g>
+            ))}
+          </g>
+        );
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shapes, scale, selected],
+  );
   const marks = useMemo(
     () =>
       layers.map((l) =>
@@ -308,6 +384,7 @@ export function WorldMap({
               data-tip-text={a.note ? `Natural Earth: ${a.note}.` : 'Natural Earth gives no note.'}
             />
           ))}
+          {areaMarks}
           {marks}
         </g>
       </svg>

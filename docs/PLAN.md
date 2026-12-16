@@ -942,16 +942,77 @@ What building against real data changed:
   boundaries Tesserae does not hold. They are counted and not drawn; the
   brief's rule and the health panel now say so in the same words.
 
-Not done yet, with the reason:
+Not done in part 1, with the reason (the hosts were allowed after it, and
+parts 2 and 3 below use some of them):
 
 - **UCDP, sanctions, navigational and airspace warnings, GNSS interference
-  and spoofing** need hosts this environment does not reach yet (UCDP,
-  OFAC, the UK and EU sanctions services, the UN list, NGA, the FAA's TFR
-  service, adsb.lol, GPSJam). Each will be captured before its reader is
-  written.
+  and spoofing** needed hosts this environment did not reach yet. Each is
+  captured before its reader is written.
 - **The country page and the Geo screen** follow once those layers exist.
 - **Outages are not in the offline view**, as in M4: IODA's terms do not
   allow its data to be shared, so the layer says how to collect it.
+
+**Progress (2026-12-16): part 2, sanctions**
+
+- **Three primary lists**: OFAC's SDN list, the UK Sanctions List and the EU
+  consolidated list, each read from the publisher's own XML and keyed by
+  its own entry ID. They are joined only on stated official identifiers:
+  IMO ship numbers with the check digit enforced, and UN references written
+  in the UN's own form. Never by name.
+- **Investigate** opens a listing, a ship by IMO number, a digital-currency
+  address and the websites a listing names. Absence from the lists held is
+  said to be absence, not clearance.
+- **Personal data is not kept**: dates of birth, document numbers and street
+  addresses of individuals are not stored, and the bundled samples hold
+  entities, ships and aircraft only (the UK's licence does not cover
+  personal data).
+- **The UN list waits**: its terms allow personal, non-commercial use only,
+  and its file sits behind a host this environment does not reach. The UK
+  and EU lists state the UN reference each entry implements, and those are
+  linked.
+
+**Progress (2026-12-16): part 3, navigational and airspace warnings**
+
+- **Two sources.** NGA's in-force navigational warnings (five areas, 420
+  warnings in the sample) and the FAA's temporary flight restrictions (63,
+  47 with a shape). NGA's portal API was down for maintenance; its daily
+  in-force files are used instead, and the source is marked Degraded.
+- **Three map layers.** Launch and re-entry hazard areas (FAA space
+  operations and NGA rocket-launch and space-debris warnings, on by
+  default), firing, operations and attacks at sea, and US airspace
+  restrictions. Routine notices (lights, wrecks, cables, surveys) are
+  counted and not drawn.
+- **The words travel with the shape.** NGA publishes text only, so each
+  shape is read from the coordinates a warning writes and is shown beside
+  those words, marked "read by Tesserae". FAA shapes come from its own map
+  service and are marked as such; its NOTAM text is still shown, because it
+  can say more than the shape. Times written without a year stay as
+  written.
+- **Checked against the text.** A separate script re-read every coordinate
+  in the bundled samples and compared it with the shapes: 95 NGA warnings in
+  drawn categories and 47 FAA restrictions, with no unexplained difference.
+  20 warnings were also read by eye against their shapes, including lettered
+  parts with their own windows, a radius written in words, one in metres,
+  a corridor along a trackline, and positions that bound no area. The one
+  FAA difference is explained: Washington's 60-mile speed-limit ring is in
+  the text and not in the map service. This meets the "20 real warnings"
+  check above.
+- **Kept while listed.** A warning NGA still lists from 2022 is kept as long
+  as the file lists it; stored events that a full list no longer holds are
+  closed at the time of that list.
+
+What building against real data changed:
+
+- **No year in NGA's dates.** "IN FORCE AS OF 151445Z DEC" takes its year
+  from the file's Last-Modified time, rolled back across New Year.
+- **The FAA's detail times are UTC** whatever the file's time-zone field
+  says; the "created" attribute is US Central local time and is not used.
+- **Shapes without names.** The FAA draws some restrictions as several
+  shapes and names none of them, so they are numbered ("shape 2 of 4"), not
+  matched to the text's areas by guess.
+- **Launches seen twice.** NGA NAVAREA IV 2016/26's window off Florida
+  matches FAA restrictions 6/3489 and 6/3491 to the minute. This is a
+  natural first correlation for M6, not drawn as one yet.
 
 ### M6 · Fusion
 

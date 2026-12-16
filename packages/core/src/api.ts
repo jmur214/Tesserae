@@ -259,7 +259,8 @@ export interface ApiTrends {
 /* Items: anything that can open in the detail panel                   */
 /* ------------------------------------------------------------------ */
 
-export type ApiFactFormat = 'text' | 'time' | 'date' | 'number' | 'percent' | 'url' | 'mono' | 'list' | 'paragraph';
+/** `verbatim`: the source's own words, line breaks kept, shown as written. */
+export type ApiFactFormat = 'text' | 'time' | 'date' | 'number' | 'percent' | 'url' | 'mono' | 'list' | 'paragraph' | 'verbatim';
 
 export interface ApiFact {
   label: string;
@@ -1267,16 +1268,21 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'conflict' | 'launches' | 'outages' | 'c2';
+export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'conflict' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
   id: ApiMapLayerId;
   title: string;
   domain: Domain;
-  /** Points are placed by coordinates; countries are shaded whole. Only one country layer is shown at a time. */
-  kind: 'points' | 'countries';
-  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'fill';
+  /**
+   * Points are placed by coordinates; areas are drawn as the shapes their
+   * source gives or writes; countries are shaded whole. Only one country
+   * layer is shown at a time.
+   */
+  kind: 'points' | 'areas' | 'countries';
+  /** Areas are told apart by their outline: solid, dashed or dotted. */
+  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
   /** What one mark means. */
   mark: string;
@@ -1320,6 +1326,47 @@ export interface ApiMapPoint {
   members: ApiMapMember[];
 }
 
+/** GeoJSON geometry, longitude first, in degrees. Edges are great circles. */
+export type ApiGeometry =
+  | { type: 'Polygon'; coordinates: [number, number][][] }
+  | { type: 'MultiPolygon'; coordinates: [number, number][][][] }
+  | { type: 'LineString'; coordinates: [number, number][] }
+  | { type: 'MultiPoint'; coordinates: [number, number][] };
+
+/** A shape on the map: an area, a track, a circle or a few positions, with the words it came from. */
+export interface ApiMapArea {
+  id: string;
+  /** The one source this area comes from. */
+  sourceId: string;
+  label: string;
+  /** What and where, in a line. */
+  detail: string | null;
+  /** When it was issued. */
+  time: string | null;
+  /** In force from and until, where the source states exact times. */
+  from: string | null;
+  until: string | null;
+  /** The times it applies, as the source writes them, where it gives no exact times. */
+  when: string | null;
+  shape: 'area' | 'track' | 'circle' | 'points';
+  geometry: ApiGeometry;
+  /**
+   * Published: a shape the source itself publishes. Read from text: a shape
+   * Tesserae read from coordinates in the source's text, to be checked
+   * against the words beside it.
+   */
+  drawn: 'published' | 'read-from-text';
+  /** The words the shape was read from, or the source's own text for it. */
+  words: string;
+  /** Further facts the source states, as label and value. */
+  facts: { label: string; value: string }[];
+  severity: Severity | null;
+  /** Opens in the detail panel. */
+  open: string | null;
+  /** The source's own page for it. */
+  url: string | null;
+}
+
 export interface ApiMapCountry {
   iso2: string;
   name: string;
@@ -1343,6 +1390,7 @@ export interface ApiMapLayer {
   /** One sentence: how many, of what, over what time. */
   summary: string;
   points: ApiMapPoint[];
+  areas: ApiMapArea[];
   countries: ApiMapCountry[];
   /** The shade steps of a count, for the legend. */
   steps: { step: number; from: number; to: number | null }[] | null;

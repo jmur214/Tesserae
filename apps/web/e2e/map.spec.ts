@@ -30,9 +30,10 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
-    // 121 earthquakes, 4 disaster alerts and 90 places of coded conflict.
-    await expect(map.locator('g[data-tip]')).toHaveCount(215);
-    await expect(page.getByText('215 marks from 3 layers.')).toBeVisible();
+    // 121 earthquakes, 4 disaster alerts and 90 places of coded conflict, and 36 launch and re-entry hazard areas.
+    await expect(layers.getByLabel('Launch and re-entry hazard areas')).toBeChecked();
+    await expect(map.locator('g[data-tip]')).toHaveCount(251);
+    await expect(page.getByText('215 marks and 36 areas from 4 layers.')).toBeVisible();
     await shot(page, 'map', info.project.name);
 
     // Zoom works, and returns to the whole world.
@@ -55,6 +56,46 @@ test.describe('map', () => {
     await card.getByRole('button', { name: 'Details' }).click();
     await expect(page.getByRole('dialog')).toContainText('M5.2 earthquake, 8 km NNW of Minto, Alaska');
     await page.keyboard.press('Escape');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('warning areas carry the words they were read from, and their own source', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    await layers.getByLabel('Firing, operations and attacks at sea').check();
+    await expect(layers).toContainText('108 areas or positions from 77 warnings');
+    await expect(layers).toContainText('325 routine notices');
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const launch = page.getByRole('region', { name: 'Launch and re-entry hazard areas' });
+    await launch.getByRole('button', { name: /^Show all 36$/ }).click();
+
+    // NGA publishes text only: the shape is Tesserae's reading, shown beside the words it was read from.
+    await launch.getByRole('button', { name: 'NAVAREA XII 887/26 · Rocket launch, part B' }).click();
+    const card = page.getByRole('region', { name: 'Selected: NAVAREA XII 887/26 · Rocket launch, part B' });
+    await expect(card).toContainText('When, as written: 191635Z TO 192059Z DEC, ALTERNATE');
+    await expect(card).toContainText('read by Tesserae from the warning’s coordinates');
+    await expect(card.locator('pre')).toContainText('30-46.00N 118-15.00W');
+    await expect(card.getByRole('button', { name: 'Navigational warnings' })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Temporary flight restrictions' })).toHaveCount(0);
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, 'map-warning', info.project.name);
+    await card.getByRole('button', { name: 'Details' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Navigational warning');
+    await expect(dialog).toContainText('NAVAREA XII 887/26: rocket launch, North Pacific, California');
+    await expect(dialog.locator('pre')).toContainText('1. HAZARDOUS OPERATIONS, ROCKET LAUNCHING:');
+    await page.keyboard.press('Escape');
+
+    // The FAA publishes its own shapes and exact times.
+    await launch.getByRole('button', { name: 'TFR 6/3494 · Space operations' }).click();
+    const tfr = page.getByRole('region', { name: 'Selected: TFR 6/3494 · Space operations' });
+    await expect(tfr).toContainText('14 CFR 91.143');
+    await expect(tfr).toContainText('the surface to FL180');
+    await expect(tfr).toContainText('Shape from the source’s own map service');
+    expect(await tfr.getByRole('link', { name: /At the source/ }).getAttribute('href')).toBe('https://tfr.faa.gov/tfr3/?page=detail_6_3494');
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

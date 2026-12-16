@@ -19,6 +19,8 @@ import { hibpBreaches } from './breaches';
 import { ransomlook } from './ransomware';
 import { ripestat } from './ripestat';
 import { euSanctions, ofacSdn, ukSanctions } from './sanctions';
+import { ngaWarnings } from './nav-warnings';
+import { faaTfr } from './faa-tfr';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -64,6 +66,8 @@ export const SOURCES: DefinedSource[] = [
   ofacSdn,
   ukSanctions,
   euSanctions,
+  ngaWarnings,
+  faaTfr,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -74,6 +78,8 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  ngaWarnings,
+  faaTfr,
   ofacSdn,
   ukSanctions,
   euSanctions,
@@ -122,6 +128,10 @@ export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';
 export type { SanctionList, SanctionRecord, SanctionSubject } from './sanctions';
 export { canonicalUnRef, imoNumbers, listingId, SANCTION_LIST_NAME, vesselId, walletId } from './sanctions';
+export type { NavWarning, TextShape, WarningCategory } from './nav-warnings';
+export { LAUNCH_CATEGORIES, SEA_HAZARD_CATEGORIES, WARNING_CATEGORY_LABEL, inSentence, navWarningId, readShapes, regionName } from './nav-warnings';
+export type { TfrArea, TfrNotam, TfrShape } from './faa-tfr';
+export { TFR_TYPE_LABEL, placeOf as tfrPlace, tfrEventId, tfrPage } from './faa-tfr';
 export type { ClaimRecord } from './ransomware';
 export { groupId, victimDomain } from './ransomware';
 export type { RipeAsOverview, RipeOrigin, RipePrefixOverview, RipeRecord, RipeRoutingStatus } from './ripestat';

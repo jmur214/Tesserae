@@ -7,10 +7,11 @@
  * Colour is kept for meaning: a mark is coloured only when the brief raises
  * it, at the brief's severity. Counts shade countries in one hue.
  */
-import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
+import type { ApiBasis, ApiMapArea, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
 import { defang, entityId, ipv4ToInt } from '@tesserae/core';
 import type { CountryRange, LaunchRecord } from '@tesserae/sources';
 import type { InfraIndex } from './infra';
+import { airspace, launchHazards, seaHazards } from './map-areas';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
 import { gdacsAlerts, outages, quakeImpact } from './rules/geo';
 import type { RuleContext } from './rules/types';
@@ -88,6 +89,22 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'sea-hazards',
+    title: 'Firing, operations and attacks at sea',
+    domain: 'geo',
+    kind: 'areas',
+    glyph: 'outline-dashed',
+    defaultOn: false,
+    mark: 'An area or position NGA warns shipping about: missile or gunnery firing, military or other hazardous operations, mines and attacks, navigation prohibited, reported GNSS interference.',
+    scale: null,
+    method: [
+      'NGA’s navigational warnings in force for NAVAREA IV and XII and the HYDROLANT, HYDROPAC and HYDROARC series, sorted by what their own words say they are about: missile and gunnery firing, “hazardous operations” (often military exercises, often unexplained), mines, attacks and security incidents, areas where navigation is prohibited, and reported GNSS interference.',
+      'NGA publishes these as text. Tesserae reads each shape from the coordinates the warning writes and shows it beside those words. Where the words do not say the positions bound an area, they are drawn as positions only, never guessed into one.',
+      'Times inside a warning carry no year and come in many forms; they are shown as written. A warning stays in force until NGA cancels it.',
+      'Routine notices (lights, wrecks, cables, surveys, ice, radio services) are counted, not drawn.',
+    ],
+  },
+  {
     id: 'launches',
     title: 'Upcoming launches',
     domain: 'space',
@@ -99,6 +116,37 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     method: [
       'The next launches Launch Library 2 lists, grouped by the pad each is scheduled from, at the coordinates it gives for the pad. Launches with an outcome already are left out.',
       'Launch times are “no earlier than” and often move; each is shown to the precision the source gives.',
+    ],
+  },
+  {
+    id: 'launch-hazards',
+    title: 'Launch and re-entry hazard areas',
+    domain: 'space',
+    kind: 'areas',
+    glyph: 'outline-solid',
+    defaultOn: true,
+    mark: 'An area closed or warned for a rocket launch or for falling stages and debris: in the air (FAA) or at sea (NGA).',
+    scale: null,
+    method: [
+      'FAA temporary flight restrictions for space operations (14 CFR 91.143), drawn with the FAA’s own shapes from its TFR map service, with each restriction’s times and altitudes from its XML.',
+      'NGA navigational warnings for rocket launching and space debris. NGA publishes these as text: Tesserae reads each shape from the coordinates the warning writes and shows it beside those words.',
+      'FAA times are exact, in UTC. Times inside an NGA warning carry no year and are shown as written.',
+      'Only what these two US publishers broadcast: a launch elsewhere appears when NGA relays a warning for it.',
+    ],
+  },
+  {
+    id: 'airspace',
+    title: 'US airspace restrictions',
+    domain: 'geo',
+    kind: 'areas',
+    glyph: 'outline-dotted',
+    defaultOn: false,
+    mark: 'An FAA temporary flight restriction other than for space operations: security, VIP movements, hazards such as fires, special events.',
+    scale: null,
+    method: [
+      'Every restriction in the FAA’s TFR list that its map service gives a shape for, drawn with that shape, with times and altitudes from its XML. Space-operations restrictions are on the launch layer.',
+      'The NOTAM text is the authority: the map service’s shape can leave out parts the text describes, such as the speed-limit ring round Washington.',
+      'Nationwide notices with no area are counted, not drawn. US airspace only.',
     ],
   },
   {
@@ -142,6 +190,9 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     'hazards-year': ['gdacs'],
     conflict: ['gdelt-events'],
     launches: ['launch-library'],
+    'launch-hazards': ['faa-tfr', 'nga-warnings'],
+    'sea-hazards': ['nga-warnings'],
+    airspace: ['faa-tfr'],
     outages: ['ioda'],
     c2: ['c2intel-feeds', 'ip-country'],
   };
@@ -150,7 +201,10 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
 
 /* ------------------------------------------------------------------ */
 
-function empty(id: ApiMapLayerId, bases: ApiBasis[], summary: string, notes: string[] = [], state: ApiMapLayer['state'] = 'empty'): ApiMapLayer {
+/** A layer as a builder returns it: point and country layers leave out areas. */
+type Built = Omit<ApiMapLayer, 'areas'> & { areas?: ApiMapArea[] };
+
+function empty(id: ApiMapLayerId, bases: ApiBasis[], summary: string, notes: string[] = [], state: ApiMapLayer['state'] = 'empty'): Built {
   return { id, state, bases, summary, points: [], countries: [], steps: null, notes };
 }
 
@@ -158,7 +212,10 @@ function raised(items: { subjectId: string; severity: Severity }[]): Map<string,
   return new Map(items.map((i) => [i.subjectId, i.severity]));
 }
 
-const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => ApiMapLayer> = {
+const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
+  'launch-hazards': (ctx) => launchHazards(ctx.r),
+  'sea-hazards': (ctx) => seaHazards(ctx.r),
+  airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');
     if (!s?.obtainedAt) return empty('quakes', [], 'No earthquake data is held.', [], 'not-held');
@@ -521,7 +578,7 @@ const listed = (countries: string) =>
 type HazardBody = { eventType: string; hazard: string; alertLevel: string; countries: string | null; severity: string | null; isCurrent: boolean };
 const POINT_HAZARDS = new Set(['EQ', 'VO']);
 
-function hazards(ctx: MapContext, older: boolean): ApiMapLayer {
+function hazards(ctx: MapContext, older: boolean): Built {
   const id: ApiMapLayerId = older ? 'hazards-year' : 'hazards';
   const s = ctx.r.source('gdacs');
   if (!s?.obtainedAt) return empty(id, [], 'No GDACS data is held.', [], 'not-held');
@@ -579,9 +636,10 @@ function hazards(ctx: MapContext, older: boolean): ApiMapLayer {
 /** Build one layer. A layer that throws comes back failed, with the reason, and the others are unaffected. */
 export function mapLayer(ctx: MapContext, id: ApiMapLayerId): ApiMapLayer {
   try {
-    return BUILDERS[id](ctx);
+    const b = BUILDERS[id](ctx);
+    return { ...b, areas: b.areas ?? [] };
   } catch (e) {
-    return empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed');
+    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [] };
   }
 }
 

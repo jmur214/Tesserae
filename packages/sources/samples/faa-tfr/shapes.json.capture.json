@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "faa-tfr",
+  "endpoint": "shapes",
+  "url": "https://tfr.faa.gov/geoserver/TFR/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=TFR:V_TFR_LOC&maxFeatures=1000&outputFormat=application/json&srsname=EPSG:4326",
+  "capturedAt": "2026-12-16T19:13:07.562Z",
+  "serverDate": "2026-12-16T19:13:07.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json;charset=UTF-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "shapes.json",
+  "storedEncoding": "identity",
+  "sha256": "e61ac1337f9ef564e53356c886533be53c51b07ea2df2da059e0244d3d028280",
+  "bytes": 72650,
+  "truncation": null,
+  "dataTime": "2026-12-16T19:13:07.478Z"
+}

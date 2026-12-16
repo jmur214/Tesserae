@@ -4,9 +4,9 @@
  * marks are placed and what it leaves out. A list view carries the same
  * marks as text.
  */
-import type { ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
+import type { ApiMapArea, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
 import { SEVERITY_ORDER } from '@tesserae/core';
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useBasemap, useDisputed, useMapLayerData, useMapLayers } from '../../api';
 import { BasisList } from '../../components/Basis';
@@ -23,9 +23,16 @@ const PLACED_LABEL: Record<ApiMapPoint['placed'], string> = {
   country: 'Placed only at the country’s centre: not a location',
 };
 
+const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
+  area: 'Area',
+  track: 'Track',
+  circle: 'Circle',
+  points: 'Positions only',
+};
+
 interface Raised {
   layer: ApiMapLayerInfo;
-  kind: 'point' | 'country';
+  kind: 'point' | 'area' | 'country';
   id: string;
   label: string;
   severity: Severity;
@@ -64,6 +71,67 @@ function MemberList({ members, more }: { members: ApiMapMember[]; more: number }
   );
 }
 
+/** When an area applies: exact times where the source states them, otherwise its own words. */
+function AreaTimes({ a }: { a: ApiMapArea }) {
+  if (a.from || a.until)
+    return (
+      <p className={s.muted}>
+        {a.from ? (
+          <>
+            From <TimeText iso={a.from} />
+          </>
+        ) : (
+          'In force on issue'
+        )}
+        {' · '}
+        {a.until ? (
+          <>
+            until <TimeText iso={a.until} />
+          </>
+        ) : (
+          'until further notice'
+        )}
+      </p>
+    );
+  if (a.when)
+    return (
+      <p className={s.muted}>
+        <span className={s.faint}>When, as written: </span>
+        {a.when}
+      </p>
+    );
+  return null;
+}
+
+function AreaBody({ a }: { a: ApiMapArea }) {
+  return (
+    <>
+      {a.detail && <p className={s.muted}>{a.detail}</p>}
+      <AreaTimes a={a} />
+      {a.facts.length > 0 && (
+        <dl className={s.facts}>
+          {a.facts.map((f, i) => (
+            <div key={i} style={{ display: 'contents' }}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div>
+        <p className={s.faint}>
+          {a.drawn === 'read-from-text'
+            ? `${SHAPE_LABEL[a.shape]} read by Tesserae from the warning’s coordinates. Check it against the words:`
+            : 'Shape from the source’s own map service. The text is the authority; it can say more than the shape shows:'}
+        </p>
+        <pre className={s.words} aria-label={a.drawn === 'read-from-text' ? 'The words the shape was read from' : 'The source’s text'}>
+          {a.words}
+        </pre>
+      </div>
+    </>
+  );
+}
+
 function SelectedCard({ layer, info, selection, onClose, inline = false }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; inline?: boolean }) {
   // Over the map on a wide screen; under it on a phone, and above the list in the list view: brought into view there.
   const reveal = (el: HTMLElement | null) => {
@@ -71,10 +139,12 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
   };
   const point = selection.kind === 'point' ? layer.points.find((x) => x.id === selection.id) : undefined;
   const country = selection.kind === 'country' ? layer.countries.find((x) => x.iso2 === selection.id) : undefined;
-  if (!point && !country) return null;
-  const title = point?.label ?? country!.name;
-  const severity = point?.severity ?? country?.severity ?? null;
-  const open = point?.open ?? null;
+  const area = selection.kind === 'area' ? layer.areas.find((x) => x.id === selection.id) : undefined;
+  if (!point && !country && !area) return null;
+  const title = point?.label ?? area?.label ?? country!.name;
+  const severity = point?.severity ?? area?.severity ?? country?.severity ?? null;
+  const open = point?.open ?? area?.open ?? null;
+  const url = area?.url ?? null;
   return (
     <section className={`${s.card} ${inline ? s.cardInline : ''}`} aria-label={`Selected: ${title}`} ref={reveal}>
       <div className={s.cardHead}>
@@ -105,6 +175,7 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
           <MemberList members={point.members} more={0} />
         </>
       )}
+      {area && <AreaBody a={area} />}
       {country && (
         <>
           <p className={s.muted}>{country.label}</p>
@@ -113,13 +184,20 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
         </>
       )}
       <p className={s.faint}>
-        <BasisList bases={layer.bases} />
+        <BasisList bases={area ? layer.bases.filter((b) => b.sourceId === area.sourceId) : layer.bases} />
       </p>
-      {open && (
+      {(open || url) && (
         <div className={s.actions}>
-          <button type="button" className={s.button} onClick={() => setParam('open', open)}>
-            Details
-          </button>
+          {open && (
+            <button type="button" className={s.button} onClick={() => setParam('open', open)}>
+              Details
+            </button>
+          )}
+          {url && (
+            <a className={s.button} href={url} target="_blank" rel="noreferrer noopener">
+              At the source <ExternalLink size={14} aria-hidden />
+            </a>
+          )}
         </div>
       )}
     </section>
@@ -160,7 +238,7 @@ function LayerRow({
     layer?.state === 'shown'
       ? info.kind === 'countries'
         ? `${layer.countries.length} ${layer.countries.length === 1 ? 'country' : 'countries'}`
-        : `${layer.points.length.toLocaleString('en-GB')}`
+        : `${(info.kind === 'areas' ? layer.areas.length : layer.points.length).toLocaleString('en-GB')}`
       : null;
   const stateText = error ? 'Could not load' : loading ? 'Loading…' : layer?.state === 'not-held' ? 'Not held' : layer?.state === 'failed' ? 'Failed' : layer?.state === 'empty' ? 'None' : null;
   const id = `layer-${info.id}`;
@@ -257,7 +335,38 @@ function ListView({ drawn, countryLayer, countries, onSelect }: { drawn: DrawnLa
           <ShowAll total={countries.length} open={all.has(countryLayer.id)} onOpen={() => more(countryLayer.id)} />
         </section>
       )}
-      {drawn.map((l) => (
+      {drawn
+        .filter((l) => l.areas.length)
+        .map((l) => (
+          <section key={l.info.id} aria-label={l.info.title}>
+            <h3>{l.info.title}</h3>
+            <ul>
+              {cap(l.info.id, [...l.areas].sort((a, b) => (a.from ?? a.time ?? '').localeCompare(b.from ?? b.time ?? '') * -1)).map((a) => (
+                <li key={a.id}>
+                  <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'area', id: a.id })}>
+                    {a.label}
+                  </button>
+                  <span className={s.listMeta}>
+                    {a.severity && <SeverityMark level={a.severity} />}
+                    {a.detail}
+                    {a.from ? (
+                      <span>
+                        from <TimeText iso={a.from} />
+                      </span>
+                    ) : a.when ? (
+                      <span>{a.when.length > 80 ? `${a.when.slice(0, 78)}…` : a.when}</span>
+                    ) : null}
+                    {a.drawn === 'read-from-text' && <span>read from text</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <ShowAll total={l.areas.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
+          </section>
+        ))}
+      {drawn
+        .filter((l) => l.points.length)
+        .map((l) => (
         <section key={l.info.id} aria-label={l.info.title}>
           <h3>{l.info.title}</h3>
           <ul>
@@ -297,7 +406,7 @@ export default function MapPage() {
   const [selected, setSelected] = useState<Selection | null>(null);
   const select = useCallback((x: Selection | null) => setSelected(x), []);
 
-  const pointsOn = onPoints ?? new Set(infos.filter((l) => l.kind === 'points' && l.defaultOn).map((l) => l.id));
+  const pointsOn = onPoints ?? new Set(infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id));
   const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
   // The default country layer stays chosen even when it holds nothing: its row then says why.
   const countryId = chosenCountry !== undefined ? chosenCountry : (countryLayers.find((l) => l.defaultOn)?.id ?? null);
@@ -306,14 +415,15 @@ export default function MapPage() {
   const countryData = countryInfo ? byId.get(countryInfo.id)?.q.data : undefined;
   const countries = countryData?.state === 'shown' ? countryData.countries : [];
   const drawn: DrawnLayer[] = infos
-    .filter((l) => l.kind === 'points' && pointsOn.has(l.id))
-    .map((l) => ({ info: l, points: byId.get(l.id)?.q.data?.points ?? [] }))
-    .filter((l) => l.points.length);
+    .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
+    .map((l) => ({ info: l, points: byId.get(l.id)?.q.data?.points ?? [], areas: byId.get(l.id)?.q.data?.areas ?? [] }))
+    .filter((l) => l.points.length || l.areas.length);
 
   // What the brief raises, from the layers shown: the first thing to read.
   const raised: Raised[] = [
     ...countries.filter((c) => c.severity).map((c): Raised => ({ layer: countryInfo!, kind: 'country', id: c.iso2, label: c.label, severity: c.severity! })),
     ...drawn.flatMap((l) => l.points.filter((x) => x.severity).map((x): Raised => ({ layer: l.info, kind: 'point', id: x.id, label: x.label, severity: x.severity! }))),
+    ...drawn.flatMap((l) => l.areas.filter((x) => x.severity).map((x): Raised => ({ layer: l.info, kind: 'area', id: x.id, label: x.label, severity: x.severity! }))),
   ].sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity]);
 
   const toggle = (l: ApiMapLayerInfo, on: boolean) => {
@@ -330,7 +440,8 @@ export default function MapPage() {
   };
 
   const selLayer = selected ? byId.get(selected.layer as ApiMapLayerId) : undefined;
-  const shownCount = drawn.reduce((n, l) => n + l.points.length, 0);
+  const markCount = drawn.reduce((n, l) => n + l.points.length, 0);
+  const areaCount = drawn.reduce((n, l) => n + l.areas.length, 0);
   const loadingAny = info.isPending || results.some((r) => r.isPending);
 
   return (
@@ -360,7 +471,8 @@ export default function MapPage() {
         ) : (
           !loadingAny && (
             <p className={p.muted}>
-              {shownCount.toLocaleString('en-GB')} marks from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
+              {markCount.toLocaleString('en-GB')} {markCount === 1 ? 'mark' : 'marks'}
+              {areaCount ? ` and ${areaCount.toLocaleString('en-GB')} ${areaCount === 1 ? 'area' : 'areas'}` : ''} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
               {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}. Severity colours are kept for what the brief raises.
             </p>
           )
@@ -423,6 +535,11 @@ export default function MapPage() {
               <span className={s.legendItem}>
                 <i className={s.swatchHatch} aria-hidden /> Disputed or breakaway area
               </span>
+              {areaCount > 0 && (
+                <span className={s.legendItem}>
+                  <GlyphIcon glyph="outline-solid" /> Area from a warning or restriction; its line follows the layer
+                </span>
+              )}
             </div>
             <div className={s.legendRow}>
               <span>Colour means the brief raises it:</span>

@@ -57,6 +57,21 @@
   line-height: 1.55;
 }
 
+.verbatim {
+  font-family: inherit;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-sunken, var(--surface-hover));
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow: auto;
+}
+
 .url {
   word-break: break-all;
 }

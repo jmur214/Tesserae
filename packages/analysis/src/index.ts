@@ -18,4 +18,5 @@ export * from './lookup';
 export * from './news';
 export * from './health';
 export * from './map';
+export * from './map-areas';
 export * from './sanctions';

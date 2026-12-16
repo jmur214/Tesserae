@@ -6,7 +6,7 @@
 import type { ApiFact } from '@tesserae/core';
 import { defang } from '@tesserae/core';
 import type { CsafAdvisory, CveRecord, KevRecord, LaunchRecord, MsfModule, NucleiTemplate, NvdRecord, OmmRecord, OsvRecord, SatcatRecord } from '@tesserae/sources';
-import { SPACE_SOFTWARE, formatProbability } from '@tesserae/sources';
+import { SPACE_SOFTWARE, TFR_TYPE_LABEL, WARNING_CATEGORY_LABEL, formatProbability, regionName, tfrPlace, type WarningCategory } from '@tesserae/sources';
 
 type Body = Record<string, unknown>;
 
@@ -19,6 +19,8 @@ export const KIND_LABEL: Record<string, string> = {
   spacewx: 'Space weather scale',
   country: 'Country',
   earthquake: 'Earthquake',
+  'nav-warning': 'Navigational warning',
+  'airspace-restriction': 'Airspace restriction',
   hazard: 'Disaster alert',
   outage: 'Internet outage',
   alert: 'Space weather message',
@@ -473,6 +475,44 @@ export function eventFacts(sourceId: string, type: string, ev: { time: string; e
           f('Categories', (b.categories as string[])?.length ? (b.categories as string[]) : null, 'list'),
         ],
       };
+    case 'nav-warning': {
+      const shapes = (b.shapes as { kind: string }[] | undefined) ?? [];
+      return {
+        url: 'https://msi.nga.mil/NavWarnings',
+        facts: [
+          f('Warning', b.id as string),
+          f('About', WARNING_CATEGORY_LABEL[b.category as WarningCategory] ?? null, 'text', { note: 'From the warning’s own words.' }),
+          f('Where', ((b.regions as string[]) ?? []).map(regionName), 'list', { missing: 'No area named' }),
+          f('Issued', b.issued as string | null, 'time', { missing: 'Not stated: an older message with no date-time group' }),
+          f('To be cancelled', b.cancelAt as string | null, 'time', { missing: 'Not stated: in force until NGA cancels it' }),
+          f('Replaces', (b.cancels as string[])?.length ? (b.cancels as string[]) : null, 'list', { missing: 'None stated' }),
+          f('Shapes read from the text', shapes.length, 'number', {
+            digits: 0,
+            note: shapes.length ? 'Read by Tesserae from the coordinates the warning writes; the map shows each beside its words.' : 'No position in a form Tesserae reads.',
+          }),
+          f('In force as of', b.inForceAsOf as string, 'time', { note: 'The time NGA’s in-force file states.' }),
+          f('Warning text', b.text as string, 'verbatim', { note: 'As NGA wrote it.' }),
+        ],
+      };
+    }
+    case 'airspace-restriction': {
+      const areas = (b.areas as { name: string | null; floor: string | null; ceiling: string | null }[] | undefined) ?? [];
+      return {
+        url: (b.url as string) ?? null,
+        facts: [
+          f('NOTAM', b.notamId as string),
+          f('Type', TFR_TYPE_LABEL[b.type as string] ?? (b.type as string)),
+          f('Place', tfrPlace({ title: (b.title as string) ?? '', city: (b.city as string) ?? null, state: (b.state as string) ?? null })),
+          f('In force from', b.effective as string | null, 'time', { missing: 'On issue' }),
+          f('Until', b.expires as string | null, 'time', { missing: 'Until further notice' }),
+          f('Issued', b.issued as string | null, 'time'),
+          f('Issued under', b.cfr ? (/^\d/.test(b.cfr as string) ? `14 CFR ${String(b.cfr)}` : (b.cfr as string)) : null),
+          f('Altitudes', areas.map((a) => `${a.name ? `${a.name}: ` : ''}${a.floor ?? '?'} to ${a.ceiling ?? '?'}`), 'list', { missing: 'Not stated' }),
+          f('The FAA’s own name for it', b.name as string | null, 'text', { missing: 'None given' }),
+          f('NOTAM text', b.text as string | null, 'verbatim', { missing: 'The detail file was not read', note: 'As the FAA wrote it.' }),
+        ],
+      };
+    }
     case 'conflict':
       return {
         url: (b.url as string) ?? null,
