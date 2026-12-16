@@ -9,7 +9,8 @@ import { Indicator, displayId } from '../../components/Indicator';
 import { Panel } from '../../components/Panel';
 import { TierMark } from '../../components/TierMark';
 import { TimeText } from '../../components/TimeText';
-import { navigate, setParam, useLocation } from '../../router';
+import { Link, navigate, setParam, useLocation } from '../../router';
+import { countryHref } from '../geo/CountryFinder';
 import p from '../Page.module.css';
 import s from './Investigate.module.css';
 
@@ -451,6 +452,11 @@ export function InvestigatePage() {
             )}
             <div className={s.verdictActions}>
               <AddToCase subjectId={data.node.id} label={data.node.label} />
+              {data.node.kind === 'country' && (
+                <Link to={countryHref(data.node.id.slice('country:'.length).toUpperCase())} className={s.countryLink}>
+                  Country page: conflict, alerts, sanctions and more <ArrowRight size={14} aria-hidden />
+                </Link>
+              )}
             </div>
           </section>
           <PassiveStrip d={data} />

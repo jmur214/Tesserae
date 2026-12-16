@@ -393,6 +393,20 @@ as such, plus your own receiver.
 | Natural Earth | Borders, disputed areas, country codes | Keyless | Yes (public domain) | Live, static (D) | Shows de facto control, with about 100 disputed features as a separate layer. The plain two-letter code field is `-99` for some states: use the alternative field. The map bundles the 1:50m breakaway and disputed set: 28 areas, each with Natural Earth's own note, drawn hatched over the de facto borders. |
 | geoBoundaries | Finer administrative boundaries if needed | Keyless | Yes (CC BY 4.0) | Live (D) | Each country file shows that state's own claim, so files overlap. |
 
+**Country codes, per source.** A record counts under the country its source
+codes it to, mapped through code tables, never by matching names: UCDP's
+Gleditsch-Ward numbers, GDELT's FIPS 10-4 codes (through the basemap's
+`FIPS_10`; GDELT still uses FIPS, not ISO), GDACS's ISO3, and IODA's, Launch
+Library's and MISP's ISO2. Two traps: GDELT has codes for Gaza (`GZ`) and
+the West Bank (`WE`) but codes many Gaza events to Israel (`IS`, with places
+such as "Gaza, Israel (general)"), and UCDP codes its Gaza events to Israel
+(GW 666). In the samples held, all 107 of UCDP's Gaza events and 13 of
+GDELT's 21 Israel events are placed by their own coordinates in Palestine. The country pages count them where the source codes them and say
+where they are placed. The sanctions lists name places in words (OFAC: "Iran";
+UK: "Russia"; EU: its own codes): each list's words are mapped by a table,
+and words that are not a country ("Region: Crimea", "Botswana False") are
+listed, not placed.
+
 ---
 
 
@@ -430,6 +444,10 @@ VHF or UHF downlinks, so the pass planner claims no effect there.
 Two reference tables are kept as code, each with the page and the day it was
 read: CelesTrak's owner codes (`satcat-codes.ts`) and the operators' own
 statements of what is switched on (`radio-list.ts`, from ARISS and AMSAT).
+**CelesTrak's catalogue uses four owner codes its own list does not define:**
+JOR, KWT, SVK and UGA (re-checked on sources.php on 2026-12-16). Their
+objects are JY1SAT, KUWAITSAT-1, SKCUBE and GRBALPHA, and PEARLAFRICASAT-1,
+so the country pages read them as ISO alpha-3 and say so.
 
 ### What the RTL-SDR can hear (checked late 2026)
 

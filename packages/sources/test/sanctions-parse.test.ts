@@ -3,7 +3,8 @@
  * behaviour is tested in apps/server/test/sanctions.test.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { canonicalUnRef, imoNumbers, parseUk } from '../src/catalog/sanctions';
+import { canonicalUnRef, imoNumbers, parseEu, parseOfac, parseUk, type SanctionRecord } from '../src/catalog/sanctions';
+import { loadSample } from '../src/framework/samples';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -47,3 +48,31 @@ describe('sanctions parsing', () => {
     expect(JSON.stringify(person)).not.toMatch(/1970|Street|Nowhere/);
   });
 });
+
+describe('the countries a listing names', () => {
+  // Expected counts worked out separately in Python from the same sample XML.
+  const count = (recs: SanctionRecord[]) => {
+    const by = new Map<string, number>();
+    for (const r of recs) for (const p of r.places) by.set(`${p.role}:${p.code}`, (by.get(`${p.role}:${p.code}`) ?? 0) + 1);
+    return (keys: string[]) => Object.fromEntries(keys.map((k) => [k, by.get(k) ?? 0]));
+  };
+  const keys = ['address:RU', 'address:IR', 'address:KP', 'address:PA', 'address:null', 'flag:RU', 'flag:IR', 'flag:KP', 'flag:PA', 'flag:null', 'nationality:null'];
+  const ofac = parseOfac(loadSample('ofac-sdn', 'sdn')!.body, null).records;
+  const uk = parseUk(loadSample('uk-sanctions', 'list')!.body, null).records;
+  const eu = parseEu(loadSample('eu-sanctions', 'list')!.body).records;
+
+  it('keeps where an entity is, whose national a person is and whose flag a ship flies apart, with each list’s own words', () => {
+    expect(count(ofac)(keys)).toEqual({ 'address:RU': 373, 'address:IR': 349, 'address:KP': 5, 'address:PA': 5, 'address:null': 2, 'flag:RU': 243, 'flag:IR': 192, 'flag:KP': 73, 'flag:PA': 275, 'flag:null': 19, 'nationality:null': 0 });
+    expect(count(uk)(keys)).toEqual({ 'address:RU': 41, 'address:IR': 58, 'address:KP': 56, 'address:PA': 1, 'address:null': 0, 'flag:RU': 118, 'flag:IR': 0, 'flag:KP': 20, 'flag:PA': 127, 'flag:null': 0, 'nationality:null': 0 });
+    expect(count(eu)(keys)).toMatchObject({ 'address:RU': 845, 'address:KP': 19, 'address:PA': 1, 'address:null': 0 });
+  });
+
+  it('leaves regions, unknowns and false flags without a country', () => {
+    const unplaced = [...new Set(ofac.flatMap((r) => r.places.filter((p) => !p.code).map((p) => p.name)))].sort();
+    expect(unplaced).toEqual(['Botswana False', 'Mozambique (False)', 'None Identified', 'Region: Commonwealth of Independent States', 'Region: Crimea', 'Unknown']);
+    expect([...uk, ...eu].flatMap((r) => r.places).filter((p) => !p.code)).toEqual([]);
+    // No individual's address is kept, so none is placed by one.
+    expect([...ofac, ...uk, ...eu].filter((r) => r.subject === 'individual' && r.places.some((p) => p.role === 'address'))).toEqual([]);
+  });
+});
+

@@ -1437,3 +1437,101 @@ export interface ApiMapLayers {
   layers: ApiMapLayerInfo[];
   basemap: { asOf: string; notes: string[] };
 }
+
+/* ------------------------------------------------------------------ */
+/* Countries and the Geo screen                                        */
+/* ------------------------------------------------------------------ */
+
+export type ApiCountryFactId = 'ucdp' | 'gdelt' | 'hazards' | 'quakes' | 'outages' | 'gnss' | 'spoofing' | 'sanctions' | 'c2' | 'actors' | 'launches' | 'objects';
+
+/** One thing a source says about a country, counted by the source's own country coding. */
+export interface ApiCountryFact {
+  id: ApiCountryFactId;
+  domain: Domain;
+  title: string;
+  /** Shown: something to report. None: the source is held and says nothing about this country. Not held, or failed: the source's own state. */
+  state: 'shown' | 'none' | 'not-held' | 'failed';
+  /** One sentence: the figure and its period, or why there is none. */
+  summary: string;
+  /** Short labelled figures. */
+  figures: { label: string; value: string }[];
+  /** A few of the records behind it, largest or newest first. */
+  items: { id: string; label: string; detail: string | null; time: string | null; open: string | null; href: string | null }[];
+  /** How many records there are beyond the items shown. */
+  more: number;
+  /** How the source's coding and the places it gives disagree, and other limits. */
+  notes: string[];
+  /** How it is counted, in a sentence or two. */
+  method: string;
+  bases: ApiBasis[];
+  /** Where to see more. */
+  link: { label: string; to: string } | null;
+}
+
+export interface ApiCountry {
+  iso2: string;
+  iso3: string;
+  name: string;
+  /** One or two sentences on what stands out, or that nothing does. */
+  lead: string;
+  /** Items the brief raises that the same attribution places here. */
+  raised: ApiAttention[];
+  /** Breakaway and disputed areas whose Natural Earth note names this country. */
+  disputed: { name: string; note: string }[];
+  facts: ApiCountryFact[];
+  /** The basemap's date and what its borders mean. */
+  basemap: { asOf: string; note: string };
+}
+
+export interface ApiGeoCountry {
+  iso2: string;
+  name: string;
+  /** One per kind of signal that has something for it, in the kinds' order. */
+  signals: { id: ApiCountryFactId; label: string; value: number; text: string }[];
+}
+
+/** One kind of signal across countries: what it counts, over what period, and where it counts most. */
+export interface ApiGeoKind {
+  id: ApiCountryFactId;
+  label: string;
+  /** What a value counts, in words: "events", "cells over 10%". */
+  unit: string;
+  /** How the leaders are ordered. */
+  orderedBy: string;
+  period: string;
+  state: ApiCountryFact['state'];
+  /** How many countries have something. */
+  countries: number;
+  /** The countries where it counts most, in order. `measure` is what they are ordered by (deaths, cells over 10%, aircraft), for drawing. */
+  leaders: { iso2: string; name: string; value: number; measure: number; text: string }[];
+  bases: ApiBasis[];
+}
+
+export interface ApiSanctionsPanel {
+  lists: {
+    sourceId: string;
+    name: string;
+    entries: number;
+    basis: ApiBasis;
+    /** Set when the entries held are a stored subset. */
+    sampleNote: string | null;
+    /** Listings dated in the 90 days before the list's own date, newest first (the UK and EU date listings; OFAC's list does not). */
+    recent: { id: string; label: string; detail: string; time: string }[];
+    recentCount: number | null;
+  }[];
+  /** Countries the lists name most, by address or nationality, and ships by flag. */
+  countries: { iso2: string; name: string; named: number; flagged: number; byList: { sourceId: string; named: number; flagged: number }[] }[];
+  notes: string[];
+}
+
+export interface ApiGeoOverview {
+  lead: string;
+  /** Each kind of signal, with the countries where it counts most. Never ranked against each other. */
+  kinds: ApiGeoKind[];
+  /** Every country with at least one signal, by name. */
+  countries: ApiGeoCountry[];
+  /** Every country on the basemap, by name: each has a page. */
+  index: { iso2: string; name: string }[];
+  sanctions: ApiSanctionsPanel;
+  notes: string[];
+}

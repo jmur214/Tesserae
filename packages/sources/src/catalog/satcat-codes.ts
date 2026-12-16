@@ -140,3 +140,42 @@ export const OWNER_NAMES: Readonly<Record<string, string>> = {
   "VTNM": "Vietnam",
   "ZWE": "Republic of Zimbabwe",
 };
+
+/**
+ * The countries behind each owner code, ISO 3166-1 alpha-2, read by eye
+ * from CelesTrak's descriptions above. Ownership is shared where the
+ * description names two owners ("China/Brazil", and "People's Republic of
+ * China/European Space Agency", whose second owner is no country): see
+ * sharedOwner. Organisations (ESA, EUMETSAT, INTELSAT, the station's
+ * partners) and companies have none. "CIS" stands for the former Soviet
+ * Union and Russia together, and "CZCH" for the Czech Republic and the
+ * former Czechoslovakia: both are given to today's state, and the country
+ * page says so. ISRO is India's own agency.
+ */
+export const OWNER_COUNTRIES: Readonly<Record<string, readonly string[]>> = {
+  ALG: ['DZ'], ANG: ['AO'], ARGN: ['AR'], ARM: ['AM'], ASRA: ['AT'], AUS: ['AU'], AZER: ['AZ'], BEL: ['BE'], BELA: ['BY'], BERM: ['BM'], BGD: ['BD'],
+  BHR: ['BH'], BHUT: ['BT'], BOL: ['BO'], BRAZ: ['BR'], BUL: ['BG'], BWA: ['BW'], CA: ['CA'], CHBZ: ['CN', 'BR'], CHTU: ['CN', 'TR'], CHLE: ['CL'],
+  CIS: ['RU'], COL: ['CO'], CRI: ['CR'], CZCH: ['CZ'], DEN: ['DK'], DJI: ['DJ'], ECU: ['EC'], EGYP: ['EG'], EST: ['EE'], ETH: ['ET'], FGER: ['FR', 'DE'],
+  FIN: ['FI'], FR: ['FR'], FRIT: ['FR', 'IT'], GER: ['DE'], GHA: ['GH'], GREC: ['GR'], GRSA: ['GR', 'SA'], GUAT: ['GT'], HRV: ['HR'], HUN: ['HU'],
+  IND: ['IN'], INDO: ['ID'], IRAN: ['IR'], IRAQ: ['IQ'], IRL: ['IE'], ISRA: ['IL'], ISRO: ['IN'], IT: ['IT'], JPN: ['JP'], KAZ: ['KZ'], KEN: ['KE'],
+  LAOS: ['LA'], LKA: ['LK'], LTU: ['LT'], LUXE: ['LU'], MA: ['MA'], MALA: ['MY'], MCO: ['MC'], MDA: ['MD'], MEX: ['MX'], MMR: ['MM'], MNE: ['ME'],
+  MNG: ['MN'], MUS: ['MU'], NETH: ['NL'], NIG: ['NG'], NKOR: ['KP'], NOR: ['NO'], NPL: ['NP'], NZ: ['NZ'], PAKI: ['PK'], PERU: ['PE'], POL: ['PL'],
+  POR: ['PT'], PRC: ['CN'], PRY: ['PY'], PRES: ['CN'], QAT: ['QA'], ROC: ['TW'], ROM: ['RO'], RP: ['PH'], RWA: ['RW'], SAFR: ['ZA'], SAUD: ['SA'],
+  SDN: ['SD'], SEN: ['SN'], SGJP: ['SG', 'JP'], SING: ['SG'], SKOR: ['KR'], SLB: ['SB'], SPN: ['ES'], STCT: ['SG', 'TW'], SVN: ['SI'], SWED: ['SE'],
+  SWTZ: ['CH'], THAI: ['TH'], TMMC: ['TM', 'MC'], TUN: ['TN'], TURK: ['TR'], UAE: ['AE'], UK: ['GB'], UKR: ['UA'], URY: ['UY'], US: ['US'],
+  USBZ: ['US', 'BR'], VAT: ['VA'], VENZ: ['VE'], VTNM: ['VN'], ZWE: ['ZW'],
+  JOR: ['JO'], KWT: ['KW'], SVK: ['SK'], UGA: ['UG'],
+};
+
+/**
+ * Codes the catalogue uses that CelesTrak's list of owners does not define
+ * (checked again on 2026-12-16). Each is the ISO 3166-1 alpha-3 code of the
+ * country whose satellites carry it, read as such: JY1SAT is Jordan's,
+ * KUWAITSAT-1 Kuwait's, SKCUBE and GRBALPHA Slovakia's, PEARLAFRICASAT-1
+ * Uganda's.
+ */
+export const OWNER_UNDEFINED: ReadonlySet<string> = new Set(['JOR', 'KWT', 'SVK', 'UGA']);
+
+/** True where CelesTrak's description of the owner names two owners. */
+export const sharedOwner = (code: string): boolean => (OWNER_NAMES[code] ?? '').includes('/');
+

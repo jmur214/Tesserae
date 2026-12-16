@@ -12,7 +12,7 @@ import { useBasemap, useDisputed, useMapLayerData, useMapLayers } from '../../ap
 import { BasisList } from '../../components/Basis';
 import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
-import { Link, setParam } from '../../router';
+import { Link, setParam, useLocation } from '../../router';
 import p from '../Page.module.css';
 import { GlyphIcon, WorldMap, type BasemapGeo, type DrawnLayer, type Selection } from './WorldMap';
 import s from './Map.module.css';
@@ -442,10 +442,13 @@ export default function MapPage() {
   const [selected, setSelected] = useState<Selection | null>(null);
   const select = useCallback((x: Selection | null) => setSelected(x), []);
 
-  const pointsOn = onPoints ?? new Set(infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id));
+  // A link can ask for one layer (?on=gnss): it is switched on with the defaults.
+  const onParam = useLocation().search.get('on');
+  const asked = infos.find((l) => l.id === onParam) ?? null;
+  const pointsOn = onPoints ?? new Set([...infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id), ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]);
   const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
   // The default country layer stays chosen even when it holds nothing: its row then says why.
-  const countryId = chosenCountry !== undefined ? chosenCountry : (countryLayers.find((l) => l.defaultOn)?.id ?? null);
+  const countryId = chosenCountry !== undefined ? chosenCountry : asked?.kind === 'countries' ? asked.id : (countryLayers.find((l) => l.defaultOn)?.id ?? null);
 
   const countryInfo = countryLayers.find((l) => l.id === countryId) ?? null;
   const countryData = countryInfo ? byId.get(countryInfo.id)?.q.data : undefined;

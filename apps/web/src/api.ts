@@ -18,6 +18,8 @@ import type {
   ApiNews,
   ApiInternetHealth,
   ApiInfraSummary,
+  ApiCountry,
+  ApiGeoOverview,
   ApiItem,
   ApiLaunches,
   ApiMapLayer,
@@ -134,6 +136,15 @@ export const useRansomware = () => useQuery({ queryKey: ['threats', 'ransomware'
 export const useBreaches = () => useQuery({ queryKey: ['threats', 'breaches'], queryFn: () => get<ApiBreaches>('/api/threats/breaches'), refetchInterval: BRIEF_REFRESH });
 export const useNews = () => useQuery({ queryKey: ['threats', 'news'], queryFn: () => get<ApiNews>('/api/threats/news'), refetchInterval: BRIEF_REFRESH });
 export const useInternetHealth = () => useQuery({ queryKey: ['internet-health'], queryFn: () => get<ApiInternetHealth>('/api/internet-health'), refetchInterval: BRIEF_REFRESH });
+export const useGeo = () => useQuery({ queryKey: ['geo'], queryFn: () => get<ApiGeoOverview>('/api/geo'), refetchInterval: BRIEF_REFRESH });
+export const useCountry = (iso2: string | null) =>
+  useQuery({
+    queryKey: ['geo', 'country', iso2],
+    queryFn: () => get<ApiCountry>(`/api/geo/countries/${encodeURIComponent(iso2!)}`),
+    enabled: !!iso2,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
+    refetchInterval: BRIEF_REFRESH,
+  });
 export const useInfra = () => useQuery({ queryKey: ['infra'], queryFn: () => get<ApiInfraSummary>('/api/infrastructure'), refetchInterval: BRIEF_REFRESH });
 export const useDossier = (q: string | null, from: string | null) =>
   useQuery({

@@ -12,7 +12,7 @@ where it came from and the terms it is used under.
 | Interface icons | [Lucide](https://lucide.dev/) via `lucide-react` | ISC | npm dependency, compiled into the bundle |
 | Globe | The Natural Earth countries above | Public domain | No imagery is bundled. The Orbit screen paints the same `countries-50m.geojson` into a texture in the browser, with a 30° graticule, and shades night from the Sun's position at the clock time. NASA Blue Marble was planned, but its host is not reachable from the build environment; it remains an option. |
 | Space weather effects | [NOAA Space Weather Scales](https://www.swpc.noaa.gov/noaa-scales-explanation), read 2026-12-11 | US government work (public domain) | Quoted word for word in `packages/sources/src/catalog/noaa-scale-effects.ts`. The page was read through a web-fetch service because www.swpc.noaa.gov is not reachable from the build environment; where NOAA's alert messages repeat a line, the words match. |
-| Owner codes | [CelesTrak SATCAT sources](https://celestrak.org/satcat/sources.php), read 2026-12-11 | CelesTrak's terms | `packages/sources/src/catalog/satcat-codes.ts`, the code-to-name table only |
+| Owner codes | [CelesTrak SATCAT sources](https://celestrak.org/satcat/sources.php), read 2026-12-11 and again 2026-12-16 | CelesTrak's terms | `packages/sources/src/catalog/satcat-codes.ts`, the code-to-name table only, with the countries behind each code. Four codes in the catalogue (JOR, KWT, SVK, UGA) are not on CelesTrak's list; they are read as ISO alpha-3 and marked so |
 | One-word threat names, sorted rare or common | Names from the bundled ATT&CK, MISP galaxy and RansomLook samples, sorted with the [wordfreq](https://github.com/rspeer/wordfreq) word lists (version 3.1.1) | The names follow their samples' terms; wordfreq is Apache 2.0 and its data CC BY-SA 4.0 | `packages/analysis/src/gazetteer/plain-names.json`, written by `scripts/plain-names.py`. Only the names and the verdict are kept; no wordfreq data is bundled, and wordfreq is needed only to run the script again |
 | STIX 2.1 JSON schemas (tests only) | [OASIS Open](https://github.com/oasis-open/cti-stix2-json-schemas), copied 2026-12-12 | BSD 3-Clause | `apps/server/test/fixtures/stix-2.1-schemas`, with its licence; used to check every exported object, never served |
 
@@ -24,6 +24,17 @@ where it came from and the terms it is used under.
   reads `-99` for France and Norway, so the codes come from `ISO_A2_EH`.
 - Northern Cyprus, Somaliland and the Siachen Glacier have no ISO code and
   carry no country ID. Kosovo carries the user-assigned code `XK`.
+- Each country also keeps Natural Earth's `FIPS_10` code, so that GDELT's
+  FIPS country codes map to ISO through the basemap rather than through names.
+  A code is kept only where one feature carries it (`NT` is dropped). Israel,
+  Norway, Palestine and South Sudan have none in Natural Earth: their FIPS
+  codes (`IS`, `NO`, `GZ` and `WE`, `OD`) are added in
+  `packages/analysis/src/gazetteer/gleditsch-ward.ts`, checked by
+  `apps/server/test/country-codes.test.ts`.
+- UCDP's Gleditsch-Ward country numbers map to ISO through a table in the
+  same file, checked against the basemap and against the positions UCDP
+  gives (the only differences: its Gaza events, coded to Israel, and
+  Sweden's two events, placed at sea).
 
 ## Credits for bundled data
 

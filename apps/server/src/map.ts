@@ -25,9 +25,9 @@ export class CountryRangeCache {
 
 export function mapRoutes(
   app: FastifyInstance,
-  deps: { repos: Repos; infra: InfraCache; ruleContext: (t: Date) => RuleContext; reader: (t?: Date) => IntelReader; now: () => Date },
+  deps: { repos: Repos; infra: InfraCache; ranges: CountryRangeCache; ruleContext: (t: Date) => RuleContext; reader: (t?: Date) => IntelReader; now: () => Date },
 ): void {
-  const ranges = new CountryRangeCache(deps.repos);
+  const ranges = deps.ranges;
   const names = () => new Map(countries().map((c) => [c.iso2, c.name]));
 
   app.get('/api/map/layers', async (): Promise<ApiMapLayers> => ({

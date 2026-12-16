@@ -8,12 +8,13 @@
   "originalBytes": 3083490,
   "licence": "Public domain (Natural Earth terms of use)",
   "licenceUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
-  "derivation": "Properties reduced to ISO_A2_EH, ISO_A3_EH, ADM0_A3 and NAME; coordinates rounded to 3 decimal places; features sorted by ADM0_A3. Built by scripts/build-basemap.mjs.",
+  "derivation": "Properties reduced to ISO_A2_EH, ISO_A3_EH, FIPS_10, ADM0_A3 and NAME; coordinates rounded to 3 decimal places; features sorted by ADM0_A3. Built by scripts/build-basemap.mjs.",
   "notes": [
     "Natural Earth shows de facto boundaries; they are not an endorsement of any claim.",
     "Features with no ISO code, so no country ID: N. Cyprus, Siachen Glacier, Somaliland.",
-    "Kosovo carries XK, a user-assigned code, as Natural Earth gives it."
+    "Kosovo carries XK, a user-assigned code, as Natural Earth gives it.",
+    "FIPS 10-4 codes are Natural Earth's FIPS_10, kept only where one feature has the code (dropped: NT). Features with an ISO code and no FIPS code: Åland, Curaçao, Indian Ocean Ter., Israel, Norway, Palestine, S. Sudan, Sint Maarten."
   ],
   "features": 242,
-  "sha256": "fbb17df797daf172f2d3e4568b09087df8a4fa3a65b1de69e173de5ba7502702"
+  "sha256": "b00340e3d5e3d8239b867b0f6deea3b4de5b0447a1f3fe246402ebde253c9cc1"
 }

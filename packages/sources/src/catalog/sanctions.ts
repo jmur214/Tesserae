@@ -21,9 +21,21 @@ import { defineSource } from '../framework/define';
 import { note } from '../framework/normalise';
 import type { EntityClaim, Subset } from '../framework/types';
 import { collect, text } from '../formats';
+import { OFAC_COUNTRY, UK_COUNTRY } from './sanction-countries';
 
 export type SanctionList = 'ofac' | 'uk' | 'eu';
 export type SanctionSubject = 'individual' | 'entity' | 'vessel' | 'aircraft';
+
+/** How a listing names a country: where it is, whose national it is, or whose flag a ship flies. */
+export type SanctionPlaceRole = 'address' | 'nationality' | 'flag';
+
+export interface SanctionPlace {
+  /** As the list writes it. */
+  name: string;
+  /** ISO 3166-1 alpha-2: the EU's own code, or OFAC's and the UK's names through a table. Null where the list names a region, an unknown or a false flag. */
+  code: string | null;
+  role: SanctionPlaceRole;
+}
 
 export interface SanctionRecord {
   list: SanctionList;
@@ -43,6 +55,8 @@ export interface SanctionRecord {
   countries: string[];
   /** ISO 3166-1 alpha-2 codes, where the list gives codes (EU only). */
   countryCodes: string[];
+  /** Each country the listing names, with how it names it. Addresses of individuals are never kept. */
+  places: SanctionPlace[];
   /** The UN reference the list says the entry implements, in the UN's own form (QDe.123). */
   unRef: string | null;
   /** IMO ship numbers, seven digits, as stated on a ship's entry. */
@@ -186,6 +200,17 @@ function keepElements(xmlText: string, open: RegExp, close: string, keep: (eleme
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
+/** A list's country names, by role, with codes from its table; once per name and role. */
+function places(table: Readonly<Record<string, string>>, groups: [SanctionPlaceRole, (string | null)[]][]): SanctionPlace[] {
+  const out: SanctionPlace[] = [];
+  for (const [role, names] of groups)
+    for (const name of names) {
+      if (!name || out.some((p) => p.name === name && p.role === role)) continue;
+      out.push({ name, code: table[name] ?? null, role });
+    }
+  return out;
+}
+
 /* ------------------------------------------------------------------ */
 /* OFAC                                                                */
 /* ------------------------------------------------------------------ */
@@ -229,6 +254,11 @@ export function parseOfac(body: Uint8Array, lastModified: Date | null) {
         txt(vessel.vesselFlag),
       ]),
       countryCodes: [],
+      places: places(OFAC_COUNTRY, [
+        ['address', personal ? [] : arr((e.addressList as Node | undefined)?.address).map((a) => txt(a.country))],
+        ['nationality', [...arr((e.nationalityList as Node | undefined)?.nationality), ...arr((e.citizenshipList as Node | undefined)?.citizenship)].map((n) => txt(n.country))],
+        ['flag', [txt(vessel.vesselFlag)]],
+      ]),
       unRef: null,
       imo: subject === 'vessel' ? uniq(typed('Vessel Registration Identification').flatMap(imoNumbers)) : [],
       companyImo: subject === 'vessel' ? [] : uniq(typed('Vessel Registration Identification').flatMap(imoNumbers)),
@@ -316,6 +346,11 @@ export function parseUk(body: Uint8Array, lastModified: Date | null) {
         ...arr((ship.CurrentBelievedFlagOfShips as Node | undefined)?.CurrentBelievedFlagOfShip).map(txt),
       ]),
       countryCodes: [],
+      places: places(UK_COUNTRY, [
+        ['address', personal ? [] : arr((d.Addresses as Node | undefined)?.Address).map((a) => txt(a.AddressCountry))],
+        ['nationality', arr((individual.Nationalities as Node | undefined)?.Nationality).map(txt)],
+        ['flag', arr((ship.CurrentBelievedFlagOfShips as Node | undefined)?.CurrentBelievedFlagOfShip).map(txt)],
+      ]),
       unRef: canonicalUnRef(txt(d.UNReferenceNumber)),
       imo: uniq([
         ...arr((ship.IMONumbers as Node | undefined)?.IMONumber).flatMap((n) => imoNumbers(txt(n))),
@@ -359,6 +394,21 @@ export function ukSubset(body: Uint8Array): Subset | null {
 /* ------------------------------------------------------------------ */
 
 const EU_ISO = /^[A-Z]{2}$/;
+/** EU codes for states that no longer exist: kept as written, with no code. */
+const EU_FORMER = new Set(['AN', 'CS', 'YU']);
+
+function euPlaces(groups: [SanctionPlaceRole, Node[]][]): SanctionPlace[] {
+  const out: SanctionPlace[] = [];
+  for (const [role, nodes] of groups)
+    for (const n of nodes) {
+      const name = txt(n['@_countryDescription']);
+      const code = txt(n['@_countryIso2Code']);
+      if (!name || name === 'UNKNOWN') continue;
+      const place = { name, code: code && EU_ISO.test(code) && code !== '00' && !EU_FORMER.has(code) ? code : null, role };
+      if (!out.some((p) => p.name === place.name && p.role === role)) out.push(place);
+    }
+  return out;
+}
 
 export function parseEu(body: Uint8Array) {
   const root = (parser.parse(text(body)) as Node).export as Node | undefined;
@@ -388,6 +438,10 @@ export function parseEu(body: Uint8Array) {
       updated: reg ? txt(reg['@_publicationDate']) : null,
       countries: uniq(places.map((p) => txt(p['@_countryDescription']))).filter((n) => n !== 'UNKNOWN'),
       countryCodes: uniq(places.map((p) => txt(p['@_countryIso2Code']))).filter((x) => EU_ISO.test(x) && x !== '00'),
+      places: euPlaces([
+        ['nationality', arr(e.citizenship)],
+        ['address', personal ? [] : arr(e.address)],
+      ]),
       unRef: canonicalUnRef(txt(e['@_unitedNationId'])),
       imo,
       companyImo: imoAll.filter((n) => !isValidImo(n)),

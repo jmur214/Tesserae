@@ -17,7 +17,7 @@ export const SCREENS: Screen[] = [
   { path: '/map', label: 'Map', icon: Map, group: 'overview', purpose: 'What the brief raises on a map, with earthquakes, disaster alerts, news-coded conflict, launches, outages and attacker infrastructure as switchable layers, each with its source and data time.', domains: ['geo', 'cyber'] },
   { path: '/orbit', label: 'Orbit', icon: Orbit, group: 'overview', purpose: 'A 3D globe of tracked objects with one clock, close approaches and their replay.', domains: ['space'] },
   { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', purpose: 'Vulnerabilities by urgency, with the evidence for each, what moved this week, space software and vendors.', domains: ['cyber'] },
-  { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', arrives: 'M5', purpose: 'Instability, interference, hazards, sanctions and warnings by country.', domains: ['geo'] },
+  { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', purpose: 'Conflict, disaster alerts, outages, GNSS interference and sanctions by country, each counted by its source’s own coding, with a page for every country.', domains: ['geo'] },
   { path: '/space', label: 'Space', icon: Satellite, group: 'domains', purpose: 'Space weather with NOAA’s stated effects, radio passes over your receiver, close approaches, launches, re-entries and space software.', domains: ['space'] },
   { path: '/investigate', label: 'Investigate', icon: Search, group: 'work', purpose: 'A dossier for any indicator, built from stored sources only. Nothing contacts the thing being investigated.' },
   { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', purpose: 'What you pin, frozen as the sources stated it, with your notes and STIX or MISP export.' },

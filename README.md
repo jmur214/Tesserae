@@ -25,7 +25,8 @@ Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
 intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
 are complete. M5 (geopolitics and the map) is in progress: the Map screen,
 sanctions lists, navigational and airspace warnings, researched conflict
-events, and GNSS interference and spoofing from aircraft are built.
+events, GNSS interference and spoofing from aircraft, and the Geo screen with
+a page for every country are built.
 
 **The Brief** answers the main questions from 49 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -141,6 +142,30 @@ brief raises. A list view gives the same marks as text.
 ![GNSS interference over the Black Sea and the eastern Mediterranean, from one day of aircraft reports](docs/screenshots/m5/map-gnss-zoomed-desktop.png)
 
 ![Eight aircraft at cruise height reported standing at Amman, five after a jump from the eastern Mediterranean](docs/screenshots/m5/map-spoofing-desktop.png)
+
+**The Geo screen** shows, for each kind of signal, where it counts most:
+deaths in UCDP's researched conflict, GDELT's news-coded conflict, disaster
+alerts, internet outages as the brief raises them, and GNSS interference and
+spoofing. Each kind is measured its own way over its own period, so the kinds
+are never added up or ranked against each other. Beside them, the sanctions
+lists held, their newest listings, and the countries they name most, per list.
+
+**Every country has a page**, found by name or ISO code. It rolls up conflict,
+disasters, earthquakes, outages, GNSS, sanctions, command-and-control servers,
+threat actors, launches and objects in orbit, each counted under the country
+its source codes it to (a UCDP Gleditsch-Ward number, a GDELT FIPS code, an
+owner code in CelesTrak's catalogue), never by matching names. Sources with no
+country code, such as earthquakes and aircraft, are placed by position on the
+basemap. Where the source's own positions disagree with its coding, the page
+says so: UCDP codes all 107 of its Gaza events to Israel, so Israel's page
+counts them and Palestine's says they are placed there. Sources with nothing
+for a country are listed quietly, apart from those with something to say.
+
+![The Geo screen, offline, from stored samples](docs/screenshots/m5/geo-desktop.png)
+
+![Ukraine's page: conflict, GNSS, sanctions, threat actors and objects in orbit, each with its source](docs/screenshots/m5/country-ua-desktop.png)
+
+![Palestine's page, with the events UCDP places there but codes to Israel](docs/screenshots/m5/country-ps-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
 time and a hash of the raw response, with your notes. Cyber objects export as

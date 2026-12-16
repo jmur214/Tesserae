@@ -13,7 +13,8 @@ import { caseRoutes } from './cases';
 import { Guard, InfraCache, investigateRoutes, SanctionsCache } from './investigate';
 import { ThreatCache, threatRoutes } from './threat';
 import { VulnCache, vulnRoutes } from './vulns';
-import { mapRoutes } from './map';
+import { CountryRangeCache, mapRoutes } from './map';
+import { geoRoutes } from './geo';
 
 export function briefRoutes(
   app: FastifyInstance,
@@ -31,7 +32,9 @@ export function briefRoutes(
   const guard = new Guard(gateway);
   const investigate = { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), sanctions: new SanctionsCache(repos), guard, reader, now };
   investigateRoutes(app, investigate);
-  mapRoutes(app, { repos, infra: investigate.infra, ruleContext, reader, now });
+  const ranges = new CountryRangeCache(repos);
+  mapRoutes(app, { repos, infra: investigate.infra, ranges, ruleContext, reader, now });
+  geoRoutes(app, { repos, infra: investigate.infra, sanctions: investigate.sanctions, threats, ranges, ruleContext, now });
   const itemOf = (r: StoreReader, t: Date, id: string) =>
     buildItem(
       repos,

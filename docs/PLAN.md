@@ -1181,6 +1181,73 @@ What building against real data changed:
 Not done in part 6: **live sampling of chosen areas** through the adsb.lol
 API, the **Geo screen** with its sanctions panel, and **country pages**.
 
+**Progress (2026-12-16): part 7, the Geo screen and country pages**
+
+- **Counted by each source's own coding, never by name.** UCDP's
+  Gleditsch-Ward numbers through a table checked against the basemap (all 48
+  in the release held map); GDELT's FIPS codes through the FIPS code the
+  basemap now keeps, plus five it lacks (IS, NO, OD, GZ, WE); GDACS's ISO3;
+  IODA's, Launch Library's and MISP's ISO2; CelesTrak's owner codes, with
+  shared owners counted apart; the sanctions lists' own place words through
+  per-list tables. Sources with no country code (earthquakes, GNSS cells,
+  spoofing places) are placed by position on the 1:50m land borders, and
+  command-and-control addresses by the ip-country estimate, said as such.
+- **Where a source's positions disagree with its coding, the page says so.**
+  UCDP codes all 107 of its Gaza events to Israel: Israel's page counts them
+  and says where they are placed; Palestine's says UCDP places 107 events
+  there but codes them to Israel, and links to the map. GDELT does the same
+  with 13 of its 21 Israel events.
+- **The Geo screen** leads with where each kind counts most, in a sentence,
+  then shows the top five countries for each kind with its period, its
+  sources and its own measure. The kinds are never added up or ranked
+  against each other: an early draft that ranked countries by how many kinds
+  they had put Canada above Nigeria. 96 of the 237 basemap countries have a
+  signal; every country has a page, found by name or ISO code.
+- **Outages follow the brief's rule**, not IODA's raw events, so instrument
+  artefacts do not light up a country. IODA's data may not be shared, so
+  nothing is bundled and the screen says so.
+- **The sanctions panel** gives each list's size, its newest listings (in
+  the 90 days before the list's own date; OFAC's list has no dates) and the
+  countries named most, per list, by address or nationality and by flag. The
+  stored samples are subsets chosen at capture, and the counts say so.
+- **A country page** gives a lead sentence, anything the brief raises there,
+  then cards in three columns (geopolitics, cyber, space), each with its
+  summary, figures, items, notes, method and sources. Sources with nothing
+  for the country sit in one quiet list. Investigate's country dossiers link
+  to the page.
+- **Checked twice.** A separate Python reading of the raw samples, placing
+  points with shapely and mapping codes with the countrycode project's
+  tables, gives the same figures for Ukraine, Russia, Israel, Palestine,
+  Myanmar, the United States and Jordan and for the overview: 122
+  comparisons, no differences.
+- **Point-in-polygon 16 times faster.** Ring edges are bucketed into 0.5°
+  latitude bands; on 250,128 points the answers are identical to the full
+  scan. The first load of the Geo screen went from 6 s to under 1 s.
+
+Five country pages reviewed end to end (Ukraine, Russia, Israel, Palestine,
+Myanmar and the United States), on desktop and phone. What the review
+changed:
+
+- **A GNSS share beside its plain fraction read as an error** ("85% of
+  aircraft" next to "12 of 13"). The share leaves one aircraft out, as
+  GPSJam does, and the card now says so with its own numbers.
+- **Launch times were shown twice**, once as Launch Library states them
+  ("to the hour") and once as a bare timestamp that claimed the minute. Only
+  the first is kept.
+- **An earthquake in Myanmar is titled by a town in India.** USGS names a
+  quake after a nearby place; the card now says when that place is in
+  another country, and that the quake is counted where its epicentre is.
+- **UCDP's "counted there" note was hidden** in the quiet list on
+  Palestine's page, though the lead names it. A source with nothing counted
+  but something to say now gets its card.
+- **CelesTrak uses four owner codes its own list does not define** (JOR,
+  KWT, SVK, UGA). Their satellites are Jordan's, Kuwait's, Slovakia's and
+  Uganda's, so they are read as ISO alpha-3 and the page says so.
+
+Not done in part 7: **live sampling of chosen areas** through the adsb.lol
+API; the **UN sanctions list**, whose terms allow personal, non-commercial
+use only (held locally, never bundled, still to do).
+
 ### M6 · Fusion
 
 **Build**

@@ -23,3 +23,5 @@ export * from './map-violence';
 export * from './map-gnss';
 export * from './map-spoof';
 export * from './sanctions';
+export * from './country';
+export { DISPUTED_PARTIES, FIPS_ADDED, GW_TO_ISO2 } from './gazetteer/gleditsch-ward';

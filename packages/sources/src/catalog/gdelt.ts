@@ -187,6 +187,8 @@ export const gdeltEvents = defineSource<GdeltFile | GdeltEvent>({
           articles: r.articles,
           avgTone: r.avgTone,
           place: r.geo.name,
+          /** GDELT's own country code for the place: FIPS 10-4, not ISO. */
+          countryFips: r.geo.country,
           geoPrecision: GEO_TYPE[r.geo.type ?? 0] ?? null,
           url: r.sourceUrl,
         },
