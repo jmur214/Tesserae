@@ -26,7 +26,7 @@ intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
 are complete. M5 (geopolitics and the map) is in progress: the Map screen is
 built.
 
-**The Brief** answers the main questions from 41 sources across cyber,
+**The Brief** answers the main questions from 44 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -86,6 +86,13 @@ Nothing contacts the thing being investigated: indicators are defanged and
 never links, names are never resolved, and the one lookup service
 (RIPEstat) is asked only when you press its button, never while Local only
 is on.
+
+Investigate also reads three sanctions lists (OFAC's SDN list, the UK
+Sanctions List and the EU's financial sanctions list): a listing, a ship by
+its IMO number, a digital-currency address or a website a listing names.
+Lists are joined only where both state the same IMO number or UN reference,
+never by name. People's dates of birth, document numbers and addresses are
+not stored, and the bundled samples keep no individuals at all.
 
 ![A pivot from a listed address in Investigate](docs/screenshots/m4/investigate-address-desktop.png)
 

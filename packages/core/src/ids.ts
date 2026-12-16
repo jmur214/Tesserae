@@ -33,6 +33,14 @@ export const ENTITY_KINDS = [
   'sparta',
   /** A breach as one source records it, keyed by that source's own name for it: breach:hibp:Adobe. */
   'breach',
+  /**
+   * An entry on a sanctions list, keyed by the list and the list's own ID:
+   * listing:ofac:36, listing:uk:RUS3811, listing:eu:EU.21976, listing:un:TAe.010.
+   * Entries on different lists are never merged.
+   */
+  'listing',
+  /** A digital-currency address, as written: wallet:TLyRLCNwBhaXkYak1bTFUYTj72crbgN5Vy. Hex addresses are lower-cased. */
+  'wallet',
 ] as const;
 
 export type EntityKind = (typeof ENTITY_KINDS)[number];
@@ -75,6 +83,11 @@ function normaliseValue(kind: EntityKind, value: string): string {
     case 'domain':
     case 'hash':
       return v.toLowerCase();
+    case 'vessel':
+      // By the identifier's kind: vessel:imo:9321304, vessel:mmsi:273123456.
+      return v.toLowerCase().replace(/\s+/g, '');
+    case 'wallet':
+      return /^0x[0-9a-f]{40}$/i.test(v) ? v.toLowerCase() : v;
     default:
       return v;
   }
@@ -166,6 +179,10 @@ const DOMAIN = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z
 const ICAO24 = /^[0-9a-f]{6}$/i;
 const IMO = /^IMO\s?(\d{7})$/i;
 const MMSI = /^\d{9}$/;
+/** Digital-currency address forms: hex (Ethereum and its kin), Bitcoin bech32 and base58, Tron. */
+const WALLET_HEX = /^0x[0-9a-f]{40}$/i;
+const WALLET_BECH32 = /^(bc|ltc)1[02-9ac-hj-np-z]{25,87}$/;
+const WALLET_BASE58 = /^([13LMT][1-9A-HJ-NP-Za-km-z]{25,34})$/;
 
 /** IMO numbers carry a check digit: weights 7..2 on the first six digits. */
 export function isValidImo(n: string): boolean {
@@ -204,6 +221,8 @@ export function recognise(query: string): Recognised[] {
   if (imo && isValidImo(imo[1]!)) push('vessel', 'imo:' + imo[1], 'Vessel (IMO)', 'exact');
   if (/^\d{1,6}$/.test(raw)) push('sat', raw, 'Satellite (catalogue number)', 'likely');
   if (MMSI.test(raw)) push('vessel', 'mmsi:' + raw, 'Vessel (MMSI)', 'likely');
+  if (WALLET_HEX.test(raw) || WALLET_BECH32.test(raw)) push('wallet', raw, 'Digital-currency address', 'exact');
+  else if (WALLET_BASE58.test(raw) && !DOMAIN.test(raw)) push('wallet', raw, 'Digital-currency address', 'likely');
   if (ICAO24.test(raw) && !MD5.test(raw)) push('aircraft', 'icao24:' + raw.toLowerCase(), 'Aircraft (ICAO address)', 'likely');
   if (DOMAIN.test(raw) && !IPV4.test(raw)) push('domain', raw, 'Domain', 'likely');
 

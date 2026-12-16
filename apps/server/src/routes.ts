@@ -10,7 +10,7 @@ import { StoreReader } from './reader';
 import type { Repos } from './repos';
 import { OrbitService, orbitRoutes } from './orbit';
 import { caseRoutes } from './cases';
-import { Guard, InfraCache, investigateRoutes } from './investigate';
+import { Guard, InfraCache, investigateRoutes, SanctionsCache } from './investigate';
 import { ThreatCache, threatRoutes } from './threat';
 import { VulnCache, vulnRoutes } from './vulns';
 import { mapRoutes } from './map';
@@ -29,7 +29,7 @@ export function briefRoutes(
   const threats = new ThreatCache(repos);
   threatRoutes(app, { cache: threats, reader, now });
   const guard = new Guard(gateway);
-  const investigate = { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), guard, reader, now };
+  const investigate = { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), sanctions: new SanctionsCache(repos), guard, reader, now };
   investigateRoutes(app, investigate);
   mapRoutes(app, { repos, infra: investigate.infra, ruleContext, reader, now });
   const itemOf = (r: StoreReader, t: Date, id: string) =>

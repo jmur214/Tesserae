@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "ofac-sdn",
+  "endpoint": "sdn",
+  "url": "https://wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com/Published/c0c4de06-ec64-4c8b-bce1-010aac2564b0/2026-12-15/a99355c2-ed19-4bb9-a306-e988684441ad/SDN.XML?[signed]",
+  "capturedAt": "2026-12-16T18:48:24.845Z",
+  "serverDate": "2026-12-16T18:48:23.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml",
+  "lastModified": "2026-12-16T14:06:12.000Z",
+  "route": "direct",
+  "file": "sdn.xml.gz",
+  "storedEncoding": "gzip",
+  "sha256": "8b551eb6ce2beb2bedf7eadf69faef8376c657c186c2c727b3bfaf707ce21406",
+  "bytes": 4389133,
+  "truncation": {
+    "kept": "3143 of 19618 entries, verbatim and in the original order, with no individuals: every vessel, every entity or aircraft naming a digital-currency address or website, every entry in a CYBER programme, and the 400 other entities and aircraft with the highest uid (OFAC assigns uids in sequence, so these are among the newest). The header, including Record_Count, is kept as published.",
+    "original": "19618 entries, 29689402 bytes"
+  },
+  "dataTime": "2026-12-16T14:06:12.000Z"
+}

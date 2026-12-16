@@ -18,3 +18,4 @@ export * from './lookup';
 export * from './news';
 export * from './health';
 export * from './map';
+export * from './sanctions';

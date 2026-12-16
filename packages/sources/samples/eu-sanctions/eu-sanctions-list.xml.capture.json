@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "eu-sanctions",
+  "endpoint": "list",
+  "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw",
+  "capturedAt": "2026-12-16T18:48:41.917Z",
+  "serverDate": "2026-12-16T18:48:37.000Z",
+  "httpStatus": 200,
+  "contentType": "application/xml",
+  "lastModified": "2026-12-16T17:00:58.000Z",
+  "route": "direct",
+  "file": "eu-sanctions-list.xml.gz",
+  "storedEncoding": "gzip",
+  "sha256": "f6e8835e93cd45f2c7d13426e95ca71a84f4676b1756f6d192052b7995d050f1",
+  "bytes": 3868231,
+  "truncation": {
+    "kept": "934 of 8009 entries, verbatim and in the original order, with no persons: every entry with an IMO number or a UN reference, and every enterprise designated in the 90 days before the file's date.",
+    "original": "8009 entries, 32532294 bytes"
+  },
+  "dataTime": "2026-12-16T16:36:34.526Z"
+}

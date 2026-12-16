@@ -1,0 +1,641 @@
+/**
+ * Sanctions lists from the primary publishers: OFAC's SDN list (United
+ * States), the UK Sanctions List (FCDO) and the EU's consolidated financial
+ * sanctions list. Each listing is identified by the list's own ID, never by
+ * name: two lists' entries are linked only where an official identifier says
+ * so (a UN reference number, an IMO ship number), and are never merged.
+ *
+ * What is kept is deliberately narrow. A listing's names, programme, dates,
+ * the countries the list gives, and the identifiers that let other data join
+ * it (IMO numbers, digital-currency addresses, websites). Dates of birth,
+ * passport and national ID numbers and street addresses of individuals are
+ * not stored: the official list holds them, and Tesserae links to it.
+ *
+ * The bundled samples keep entities, ships and aircraft only. The UK's Open
+ * Government Licence does not cover personal data, and the same rule is
+ * applied to every list, so no individual's record is redistributed.
+ */
+import { XMLParser } from 'fast-xml-parser';
+import { entityId, isValidImo, latest } from '@tesserae/core';
+import { defineSource } from '../framework/define';
+import { note } from '../framework/normalise';
+import type { EntityClaim, Subset } from '../framework/types';
+import { collect, text } from '../formats';
+
+export type SanctionList = 'ofac' | 'uk' | 'eu';
+export type SanctionSubject = 'individual' | 'entity' | 'vessel' | 'aircraft';
+
+export interface SanctionRecord {
+  list: SanctionList;
+  /** The list's own ID: OFAC's uid, the UK's Unique ID, the EU reference number. */
+  listId: string;
+  subject: SanctionSubject;
+  name: string;
+  /** Other names as the list gives them, in its order, without the primary name. */
+  aliases: string[];
+  /** OFAC programme tags, the UK regime, or the EU programme code. */
+  programmes: string[];
+  /** When the listing was made, as the list dates it (UK, EU). OFAC's list gives no date. */
+  designated: string | null;
+  /** When the list last changed the entry (UK), or the date of its latest legal act (EU). */
+  updated: string | null;
+  /** Countries as the list writes them: addresses, nationalities, flags. */
+  countries: string[];
+  /** ISO 3166-1 alpha-2 codes, where the list gives codes (EU only). */
+  countryCodes: string[];
+  /** The UN reference the list says the entry implements, in the UN's own form (QDe.123). */
+  unRef: string | null;
+  /** IMO ship numbers, seven digits, as stated on a ship's entry. */
+  imo: string[];
+  /** IMO numbers stated on a company's entry: IMO also numbers shipowners and managers. Never joined to a ship. */
+  companyImo: string[];
+  /** Digital-currency addresses OFAC names, with OFAC's currency code. */
+  wallets: { currency: string; address: string }[];
+  /** Websites the list names, lower-cased host names. Never contacted. */
+  websites: string[];
+  /** The measures, in the list's words (UK). */
+  measures: string | null;
+  /** Where the UK listing comes from: UK, UN or both. */
+  origin: string | null;
+  /** The legal act behind an EU listing, and its Official Journal link. */
+  legalAct: { title: string; url: string | null; date: string | null } | null;
+  /** The list's own statement of reasons or remark, for entities, ships and aircraft only. */
+  reason: string | null;
+}
+
+export const SANCTION_LIST_NAME: Record<SanctionList, string> = {
+  ofac: 'OFAC SDN list',
+  uk: 'UK Sanctions List',
+  eu: 'EU financial sanctions list',
+};
+
+/** listing:ofac:36, listing:uk:RUS3811, listing:eu:EU.21976 */
+export function listingId(list: SanctionList | 'un', id: string): string {
+  return entityId('listing', `${list}:${id}`);
+}
+
+/** vessel:imo:9321304, the form search recognises. */
+export function vesselId(imo: string): string {
+  return entityId('vessel', `imo:${imo}`);
+}
+
+export function walletId(address: string): string {
+  return entityId('wallet', address);
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared helpers                                                      */
+/* ------------------------------------------------------------------ */
+
+const ARRAYS = new Set([
+  // OFAC
+  'sdnEntry', 'program', 'aka', 'address', 'id', 'nationality', 'citizenship',
+  // UK
+  'Designation', 'Name', 'Address', 'IMONumber', 'CurrentBelievedFlagOfShip', 'Nationality', 'Website',
+  // EU
+  'sanctionEntity', 'nameAlias', 'identification', 'regulation', 'remark',
+]);
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+  textNodeName: '#text',
+  parseTagValue: false,
+  trimValues: true,
+  removeNSPrefix: true,
+  isArray: (name) => ARRAYS.has(name),
+});
+
+type Node = Record<string, unknown>;
+const arr = (v: unknown): Node[] => (Array.isArray(v) ? (v as Node[]) : v && typeof v === 'object' ? [v as Node] : []);
+const txt = (v: unknown): string | null => {
+  if (typeof v === 'string') return v.replace(/\s+/g, ' ').trim() || null;
+  if (v && typeof v === 'object' && '#text' in (v as Node)) return txt((v as Node)['#text']);
+  return null;
+};
+const uniq = (xs: (string | null | undefined)[]): string[] => [...new Set(xs.filter((x): x is string => !!x))];
+
+/** dd/mm/yyyy (UK) or mm/dd/yyyy (OFAC) to yyyy-mm-dd. */
+function dmy(v: string | null, order: 'dmy' | 'mdy'): string | null {
+  const m = v?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const [a, b, y] = [Number(m[1]), Number(m[2]), m[3]];
+  const [d, mo] = order === 'dmy' ? [a, b] : [b, a];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** Seven-digit IMO numbers in a field ("IMO 9321304", "IMO9321304", "9321304"). */
+export function imoNumbers(v: string | null): string[] {
+  if (!v) return [];
+  return uniq([...v.matchAll(/(?<!\d)(\d{7})(?!\d)/g)].map((m) => m[1]));
+}
+
+function host(v: string | null): string | null {
+  if (!v) return null;
+  const h = v.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').split(/[/?#\s]/)[0];
+  return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/.test(h ?? '') ? h! : null;
+}
+
+/** The UN's own form of a reference: two letters, e or i, a dot, the number (QDe.123). The UK writes some as QDE.123. */
+export function canonicalUnRef(v: string | null): string | null {
+  const t = v?.trim();
+  if (!t) return null;
+  const m = t.match(/^([A-Za-z]{2})([EeIi])\.(\d+)$/);
+  return m ? `${m[1]!.toUpperCase()}${m[2]!.toLowerCase()}.${m[3]}` : t;
+}
+
+/** Midnight UTC of a date, for a list that dates itself by day only. */
+const dayStart = (d: string | null) => (d ? `${d}T00:00:00.000Z` : null);
+
+/**
+ * The file's time: the server's Last-Modified when it falls on the date the
+ * file states, otherwise the stated date. Some lists state a day, not a time.
+ */
+function fileTime(stated: string | null, lastModified: Date | null): string | null {
+  const lm = lastModified && !Number.isNaN(lastModified.getTime()) ? lastModified.toISOString() : null;
+  if (lm && stated && lm.slice(0, 10) === stated) return lm;
+  return dayStart(stated) ?? lm;
+}
+
+/**
+ * Keep whole elements, byte for byte, between a file's head and tail. Used
+ * for the bundled subsets: the kept entries are verbatim and in order.
+ */
+function keepElements(xmlText: string, open: RegExp, close: string, keep: (element: string) => boolean): { body: string; kept: number; total: number } {
+  const kept: string[] = [];
+  let first = -1;
+  let last = 0;
+  let total = 0;
+  open.lastIndex = 0;
+  for (let m = open.exec(xmlText); m; m = open.exec(xmlText)) {
+    const end = xmlText.indexOf(close, m.index);
+    if (end < 0) break;
+    const stop = end + close.length;
+    if (first < 0) first = m.index;
+    total += 1;
+    const el = xmlText.slice(m.index, stop);
+    if (keep(el)) kept.push(el);
+    last = stop;
+    open.lastIndex = stop;
+  }
+  if (first < 0) return { body: xmlText, kept: 0, total: 0 };
+  const head = xmlText.slice(0, first);
+  return { body: head + kept.join('\n  ') + xmlText.slice(last), kept: kept.length, total };
+}
+
+const enc = (s: string) => new TextEncoder().encode(s);
+
+/* ------------------------------------------------------------------ */
+/* OFAC                                                                */
+/* ------------------------------------------------------------------ */
+
+const OFAC_SUBJECT: Record<string, SanctionSubject> = { Individual: 'individual', Entity: 'entity', Vessel: 'vessel', Aircraft: 'aircraft' };
+
+/** OFAC's own currency code from "Digital Currency Address - XBT". */
+const WALLET_TYPE = /^Digital Currency Address - (\w+)$/;
+
+function ofacName(e: Node): string | null {
+  return uniq([txt(e.firstName), txt(e.lastName)]).join(' ') || null;
+}
+
+export function parseOfac(body: Uint8Array, lastModified: Date | null) {
+  const root = (parser.parse(text(body)) as Node).sdnList as Node | undefined;
+  const info = (root?.publshInformation ?? {}) as Node;
+  const published = dmy(txt(info.Publish_Date), 'mdy');
+  const total = Number(txt(info.Record_Count));
+  const c = collect(arr(root?.sdnEntry), (e): SanctionRecord | null => {
+    const uid = txt(e.uid);
+    const subject = OFAC_SUBJECT[txt(e.sdnType) ?? ''];
+    const name = ofacName(e);
+    if (!uid || !/^\d+$/.test(uid) || !subject || !name) return null;
+    const ids = arr((e.idList as Node | undefined)?.id);
+    const typed = (t: string) => ids.filter((i) => txt(i.idType) === t).map((i) => txt(i.idNumber));
+    const vessel = (e.vesselInfo ?? {}) as Node;
+    const personal = subject === 'individual';
+    return {
+      list: 'ofac',
+      listId: uid,
+      subject,
+      name,
+      aliases: uniq(arr((e.akaList as Node | undefined)?.aka).map(ofacName)).filter((a) => a !== name),
+      programmes: uniq(arr((e.programList as Node | undefined)?.program).map(txt)),
+      designated: null,
+      updated: null,
+      countries: uniq([
+        ...(personal ? [] : arr((e.addressList as Node | undefined)?.address).map((a) => txt(a.country))),
+        ...arr((e.nationalityList as Node | undefined)?.nationality).map((n) => txt(n.country)),
+        ...arr((e.citizenshipList as Node | undefined)?.citizenship).map((n) => txt(n.country)),
+        txt(vessel.vesselFlag),
+      ]),
+      countryCodes: [],
+      unRef: null,
+      imo: subject === 'vessel' ? uniq(typed('Vessel Registration Identification').flatMap(imoNumbers)) : [],
+      companyImo: subject === 'vessel' ? [] : uniq(typed('Vessel Registration Identification').flatMap(imoNumbers)),
+      wallets: ids
+        .map((i) => ({ m: WALLET_TYPE.exec(txt(i.idType) ?? ''), address: txt(i.idNumber) }))
+        .filter((w): w is { m: RegExpExecArray; address: string } => !!w.m && !!w.address)
+        .map((w) => ({ currency: w.m[1]!, address: w.address })),
+      websites: uniq(typed('Website').map(host)),
+      measures: null,
+      origin: null,
+      legalAct: null,
+      reason: personal ? null : txt(e.remarks),
+    };
+  });
+  const t = fileTime(published, lastModified);
+  return { ...c, dataTime: t, newest: t, sourceTotal: Number.isInteger(total) ? total : null };
+}
+
+/** OFAC subset: no individuals. Ships, entities naming a digital-currency address or website, cyber programmes, and the newest 400 others. */
+export function ofacSubset(body: Uint8Array): Subset | null {
+  const xmlText = text(body);
+  const open = /<sdnEntry>/g;
+  const uidOf = (el: string) => Number(/<uid>(\d+)<\/uid>/.exec(el)?.[1] ?? 0);
+  const typeOf = (el: string) => /<sdnType>([^<]+)<\/sdnType>/.exec(el)?.[1] ?? '';
+  // First pass: the uids of the newest 400 non-individual entries.
+  const uids: number[] = [];
+  keepElements(xmlText, open, '</sdnEntry>', (el) => {
+    if (typeOf(el) !== 'Individual') uids.push(uidOf(el));
+    return false;
+  });
+  const newest = new Set(uids.sort((a, b) => b - a).slice(0, 400));
+  const r = keepElements(xmlText, open, '</sdnEntry>', (el) => {
+    const type = typeOf(el);
+    if (type === 'Individual') return false;
+    return (
+      type === 'Vessel' ||
+      newest.has(uidOf(el)) ||
+      /<idType>(Digital Currency Address - \w+|Website)<\/idType>/.test(el) ||
+      /<program>CYBER\d*<\/program>/.test(el)
+    );
+  });
+  return {
+    body: enc(r.body),
+    kept: `${r.kept} of ${r.total} entries, verbatim and in the original order, with no individuals: every vessel, every entity or aircraft naming a digital-currency address or website, every entry in a CYBER programme, and the 400 other entities and aircraft with the highest uid (OFAC assigns uids in sequence, so these are among the newest). The header, including Record_Count, is kept as published.`,
+    original: `${r.total} entries, ${body.byteLength} bytes`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* UK                                                                  */
+/* ------------------------------------------------------------------ */
+
+const UK_SUBJECT: Record<string, SanctionSubject> = { Individual: 'individual', Entity: 'entity', Ship: 'vessel' };
+
+function ukName(n: Node): string | null {
+  return txt(n.Name6) ?? (uniq([1, 2, 3, 4, 5].map((i) => txt(n[`Name${i}`]))).join(' ') || null);
+}
+
+export function parseUk(body: Uint8Array, lastModified: Date | null) {
+  const root = (parser.parse(text(body)) as Node).Designations as Node | undefined;
+  const generated = dmy(txt(root?.DateGenerated), 'dmy');
+  const c = collect(arr(root?.Designation), (d): SanctionRecord | null => {
+    const id = txt(d.UniqueID);
+    const subject = UK_SUBJECT[txt(d.IndividualEntityShip) ?? ''];
+    const names = arr((d.Names as Node | undefined)?.Name);
+    // Some entries open with an empty Primary Name and give the name in a second one.
+    const primary = names.find((n) => txt(n.NameType) === 'Primary Name' && ukName(n)) ?? names.find((n) => ukName(n));
+    const name = primary ? ukName(primary) : null;
+    if (!id || !subject || !name) return null;
+    const personal = subject === 'individual';
+    const ship = ((d.ShipDetails as Node | undefined)?.Ship ?? {}) as Node;
+    const individual = ((d.IndividualDetails as Node | undefined)?.Individual ?? {}) as Node;
+    return {
+      list: 'uk',
+      listId: id,
+      subject,
+      name,
+      aliases: uniq(names.filter((n) => n !== primary).map(ukName)).filter((a) => a !== name),
+      programmes: uniq([txt(d.RegimeName)]),
+      designated: dmy(txt(d.DateDesignated), 'dmy'),
+      updated: dmy(txt(d.LastUpdated), 'dmy'),
+      countries: uniq([
+        ...(personal ? [] : arr((d.Addresses as Node | undefined)?.Address).map((a) => txt(a.AddressCountry))),
+        ...arr((individual.Nationalities as Node | undefined)?.Nationality).map(txt),
+        ...arr((ship.CurrentBelievedFlagOfShips as Node | undefined)?.CurrentBelievedFlagOfShip).map(txt),
+      ]),
+      countryCodes: [],
+      unRef: canonicalUnRef(txt(d.UNReferenceNumber)),
+      imo: uniq([
+        ...arr((ship.IMONumbers as Node | undefined)?.IMONumber).flatMap((n) => imoNumbers(txt(n))),
+        // A ship listed under its number has it as its name: "IMO 9321304".
+        ...(subject === 'vessel' ? imoNumbers(name) : []),
+      ]),
+      companyImo: [],
+      wallets: [],
+      websites: uniq(arr((d.Websites as Node | undefined)?.Website).map((w) => host(txt(w)))),
+      measures: txt(d.SanctionsImposed)?.replace(/\s*\|\s*/g, '; ') ?? null,
+      origin: txt(d.DesignationSource),
+      legalAct: null,
+      reason: personal ? null : txt(d.UKStatementofReasons),
+    };
+  });
+  const newest = latest(c.records.map((r) => dayStart(r.updated)));
+  return { ...c, dataTime: fileTime(generated, lastModified), newest };
+}
+
+/** UK subset: no individuals. Every ship, every entry with a UN reference, and entities listed or changed in the 90 days before the file's date. */
+export function ukSubset(body: Uint8Array): Subset | null {
+  const xmlText = text(body);
+  const gen = dmy(/<DateGenerated>([^<]+)<\/DateGenerated>/.exec(xmlText)?.[1] ?? null, 'dmy');
+  const since = gen ? new Date(Date.parse(gen) - 90 * 86_400_000).toISOString().slice(0, 10) : '0000';
+  const r = keepElements(xmlText, /<Designation>/g, '</Designation>', (el) => {
+    const type = /<IndividualEntityShip>([^<]+)</.exec(el)?.[1];
+    if (type !== 'Entity' && type !== 'Ship') return false;
+    if (type === 'Ship' || /<UNReferenceNumber>\s*\S/.test(el)) return true;
+    const dates = [/<DateDesignated>([^<]+)</.exec(el)?.[1], /<LastUpdated>([^<]+)</.exec(el)?.[1]].map((d) => dmy(d ?? null, 'dmy') ?? '');
+    return dates.some((d) => d >= since);
+  });
+  return {
+    body: enc(r.body),
+    kept: `${r.kept} of ${r.total} designations, verbatim and in the original order, with no individuals (the Open Government Licence does not cover personal data): every ship, every entity with a UN reference, and every entity designated or updated in the 90 days before the file's date.`,
+    original: `${r.total} designations, ${body.byteLength} bytes`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* EU                                                                  */
+/* ------------------------------------------------------------------ */
+
+const EU_ISO = /^[A-Z]{2}$/;
+
+export function parseEu(body: Uint8Array) {
+  const root = (parser.parse(text(body)) as Node).export as Node | undefined;
+  const generated = txt(root?.['@_generationDate']);
+  const c = collect(arr(root?.sanctionEntity), (e): SanctionRecord | null => {
+    const ref = txt(e['@_euReferenceNumber']);
+    const code = txt((e.subjectType as Node | undefined)?.['@_code']);
+    const aliases = arr(e.nameAlias).map((a) => txt(a['@_wholeName']));
+    const name = aliases.find(Boolean) ?? null;
+    if (!ref || !name || (code !== 'person' && code !== 'enterprise')) return null;
+    const personal = code === 'person';
+    const ids = arr(e.identification);
+    const reg = arr(e.regulation).sort((a, b) => String(b['@_publicationDate'] ?? '').localeCompare(String(a['@_publicationDate'] ?? '')))[0];
+    // The EU has no ship subject type: a ship is an enterprise with an IMO identification.
+    // Most of these numbers fail the ship check digit and sit on shipping companies.
+    const imoAll = uniq(ids.filter((i) => txt(i['@_identificationTypeCode']) === 'imo').flatMap((i) => imoNumbers(txt(i['@_number']))));
+    const imo = imoAll.filter(isValidImo);
+    const places = [...arr(e.citizenship), ...(personal ? [] : arr(e.address))];
+    return {
+      list: 'eu',
+      listId: ref,
+      subject: personal ? 'individual' : imo.length ? 'vessel' : 'entity',
+      name,
+      aliases: uniq(aliases).filter((a) => a !== name),
+      programmes: uniq(arr(e.regulation).map((r) => txt(r['@_programme']))),
+      designated: txt(e['@_designationDate']),
+      updated: reg ? txt(reg['@_publicationDate']) : null,
+      countries: uniq(places.map((p) => txt(p['@_countryDescription']))).filter((n) => n !== 'UNKNOWN'),
+      countryCodes: uniq(places.map((p) => txt(p['@_countryIso2Code']))).filter((x) => EU_ISO.test(x) && x !== '00'),
+      unRef: canonicalUnRef(txt(e['@_unitedNationId'])),
+      imo,
+      companyImo: imoAll.filter((n) => !isValidImo(n)),
+      wallets: [],
+      websites: [],
+      measures: null,
+      origin: null,
+      legalAct: reg ? { title: txt(reg['@_numberTitle']) ?? 'Legal act', url: txt(reg.publicationUrl), date: txt(reg['@_publicationDate']) } : null,
+      reason: personal ? null : (arr(e.remark).map(txt).filter(Boolean).join(' ') || null),
+    };
+  });
+  const t = generated && !Number.isNaN(Date.parse(generated)) ? new Date(generated).toISOString() : null;
+  const newest = latest(c.records.map((r) => dayStart(r.designated)));
+  return { ...c, dataTime: t, newest };
+}
+
+/** EU subset: no individuals. Every entry with an IMO number or a UN reference, and entities listed in the 90 days before the file's date. */
+export function euSubset(body: Uint8Array): Subset | null {
+  const xmlText = text(body);
+  const gen = /generationDate="(\d{4}-\d{2}-\d{2})/.exec(xmlText)?.[1];
+  const since = gen ? new Date(Date.parse(gen) - 90 * 86_400_000).toISOString().slice(0, 10) : '0000';
+  const r = keepElements(xmlText, /<sanctionEntity\b/g, '</sanctionEntity>', (el) => {
+    if (!/<subjectType code="enterprise"/.test(el)) return false;
+    if (/identificationTypeCode="imo"/.test(el) || /unitedNationId="[^"]+"/.test(el)) return true;
+    return (/designationDate="(\d{4}-\d{2}-\d{2})"/.exec(el)?.[1] ?? '') >= since;
+  });
+  return {
+    body: enc(r.body),
+    kept: `${r.kept} of ${r.total} entries, verbatim and in the original order, with no persons: every entry with an IMO number or a UN reference, and every enterprise designated in the 90 days before the file's date.`,
+    original: `${r.total} entries, ${body.byteLength} bytes`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Normalising: one shape for all three lists                          */
+/* ------------------------------------------------------------------ */
+
+const SUBJECT_WORD: Record<SanctionSubject, string> = { individual: 'a person', entity: 'an entity', vessel: 'a ship', aircraft: 'an aircraft' };
+
+export function normaliseListings(records: SanctionRecord[], dataTime: string | null) {
+  const entities: EntityClaim[] = [];
+  const links: { from: string; relation: string; to: string }[] = [];
+  for (const r of records) {
+    const id = listingId(r.list, r.listId);
+    entities.push({
+      id,
+      kind: 'listing',
+      label: r.name,
+      labelRank: 2,
+      searchTerms: uniq([r.listId, ...r.aliases.slice(0, 20), ...r.imo.map((n) => `IMO ${n}`), ...r.wallets.map((w) => w.address), r.unRef]),
+      // The statement's time is the file's; the entry's own dates are facts in its body.
+      dataTime,
+      body: { ...r },
+    });
+    // A number that fails the IMO check digit is kept on the entry but joins nothing.
+    for (const n of r.imo) if (isValidImo(n)) links.push({ from: id, relation: 'names-vessel', to: vesselId(n) });
+    for (const w of r.wallets) links.push({ from: id, relation: 'names-address', to: walletId(w.address) });
+    for (const h of r.websites) links.push({ from: id, relation: 'names-website', to: entityId('domain', h) });
+    for (const cc of r.countryCodes) links.push({ from: id, relation: 'located', to: entityId('country', cc) });
+    if (r.unRef) links.push({ from: id, relation: 'implements', to: listingId('un', r.unRef) });
+  }
+  return { entities, events: [], links };
+}
+
+export function compareListing(before: Record<string, unknown> | null, after: Record<string, unknown>) {
+  const a = after as unknown as SanctionRecord;
+  const listName = SANCTION_LIST_NAME[a.list];
+  const programme = a.programmes.length ? ` under ${a.programmes.slice(0, 2).join(', ')}` : '';
+  if (!before) return [note('added', `${listName} lists ${a.name} (${a.listId}), ${SUBJECT_WORD[a.subject]}${programme}.`, 'routine')];
+  const b = before as unknown as SanctionRecord;
+  const out = [];
+  const added = a.programmes.filter((p) => !b.programmes.includes(p));
+  if (added.length) out.push(note('programmes', `${listName} now also lists ${a.name} (${a.listId}) under ${added.join(', ')}.`, 'routine', b.programmes, a.programmes));
+  if (b.name !== a.name) out.push(note('name', `${listName} renamed entry ${a.listId} from ${b.name} to ${a.name}.`, 'routine', b.name, a.name));
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* The sources                                                         */
+/* ------------------------------------------------------------------ */
+
+const NO_PERSONAL =
+  'Dates of birth, passport and national ID numbers and the street addresses of individuals are not stored. Open the official list for the full entry.';
+
+export const ofacSdn = defineSource<SanctionRecord>({
+  manifest: {
+    id: 'ofac-sdn',
+    name: 'OFAC SDN list',
+    provider: 'US Treasury, Office of Foreign Assets Control',
+    homepage: 'https://sanctionslist.ofac.treas.gov/',
+    description:
+      'The Specially Designated Nationals and Blocked Persons list: people, entities, ships and aircraft the United States sanctions, with their programmes, other names and identifiers, including digital-currency addresses and IMO ship numbers.',
+    domains: ['geo', 'cyber'],
+    evidenceKind: 'published',
+    milestone: 'M5',
+    status: 'live',
+    hosts: ['sanctionslistservice.ofac.treas.gov', 'wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com'],
+    auth: { kind: 'none', env: [] },
+    cadence: { updatesEverySeconds: 86_400, fetchEverySeconds: 6 * 3_600, staleAfterSeconds: 14 * 86_400 },
+    licence: {
+      name: 'US Government work (public domain)',
+      url: 'https://www.usa.gov/government-copyright',
+      attribution: 'Sanctions data: US Treasury, Office of Foreign Assets Control.',
+      redistribution: 'bundled',
+      note: 'The bundled sample keeps no individuals, by Tesserae’s own rule for personal data.',
+    },
+    storageClass: 'reference',
+    defaults: { order: 'By uid, ascending: uids are assigned in sequence, so the newest entries come last.', pagination: 'None: the whole list in one file (about 30 MB).' },
+    traps: [
+      'The file gives no date for any entry: when an entry was added is known only from comparing copies, or from OFAC’s Recent Actions pages.',
+      'Publish_Date is a day only. The time shown is the file’s Last-Modified header on that day.',
+      'The URL redirects to a signed address on Amazon S3 that expires within the hour. Only the stable URL is stored.',
+      'Digital-currency addresses are typed identifiers ("Digital Currency Address - XBT"); in the CSV edition they appear only inside free-text remarks.',
+      'IMO numbers are written several ways ("IMO 9321304", "IMO  9321304", "9321304"), and a few vessel IDs are not IMO numbers at all.',
+      'Some companies carry an IMO number in the vessel-registration field: IMO numbers shipowners and managers too. Those are kept as company numbers and never joined to a ship.',
+      'Removals from the list are not yet noticed by Tesserae.',
+      NO_PERSONAL,
+    ],
+  },
+  endpoints: [
+    {
+      name: 'sdn',
+      description: 'The whole SDN list in OFAC’s XML.',
+      url: 'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML',
+      format: 'xml',
+      sample: 'sdn.xml',
+      minRecords: 1_000,
+      bundleSubset: ofacSubset,
+    },
+  ],
+  parse(_endpoint, body, ctx) {
+    return parseOfac(body, ctx.lastModified);
+  },
+  normalise(_endpoint, records, ctx) {
+    return normaliseListings(records, ctx.dataTime);
+  },
+  compare(_subject, before, after) {
+    return compareListing(before, after);
+  },
+});
+
+export const ukSanctions = defineSource<SanctionRecord>({
+  manifest: {
+    id: 'uk-sanctions',
+    name: 'UK Sanctions List',
+    provider: 'UK Foreign, Commonwealth and Development Office',
+    homepage: 'https://www.gov.uk/government/publications/the-uk-sanctions-list',
+    description:
+      'Every person, entity and ship designated under UK sanctions regulations, with the regime, the dates of designation and last change, the measures imposed, the UN reference where a listing implements one, and IMO numbers for ships.',
+    domains: ['geo'],
+    evidenceKind: 'published',
+    milestone: 'M5',
+    status: 'changed',
+    hosts: ['sanctionslist.fcdo.gov.uk'],
+    auth: { kind: 'none', env: [] },
+    cadence: { updatesEverySeconds: 86_400, fetchEverySeconds: 6 * 3_600, staleAfterSeconds: 14 * 86_400 },
+    licence: {
+      name: 'Open Government Licence v3.0',
+      url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+      attribution: 'Contains public sector information licensed under the Open Government Licence v3.0 (UK Sanctions List, FCDO).',
+      redistribution: 'bundled',
+      note: 'The licence does not cover personal data, so the bundled sample keeps no individuals.',
+    },
+    storageClass: 'reference',
+    defaults: { order: 'By Unique ID, which groups entries by regime.', pagination: 'None: the whole list in one file (about 22 MB).' },
+    traps: [
+      'The OFSI Consolidated List closed on 28 January 2026. Its old files still download and are silently frozen; this is the list that replaced it.',
+      'Dates are dd/mm/yyyy, and DateGenerated is a day only. The time shown is the file’s Last-Modified header on that day.',
+      'Some ships are listed under their IMO number as the primary name ("IMO 9321304"), with the ship’s name as an alias. A ship can carry more than one IMO number.',
+      'Some entries open with an empty Primary Name and give the name in a second one.',
+      'Some UN references are written with an upper-case letter where the UN uses lower case (QDE.123 for QDe.123). Tesserae uses the UN’s form so lists can be compared.',
+      'A CDN serves the file: its Date header can be older than the request.',
+      'Removals from the list are not yet noticed by Tesserae.',
+      NO_PERSONAL,
+    ],
+  },
+  endpoints: [
+    {
+      name: 'list',
+      description: 'The whole UK Sanctions List in XML.',
+      url: 'https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml',
+      format: 'xml',
+      sample: 'uk-sanctions-list.xml',
+      minRecords: 500,
+      bundleSubset: ukSubset,
+    },
+  ],
+  parse(_endpoint, body, ctx) {
+    return parseUk(body, ctx.lastModified);
+  },
+  normalise(_endpoint, records, ctx) {
+    return normaliseListings(records, ctx.dataTime);
+  },
+  compare(_subject, before, after) {
+    return compareListing(before, after);
+  },
+});
+
+export const euSanctions = defineSource<SanctionRecord>({
+  manifest: {
+    id: 'eu-sanctions',
+    name: 'EU financial sanctions list',
+    provider: 'European Commission (DG FISMA)',
+    homepage: 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions',
+    description:
+      'The consolidated list of persons, groups and entities subject to EU financial sanctions, with the programme, the date of designation, the legal act and its Official Journal link, the UN reference where a listing implements one, and IMO numbers.',
+    domains: ['geo'],
+    evidenceKind: 'published',
+    milestone: 'M5',
+    status: 'live',
+    hosts: ['webgate.ec.europa.eu'],
+    auth: { kind: 'none', env: [] },
+    cadence: { updatesEverySeconds: 86_400, fetchEverySeconds: 6 * 3_600, staleAfterSeconds: 14 * 86_400 },
+    licence: {
+      name: 'European Commission reuse notice (Decision 2011/833/EU)',
+      url: 'https://eur-lex.europa.eu/eli/dec/2011/833/oj',
+      attribution: 'Sanctions data: European Commission, consolidated list of persons, groups and entities subject to EU financial sanctions.',
+      redistribution: 'bundled',
+      note: 'Reuse is allowed with acknowledgement. Only the Official Journal is authentic. The bundled sample keeps no persons, by Tesserae’s own rule for personal data.',
+    },
+    storageClass: 'reference',
+    defaults: { order: 'By internal ID, ascending.', pagination: 'None: the whole list in one file (about 32 MB).' },
+    traps: [
+      'The download URL carries a fixed token that the Commission publishes for everyone on data.europa.eu. It is not an account key.',
+      'The file can lag the Official Journal: a listing can be in force before it appears here. Only the Official Journal is authentic.',
+      'Ships have no subject type of their own: they are enterprises with an IMO identification. Most such numbers fail the ship check digit and belong to shipping companies (IMO numbers owners and managers too), so only numbers that pass it are treated as ships.',
+      'Removals from the list are not yet noticed by Tesserae.',
+      NO_PERSONAL,
+    ],
+  },
+  endpoints: [
+    {
+      name: 'list',
+      description: 'The whole consolidated list in XML (schema 1.1).',
+      url: 'https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw',
+      format: 'xml',
+      sample: 'eu-sanctions-list.xml',
+      minRecords: 500,
+      bundleSubset: euSubset,
+    },
+  ],
+  parse(_endpoint, body) {
+    return parseEu(body);
+  },
+  normalise(_endpoint, records, ctx) {
+    return normaliseListings(records, ctx.dataTime);
+  },
+  compare(_subject, before, after) {
+    return compareListing(before, after);
+  },
+});

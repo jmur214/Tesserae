@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sourceId": "uk-sanctions",
+  "endpoint": "list",
+  "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml",
+  "capturedAt": "2026-12-16T18:48:31.505Z",
+  "serverDate": "2026-12-16T15:17:27.000Z",
+  "httpStatus": 200,
+  "contentType": "text/xml",
+  "lastModified": "2026-12-16T15:17:08.000Z",
+  "route": "direct",
+  "file": "uk-sanctions-list.xml.gz",
+  "storedEncoding": "gzip",
+  "sha256": "48d14275eebdfb1037ae508ddc2d04c7cffbd47e91d8372defc62ac0924b1a89",
+  "bytes": 3225407,
+  "truncation": {
+    "kept": "1032 of 6479 designations, verbatim and in the original order, with no individuals (the Open Government Licence does not cover personal data): every ship, every entity with a UN reference, and every entity designated or updated in the 90 days before the file's date.",
+    "original": "6479 designations, 22312240 bytes"
+  },
+  "dataTime": "2026-12-16T15:17:08.000Z"
+}

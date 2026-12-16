@@ -1,0 +1,301 @@
+/**
+ * Sanctions: the three primary lists Tesserae holds, indexed by what joins
+ * them. A listing is identified by its list's own ID. Two lists' entries are
+ * shown together only where both state the same official identifier (an IMO
+ * ship number, a UN reference); names never join anything, because unrelated
+ * people and companies share names and transliterations vary.
+ */
+import type { ApiBasis, ApiNode, ApiPivotEdge, ApiPivotGroup, ApiDossier, ApiThreatRef } from '@tesserae/core';
+import { defang, entityId, isValidImo } from '@tesserae/core';
+import type { SanctionList, SanctionRecord, SanctionSubject } from '@tesserae/sources';
+import { canonicalUnRef, listingId, SANCTION_LIST_NAME, vesselId, walletId } from '@tesserae/sources';
+import { basisOf, type EndpointState, type IntelReader } from './reader';
+import { date as day, list } from './text';
+
+export const SANCTION_SOURCES: { list: SanctionList; sourceId: string; endpoint: string; homepage: string }[] = [
+  { list: 'ofac', sourceId: 'ofac-sdn', endpoint: 'sdn', homepage: 'https://sanctionslist.ofac.treas.gov/' },
+  { list: 'uk', sourceId: 'uk-sanctions', endpoint: 'list', homepage: 'https://www.gov.uk/government/publications/the-uk-sanctions-list' },
+  { list: 'eu', sourceId: 'eu-sanctions', endpoint: 'list', homepage: 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions' },
+];
+
+export const LISTING_LABEL = 'Sanctions listing';
+export const SUBJECT_LABEL: Record<SanctionSubject, string> = { individual: 'Person', entity: 'Entity', vessel: 'Ship', aircraft: 'Aircraft' };
+
+export interface SanctionsIndex {
+  /** Per list: its basis, and how many entries of each kind it holds. */
+  lists: { list: SanctionList; sourceId: string; name: string; basis: ApiBasis; total: number; bySubject: Partial<Record<SanctionSubject, number>>; sample: boolean }[];
+  byId: Map<string, SanctionRecord>;
+  byImo: Map<string, SanctionRecord[]>;
+  byWallet: Map<string, SanctionRecord[]>;
+  byWebsite: Map<string, SanctionRecord[]>;
+  byUnRef: Map<string, SanctionRecord[]>;
+  basis(list: SanctionList): ApiBasis | null;
+}
+
+const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => {
+  const a = m.get(k);
+  if (a) a.push(v);
+  else m.set(k, [v]);
+};
+
+/** A wallet's key: hex addresses compare in lower case, others as written. */
+const walletKey = (a: string) => (/^0x[0-9a-f]{40}$/i.test(a) ? a.toLowerCase() : a);
+
+export function buildSanctionsIndex(r: IntelReader): SanctionsIndex {
+  const idx: SanctionsIndex = {
+    lists: [],
+    byId: new Map(),
+    byImo: new Map(),
+    byWallet: new Map(),
+    byWebsite: new Map(),
+    byUnRef: new Map(),
+    basis: () => null,
+  };
+  const bases = new Map<SanctionList, ApiBasis>();
+  for (const s of SANCTION_SOURCES) {
+    const src = r.source(s.sourceId);
+    const st = r.endpoint<SanctionRecord>(s.sourceId, s.endpoint) as EndpointState<SanctionRecord> | null;
+    if (!src || !st) continue;
+    const basis = basisOf(src, { dataTime: st.dataTime, obtainedAt: st.obtainedAt, stale: st.stale });
+    bases.set(s.list, basis);
+    const bySubject: Partial<Record<SanctionSubject, number>> = {};
+    for (const rec of st.records) {
+      bySubject[rec.subject] = (bySubject[rec.subject] ?? 0) + 1;
+      idx.byId.set(listingId(rec.list, rec.listId), rec);
+      for (const n of rec.imo) if (isValidImo(n)) push(idx.byImo, n, rec);
+      for (const w of rec.wallets) push(idx.byWallet, walletKey(w.address), rec);
+      for (const h of rec.websites) push(idx.byWebsite, h, rec);
+      if (rec.unRef) push(idx.byUnRef, rec.unRef, rec);
+    }
+    idx.lists.push({ list: s.list, sourceId: s.sourceId, name: SANCTION_LIST_NAME[s.list], basis, total: st.records.length, bySubject, sample: st.mode === 'sample' });
+  }
+  idx.basis = (l) => bases.get(l) ?? null;
+  return idx;
+}
+
+/* ------------------------------------------------------------------ */
+/* Nodes and words                                                     */
+/* ------------------------------------------------------------------ */
+
+export function listingNode(rec: SanctionRecord): ApiNode {
+  return {
+    id: listingId(rec.list, rec.listId),
+    kind: 'listing',
+    kindLabel: `${SUBJECT_LABEL[rec.subject]} on the ${SANCTION_LIST_NAME[rec.list]}`,
+    label: rec.name,
+    officialId: rec.listId,
+    indicator: false,
+  };
+}
+
+export function vesselNode(imo: string, name?: string | null): ApiNode {
+  return { id: vesselId(imo), kind: 'vessel', kindLabel: 'Ship', label: name ?? `IMO ${imo}`, officialId: `IMO ${imo}`, indicator: false };
+}
+
+export function walletNode(address: string, currency?: string): ApiNode {
+  return { id: walletId(address), kind: 'wallet', kindLabel: currency ? `Digital-currency address (${currency})` : 'Digital-currency address', label: address, officialId: null, indicator: false };
+}
+
+function listRef(rec: SanctionRecord): ApiThreatRef {
+  if (rec.legalAct?.url) return { name: `Official Journal: ${rec.legalAct.title}`, url: rec.legalAct.url };
+  const s = SANCTION_SOURCES.find((x) => x.list === rec.list)!;
+  return { name: `${SANCTION_LIST_NAME[rec.list]}: the official list`, url: s.homepage };
+}
+
+/** "listed 12 Nov 2026", or why there is no date. */
+export function listedWhen(rec: SanctionRecord): string {
+  if (rec.designated) return `listed ${day(rec.designated)}`;
+  return rec.list === 'ofac' ? 'OFAC gives no listing date' : 'no listing date given';
+}
+
+/** A ship's name for display: a list that names a ship by its number gives the name as an alias. */
+export function shipName(rec: SanctionRecord): string {
+  return /^IMO\s*\d{7}$/i.test(rec.name.trim()) ? (rec.aliases[0] ?? rec.name) : rec.name;
+}
+
+type Part = Pick<ApiDossier, 'verdict' | 'verdictLevel' | 'pivots'> & { notes?: string[] };
+
+const CAP = 50;
+const group = (key: string, title: string, strength: ApiPivotGroup['strength'], note: string | null, edges: ApiPivotEdge[]): ApiPivotGroup => ({
+  key,
+  title,
+  note,
+  strength,
+  edges: edges.slice(0, CAP),
+  total: edges.length,
+});
+
+function listingEdge(idx: SanctionsIndex, rec: SanctionRecord, statement: string | null = null): ApiPivotEdge | null {
+  const basis = idx.basis(rec.list);
+  if (!basis) return null;
+  return { node: listingNode(rec), statement, refs: [listRef(rec)], basis, strength: 'stated', detail: listedWhen(rec) };
+}
+
+const NO_NAME_MATCH =
+  'Lists are joined only where both state the same IMO number or UN reference. Names never join entries: unrelated people and companies share names, and spellings differ between lists.';
+
+const SAMPLE_NOTE =
+  'The bundled samples keep entities, ships and aircraft only, and a part of each list: an entry missing here may be on the full list.';
+
+/* ------------------------------------------------------------------ */
+/* Dossiers                                                            */
+/* ------------------------------------------------------------------ */
+
+export function listingDossier(idx: SanctionsIndex, id: string): Part {
+  const rec = idx.byId.get(id);
+  if (!rec) {
+    return {
+      verdict: id.startsWith('listing:un:')
+        ? 'Tesserae does not hold the UN list itself: its terms allow personal, non-commercial use only. The lists below that implement this UN entry are what it holds.'
+        : 'No stored sanctions list holds this entry.',
+      verdictLevel: 'unlisted',
+      pivots: id.startsWith('listing:un:') ? unPivots(idx, id.slice('listing:un:'.length), null) : [],
+      notes: idx.lists.some((l) => l.sample) ? [SAMPLE_NOTE] : [],
+    };
+  }
+  const basis = idx.basis(rec.list)!;
+  const pivots: ApiPivotGroup[] = [];
+  // The same ship named by other lists.
+  for (const n of rec.imo.filter(isValidImo)) {
+    const others = (idx.byImo.get(n) ?? []).filter((o) => o !== rec);
+    pivots.push(
+      group(
+        `imo-${n}`,
+        `IMO ${n}`,
+        'stated',
+        others.length ? `Every stored list that names IMO ${n}. The number identifies the ship; the names lists give it can differ.` : `No other stored list names IMO ${n}.`,
+        [
+          { node: vesselNode(n, rec.subject === 'vessel' ? shipName(rec) : null), statement: null, refs: [], basis, strength: 'stated' as const },
+          ...others.map((o) => listingEdge(idx, o)).filter((e): e is ApiPivotEdge => !!e),
+        ],
+      ),
+    );
+  }
+  if (rec.unRef) pivots.push(...unPivots(idx, rec.unRef, rec));
+  if (rec.wallets.length) {
+    pivots.push(
+      group(
+        'wallets',
+        'Digital-currency addresses it names',
+        'stated',
+        'OFAC lists these addresses as belonging to the entry. Tesserae holds no ledger, so it cannot say what passed through them.',
+        rec.wallets.map((w) => ({ node: walletNode(w.address, w.currency), statement: null, refs: [], basis, strength: 'stated' as const, detail: w.currency })),
+      ),
+    );
+  }
+  if (rec.websites.length) {
+    pivots.push(
+      group(
+        'websites',
+        'Websites it names',
+        'stated',
+        'As the list gives them. Tesserae never contacts them, and a site may have changed hands since.',
+        rec.websites.map((h) => ({ node: { id: entityId('domain', h), kind: 'domain', kindLabel: 'Domain', label: defang(h), officialId: null, indicator: true }, statement: null, refs: [], basis, strength: 'stated' as const })),
+      ),
+    );
+  }
+  const subject = SUBJECT_LABEL[rec.subject].toLowerCase();
+  const programmes = rec.programmes.length ? ` under ${list(rec.programmes.slice(0, 3))}${rec.programmes.length > 3 ? ` and ${rec.programmes.length - 3} more` : ''}` : '';
+  const shared = pivots.filter((g) => g.key.startsWith('imo-') || g.key === 'un').reduce((a, g) => a + g.edges.filter((e) => e.node.kind === 'listing').length, 0);
+  const notes: string[] = [];
+  if (rec.reason) notes.push(`${rec.list === 'uk' ? 'Statement of reasons' : 'The list’s remark'}: ${rec.reason}`);
+  if (rec.measures) notes.push(`Measures: ${rec.measures}`);
+  if (rec.legalAct) notes.push(`Legal act: ${rec.legalAct.title}${rec.legalAct.date ? `, published ${day(rec.legalAct.date)}` : ''}. Only the Official Journal is authentic.`);
+  if (rec.companyImo.length) notes.push(`The list gives IMO ${list(rec.companyImo)} for this company. IMO numbers shipowners and managers too, and these fail the ship check digit, so they are not joined to any ship.`);
+  if (rec.aliases.length) notes.push(`Other names the list gives: ${rec.aliases.slice(0, 12).join('; ')}${rec.aliases.length > 12 ? `; and ${rec.aliases.length - 12} more` : ''}.`);
+  if (rec.subject === 'individual') notes.push('Tesserae does not store dates of birth, document numbers or addresses for people. The official list has them.');
+  notes.push(NO_NAME_MATCH);
+  if (idx.lists.find((l) => l.list === rec.list)?.sample) notes.push(SAMPLE_NOTE);
+  return {
+    verdict:
+      `${rec.name}: ${subject === 'entity' ? 'an entity' : `a ${subject}`} on the ${SANCTION_LIST_NAME[rec.list]}${programmes}, ${listedWhen(rec)}.` +
+      (shared ? ` ${shared === 1 ? 'One other stored list names' : `${shared} entries on other stored lists name`} the same ${rec.imo.length ? 'ship' : 'UN listing'}.` : ''),
+    verdictLevel: 'listed',
+    pivots,
+    notes,
+  };
+}
+
+function unPivots(idx: SanctionsIndex, ref: string, self: SanctionRecord | null): ApiPivotGroup[] {
+  const all = (idx.byUnRef.get(canonicalUnRef(ref)!) ?? []).filter((o) => o !== self);
+  return [
+    group(
+      'un',
+      `UN reference ${canonicalUnRef(ref)}`,
+      'stated',
+      all.length
+        ? 'Each list states that its entry implements this UN listing. Tesserae does not hold the UN list itself.'
+        : 'No other stored list states this UN reference. Tesserae does not hold the UN list itself.',
+      all.map((o) => listingEdge(idx, o, `States UN reference ${o.unRef}.`)).filter((e): e is ApiPivotEdge => !!e),
+    ),
+  ];
+}
+
+export function vesselDossier(idx: SanctionsIndex, value: string): Part | null {
+  const m = /^imo:(\d{7})$/.exec(value);
+  if (!m) return null;
+  const n = m[1]!;
+  const recs = idx.byImo.get(n) ?? [];
+  if (!recs.length) {
+    return {
+      verdict: `No stored sanctions list names IMO ${n}.`,
+      verdictLevel: 'unlisted',
+      pivots: [],
+      notes: ['Being absent from the lists held is not clearance: Tesserae holds three lists, not every authority’s.', ...(idx.lists.some((l) => l.sample) ? [SAMPLE_NOTE] : [])],
+    };
+  }
+  const names = [...new Set(recs.map(shipName))];
+  const lists = [...new Set(recs.map((r) => SANCTION_LIST_NAME[r.list]))];
+  return {
+    verdict: `IMO ${n}${names.length ? ` (${list(names.slice(0, 3))})` : ''}: named on ${list(lists)}.`,
+    verdictLevel: 'listed',
+    pivots: [
+      group(
+        'listings',
+        'Sanctions listings that name it',
+        'stated',
+        'Each list states this IMO number. Names and flags can differ between lists and change over time; the number does not.',
+        recs.map((r) => listingEdge(idx, r, r.countries.length ? `Flag or country given: ${list(r.countries)}.` : null)).filter((e): e is ApiPivotEdge => !!e),
+      ),
+    ],
+    notes: [
+      ...(names.length > 1 ? [`The lists name it ${list(names.map((x) => `“${x}”`))}. Ships are renamed and reflagged, which is why the number is what joins them.`] : []),
+      'Tesserae holds no ship positions yet, so it cannot say where the ship is.',
+    ],
+  };
+}
+
+export function walletDossier(idx: SanctionsIndex, address: string): Part {
+  const recs = idx.byWallet.get(walletKey(address)) ?? [];
+  if (!recs.length) {
+    return {
+      verdict: 'No stored sanctions list names this address.',
+      verdictLevel: 'unlisted',
+      pivots: [],
+      notes: ['Tesserae holds no ledger, so it cannot say whether funds moved to or from a listed address.', ...(idx.lists.some((l) => l.sample) ? [SAMPLE_NOTE] : [])],
+    };
+  }
+  const currencies = [...new Set(recs.flatMap((r) => r.wallets.filter((w) => walletKey(w.address) === walletKey(address)).map((w) => w.currency)))];
+  return {
+    verdict: `${SANCTION_LIST_NAME[recs[0]!.list]} names this ${currencies.join('/')} address on the entry for ${list(recs.map((r) => r.name))}.`,
+    verdictLevel: 'listed',
+    pivots: [group('listings', 'Listings that name it', 'stated', null, recs.map((r) => listingEdge(idx, r)).filter((e): e is ApiPivotEdge => !!e))],
+    notes: [
+      'OFAC gives the currency as a code (XBT is bitcoin, TRX Tron, ETH Ether). The same address form can be valid on more than one chain.',
+      'Tesserae holds no ledger, so it cannot say what passed through the address.',
+    ],
+  };
+}
+
+/** Listings that name a website, for a domain's dossier. */
+export function websiteGroup(idx: SanctionsIndex, domain: string): ApiPivotGroup | null {
+  const recs = idx.byWebsite.get(domain.toLowerCase().replace(/^www\./, '')) ?? [];
+  if (!recs.length) return null;
+  return group(
+    'sanctions',
+    'Sanctions listings that name it as a website',
+    'stated',
+    'The list names the site as the entry’s. That is a statement about who ran it when listed, not about the server today.',
+    recs.map((r) => listingEdge(idx, r)).filter((e): e is ApiPivotEdge => !!e),
+  );
+}

@@ -35,7 +35,45 @@ export const KIND_LABEL: Record<string, string> = {
   asn: 'Network',
   cidr: 'Address range',
   breach: 'Data breach',
+  listing: 'Sanctions listing',
+  vessel: 'Ship',
+  wallet: 'Digital-currency address',
 };
+
+const SANCTION_PAGE: Record<string, string> = {
+  'ofac-sdn': 'https://sanctionslist.ofac.treas.gov/',
+  'uk-sanctions': 'https://www.gov.uk/government/publications/the-uk-sanctions-list',
+  'eu-sanctions': 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions',
+};
+const ORIGIN_TEXT: Record<string, string> = { UK: 'The UK', UN: 'The UN; the UK implements it', 'UK|UN': 'The UK and the UN' };
+const SUBJECT_TEXT: Record<string, string> = { individual: 'A person', entity: 'An entity', vessel: 'A ship', aircraft: 'An aircraft' };
+
+function sanctionFacts(sourceId: string, body: Body): { facts: ApiFact[]; url: string | null } {
+  const list = (v: unknown) => (Array.isArray(v) && v.length ? (v as string[]) : null);
+  const legal = body.legalAct as { title: string; url: string | null; date: string | null } | null;
+  const wallets = Array.isArray(body.wallets) ? (body.wallets as { currency: string; address: string }[]) : [];
+  return {
+    url: legal?.url ?? SANCTION_PAGE[sourceId] ?? null,
+    facts: [
+      f('Entry', body.listId as string, 'mono'),
+      f('Listed as', SUBJECT_TEXT[String(body.subject)] ?? null),
+      f(sourceId === 'uk-sanctions' ? 'Regime' : 'Programmes', list(body.programmes), 'list'),
+      f('Listed on', body.designated as string | null, 'date', { missing: sourceId === 'ofac-sdn' ? 'Not given: OFAC dates the file, not its entries' : 'Not given' }),
+      ...(sourceId === 'uk-sanctions' ? [f('Last changed', body.updated as string | null, 'date')] : []),
+      f('Countries the list gives', list(body.countries), 'list', { missing: 'None given' }),
+      f('UN reference', body.unRef as string | null, 'mono', { missing: 'None stated' }),
+      f('IMO ship numbers', list(body.imo), 'list', { missing: 'None given' }),
+      ...(Array.isArray(body.companyImo) && body.companyImo.length ? [f('IMO company numbers', list(body.companyImo), 'list', { note: 'IMO numbers owners and managers too. These are not joined to any ship.' })] : []),
+      ...(wallets.length ? [f('Digital-currency addresses', wallets.map((w) => `${w.currency} ${w.address}`), 'list')] : []),
+      ...(Array.isArray(body.websites) && body.websites.length ? [f('Websites named', (body.websites as string[]).map(defang), 'list', { note: 'Never contacted.' })] : []),
+      ...(body.measures ? [f('Measures', body.measures as string)] : []),
+      ...(sourceId === 'uk-sanctions' ? [f('Designated by', ORIGIN_TEXT[String(body.origin)] ?? (body.origin as string | null))] : []),
+      ...(legal ? [f('Legal act', `${legal.title}${legal.date ? `, ${legal.date}` : ''}`)] : []),
+      f('Other names', list(body.aliases), 'list', { missing: 'None given' }),
+      ...(body.reason ? [f(sourceId === 'uk-sanctions' ? 'Statement of reasons' : 'Remark', body.reason as string, 'paragraph')] : []),
+    ],
+  };
+}
 
 const ATTACK_TYPE_LABEL: Record<string, string> = {
   group: 'Group',
@@ -349,6 +387,10 @@ export function statementFacts(sourceId: string, body: Body): { facts: ApiFact[]
         ],
       };
     }
+    case 'ofac-sdn':
+    case 'uk-sanctions':
+    case 'eu-sanctions':
+      return sanctionFacts(sourceId, body);
     case 'c2intel-feeds':
       return {
         url: 'https://github.com/drb-ra/C2IntelFeeds',

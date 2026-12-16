@@ -28,11 +28,14 @@ import type { IntelReader } from './reader';
 import { BREACH_LABEL, CLAIM_LABEL, RANSOM_GROUP_LABEL, successorOf, techniqueLabel, THREAT_TYPE_LABEL, type ThreatIndex } from './threat';
 import { date as day, list } from './text';
 import { TIER_LABEL } from './vulns';
+import { listingDossier, listingNode, shipName, vesselDossier, vesselNode, walletDossier, walletNode, websiteGroup, type SanctionsIndex } from './sanctions';
 
 export interface PivotContext {
   r: IntelReader;
   threat: ThreatIndex;
   infra: InfraIndex;
+  /** The sanctions lists held, indexed by what joins them. */
+  sanctions: SanctionsIndex;
   /** Urgency tier and title of a vulnerability Tesserae holds. */
   vuln: (id: string) => { tier: ApiTier; title: string } | null;
   countryName: (iso2: string) => string | null;
@@ -183,6 +186,22 @@ export function nodeFor(ctx: PivotContext, id: string): ApiNode | null {
       return countryNode(ctx, p.value);
     case 'cidr':
       return cidrNode(ctx, p.value);
+    case 'listing': {
+      const rec = ctx.sanctions.byId.get(id);
+      if (rec) return listingNode(rec);
+      if (p.value.startsWith('un:')) return { id, kind: 'listing', kindLabel: 'UN sanctions listing', label: `UN reference ${p.value.slice(3)}`, officialId: p.value.slice(3), indicator: false };
+      return null;
+    }
+    case 'vessel': {
+      const m = /^imo:(\d{7})$/.exec(p.value);
+      if (!m) return { id, kind: 'vessel', kindLabel: KIND_LABEL.vessel ?? 'Ship', label: p.value.replace(/^mmsi:/, 'MMSI '), officialId: null, indicator: false };
+      const rec = ctx.sanctions.byImo.get(m[1]!)?.[0];
+      return vesselNode(m[1]!, rec ? shipName(rec) : null);
+    }
+    case 'wallet': {
+      const rec = ctx.sanctions.byWallet.get(/^0x/i.test(p.value) ? p.value.toLowerCase() : p.value)?.[0];
+      return walletNode(p.value, rec?.wallets.find((w) => w.address.toLowerCase() === p.value.toLowerCase())?.currency);
+    }
     default:
       return { id, kind: p.kind, kindLabel: KIND_LABEL[p.kind] ?? p.kind, label: p.value, officialId: null, indicator: false };
   }
@@ -284,6 +303,9 @@ export function idForQuery(query: string): string | null {
   const q = refang(query.trim());
   if (!q) return null;
   if (parseEntityId(q) && /^[a-z]+:/.test(q)) return q;
+  const imo = /^IMO\s?(\d{7})$/i.exec(q);
+  if (imo) return entityId('vessel', `imo:${imo[1]}`);
+  if (/^0x[0-9a-f]{40}$/i.test(q) || /^(bc|ltc)1[02-9ac-hj-np-z]{25,87}$/.test(q) || /^[13LMT][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(q)) return entityId('wallet', q);
   if (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(q)) {
     const c = canonicalCidr(q);
     return c ? entityId('cidr', c.cidr) : null;
@@ -354,6 +376,12 @@ export function dossier(ctx: PivotContext, input: DossierInput): Omit<ApiDossier
       return { ...base, verdict: 'Tesserae has no investigation for this kind of event yet.', verdictLevel: 'unrecognised', pivots: [] };
     case 'country':
       return { ...base, ...countryDossier(ctx, p.value) };
+    case 'listing':
+      return { ...base, ...listingDossier(ctx.sanctions, id) };
+    case 'vessel':
+      return { ...base, ...(vesselDossier(ctx.sanctions, p.value) ?? { verdict: 'Tesserae holds no ship data keyed by MMSI yet: ships are joined by IMO number.', verdictLevel: 'unlisted' as const, pivots: [] }) };
+    case 'wallet':
+      return { ...base, ...walletDossier(ctx.sanctions, p.value) };
     case 'hash':
       return {
         ...base,
@@ -522,14 +550,25 @@ function domainDossier(ctx: PivotContext, domain: string): Part {
       ),
     );
   }
+  const sanctioned = websiteGroup(ctx.sanctions, d);
+  if (sanctioned) pivots.unshift(sanctioned);
   const victim: string[] = [];
+  if (sanctioned) {
+    const names = sanctioned.edges.map((e) => e.node.label);
+    victim.push(`a sanctions list names it as the website of ${list(names.slice(0, 2))}${names.length > 2 ? ` and ${names.length - 2} more` : ''}`);
+  }
   if (claims.length) victim.push(`RansomLook recorded ${claims.length === 1 ? 'a ransomware claim' : `${claims.length} ransomware claims`} naming it as a victim, the latest by ${claims[0]!.group}, first seen ${day(claims[0]!.discovered)}`);
   if (breaches.length) victim.push(`Have I Been Pwned records ${breaches.length === 1 ? 'a breach' : `${breaches.length} breaches`} of it, the latest added ${day(breaches[0]!.addedDate)}`);
   const victimText = victim.length ? ` ${victim.map((v) => `${v[0]!.toUpperCase()}${v.slice(1)}.`).join(' ')}` : '';
   const victimNote = 'Being named as a victim says nothing against the domain itself.';
 
   if (!c2.length && victim.length) {
-    return { verdict: victimText.trim(), verdictLevel: 'known', pivots, notes: [victimNote, ...(claims.length ? [CLAIM_MEANS] : [])] };
+    return {
+      verdict: victimText.trim(),
+      verdictLevel: sanctioned ? 'listed' : 'known',
+      pivots,
+      notes: [...(claims.length || breaches.length ? [victimNote] : []), ...(claims.length ? [CLAIM_MEANS] : [])],
+    };
   }
   if (!c2.length) return { verdict: 'No stored list names this domain.', verdictLevel: 'unlisted', pivots, notes: [UNLISTED_NOTE] };
   const paths = [...new Set(c2.map((l) => l.host.path).filter(Boolean))];

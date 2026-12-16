@@ -5,6 +5,7 @@
  */
 import {
   buildInfraIndex,
+  buildSanctionsIndex,
   dossier,
   hostsToGuard,
   idForQuery,
@@ -15,6 +16,7 @@ import {
   type InfraIndex,
   type IntelReader,
   type PivotContext,
+  type SanctionsIndex,
 } from '@tesserae/analysis';
 import type { ApiDossier, ApiInfraSummary, ApiLookupResult, ApiLookupService } from '@tesserae/core';
 import { parseEntityId } from '@tesserae/core';
@@ -36,6 +38,22 @@ export class InfraCache {
     const key = `${this.repos.intel.dataVersion()}|${Math.floor(now.getTime() / 300_000)}`;
     if (!this.index || key !== this.key) {
       this.index = buildInfraIndex(r);
+      this.key = key;
+    }
+    return this.index;
+  }
+}
+
+export class SanctionsCache {
+  private key = '';
+  private index: SanctionsIndex | null = null;
+
+  constructor(private readonly repos: Repos) {}
+
+  get(r: IntelReader): SanctionsIndex {
+    const key = String(this.repos.intel.dataVersion());
+    if (!this.index || key !== this.key) {
+      this.index = buildSanctionsIndex(r);
       this.key = key;
     }
     return this.index;
@@ -66,6 +84,7 @@ export interface InvestigateDeps {
   threats: ThreatCache;
   vulns: VulnCache;
   infra: InfraCache;
+  sanctions: SanctionsCache;
   guard: Guard;
   reader: (t?: Date) => IntelReader;
   now: () => Date;
@@ -90,6 +109,7 @@ export function pivotContext(deps: InvestigateDeps, r: IntelReader, t: Date): Pi
     r,
     threat: deps.threats.get(r, t),
     infra: deps.infra.get(r, t),
+    sanctions: deps.sanctions.get(r),
     vuln: (id) => {
       const a = deps.vulns.get(r, t).byId.get(id);
       return a ? { tier: a.summary.tier, title: a.summary.title } : null;

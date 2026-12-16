@@ -18,6 +18,7 @@ import { spamhausDrop, torExits } from './network-lists';
 import { hibpBreaches } from './breaches';
 import { ransomlook } from './ransomware';
 import { ripestat } from './ripestat';
+import { euSanctions, ofacSdn, ukSanctions } from './sanctions';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -60,6 +61,9 @@ export const SOURCES: DefinedSource[] = [
   usgsEarthquakes,
   gdacs,
   gdeltEvents,
+  ofacSdn,
+  ukSanctions,
+  euSanctions,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -70,6 +74,9 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  ofacSdn,
+  ukSanctions,
+  euSanctions,
   hibpBreaches,
   ripestat,
   ransomlook,
@@ -113,6 +120,8 @@ export type { AsnRange, C2Host, CountryRange, ListedIp } from './infrastructure'
 export type { DropNetwork, DropRange, DropRecord, TorExit } from './network-lists';
 export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';
+export type { SanctionList, SanctionRecord, SanctionSubject } from './sanctions';
+export { canonicalUnRef, imoNumbers, listingId, SANCTION_LIST_NAME, vesselId, walletId } from './sanctions';
 export type { ClaimRecord } from './ransomware';
 export { groupId, victimDomain } from './ransomware';
 export type { RipeAsOverview, RipeOrigin, RipePrefixOverview, RipeRecord, RipeRoutingStatus } from './ripestat';

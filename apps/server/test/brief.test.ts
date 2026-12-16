@@ -268,7 +268,8 @@ describe('one missing source', () => {
     } finally {
       await t.close();
     }
-  });
+    // Each case starts a whole app from every bundled sample.
+  }, 30_000);
 });
 
 describe('security of the page and of writes', () => {

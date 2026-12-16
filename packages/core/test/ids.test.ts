@@ -72,6 +72,19 @@ describe('recognise', () => {
     expect(isValidImo('9074729')).toBe(true);
     expect(isValidImo('9074728')).toBe(false);
   });
+
+  it('recognises digital-currency addresses by form, hex and bech32 exactly, base58 as likely', () => {
+    expect(recognise('0x098B716B8Aaf21512996dC57EB0615e2383E2f96')[0]).toMatchObject({ id: 'wallet:0x098b716b8aaf21512996dc57eb0615e2383e2f96', confidence: 'exact' });
+    expect(recognise('bc1qa5wkgaew2dkv56kfvj49j0av5nml45x9ek9hz6')[0]).toMatchObject({ kind: 'wallet', confidence: 'exact' });
+    expect(recognise('TLyRLCNwBhaXkYak1bTFUYTj72crbgN5Vy')[0]).toMatchObject({ kind: 'wallet', confidence: 'likely' });
+    // A 40-digit hex string without 0x is a SHA-1, not an address.
+    expect(recognise('da39a3ee5e6b4b0d3255bfef95601890afd80709').map((r) => r.kind)).toEqual(['hash']);
+  });
+
+  it('keys ships by the kind of number: vessel:imo:…', () => {
+    expect(entityId('vessel', 'IMO:9321304')).toBe('vessel:imo:9321304');
+    expect(recognise('IMO9321304')[0]).toMatchObject({ id: 'vessel:imo:9321304' });
+  });
 });
 
 describe('defanging', () => {
