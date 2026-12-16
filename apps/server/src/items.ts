@@ -103,6 +103,8 @@ function journalFor(repos: Repos, r: IntelReader, id: string, watched: boolean):
       summary: j.summary,
       significance: j.significance,
       watched,
+      // This journal is the item's own, so the change is about it directly.
+      via: null,
     };
   });
 }

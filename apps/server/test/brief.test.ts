@@ -180,7 +180,7 @@ describe('trends', () => {
   it('builds every trend, marks unfinished periods, and gives a baseline only where the data holds one', async () => {
     const t = await s.get<ApiTrends>('/api/brief/trends');
     expect(t.failed).toEqual([]);
-    expect(t.trends.map((x) => x.key).sort()).toEqual(['kev-weekly', 'kp-3h', 'launches-weekly', 'objects-monthly', 'quakes-daily']);
+    expect(t.trends.map((x) => x.key).sort()).toEqual(['claims-daily', 'kev-weekly', 'kp-3h', 'launches-weekly', 'objects-monthly', 'quakes-daily']);
     for (const tr of t.trends) {
       expect(tr.series.length).toBeGreaterThan(3);
       expect(tr.method.length).toBeGreaterThan(20);
@@ -190,6 +190,7 @@ describe('trends', () => {
     const kev = t.trends.find((x) => x.key === 'kev-weekly')!;
     expect(kev.baseline?.label).toMatch(/Median week/);
     expect(t.trends.find((x) => x.key === 'quakes-daily')!.baseline).toBeNull();
+    expect(t.trends.find((x) => x.key === 'claims-daily')!.baseline).toBeNull();
   });
 });
 

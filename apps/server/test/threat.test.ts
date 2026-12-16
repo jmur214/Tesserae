@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ApiBreaches, ApiDossier, ApiItem, ApiRansomware, ApiSearch, ApiThreatLandscape } from '@tesserae/core';
+import type { ApiBreaches, ApiDossier, ApiInternetHealth, ApiItem, ApiNews, ApiRansomware, ApiSearch, ApiThreatLandscape } from '@tesserae/core';
 import { defang } from '@tesserae/core';
 import { REPO_ROOT, SOURCES, listSamples, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
@@ -211,6 +211,22 @@ describe('exposure: leak-site claims and breaches', () => {
     // A victim named by its domain is shown defanged, never as a link.
     expect(r.recent.map((c) => c.node.label)).toContain('IPHOST[.]GR');
     expect(r.notes.join(' ')).toContain('without checking it');
+    // Per UTC day, checked against Python's zoneinfo: RansomLook's dates are Luxembourg time, so a post just after
+    // midnight there falls on the day before in UTC (16 Dec holds 68 in UTC, 69 by RansomLook's own dates).
+    const t = r.trend!;
+    expect(t.series.map((p) => [p.start.slice(0, 10), p.value, p.partial])).toEqual([
+      ['2026-12-09', 56, true],
+      ['2026-12-10', 103, false],
+      ['2026-12-11', 46, false],
+      ['2026-12-12', 51, false],
+      ['2026-12-13', 27, false],
+      ['2026-12-14', 43, false],
+      ['2026-12-15', 82, false],
+      ['2026-12-16', 68, true],
+    ]);
+    expect(t.series.reduce((n, p) => n + p.value, 0)).toBe(r.total);
+    expect(t.baseline).toBeNull();
+    expect(t.note).toContain('no sector or country');
   });
 
   it('shows a group’s claims as RansomLook states them, and a shared name only as a weak link', async () => {
@@ -246,6 +262,47 @@ describe('exposure: leak-site claims and breaches', () => {
     const claim = groupOf(victim, 'claims')!.edges[0]!;
     const detail = await investigate(claim.node.id);
     expect(detail.verdict).toMatch(/^2027 dataleaks claims “farrer\[\.\]co\[\.\]uk” on its leak site/);
+  });
+});
+
+describe('news: what headlines name', () => {
+  it('lists headlines in the week to the newest stored one that name something held, by ID or by name', async () => {
+    const n = await get<ApiNews>('/api/threats/news');
+    expect([n.from, n.to, n.headlines, n.naming]).toEqual(['2026-12-04T19:44:00.000Z', '2026-12-11T19:44:00.000Z', 96, 8]);
+    expect(n.basis.map((b) => b.sourceId)).not.toContain('msrc-update-guide');
+    const by = (title: string) => n.items.find((i) => i.title.startsWith(title))!;
+    expect(by('Fortra Revokes').mentions).toEqual([{ text: 'Cobalt Strike', how: 'name', refs: [expect.objectContaining({ id: 'attack:S0154', kind: 'Malware (ATT&CK)' })] }]);
+    // Two entries carry the name; both are listed and neither is chosen.
+    expect(by('ShinyHunters FBI breach').mentions[0]!.refs.map((r) => r.id)).toEqual(['attack:G1057', 'actor:misp:d4fd0a30-15d4-4dfd-bf98-beff5fe34c33']);
+    // "Patchwork" is an everyday word, so only the malware is found.
+    expect(by('Patchwork Hackers').mentions.map((m) => m.text)).toEqual(['BADNEWS']);
+    expect(by('CVE-2026-142748 (NemesIIS)').mentions.map((m) => [m.text, m.how])).toEqual([
+      ['CVE-2026-142748', 'identifier'],
+      ['CVE-2026-145705', 'identifier'],
+    ]);
+    expect(n.notes.join(' ')).toMatch(/names that are everyday words.*are not looked for/);
+  });
+
+  it('shows the headlines that use an entry’s name in its dossier, and how many others carry the name', async () => {
+    const qilin = await get<ApiItem>(`/api/items/${encodeURIComponent('attack:S1242')}`);
+    expect(qilin.threat!.news).toEqual([
+      expect.objectContaining({ sourceId: 'krebsonsecurity', title: 'Who Runs the Ransomware Group Qilin?', matched: 'Qilin', how: 'name', sharedWith: 1, dated: true }),
+    ]);
+    const cobalt = await get<ApiItem>(`/api/items/${encodeURIComponent('attack:S0154')}`);
+    expect(cobalt.threat!.news.map((h) => h.matched)).toEqual(['Cobalt Strike']);
+    // APT29 is not named in any stored headline.
+    const apt29 = await get<ApiItem>(`/api/items/${encodeURIComponent('attack:G0016')}`);
+    expect([apt29.threat!.news, apt29.threat!.newsTotal]).toEqual([[], 0]);
+  });
+});
+
+describe('internet health', () => {
+  it('says plainly that a fresh copy holds no outage data, how to collect it, and why routing incidents are missing', async () => {
+    const h = await get<ApiInternetHealth>('/api/internet-health');
+    expect(h.outages).toMatchObject({ state: 'not-held', basis: null, items: [], countryEvents: 0 });
+    expect(h.outages.notes.join(' ')).toContain('pnpm capture ioda');
+    expect(h.routing.state).toBe('not-collected');
+    expect(h.routing.text).toMatch(/CLOUDFLARE_RADAR_TOKEN.*GRIP.*academic and educational use only/);
   });
 });
 

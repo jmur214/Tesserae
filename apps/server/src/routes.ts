@@ -1,6 +1,6 @@
 /** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
-import { KIND_LABEL, RULES, attackKindLabel, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
-import type { ApiAttentionList, ApiChanges, ApiItem, ApiLaunches, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiSpaceWeather, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
+import { KIND_LABEL, NEWS_METHOD, NEWS_SOURCES, RULES, attackKindLabel, internetHealth, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import type { ApiAttentionList, ApiChanges, ApiInternetHealth, ApiItem, ApiLaunches, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiSpaceWeather, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
 import { defang, recognise } from '@tesserae/core';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
@@ -52,6 +52,8 @@ export function briefRoutes(
   });
 
   app.get('/api/brief/attention', async (): Promise<ApiAttentionList> => attention(ruleContext(now())));
+
+  app.get('/api/internet-health', async (): Promise<ApiInternetHealth> => internetHealth(ruleContext(now())));
 
   app.get<{ Querystring: { all?: string } }>('/api/brief/changes', async (req): Promise<ApiChanges> => {
     const t = now();
@@ -109,6 +111,8 @@ export function briefRoutes(
     tiers: TIER_ORDER.map((t) => ({ tier: t, label: TIER_LABEL[t], rule: TIER_RULE[t] })),
     vulnMethod: VULN_METHOD,
     vulnSources: VULN_SOURCES.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
+    newsMethod: NEWS_METHOD,
+    newsSources: NEWS_SOURCES.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
   }));
 
   app.get('/api/watches', async (): Promise<ApiWatches> => {

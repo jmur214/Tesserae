@@ -498,6 +498,9 @@ export interface ApiMethods {
   /** How the tiers are worked out, paragraph by paragraph. */
   vulnMethod: string[];
   vulnSources: { id: string; name: string }[];
+  /** How security headlines are matched to the things they name. */
+  newsMethod: string[];
+  newsSources: { id: string; name: string }[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -916,6 +919,10 @@ export interface ApiThreatDetail {
   misp: ApiThreatLink[];
   /** Other things that share one of this one's names. Sharing a name is not evidence of being the same. */
   sameName: ApiThreatLink[];
+  /** Stored headlines that use one of its names or its identifier, newest first, at most ten. Matched by name only. */
+  news: ApiNewsHeadline[];
+  /** All such headlines, however many are listed. */
+  newsTotal: number;
   /** What the stored data cannot show, said plainly. */
   notes: string[];
 }
@@ -957,6 +964,8 @@ export interface ApiRansomware {
   groups: { node: ApiNode; claims: number; latest: string }[];
   /** The newest claims. A victim named by a domain is defanged. */
   recent: { node: ApiNode; group: ApiNode; discovered: string }[];
+  /** Claims first seen per UTC day. */
+  trend: ApiTrend | null;
   notes: string[];
 }
 
@@ -983,6 +992,80 @@ export interface ApiBreaches {
   /** The newest addition: the end of the window. */
   to: string | null;
   notes: string[];
+}
+
+/** Something a headline names, found by the pattern of its identifier or by one of its names. */
+export interface ApiNewsMention {
+  /** The words as the headline has them; an identifier may come from the feed's own summary instead. */
+  text: string;
+  how: 'identifier' | 'name';
+  /**
+   * Everything that carries this identifier or name. A name can belong to more than one
+   * entry; sharing a name is not evidence of being the same, so none is chosen.
+   */
+  refs: { id: string; officialId: string; label: string; kind: string }[];
+}
+
+export interface ApiNewsItem {
+  /** The stored event's ID. */
+  id: string;
+  sourceId: string;
+  publisher: string;
+  title: string;
+  url: string | null;
+  /** The publisher's own time, or when Tesserae first held it where the feed gives none. */
+  time: string;
+  dated: boolean;
+  mentions: ApiNewsMention[];
+}
+
+export interface ApiNews {
+  /** One per news feed that holds headlines. */
+  basis: ApiBasis[];
+  /** The window ends at the newest stored headline, not at the present. */
+  from: string | null;
+  to: string | null;
+  windowDays: number;
+  /** Headlines in the window, and how many of them name something Tesserae holds. */
+  headlines: number;
+  naming: number;
+  /** Headlines in the window that name something, newest first. */
+  items: ApiNewsItem[];
+  notes: string[];
+}
+
+/** Internet health: country outages from IODA, and what is not yet shown, said plainly. */
+export interface ApiInternetHealth {
+  outages: {
+    /** Held: IODA data is stored. Not held: none has been collected on this computer. */
+    state: 'held' | 'not-held';
+    basis: ApiBasis | null;
+    /** Countries the outage rule raises, most serious first, as the brief lists them. */
+    items: ApiAttention[];
+    /** Country-level outage events stored, and the countries with one under way at the data time (any signal, any length). */
+    countryEvents: number;
+    countriesUnderWay: number;
+    regionEvents: number;
+    notes: string[];
+  };
+  /** Routing hijacks and leaks: not collected yet, and why. */
+  routing: { state: 'not-collected'; text: string };
+}
+
+/** A headline that uses one of an entry's names or its identifier. */
+export interface ApiNewsHeadline {
+  id: string;
+  sourceId: string;
+  publisher: string;
+  title: string;
+  url: string | null;
+  time: string;
+  dated: boolean;
+  /** The name or identifier the headline uses. */
+  matched: string;
+  how: 'identifier' | 'name';
+  /** How many other entries carry the same name. */
+  sharedWith: number;
 }
 
 /* ------------------------------------------------------------------ */

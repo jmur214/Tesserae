@@ -220,6 +220,18 @@ None of the three is used.
 | Have I Been Pwned breach catalogue | Breach list (M4) | Keyless | Yes (CC BY 4.0: a visible credit with a link to haveibeenpwned.com is shown) | Live (D) | **Sorted alphabetically by name.** Sort on the added date. Descriptions are HTML: render as text. Captured 2026-12-16: 1,062 breaches, newest added 12 Dec. Counts are accounts in HIBP's copy, not people. The breach date is HIBP's estimate and often only a month; the added date can be years later. Flags (unverified, fabricated, spam list, malware, stealer log, sensitive) are shown in plain words. |
 | News feeds | Headlines, links, short summaries, extracted entities | RSS/Atom | Headline and link only: bundled samples have the elements carrying article text removed, the rest verbatim; at most 200 items. NCSC (Open Government Licence) is bundled whole. | Live (D) | Publisher terms not individually read. Timestamps carry mixed time-zone offsets and RFC 2822 zone names (GMT): normalise to UTC before sorting. Microsoft's feed holds about 5,900 items. |
 
+**Names in headlines (M4).** Headlines are matched against ATT&CK, MISP and
+RansomLook names, conservatively: whole words in exact case, the longer of two
+overlapping names wins, and a one-word name is looked for only if it is rare in
+English (`scripts/plain-names.py`, which writes
+`packages/analysis/src/gazetteer/plain-names.json`). On the 2026-12-11
+captures, a naive match tied "Play" to "Universal Plug and Play" in Microsoft's
+notices and "Chaos" to a Chaos ransomware story, while ATT&CK's Chaos is a
+Linux backdoor. Of 96 headlines in the week to 11 December, 8 name something
+held: five by vulnerability ID, three by name (ShinyHunters, Cobalt Strike,
+BADNEWS). Microsoft's update guide is left out of the news panel, since each
+item is one vulnerability notice.
+
 **CISA's advisories feed refuses automated clients** (its bot protection
 returned "Access Denied" on a direct fetch, while CISA's KEV file on the same
 host downloaded normally). Advisories come from CISA's GitHub repository

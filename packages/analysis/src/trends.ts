@@ -4,9 +4,9 @@
  * ever invented: a 7-day feed gets none.
  */
 import type { ApiTrend, ApiTrends } from '@tesserae/core';
-import type { KevRecord, KpPoint, LaunchRecord, SatcatRecord } from '@tesserae/sources';
+import type { ClaimRecord, KevRecord, KpPoint, LaunchRecord, SatcatRecord } from '@tesserae/sources';
 import { basisOf, type IntelReader } from './reader';
-import { DAY } from './text';
+import { DAY, date } from './text';
 
 const median = (xs: number[]) => {
   if (!xs.length) return 0;
@@ -177,8 +177,39 @@ function objectsMonthly(r: IntelReader): ApiTrend | null {
   };
 }
 
+/** Leak-site claims by the UTC day RansomLook first saw them, over the 7 days its list covers. */
+export function claimsDaily(r: IntelReader): ApiTrend | null {
+  const src = r.source('ransomlook');
+  const st = r.endpoint<ClaimRecord>('ransomlook', 'recent');
+  if (!src || !st || !st.records.length) return null;
+  const series = bucket(
+    st.records.map((c) => c.discovered),
+    st.obtainedAt,
+    8,
+    dayStart,
+    nextDay,
+  );
+  // The first day is cut by the list's 7-day edge.
+  series[0]!.partial = true;
+  const last = series.at(-1)!;
+  return {
+    key: 'claims-daily',
+    domain: 'cyber',
+    title: 'Ransomware leak-site claims',
+    unit: 'claims first seen per day',
+    window: 'Daily (UTC), the 7 days RansomLook’s list covers',
+    series,
+    latest: { label: `${date(last.start)}${last.partial ? ', part of the day' : ''}`, value: last.value },
+    baseline: null,
+    note: 'The list covers 7 days only, so there is no baseline. Both end days are partial. RansomLook gives no sector or country for a victim, so none is shown.',
+    basis: basisOf(src, { dataTime: st.dataTime }),
+    method: 'Counts claims by the time RansomLook first saw each post, not the time of any attack. Groups post in bursts, often weeks after an attack.',
+  };
+}
+
 const TRENDS: { key: string; run: (r: IntelReader) => ApiTrend | null }[] = [
   { key: 'kev-weekly', run: kevWeekly },
+  { key: 'claims-daily', run: claimsDaily },
   { key: 'quakes-daily', run: quakesDaily },
   { key: 'kp-3h', run: kp3h },
   { key: 'launches-weekly', run: launchesWeekly },

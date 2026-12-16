@@ -3,7 +3,7 @@
  * services. Both are about victims, never about hostile infrastructure, and
  * both are counted by the stored list's own window, never by today.
  */
-import type { ApiBreaches, ApiRansomware } from '@tesserae/core';
+import type { ApiBreaches, ApiRansomware, ApiTrend } from '@tesserae/core';
 import { defang } from '@tesserae/core';
 import { groupId } from '@tesserae/sources';
 import { breachFlags, breachNode, claimNode, ransomGroupNode } from './pivot';
@@ -11,7 +11,7 @@ import type { ThreatIndex } from './threat';
 
 const DAY_MS = 86_400_000;
 
-export function ransomwareSummary(t: ThreatIndex): ApiRansomware {
+export function ransomwareSummary(t: ThreatIndex, trend: ApiTrend | null = null): ApiRansomware {
   const claims = [...t.claimsByUuid.values()].sort((a, b) => b.discovered.localeCompare(a.discovered));
   const groups = [...t.ransomGroups]
     .map(([id, g]) => ({ node: ransomGroupNode(id, g.name), claims: g.claims.length, latest: g.claims[0]!.discovered }))
@@ -29,6 +29,7 @@ export function ransomwareSummary(t: ThreatIndex): ApiRansomware {
     to: claims[0]?.discovered ?? null,
     groups: groups.slice(0, 6),
     recent: claims.slice(0, 4).map((c) => ({ node: claimNode(c), group: ransomGroupNode(groupId(c.group), c.group), discovered: c.discovered })),
+    trend,
     notes,
   };
 }

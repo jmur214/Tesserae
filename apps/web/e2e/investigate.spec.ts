@@ -140,12 +140,36 @@ test.describe('investigate', () => {
     await expect(page.getByText(/which it dates to 22 Oct 2026/)).toBeVisible();
     await page.goBack();
 
+    // Headlines that name something held: by ID or by name, with a shared name never resolved to one entry.
+    const news = page.getByRole('region', { name: 'Named in security news' });
+    await news.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+      window.scrollBy(0, -(document.querySelector('header')?.getBoundingClientRect().height ?? 0) - 16);
+    });
+    await expect(news).toContainText('8 of 96 headlines name');
+    await expect(news).toContainText('“ShinyHunters”, a name 2 entries carry');
+    await expect(news.getByRole('link', { name: /^Cobalt Strike/ })).toHaveAttribute('href', '/investigate?q=attack%3AS0154');
+    await expect(news.getByRole('link', { name: /^Fortra Revokes/ })).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(news).toContainText('are not looked for');
+    // Internet health: a fresh copy holds no IODA data, and says so and how to collect it.
+    const health = page.getByRole('region', { name: 'Internet health' });
+    await expect(health).toContainText('No outage data is stored');
+    await expect(health).toContainText('pnpm capture ioda');
+    await expect(health).toContainText('CLOUDFLARE_RADAR_TOKEN');
+    await shot(page, 'news', info.project.name);
+
     await page.goto('/cyber?open=attack%3AG0016');
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: 'APT29' })).toBeVisible();
     await expect(panel.getByRole('link', { name: /Investigate and pivot from here/ })).toBeVisible();
     await expect(panel).toContainText('CVE-2019-19781');
     await shot(page, 'threat-detail', info.project.name);
+
+    // A dossier lists headlines that use one of its names, and says how many others carry the name.
+    await page.goto('/cyber?open=attack%3AS1242');
+    const named = page.getByRole('dialog').getByRole('region', { name: 'Named in news' });
+    await expect(named).toContainText('Who Runs the Ransomware Group Qilin?');
+    await expect(named).toContainText('uses “Qilin”, a name one other entry also carries');
     expect(w.external).toEqual([]);
     expect(w.problems).toEqual([]);
   });

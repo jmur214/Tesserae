@@ -15,6 +15,8 @@ import type {
   ApiThreatLandscape,
   ApiRansomware,
   ApiBreaches,
+  ApiNews,
+  ApiInternetHealth,
   ApiInfraSummary,
   ApiItem,
   ApiLaunches,
@@ -114,6 +116,8 @@ export const useRadio = () => useQuery({ queryKey: ['orbit', 'radio'], queryFn: 
 export const useThreats = () => useQuery({ queryKey: ['threats'], queryFn: () => get<ApiThreatLandscape>('/api/threats'), refetchInterval: BRIEF_REFRESH });
 export const useRansomware = () => useQuery({ queryKey: ['threats', 'ransomware'], queryFn: () => get<ApiRansomware>('/api/threats/ransomware'), refetchInterval: BRIEF_REFRESH });
 export const useBreaches = () => useQuery({ queryKey: ['threats', 'breaches'], queryFn: () => get<ApiBreaches>('/api/threats/breaches'), refetchInterval: BRIEF_REFRESH });
+export const useNews = () => useQuery({ queryKey: ['threats', 'news'], queryFn: () => get<ApiNews>('/api/threats/news'), refetchInterval: BRIEF_REFRESH });
+export const useInternetHealth = () => useQuery({ queryKey: ['internet-health'], queryFn: () => get<ApiInternetHealth>('/api/internet-health'), refetchInterval: BRIEF_REFRESH });
 export const useInfra = () => useQuery({ queryKey: ['infra'], queryFn: () => get<ApiInfraSummary>('/api/infrastructure'), refetchInterval: BRIEF_REFRESH });
 export const useDossier = (q: string | null, from: string | null) =>
   useQuery({

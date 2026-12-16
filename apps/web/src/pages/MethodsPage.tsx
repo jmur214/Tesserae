@@ -119,6 +119,7 @@ export function MethodsPage() {
 
       <RulesPanel />
       <TiersPanel />
+      <NewsPanel />
 
       <Panel title="Kinds of evidence" subtitle="Findings count how many independent kinds support them, not how many sources.">
         <dl className={s.terms}>
@@ -204,6 +205,37 @@ function TiersPanel() {
       <p className={s.ruleSources}>
         Reads:{' '}
         {q.data?.vulnSources.map((src, i) => (
+          <span key={src.id}>
+            {i > 0 && ', '}
+            <button type="button" className="linklike" onClick={() => setParam('open', `source:${src.id}`)}>
+              {src.name}
+            </button>
+          </span>
+        ))}
+      </p>
+    </Panel>
+  );
+}
+
+/** How headlines are matched to what they name, from the text the matcher carries in code. */
+function NewsPanel() {
+  const q = useMethods();
+  return (
+    <Panel
+      title="Names in news headlines"
+      subtitle="How the Cyber screen and each dossier find what a headline names."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      <div className={s.body}>
+        {q.data?.newsMethod.map((m) => (
+          <p key={m}>{m}</p>
+        ))}
+      </div>
+      <p className={s.ruleSources}>
+        Reads:{' '}
+        {q.data?.newsSources.map((src, i) => (
           <span key={src.id}>
             {i > 0 && ', '}
             <button type="button" className="linklike" onClick={() => setParam('open', `source:${src.id}`)}>

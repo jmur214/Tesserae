@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M3 complete; M4 is next*
+*Plan v1 · 2026-12-11 · Status: M0 to M4 complete; M5 is next*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -793,6 +793,78 @@ Deviations and what is not done, with the reason:
   techniques → vulnerabilities works on real sample data.
 - Passive-only tests pass (section 3.5).
 - No two actors or malware families are merged by name.
+
+**Outcome (2026-12-16)**
+
+All three checks pass on the bundled samples, in the server tests and in the
+browser on desktop and phone.
+
+- **The pivot chain.** 1.117.74.144 is the first address on the stored
+  command-and-control list ("Possible Cobaltstrike C2 IP"). The offline
+  network table places it in AS45090; that network holds 35 other listed
+  hosts; the list names Cobalt Strike (S0154); ATT&CK 20.1 says APT29
+  (G0016) uses it; APT29 uses Exploit Public-Facing Application (T1190); and
+  ATT&CK's text for that link names CVE-2019-19781, which opens with its
+  urgency tier. Every step shows its source and how the link was made.
+- **Passive only.** The gateway refuses any request to the host being
+  investigated, whichever source asks, and pinned hosts stay guarded across
+  restarts. Indicators are defanged and never links, names are never resolved,
+  and the dossier is served under a policy that allows its own origin only.
+  The one lookup service, RIPEstat, is asked only when you press its button,
+  never while Local only is on (the default), never about a domain, and the
+  panel says what RIPE NCC learns before anything is sent.
+- **No merging by name.** ATT&CK's APT29 and MISP's APT29 stay two entries
+  with MISP's stated link between them; a group and a piece of malware that
+  share an other name stay apart; a MISP actor linked to several ATT&CK groups
+  shows each link as MISP's statement. Leak-site groups and names found in
+  news headlines are weak links: where a name belongs to several entries, all
+  are listed and none is chosen.
+
+Also built: Cases v0 with STIX 2.1 and MISP export (each object checked
+against the official OASIS schemas), Tor exits, Spamhaus DROP and ASN-DROP,
+Have I Been Pwned's breach catalogue, RansomLook's leak-site claims with a
+per-day trend, names and identifiers extracted from security headlines, and an
+internet-health panel.
+
+What building against real data changed:
+
+- **RansomLook writes Luxembourg time with no zone.** Converted with the
+  zone's own rules, 16 December holds 68 claims in UTC, not the 69 its own
+  dates suggest. RansomLook gives no sector or country for a victim, so the
+  trend is per day and per group only, and the panel says so.
+- **Everyday words are threat names.** Matched naively, "Play" (a ransomware
+  group) hit "Universal Plug and Play" in Microsoft's notices, "Castle" hit
+  Google's "PLUME CASTLE", and a story about Chaos ransomware hit ATT&CK's
+  Chaos, a different, Linux backdoor. One-word names are now looked for only
+  if they are rare in English (838 kept, 208 left out), and the longer of two
+  overlapping names wins, so "Cobalt Strike" is not also the group "Cobalt".
+- **A range changes hands.** RIPEstat shows 45.9.168.0/24, on Spamhaus DROP,
+  first announced by AS64487 in July 2020 and by AS211619 now; the lookup
+  says so rather than showing only the current network.
+- **ATT&CK was restructured twice in the year.** T1150 was revoked by
+  T1547.011, itself revoked by T1647; MISP's Charming Kitten still names
+  G0058, which ATT&CK revoked into G0059. Links follow every hop and say so.
+- **A breach is added long after it happens.** HIBP's DoorDash (2026) breach
+  dates to 22 October and was added on 7 December; both dates are shown, and
+  the window counts additions, not breaches.
+- **A browser test was flaky on the phone** because a row scrolled into view
+  ended up under the fixed bottom bar. Content now stops clear of the sticky
+  header and the bottom bar, which also helps keyboard users.
+
+Deviations and what is not done, with the reason:
+
+- **No abuse.ch data in the bundle.** ThreatFox, URLhaus and MalwareBazaar
+  now need a key and do not allow redistribution, so the offline view uses
+  the keyless lists (C2IntelFeeds, IPsum, Spamhaus DROP, Tor exits).
+- **Routing hijacks and leaks are not shown.** Cloudflare Radar needs a
+  token (key 4), and its reader waits for a real captured response. GRIP is
+  for academic and educational use only. The panel says both.
+- **Outages are not in the offline view.** IODA's terms do not allow sharing
+  captures, so a fresh copy says how to collect them; shutdowns are not told
+  apart from other outages.
+- **News is matched on headlines only**, since article text is not stored, so
+  a story whose headline does not use the name is missed. Names that are
+  everyday words are missed on purpose.
 
 ### M5 · Geopolitics and the map
 

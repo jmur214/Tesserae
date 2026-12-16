@@ -1,10 +1,13 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { useBreaches, useInfra, useRansomware, useThreats } from '../../api';
+import type { ApiNewsMention } from '@tesserae/core';
+import { useBreaches, useInfra, useInternetHealth, useNews, useRansomware, useThreats } from '../../api';
 import { Basis } from '../../components/Basis';
 import { Indicator } from '../../components/Indicator';
 import { Panel } from '../../components/Panel';
+import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
+import { TrendChart } from '../../components/TrendChart';
 import { Link, setParam } from '../../router';
 import s from './Threat.module.css';
 
@@ -169,6 +172,11 @@ function Ransomware() {
           <p className={s.headline}>
             {num(d.total)} claims from {num(d.groupCount)} groups, first seen between {calendarDate(d.from)} and {calendarDate(d.to)}
           </p>
+          {d.trend && (
+            <div className={s.trend}>
+              <TrendChart trend={{ ...d.trend, title: 'Claims first seen per day' }} showBasis={false} />
+            </div>
+          )}
           <h3 className={s.sub}>Groups posting the most</h3>
           <ol className={s.networks}>
             {d.groups.map((g) => (
@@ -274,6 +282,162 @@ function Breaches() {
   );
 }
 
+/** What a headline names. A name several entries carry links to each, and none is chosen. */
+function Mention({ m }: { m: ApiNewsMention }) {
+  if (m.refs.length === 1) {
+    const r = m.refs[0]!;
+    return (
+      <li>
+        <Link to={investigate(r.id)} className={s.chip}>
+          {m.text}
+          <span className={s.chipMeta}>{r.kind}</span>
+        </Link>
+      </li>
+    );
+  }
+  return (
+    <li className={s.shared}>
+      <span className={s.faint}>“{m.text}”, a name {m.refs.length} entries carry:</span>
+      {m.refs.map((r) => (
+        <Link key={r.id} to={investigate(r.id)} className={s.chip}>
+          {r.label}
+          <span className={s.chipMeta}>{r.kind}</span>
+        </Link>
+      ))}
+    </li>
+  );
+}
+
+/** Security news and research headlines that name a vulnerability, group, software or actor Tesserae holds. */
+function News() {
+  const q = useNews();
+  const d = q.data;
+  const [all, setAll] = useState(false);
+  const rows = d?.items ?? [];
+  const shown = all ? rows : rows.slice(0, 6);
+  return (
+    <Panel
+      title="Named in security news"
+      subtitle={d?.to ? `Headlines from the ${d.windowDays} days to the newest stored one, on ${calendarDate(d.to)}, that name something Tesserae holds.` : undefined}
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : rows.length ? 'ready' : 'empty'}
+      emptyText={d?.headlines ? `None of the ${num(d.headlines)} headlines in the window names something Tesserae holds.` : 'No news feed holds headlines yet.'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      {d && (
+        <>
+          <p className={s.headline}>
+            {num(d.naming)} of {num(d.headlines)} headlines name a vulnerability, group, software or actor
+          </p>
+          <ol className={s.news}>
+            {shown.map((h) => (
+              <li key={h.id}>
+                {h.url ? (
+                  <a href={h.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={s.newsTitle}>
+                    {h.title} <ExternalLink size={12} aria-hidden />
+                  </a>
+                ) : (
+                  <span className={s.newsTitle}>{h.title}</span>
+                )}
+                <span className={s.faint}>
+                  {h.publisher} ·{' '}
+                  {h.dated ? (
+                    <TimeText iso={h.time} />
+                  ) : (
+                    <>
+                      undated, first held <TimeText iso={h.time} />
+                    </>
+                  )}
+                </span>
+                <ul className={s.chips} aria-label="Named in this headline">
+                  {h.mentions.map((m) => (
+                    <Mention key={m.text} m={m} />
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+          {rows.length > shown.length && (
+            <button type="button" className={`linklike ${s.more}`} onClick={() => setAll(true)}>
+              Show all {rows.length}
+            </button>
+          )}
+          {d.notes.map((n) => (
+            <p key={n} className={s.note}>
+              {n}
+            </p>
+          ))}
+          {d.basis.length > 0 && (
+            <p className={s.faint}>
+              From {d.basis.length} news and research feeds; each headline links to its publisher. Every feed’s data time is on the Sources page.
+            </p>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/** Country outages as the brief raises them, and what is not shown yet. */
+function InternetHealth() {
+  const q = useInternetHealth();
+  const d = q.data;
+  const [all, setAll] = useState(false);
+  const items = d?.outages.items ?? [];
+  const shown = all ? items : items.slice(0, 5);
+  return (
+    <Panel
+      title="Internet health"
+      subtitle="Country outages from IODA, raised by the same rule as the brief, and what is not shown yet."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+    >
+      {d && (
+        <>
+          {d.outages.state === 'held' ? (
+            <>
+              <p className={s.headline}>
+                {items.length
+                  ? `${num(items.length)} ${items.length === 1 ? 'country has an outage' : 'countries have an outage'} that meets the bar`
+                  : 'No country has an outage that meets the bar'}
+              </p>
+              <ol className={s.outages}>
+                {shown.map((i) => (
+                  <li key={i.key}>
+                    <SeverityMark level={i.severity} />
+                    <span className={s.outageBody}>
+                      <button type="button" className="linklike" onClick={() => open(i.subjectId)}>
+                        {i.headline}
+                      </button>
+                      <span className={s.faint}>{i.reasons[0]?.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {items.length > shown.length && (
+                <button type="button" className={`linklike ${s.more}`} onClick={() => setAll(true)}>
+                  Show all {items.length}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className={s.headline}>No outage data is stored</p>
+          )}
+          {d.outages.notes.map((n) => (
+            <p key={n} className={s.note}>
+              {n}
+            </p>
+          ))}
+          {d.outages.basis && <Basis basis={d.outages.basis} />}
+          <h3 className={s.sub}>Routing hijacks and leaks</h3>
+          <p className={s.note}>{d.routing.text}</p>
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function RecentCampaigns() {
   const q = useThreats();
   const rows = q.data?.recentCampaigns ?? [];
@@ -358,6 +522,8 @@ export function ThreatLandscape() {
         <OnInfrastructure />
         <Ransomware />
         <Breaches />
+        <News />
+        <InternetHealth />
         <RecentCampaigns />
         <Restructured />
       </div>

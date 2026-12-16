@@ -15,3 +15,5 @@ export * from './infra';
 export * from './pivot';
 export * from './exposure';
 export * from './lookup';
+export * from './news';
+export * from './health';

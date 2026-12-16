@@ -22,17 +22,19 @@ one person, running on their own machine.
 ## Status
 
 Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
-intelligence) and M3 (space) are complete.
+intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
+are complete.
 
-**The Brief** answers the main questions from 31 sources across cyber,
-geopolitics and space:
+**The Brief** answers the main questions from 40 sources across cyber,
+geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
 - A ranked "needs attention" list. Each item gives its reasons, its
   sources and their data times, and the named rule that raised it.
 - What changed since your last visit, and what is due in the next 48 hours.
-- First trends: additions to CISA's exploited list against a 26-week median,
-  daily earthquakes, and the planetary K index against the storm threshold.
+- Trends: additions to CISA's exploited list against a 26-week median,
+  ransomware leak-site claims per day, daily earthquakes, the planetary K
+  index against the storm threshold, launches and objects catalogued.
 
 **The Cyber screen** places every vulnerability the sources mention in one
 urgency tier: Exploited, Weaponised, Likely, Watch, Not assessed or Routine.
@@ -72,6 +74,33 @@ and Tesserae's own, from newer elements. The two differ and both are shown.
   and objects that stay together without being recorded as docked.
 
 ![The Space screen, offline, from stored samples](docs/screenshots/m3/space-desktop.png)
+
+**Investigate** builds a dossier for an address, range, network, domain,
+URL, hash, vulnerability, actor, piece of software or technique from stored
+data only, and pivots from it: an address to its network, the network's
+other listed hosts, the malware a list names, the groups ATT&CK says use it,
+their techniques and the vulnerabilities ATT&CK names. Every link shows its
+source and whether a source stated it or it is weak, such as a shared name.
+Nothing contacts the thing being investigated: indicators are defanged and
+never links, names are never resolved, and the one lookup service
+(RIPEstat) is asked only when you press its button, never while Local only
+is on.
+
+![A pivot from a listed address in Investigate](docs/screenshots/m4/investigate-address-desktop.png)
+
+**The threat landscape** on the Cyber screen: attacker infrastructure from
+keyless lists and the networks that hold it, the software behind listed
+servers, ransomware leak-site claims with a per-day trend, breaches added to
+Have I Been Pwned, security headlines that name a vulnerability, group or
+actor, internet health, and what ATT&CK restructured this year. Actors and
+software are never merged by name; each dossier lists what else shares a
+name and says that is not evidence of being the same.
+
+![Headlines that name something Tesserae holds](docs/screenshots/m4/news-desktop.png)
+
+**Cases** keep what you pin, frozen as each source stated it with its data
+time and a hash of the raw response, with your notes. Cyber objects export as
+STIX 2.1 and MISP, checked against the official schemas.
 
 **The analyst tool** so far:
 

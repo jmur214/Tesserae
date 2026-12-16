@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, setParam } from '../../router';
 import { Basis } from '../Basis';
+import { TimeText } from '../TimeText';
 import { TierMark } from '../TierMark';
 import s from './ThreatDetail.module.css';
 
@@ -277,6 +278,35 @@ export function ThreatDetail({ t, id }: { t: ApiThreatDetail; id: string }) {
           <h3 className={s.title}>{isAttack ? 'MISP actors linked to it' : 'What MISP links it to in ATT&CK'}</h3>
           <p className={s.help}>Each line is MISP’s own statement. Tesserae keeps every one of these separate.</p>
           <LinkList links={t.misp} max={6} />
+        </section>
+      )}
+
+      {t.news.length > 0 && (
+        <section className={s.section} aria-label="Named in news">
+          <h3 className={s.title}>
+            Named in news headlines <span className={s.count}>{t.newsTotal}</span>
+          </h3>
+          <p className={s.help}>
+            Stored headlines that use one of its names. A matching name shows the headline uses it, not that the story is about this entry.
+          </p>
+          <ul className={s.links}>
+            {t.news.map((h) => (
+              <li key={h.id} className={s.same}>
+                {h.url ? (
+                  <a href={h.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+                    {h.title} <ExternalLink size={12} aria-hidden />
+                  </a>
+                ) : (
+                  <span>{h.title}</span>
+                )}
+                <span className={s.faint}>
+                  {h.publisher} · {h.dated ? <TimeText iso={h.time} /> : <>undated, first held <TimeText iso={h.time} /></>} · uses “{h.matched}”
+                  {h.sharedWith > 0 ? `, a name ${h.sharedWith === 1 ? 'one other entry also carries' : `${h.sharedWith} other entries also carry`}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {t.newsTotal > t.news.length && <p className={s.faint}>The {t.news.length} newest of {t.newsTotal} are shown.</p>}
         </section>
       )}
 

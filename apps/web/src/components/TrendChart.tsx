@@ -69,7 +69,8 @@ const TOP = 14;
  * One measure over time as columns. Hover or arrow keys read out a column;
  * the table under it holds every value, so nothing depends on hovering.
  */
-export function TrendChart({ trend }: { trend: ApiTrend }) {
+/** `showBasis` is off where the panel around the chart already names the same source. */
+export function TrendChart({ trend, showBasis = true }: { trend: ApiTrend; showBasis?: boolean }) {
   const [wrap, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const tableId = useId();
@@ -209,7 +210,7 @@ export function TrendChart({ trend }: { trend: ApiTrend }) {
 
       {series.some((p) => p.partial) && <p className={s.legend}>A lighter column is a period that has not finished.</p>}
       {trend.note && <p className={s.note}>{trend.note}</p>}
-      <Basis basis={trend.basis} />
+      {showBasis && <Basis basis={trend.basis} />}
 
       <details className={s.details}>
         <summary>Table and method</summary>

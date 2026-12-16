@@ -1,5 +1,5 @@
 import { Ellipsis, Moon, Sun } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePrefs } from '../prefs';
 import { Link, useLocation } from '../router';
 import { SCREENS, type Screen } from '../screens';
@@ -52,6 +52,23 @@ export function Shell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const isCurrent = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
   const groups = (['overview', 'domains', 'work', 'reference'] as const).map((g) => ({ g, items: SCREENS.filter((x) => x.group === g) }));
+  const top = useRef<HTMLElement>(null);
+  const bottom = useRef<HTMLElement>(null);
+
+  // The header grows with the sample banner and the bottom bar shows only on narrow screens: measure both,
+  // so whatever is scrolled into view stops clear of them (see scroll-padding in base.css).
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const measure = () => {
+      root.setProperty('--shell-top', `${Math.round(top.current?.getBoundingClientRect().height ?? 0)}px`);
+      root.setProperty('--shell-bottom', `${Math.round(bottom.current?.getBoundingClientRect().height ?? 0)}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (top.current) ro.observe(top.current);
+    if (bottom.current) ro.observe(bottom.current);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className={s.app}>
@@ -73,7 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <p className={s.sideFoot}>Receive-only. Passive only. Public sources and your own equipment.</p>
       </aside>
 
-      <header className={s.top}>
+      <header className={s.top} ref={top}>
         <div className={s.topRow}>
           <Link to="/" className={`${s.brand} ${s.topBrand}`} aria-label="Tesserae, home">
             <BrandMark />
@@ -93,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className={s.content}>{children}</div>
       </main>
 
-      <nav className={s.bottomNav} aria-label="Screens">
+      <nav className={s.bottomNav} aria-label="Screens" ref={bottom}>
         {PHONE_TABS.map((p) => {
           const x = SCREENS.find((y) => y.path === p)!;
           const Icon = x.icon;

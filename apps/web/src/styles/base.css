@@ -7,6 +7,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /*
+   * Anything scrolled into view (a focused control, a linked heading) stops clear of
+   * the sticky header and, on a phone, the fixed bottom bar. The shell measures both.
+   */
+  scroll-padding-top: calc(var(--shell-top, 96px) + 8px);
+  scroll-padding-bottom: calc(var(--shell-bottom, 0px) + 8px);
 }
 
 body {

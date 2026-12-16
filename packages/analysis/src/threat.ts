@@ -468,6 +468,8 @@ const EMPTY = {
   attributedTo: [],
   misp: [],
   sameName: [],
+  news: [],
+  newsTotal: 0,
   notes: [],
 } satisfies Partial<ApiThreatDetail>;
 
@@ -549,6 +551,8 @@ function attackDetail(idx: ThreatIndex, attackId: string): ApiThreatDetail | nul
     attributedTo,
     misp,
     sameName: type === 'technique' || type === 'tactic' ? [] : sameNameOf(idx, id, [o.name, ...o.aliases]),
+    news: [],
+    newsTotal: 0,
     notes,
   };
 }
@@ -589,6 +593,8 @@ function mispDetail(idx: ThreatIndex, uuid: string): ApiThreatDetail | null {
     aliases: a.synonyms,
     misp: links.sort((x, y) => typeRank(x.type) - typeRank(y.type) || byLabel(x, y)),
     sameName: sameNameOf(idx, id, [a.name, ...a.synonyms]),
+    news: [],
+    newsTotal: 0,
     notes,
   };
 }
