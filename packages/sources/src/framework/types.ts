@@ -51,6 +51,12 @@ export interface Endpoint {
   /** Not fetched by the scheduler: only by `capture`. */
   captureOnly?: boolean;
   /**
+   * Takes about this long by design, because its requests are spaced out
+   * (snapshots minutes apart). The scheduler runs it alongside other jobs
+   * instead of holding them up.
+   */
+  runsForSeconds?: number;
+  /**
    * Set when the response carries no time of its own and none can be read
    * from its records: says why. The app then shows only when it was
    * obtained, with this reason, and never invents a data time.
@@ -91,8 +97,19 @@ export interface AssembleContext extends FetchContext {
   interest: CveInterest;
 }
 
+/** An area you choose for live sampling of aircraft navigation accuracy: a circle, as the adsb.lol API takes one. */
+export interface GnssArea {
+  name: string;
+  lat: number;
+  lon: number;
+  /** Nautical miles; the API takes at most 250. */
+  radiusNm: number;
+}
+
 export interface CveInterest {
   focus: ReadonlySet<string>;
+  /** The areas you chose for live GNSS sampling, for the endpoint that samples them. */
+  areas?: readonly GnssArea[];
   /**
    * Catalogue numbers worth a request each: objects CelesTrak's
    * close-approach list puts near the crewed stations, the radio satellites

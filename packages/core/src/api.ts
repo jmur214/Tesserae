@@ -1277,7 +1277,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'spoofing' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'gnss-live' | 'spoofing' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1365,9 +1365,10 @@ export interface ApiMapArea {
   /**
    * Published: a shape the source itself publishes. Read from text: a shape
    * Tesserae read from coordinates in the source's text, to be checked
-   * against the words beside it.
+   * against the words beside it. Chosen: an area you chose, such as one
+   * sampled for GNSS interference.
    */
-  drawn: 'published' | 'read-from-text';
+  drawn: 'published' | 'read-from-text' | 'chosen';
   /** The words the shape was read from, or the source's own text for it. */
   words: string;
   /** Further facts the source states, as label and value. */
@@ -1431,6 +1432,36 @@ export interface ApiMapLayer {
   /** The shade steps of a count or share, for the legend; label words a step that is not a plain count. */
   steps: { step: number; from: number; to: number | null; label?: string }[] | null;
   notes: string[];
+}
+
+/** An area sampled for recent GNSS interference. */
+export interface ApiGnssArea {
+  name: string;
+  lat: number;
+  lon: number;
+  /** Nautical miles, as the adsb.lol API takes it. */
+  radiusNm: number;
+}
+
+/** The areas the live GNSS layer samples, and what that costs. */
+export interface ApiGnssAreas {
+  areas: ApiGnssArea[];
+  /** False while the built-in hot spots are used. */
+  chosen: boolean;
+  defaults: ApiGnssArea[];
+  maxAreas: number;
+  minRadiusNm: number;
+  maxRadiusNm: number;
+  /** Requests a day at the current areas: snapshots per run, runs a day, areas. */
+  requestsPerDay: number;
+  /** adsb.lol's stated allowance per address a day, shared with anything else on this network that uses it. */
+  dailyAllowance: number;
+  /** How often a run starts and what one run is. */
+  runEverySeconds: number;
+  snapshots: number;
+  snapshotIntervalSeconds: number;
+  /** True when this server never collects, so nothing is sampled. */
+  offline: boolean;
 }
 
 export interface ApiMapLayers {

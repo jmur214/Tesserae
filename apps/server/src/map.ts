@@ -1,6 +1,7 @@
 /** Map layers: one request per layer, so one that fails leaves the rest drawn. */
 import { MAP_LAYER_IDS, buildCountryIndex, mapLayer, mapLayers, type CountryIndex, type IntelReader, type RuleContext } from '@tesserae/analysis';
-import type { ApiMapLayer, ApiMapLayerId, ApiMapLayers } from '@tesserae/core';
+import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers } from '@tesserae/core';
+import { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, requestsPerDay } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
 import { COUNTRIES_AS_OF, countries, countryAt } from './countries';
 import type { InfraCache } from './investigate';
@@ -25,7 +26,7 @@ export class CountryRangeCache {
 
 export function mapRoutes(
   app: FastifyInstance,
-  deps: { repos: Repos; infra: InfraCache; ranges: CountryRangeCache; ruleContext: (t: Date) => RuleContext; reader: (t?: Date) => IntelReader; now: () => Date },
+  deps: { repos: Repos; infra: InfraCache; ranges: CountryRangeCache; ruleContext: (t: Date) => RuleContext; reader: (t?: Date) => IntelReader; now: () => Date; offline: boolean },
 ): void {
   const ranges = deps.ranges;
   const names = () => new Map(countries().map((c) => [c.iso2, c.name]));
@@ -39,6 +40,40 @@ export function mapRoutes(
       ],
     },
   }));
+
+  const gnssAreas = (): ApiGnssAreas => {
+    const { areas, chosen } = deps.repos.user.gnssAreas();
+    return {
+      areas,
+      chosen,
+      defaults: [...DEFAULT_GNSS_AREAS],
+      maxAreas: SAMPLING_RULE.maxAreas,
+      minRadiusNm: SAMPLING_RULE.minRadiusNm,
+      maxRadiusNm: SAMPLING_RULE.maxRadiusNm,
+      requestsPerDay: requestsPerDay(areas.length),
+      dailyAllowance: ADSB_LIVE_DAILY_REQUESTS,
+      runEverySeconds: RUN_EVERY_SECONDS,
+      snapshots: SAMPLING_RULE.snapshots,
+      snapshotIntervalSeconds: SAMPLING_RULE.intervalSeconds,
+      offline: deps.offline,
+    };
+  };
+
+  /** The areas the live GNSS layer samples. Changes apply from the next run; nothing is fetched now. */
+  app.get('/api/gnss-areas', async () => gnssAreas());
+
+  app.put<{ Body: { areas?: unknown } }>('/api/gnss-areas', async (req, reply) => {
+    const areas = checkGnssAreas(req.body?.areas);
+    if (typeof areas === 'string') return reply.code(400).send({ error: 'bad-areas', message: areas });
+    deps.repos.user.setSetting('gnss-areas', JSON.stringify(areas), deps.now().toISOString());
+    return gnssAreas();
+  });
+
+  /** Back to the built-in hot spots. */
+  app.delete('/api/gnss-areas', async () => {
+    deps.repos.user.clearSetting('gnss-areas');
+    return gnssAreas();
+  });
 
   app.get<{ Params: { id: string } }>('/api/map/layers/:id', async (req, reply): Promise<ApiMapLayer | void> => {
     const id = req.params.id as ApiMapLayerId;

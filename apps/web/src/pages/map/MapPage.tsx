@@ -14,6 +14,7 @@ import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
 import { Link, setParam, useLocation } from '../../router';
 import p from '../Page.module.css';
+import { GnssAreas } from './GnssAreas';
 import { GlyphIcon, WorldMap, type BasemapGeo, type DrawnLayer, type Selection } from './WorldMap';
 import s from './Map.module.css';
 
@@ -104,6 +105,15 @@ function AreaTimes({ a }: { a: ApiMapArea }) {
 }
 
 function AreaBody({ a }: { a: ApiMapArea }) {
+  if (a.drawn === 'chosen')
+    return (
+      <>
+        {a.detail && <p className={s.muted}>{a.detail}</p>}
+        <AreaTimes a={a} />
+        <Facts facts={a.facts} />
+        <p className={s.faint}>An area chosen for sampling, not one the source names. Change the areas under the layer.</p>
+      </>
+    );
   return (
     <>
       {a.detail && <p className={s.muted}>{a.detail}</p>}
@@ -286,6 +296,7 @@ function LayerRow({
             {info.scale ? ` ${info.scale}` : ''}
           </p>
           {layer?.steps && <Steps steps={layer.steps} cells={info.kind === 'cells'} />}
+          {info.id === 'gnss-live' && <GnssAreas />}
           {layer?.state === 'not-held' &&
             layer.notes.map((n, i) => (
               <p key={i} className={s.muted}>
@@ -385,7 +396,11 @@ function ListView({ drawn, countryLayer, countries, onSelect }: { drawn: DrawnLa
                   <span className={s.listMeta}>
                     {a.severity && <SeverityMark level={a.severity} />}
                     {a.detail}
-                    {a.from ? (
+                    {a.drawn === 'chosen' && a.until ? (
+                      <span>
+                        sampled until <TimeText iso={a.until} />
+                      </span>
+                    ) : a.from ? (
                       <span>
                         from <TimeText iso={a.from} />
                       </span>

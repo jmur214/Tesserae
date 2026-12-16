@@ -3,9 +3,10 @@
  *
  *   list                         every source, its status and its samples
  *   samples                      every stored sample and what it holds
- *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b] [--keep-previous]
+ *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b] [--keep-previous] [--keep-raw <dir>]
  *                                fetch live and store as a sample; with --keep-previous the
- *                                sample it replaces moves to history/ (one is kept)
+ *                                sample it replaces moves to history/ (one is kept); --keep-raw
+ *                                also writes the responses an assembled endpoint read, for fixtures
  *   import <source> <endpoint> <file> --url <url> [--headers <curl -D file>]
  *          [--route direct|mirror|intermediary] [--scope bundled|local]
  *                                store a response captured some other way
@@ -13,7 +14,7 @@
  *   check                        parse and check every stored sample
  *   shapes                       write shape fixtures from local-only samples
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -61,6 +62,7 @@ const { positionals, values } = parseArgs({
     route: { type: 'string' },
     notes: { type: 'string' },
     'keep-previous': { type: 'boolean' },
+    'keep-raw': { type: 'string' },
   },
 });
 
@@ -201,6 +203,24 @@ function summarise(source: DefinedSource, endpoint: string, meta: CaptureMeta, r
   );
 }
 
+/**
+ * --keep-raw <dir>: also write each response an assembled endpoint reads,
+ * numbered, with an index of URLs and times. For building test fixtures on
+ * this computer: raw responses can hold what a sample leaves out, so they
+ * are never committed as they are.
+ */
+function keepRaw(): ((url: string, body: Uint8Array) => void) | undefined {
+  const dir = values['keep-raw'];
+  if (!dir) return undefined;
+  mkdirSync(dir, { recursive: true });
+  let k = 0;
+  return (url, body) => {
+    const file = `${String(++k).padStart(3, '0')}.raw`;
+    writeFileSync(join(dir, file), body);
+    appendFileSync(join(dir, 'index.tsv'), `${file}\t${new Date().toISOString()}\t${url}\n`);
+  };
+}
+
 async function cmdCapture() {
   const target = args[0];
   const only = args[1];
@@ -230,6 +250,7 @@ async function cmdCapture() {
             keepNetworksOf: relatedIps(source.manifest.id, true),
             interest: interestFromSamples(),
             keepPrevious: values['keep-previous'] ? 1 : undefined,
+            onResponse: keepRaw(),
           }),
         );
         summarise(source, endpoint.name, out.meta, out.result.records.length, out.result.rejected.length);

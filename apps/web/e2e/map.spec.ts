@@ -187,6 +187,68 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('sampled areas say what their run found, and choosing areas fetches nothing', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map?on=gnss-live');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    await expect(layers.getByLabel('GNSS interference, sampled areas')).toBeChecked();
+    await expect(layers).toContainText(
+      '4 areas sampled from 23:30 to 23:36 UTC on 16 Dec 2026: 2 aircraft of 139 reported their position accuracy dropping from good to poor, too few in any one cell to shade it.',
+    );
+    const areas = layers.getByRole('region', { name: 'Areas sampled' });
+    await expect(areas).toContainText('Built-in hot spots');
+    await expect(areas.getByRole('listitem')).toHaveCount(4);
+    await expect(areas).toContainText('4 areas, 4 snapshots each, every 2 hours: 192 requests a day of adsb.lol’s 500, which every program on this network address shares.');
+    await expect(areas).toContainText('This server runs offline, so nothing is sampled');
+    const map = page.getByRole('img', { name: /World map/ });
+    await expect(map.locator('g[data-tip="The Gulf"]')).toHaveCount(1);
+    await areas.scrollIntoViewIfNeeded();
+    await shot(page, 'map-gnss-live', info.project.name);
+
+    // Each circle opens with what its run found, and says it was chosen, not published.
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'GNSS interference, sampled areas' });
+    await list.getByRole('button', { name: 'The Gulf' }).click();
+    const card = page.getByRole('region', { name: 'Selected: The Gulf' });
+    await expect(card).toContainText('16 reported poor accuracy with no good report before it, so are not judged. 1 of 4 snapshots got no answer.');
+    await expect(card).toContainText('last good at 25.6° N, 55.4° E (2 aircraft); 25.9° N, 52.5° E; 25.9° N, 53.0° E');
+    await expect(card).toContainText('An area chosen for sampling, not one the source names.');
+    await expect(card.getByRole('link')).toHaveCount(0);
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, 'map-gnss-live-area', info.project.name);
+    await card.getByRole('button', { name: 'Close' }).click();
+
+    // Change the areas: the server checks them and states the cost; nothing is fetched now.
+    await areas.getByRole('button', { name: 'Stop sampling Black Sea' }).click();
+    await expect(areas.getByRole('listitem')).toHaveCount(3);
+    await expect(areas).toContainText('Your choice');
+    await expect(areas).toContainText('3 areas, 4 snapshots each, every 2 hours: 144 requests a day');
+    await areas.getByRole('button', { name: 'Add an area' }).click();
+    const form = areas.getByRole('form', { name: 'Add an area' });
+    await form.getByLabel('Name').fill('Eastern Baltic');
+    await form.getByLabel('Latitude').fill('57.5');
+    await form.getByLabel('Longitude').fill('24');
+    await form.getByLabel('Radius, nautical miles').fill('150');
+    await form.getByRole('button', { name: 'Add area' }).click();
+    await expect(areas.getByRole('alert')).toHaveText('Not changed: Eastern Baltic overlaps Baltic, around Kaliningrad: move one or make it smaller, so no aircraft is counted twice.');
+    await form.getByLabel('Name').fill('Northern Red Sea');
+    await form.getByLabel('Latitude').fill('27.5');
+    await form.getByLabel('Longitude').fill('34.5');
+    await form.getByLabel('Radius, nautical miles').fill('100');
+    await form.getByRole('button', { name: 'Add area' }).click();
+    await expect(areas.getByRole('listitem')).toHaveCount(4);
+    await expect(areas).toContainText('100 nautical miles around 27.50° N, 34.50° E');
+    await expect(areas.getByRole('alert')).toHaveCount(0);
+    await areas.getByRole('button', { name: 'Use the built-in hot spots' }).click();
+    await expect(areas).toContainText('Built-in hot spots');
+    await expect(areas.getByRole('listitem')).toHaveCount(4);
+    await expect(areas).toContainText('Black Sea');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    // The one refusal: the overlapping area.
+    expect(w.problems, 'console errors').toEqual(['Failed to load resource: the server responded with a status of 400 (Bad Request)']);
+  });
+
   test('spoofing places say how many aircraft stood at cruise height and how many jumped there, and name none', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');

@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mapLayer, type IntelReader } from '@tesserae/analysis';
-import type { ApiItem, ApiMapLayer, ApiMapLayers } from '@tesserae/core';
+import type { ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers } from '@tesserae/core';
 import { SOURCES, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
@@ -83,7 +83,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'gnss', 'spoofing', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'gnss', 'gnss-live', 'spoofing', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -199,6 +199,55 @@ describe('map layers', () => {
     expect(g.notes.join(' ')).toMatch(/19,587,673 reports from 50,640 of 64,426 aircraft were used; left out were 254,682 relayed by ground stations \(ADS-R\), 137,817 from radar \(TIS-B\), 2,886,880 on the ground, 225,589 stale, 617,712 with no accuracy value, 1 outside the day\./);
     expect(g.notes.join(' ')).toMatch(/release v2026\.12\.15-planes-readsb-prod-0 with rule 2\. .* each of its 2 parts/);
     expect(g.points).toEqual([]);
+  });
+
+  it('draws the newest sampling run of chosen areas, each circle with what its run found', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'gnss-live')).toMatchObject({ kind: 'cells', defaultOn: false, sources: [{ id: 'adsb-live' }] });
+    const g = await layer('gnss-live');
+    expect(g.state).toBe('shown');
+    // 2 + 22 + 48 + 67 aircraft; the two affected are in different cells, one aircraft each, so neither shades its cell.
+    expect(g.summary).toBe('4 areas sampled from 23:30 to 23:36 UTC on 16 Dec 2026: 2 aircraft of 139 reported their position accuracy dropping from good to poor, too few in any one cell to shade it.');
+    expect(g.cells).toEqual([]);
+    expect(g.coverage?.type).toBe('MultiPolygon');
+    expect(g.bases.map((b) => [b.sourceId, b.dataTime])).toEqual([['adsb-live', '2026-12-16T23:36:15.000Z']]);
+    expect(g.areas.map((a) => [a.label, a.drawn, a.shape])).toEqual([
+      ['Baltic, around Kaliningrad', 'chosen', 'circle'],
+      ['Black Sea', 'chosen', 'circle'],
+      ['Eastern Mediterranean', 'chosen', 'circle'],
+      ['The Gulf', 'chosen', 'circle'],
+    ]);
+    const gulf = g.areas[3]!;
+    expect(gulf.detail).toBe('67 aircraft reported their accuracy; none reported it dropping from good to poor; 16 reported poor accuracy with no good report before it, so are not judged. 1 of 4 snapshots got no answer.');
+    expect(Object.fromEntries(gulf.facts.map((f) => [f.label, f.value]))).toMatchObject({
+      Snapshots: '23:32 (74 rows), 23:34 (66 rows), 23:36 (63 rows); 1 got no answer',
+      'readsb says': '4 aircraft lost GNSS or had it badly degraded within 15 minutes before a snapshot; last good at 25.6° N, 55.4° E (2 aircraft); 25.9° N, 52.5° E; 25.9° N, 53.0° E',
+      Circle: '250 nautical miles around 26.00° N, 52.00° E',
+    });
+    // A circle of 72 sides, closed.
+    expect(gulf.geometry.type === 'Polygon' && gulf.geometry.coordinates[0]!.length).toBe(73);
+    expect(g.notes.join(' ')).toMatch(/one affected aircraft alone never shades a cell/);
+    expect(g.notes.join(' ')).toMatch(/Rows used: 295 of 400; left out were 10 placed by multilateration, 1 of other kinds, 91 on the ground, 3 with no accuracy value\./);
+  });
+
+  it('keeps the areas you choose, checked, and costs them in requests', async () => {
+    const get = async () => (await app.inject('/api/gnss-areas')).json<ApiGnssAreas>();
+    const first = await get();
+    expect(first).toMatchObject({ chosen: false, maxAreas: 4, minRadiusNm: 10, maxRadiusNm: 250, requestsPerDay: 192, dailyAllowance: 500, runEverySeconds: 7200, snapshots: 4 });
+    expect(first.areas.map((a) => a.name)).toEqual(['Baltic, around Kaliningrad', 'Black Sea', 'Eastern Mediterranean', 'The Gulf']);
+    const put = (areas: unknown) => app.inject({ method: 'PUT', url: '/api/gnss-areas', payload: { areas } });
+    const ok = await put([{ name: 'Eastern Baltic', lat: 57.5, lon: 24, radiusNm: 150 }]);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json<ApiGnssAreas>()).toMatchObject({ chosen: true, requestsPerDay: 48, areas: [{ name: 'Eastern Baltic', lat: 57.5, lon: 24, radiusNm: 150 }] });
+    const bad = await put([{ name: 'Too wide', lat: 57.5, lon: 24, radiusNm: 400 }]);
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json<{ message: string }>().message).toBe('Too wide: the radius must be from 10 to 250 nautical miles');
+    expect((await get()).areas.map((a) => a.name)).toEqual(['Eastern Baltic']);
+    // None at all is a choice too: nothing is sampled.
+    expect((await put([])).json<ApiGnssAreas>()).toMatchObject({ chosen: true, areas: [], requestsPerDay: 0 });
+    const reset = await app.inject({ method: 'DELETE', url: '/api/gnss-areas' });
+    expect(reset.json<ApiGnssAreas>()).toMatchObject({ chosen: false, requestsPerDay: 192 });
+    expect(contacted).toEqual([]);
   });
 
   it('marks places where two or more aircraft at cruise height reported barely moving, with how many jumped there', async () => {

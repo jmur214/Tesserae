@@ -33,7 +33,7 @@ export function briefRoutes(
   const investigate = { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), sanctions: new SanctionsCache(repos), guard, reader, now };
   investigateRoutes(app, investigate);
   const ranges = new CountryRangeCache(repos);
-  mapRoutes(app, { repos, infra: investigate.infra, ranges, ruleContext, reader, now });
+  mapRoutes(app, { repos, infra: investigate.infra, ranges, ruleContext, reader, now, offline: config.offline });
   geoRoutes(app, { repos, infra: investigate.infra, sanctions: investigate.sanctions, threats, ranges, ruleContext, now });
   const itemOf = (r: StoreReader, t: Date, id: string) =>
     buildItem(

@@ -57,9 +57,10 @@ async function start(opts: { omit?: string[]; webDist?: string } = {}) {
 
 type Ctx = Awaited<ReturnType<typeof start>>;
 let s: Ctx;
+// Loads every bundled sample: as long as the other server tests allow for it.
 beforeAll(async () => {
   s = await start();
-});
+}, 60_000);
 afterAll(async () => s.close());
 
 const KNOWN = new Set(SOURCES.map((x) => x.manifest.id));

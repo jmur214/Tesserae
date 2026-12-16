@@ -22,8 +22,18 @@ export function endpointOf(source: DefinedSource, name: string): Endpoint {
 
 const NO_INTEREST: CveInterest = { focus: new Set() };
 
-export function fetchContext(gateway: EgressGateway, source: DefinedSource, now: Date, interest: CveInterest = NO_INTEREST): AssembleContext {
-  const fetchBytes = async (url: string) => (await gateway.fetch(source.manifest.id, url)).body;
+export function fetchContext(
+  gateway: EgressGateway,
+  source: DefinedSource,
+  now: Date,
+  interest: CveInterest = NO_INTEREST,
+  onResponse?: (url: string, body: Uint8Array) => void,
+): AssembleContext {
+  const fetchBytes = async (url: string) => {
+    const body = (await gateway.fetch(source.manifest.id, url)).body;
+    onResponse?.(url, body);
+    return body;
+  };
   return {
     now,
     interest,
@@ -102,6 +112,8 @@ export interface CaptureOptions {
    * so a start from samples can record real change between two captures.
    */
   keepPrevious?: number;
+  /** Sees each response an assembled endpoint reads, to build test fixtures from. */
+  onResponse?: (url: string, body: Uint8Array) => void;
 }
 
 export async function captureEndpoint(
@@ -113,7 +125,7 @@ export async function captureEndpoint(
   const endpoint = endpointOf(source, endpointName);
   const now = opts.now ?? new Date();
   const keep = opts.keepCves ?? new Set<string>();
-  const ctx = fetchContext(gateway, source, now, opts.interest ?? { focus: keep });
+  const ctx = fetchContext(gateway, source, now, opts.interest ?? { focus: keep }, opts.onResponse);
   if (endpoint.assemble) {
     const capturedAt = new Date().toISOString();
     const a = await endpoint.assemble(ctx);

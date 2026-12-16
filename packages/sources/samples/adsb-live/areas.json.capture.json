@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "adsb-live",
+  "endpoint": "areas",
+  "url": "https://api.adsb.lol/v2/point/",
+  "capturedAt": "2026-12-16T23:29:54.303Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "areas.json",
+  "storedEncoding": "identity",
+  "sha256": "7bc8e3b3142ddfefdefc27ec1478c8b591e38de9941fb6dbec793ec57e296b92",
+  "bytes": 5579,
+  "truncation": null,
+  "dataTime": "2026-12-16T23:36:15.000Z",
+  "notes": "Computed by Tesserae (sampling rule 1) from 16 requests over 4 areas, 2026-12-16T23:30:15.505Z to 2026-12-16T23:36:15.000Z; 6 got no answer. Aircraft addresses were held in memory only."
+}

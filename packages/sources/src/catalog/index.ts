@@ -23,6 +23,7 @@ import { ngaWarnings } from './nav-warnings';
 import { faaTfr } from './faa-tfr';
 import { ucdpCandidate } from './ucdp';
 import { adsbHistory } from './adsb-history';
+import { adsbLive } from './adsb-live';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -72,6 +73,7 @@ export const SOURCES: DefinedSource[] = [
   ngaWarnings,
   faaTfr,
   adsbHistory,
+  adsbLive,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -83,6 +85,7 @@ export function getSource(id: string): DefinedSource | undefined {
 
 export {
   adsbHistory,
+  adsbLive,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -182,4 +185,6 @@ export type { ScaleEffect, ScaleEffectArea } from './noaa-scale-effects';
 export { SCALE_EFFECTS, SCALE_EFFECTS_SOURCE, SCALE_TITLES, SCALE_MEASURE, scaleEffect } from './noaa-scale-effects';
 export type { InterferenceCounts, InterferenceDay, SpoofPlace, SpoofingDay, TraceFile } from './adsb-history';
 export { DayReducer, INTERFERENCE_RULE, newestDay, readTrace } from './adsb-history';
+export type { AreaRun, LiveAircraft, LiveSnapshot, SampledRun } from './adsb-live';
+export { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, pointUrl, reduceRun, requestsPerDay } from './adsb-live';
 export { OFAC_COUNTRY, UK_COUNTRY } from './sanction-countries';

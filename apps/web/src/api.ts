@@ -20,6 +20,8 @@ import type {
   ApiInfraSummary,
   ApiCountry,
   ApiGeoOverview,
+  ApiGnssArea,
+  ApiGnssAreas,
   ApiItem,
   ApiLaunches,
   ApiMapLayer,
@@ -118,6 +120,27 @@ export const useMapLayerData = (ids: string[]) =>
   useQueries({
     queries: ids.map((id) => ({ queryKey: ['map', 'layer', id], queryFn: () => get<ApiMapLayer>(`/api/map/layers/${id}`), refetchInterval: BRIEF_REFRESH })),
   });
+export const useGnssAreas = () => useQuery({ queryKey: ['gnss-areas'], queryFn: () => get<ApiGnssAreas>('/api/gnss-areas') });
+
+/** Change the areas sampled, or with null go back to the built-in hot spots. The server's reason is the error's message. */
+export function useSetGnssAreas() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (areas: ApiGnssArea[] | null) => {
+      const res = await fetch('/api/gnss-areas', {
+        method: areas ? 'PUT' : 'DELETE',
+        headers: areas ? { 'content-type': 'application/json' } : {},
+        body: areas ? JSON.stringify({ areas }) : undefined,
+        credentials: 'same-origin',
+      });
+      const body = (await res.json().catch(() => null)) as (ApiGnssAreas & { message?: string }) | null;
+      if (!res.ok) throw new ApiError(res.status, body?.message ?? `/api/gnss-areas answered ${res.status}`);
+      return body as ApiGnssAreas;
+    },
+    onSuccess: (data) => qc.setQueryData(['gnss-areas'], data),
+  });
+}
+
 export const useApproaches = () =>
   useQuery({
     queryKey: ['orbit', 'approaches'],

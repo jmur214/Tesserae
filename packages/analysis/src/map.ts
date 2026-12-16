@@ -14,6 +14,7 @@ import type { InfraIndex } from './infra';
 import { airspace, launchHazards, seaHazards } from './map-areas';
 import type { BuiltLayer } from './map-built';
 import { gnss } from './map-gnss';
+import { gnssLive } from './map-gnss-live';
 import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
@@ -125,6 +126,24 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
       'Cells are H3 hexagons averaging about 1,770 km² (resolution 4, as GPSJam uses). The share leaves one affected aircraft out, as GPSJam does, so a lone faulty receiver does not colour a cell. 2 to 10% is drawn light and over 10% strong; under 2% is only tinted as seen, and blank means no aircraft were heard.',
       'Checked against GPSJam (gpsjam.org), which reads other receiver networks, for 15 December 2026: of the 30,891 cells both had, 97.2% fell in the same band. Most differences are cells with few aircraft; GPSJam has more cells, from more receivers.',
       'A day behind at best: adsb.lol publishes each day’s archive after the day ends. Not raised in the brief.',
+    ],
+  },
+  {
+    id: 'gnss-live',
+    title: 'GNSS interference, sampled areas',
+    domain: 'geo',
+    kind: 'cells',
+    glyph: 'hex',
+    // Over the daily layer's cells in the same places: on when asked for.
+    defaultOn: false,
+    mark: 'A cell in an area you chose where aircraft reported their position accuracy dropping from good to poor within a few minutes: recent, and a sample.',
+    scale: 'Stronger means a larger share of the aircraft seen there.',
+    method: [
+      'The daily layer is a day behind. This one samples adsb.lol’s live API every two hours while collecting, in up to four circles you choose (four hot spots until you do): four snapshots of each circle, two minutes apart. Four circles cost 192 requests a day of the 500 the API allows without a key. Circles may not overlap, so an aircraft is counted once unless it flies from one into another during a run. A snapshot that gets no answer is recorded as missed.',
+      'The rule is the daily layer’s, applied within the run: an aircraft counts as affected where it reports poor accuracy (NACp 6 or lower) after reporting good accuracy (8 or higher) in an earlier snapshot. Rows placed by multilateration, relayed by ground stations, from radar, on the ground, or with a position over a minute old are left out. Cells and banding are the daily layer’s, so the two compare cell for cell.',
+      'A run is minutes long. An aircraft already reporting poor accuracy when it began has no good report to compare, so it is counted apart as not judged: a run undercounts where interference is widespread, and few aircraft cross a cell in minutes. Each area’s circle opens with what its run found.',
+      'readsb, the decoder adsb.lol runs, marks an aircraft whose GNSS it saw work and then fail, on a coarser test (accuracy of 4 nautical miles or worse soon after 1 nautical mile or better). That is readsb’s statement and is shown apart, with where it says GNSS was last good.',
+      'Aircraft addresses are held in memory during a run only: what is kept is counts per cell and per area. Not raised in the brief.',
     ],
   },
   {
@@ -247,6 +266,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     violence: ['ucdp-candidate'],
     conflict: ['gdelt-events'],
     gnss: ['adsb-history'],
+    'gnss-live': ['adsb-live'],
     spoofing: ['adsb-history'],
     launches: ['launch-library'],
     'launch-hazards': ['faa-tfr', 'nga-warnings'],
@@ -276,6 +296,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   'sea-hazards': (ctx) => seaHazards(ctx.r),
   violence: (ctx) => violence(ctx.r),
   gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  'gnss-live': (ctx) => gnssLive(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {

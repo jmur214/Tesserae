@@ -25,8 +25,9 @@ Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
 intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
 are complete. M5 (geopolitics and the map) is in progress: the Map screen,
 sanctions lists, navigational and airspace warnings, researched conflict
-events, GNSS interference and spoofing from aircraft, and the Geo screen with
-a page for every country are built.
+events, GNSS interference and spoofing from aircraft, live sampling of areas
+you choose for recent interference, and the Geo screen with a page for every
+country are built. The UN sanctions list is still to add.
 
 **The Brief** answers the main questions from 49 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -124,7 +125,14 @@ found separately, from movement: places where two or more aircraft at cruise
 height, by barometric altitude, reported barely moving at one point for five
 minutes or more, with how many jumped there faster than any aircraft can fly.
 That day had 11, the largest ten aircraft at Moscow's Sheremetyevo; no
-aircraft is named. NGA publishes its warnings as text only, so each shape is read from
+aircraft is named. The archive is a day behind, so a second layer, off at
+first, samples adsb.lol's live API every two hours in up to four circles you
+choose (four hot spots until you do): four snapshots of each, two minutes
+apart, judged by the same rule, with aircraft already poor when the run began
+counted apart as not judged, and readsb's own mark of lost GNSS shown apart.
+Each circle opens with what its run found and how many snapshots got no
+answer; the panel states what the circles cost of the API's 500 requests a
+day. NGA publishes its warnings as text only, so each shape is read from
 the coordinates written and shown beside those words, marked as read by
 Tesserae; the FAA's shapes are its own. Borders are
 Natural Earth's de facto lines, with 28 disputed and breakaway areas hatched
@@ -142,6 +150,8 @@ brief raises. A list view gives the same marks as text.
 ![GNSS interference over the Black Sea and the eastern Mediterranean, from one day of aircraft reports](docs/screenshots/m5/map-gnss-zoomed-desktop.png)
 
 ![Eight aircraft at cruise height reported standing at Amman, five after a jump from the eastern Mediterranean](docs/screenshots/m5/map-spoofing-desktop.png)
+
+![The areas sampled for recent interference, what they cost, and what one run over the Gulf found](docs/screenshots/m5/map-gnss-live-desktop.png)
 
 **The Geo screen** shows, for each kind of signal, where it counts most:
 deaths in UCDP's researched conflict, GDELT's news-coded conflict, disaster

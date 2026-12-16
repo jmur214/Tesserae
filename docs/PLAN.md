@@ -528,6 +528,10 @@ am not giving calendar dates, because they would be invented.
 M3 and M4 can swap. Space goes first here because it is self-contained and
 retires the hardest front-end risks (WebGL, workers, the shared clock) early.
 
+**Order from here, as you set it on 2026-12-16:** finish M5, then M6, then
+M8, and only then M7 and M9. M8's modules come before the complete
+watch-and-export work, so fusion gains its extra kinds of evidence first.
+
 ### M0 · Foundations
 
 **Build**
@@ -1247,6 +1251,41 @@ changed:
 Not done in part 7: **live sampling of chosen areas** through the adsb.lol
 API; the **UN sanctions list**, whose terms allow personal, non-commercial
 use only (held locally, never bundled, still to do).
+
+**Progress (2026-12-16): part 8, live sampling of chosen areas.** The daily
+archive is a day behind; this samples adsb.lol's live API.
+
+- **A run** is four snapshots of each circle, two minutes apart, every two
+  hours while collecting, in up to four circles you choose on the map (four
+  hot spots until you do: the Baltic around Kaliningrad, the Black Sea, the
+  eastern Mediterranean and the Gulf). The daily rule applies within the run,
+  and cells and bands are the daily layer's, so the two compare cell for
+  cell. Only counts are kept: addresses live in memory for the run.
+- **What a run of minutes cannot judge is counted apart.** An aircraft
+  already reporting poor accuracy when the run began has no good report to
+  compare. The first run found 16 of 67 in the Gulf that way, and 2 of 48
+  over the eastern Mediterranean going from good to poor. Neither shaded a
+  cell, since one affected aircraft alone never does, and the summary says so.
+- **readsb's own mark** (`gpsOkBefore`, experimental) is shown apart as its
+  statement, with where it says GNSS was last good, to 0.1°.
+- **The API's allowance is per address and shared**: 500 a day. Hourly runs
+  over four circles would spend 384 of it, so runs are every two hours (192),
+  and the panel states the cost of the circles chosen. Circles may not
+  overlap, so no aircraft is counted twice.
+- **The API drops requests**: 6 of the first run's 16 got no answer, and a
+  burst got HTTP 429 with 465 of 500 left. Requests are 5 seconds apart, a
+  dropped one is asked once more (at most 4 a run), a snapshot still missing
+  is recorded and shown, and any HTTP error ends the run.
+- **The scheduler ran one job at a time**, so a six-minute run would have held
+  up every other source. An endpoint that takes minutes by design now runs
+  alongside the rest, never twice at once, and waits a whole cadence after a
+  run however it ends. Testing this found that `tick()` stopped after one job
+  whenever the scheduler had not been started; stopped and never started are
+  now told apart.
+- **`capture --keep-raw <dir>`** writes the responses an assembled endpoint
+  read, for building test fixtures. The fixture for this layer keeps airline
+  flights only, with addresses replaced; its expected figures were worked out
+  separately in Python and match the reduction cell for cell (113 cells).
 
 ### M6 · Fusion
 

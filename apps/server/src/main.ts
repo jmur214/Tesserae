@@ -29,7 +29,11 @@ const gateway = config.offline ? null : createGateway();
 // Per-record endpoints fetch what the urgency tiers and the close-approach list say is worth a request each.
 const interest = () => {
   const r = new StoreReader(repos, SOURCES, gateway, new Date(), config.offline);
-  return { focus: recordsWanted(buildVulnIndex(r), PINNED_IDS), objects: conjunctionObjectsWanted(r, repos.user.watchedIds()) };
+  return {
+    focus: recordsWanted(buildVulnIndex(r), PINNED_IDS),
+    objects: conjunctionObjectsWanted(r, repos.user.watchedIds()),
+    areas: repos.user.gnssAreas().areas,
+  };
 };
 const scheduler = gateway ? new Scheduler(gateway, repos, SOURCES, { log: (m) => console.log(m), interest }) : null;
 

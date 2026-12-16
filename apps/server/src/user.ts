@@ -1,5 +1,6 @@
 /** What only you make: visits, watches, settings and cases. Kept in user.db, never rebuilt. */
 import type { DB } from './db';
+import { checkGnssAreas, DEFAULT_GNSS_AREAS, type GnssArea } from '@tesserae/sources';
 
 /** A visit ends after this long without opening the brief. */
 export const VISIT_GAP_MS = 30 * 60_000;
@@ -90,6 +91,20 @@ export class UserStore {
     this.db
       .prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at')
       .run(key, value, at);
+  }
+
+  clearSetting(key: string): void {
+    this.db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+  }
+
+  /** The areas sampled for recent GNSS interference: yours, or the hot spots until you choose. */
+  gnssAreas(): { areas: GnssArea[]; chosen: boolean } {
+    const raw = this.setting('gnss-areas');
+    if (raw !== null) {
+      const areas = checkGnssAreas(JSON.parse(raw) as unknown);
+      if (typeof areas !== 'string') return { areas, chosen: true };
+    }
+    return { areas: [...DEFAULT_GNSS_AREAS], chosen: false };
   }
 
   /** Lookup services stay off until you turn local-only off. */
