@@ -1536,8 +1536,8 @@ environment's network reaches today, then what fusion gains most:
    a crop reads only its part: 2 to 6 MB) are reachable; NASA's daily global imagery (GIBS)
    and the Sentinel-2 search service are not yet allowed. Meteosat, for
    Europe, Africa and the Middle East, needs the EUMETSAT account you have
-   made: its Data Store key pair, kept as `EUMETSAT_CONSUMER_KEY` and
-   `EUMETSAT_CONSUMER_SECRET`, never in the repository. From your own
+   made. How it signs in changed on 2 December 2026, so the key pair first
+   planned here is not used: see "Meteosat: access" at the end of M8. From your own
    receiver: images a decoder such as SatDump saves from Meteor-M passes,
    read from its folder, so Tesserae never drives the radio.
 4. **Ships, signatures (radiation), social, propagation, financial.** Each
@@ -1854,7 +1854,7 @@ What the data is, measured before building:
   further north and south. Europe, Africa, the Middle East and Central
   Asia are not covered: that needs Meteosat (0° and
   45.5° E), for which EUMETSAT's hourly images are free under CC BY 4.0
-  and need your Data Store key and three hosts allowed.
+  and need your EUMETSAT sign-in (see "Meteosat: access" at the end of M8).
 
 **What is stored.** One image per scan per satellite: brightness
 temperature in 8 bits, 170 to 340 K in steps of 0.67 K (0 means no data),
@@ -2122,6 +2122,70 @@ above, with these measured results and choices.
   phone the reading sits straight under the picture.
 - Not yet: the pass on the main map and beside a finding, a thermal-only
   night pass checked another way, and SatDump 2.0 placement.
+
+**Meteosat: access, checked 2026-12-17.** This replaces the key pair
+planned in item 3 and step (4).
+
+- **Sign-in changed on 2 December 2026.** EUMETSAT's data APIs moved to
+  version 2: base URLs end `/2.0.0/`, and access is by a sign-in token
+  sent as `Authorization: Bearer`. The access token lasts 8 hours, and the
+  refresh token 30 days. They are renewed together at
+  `https://user.eumetsat.int/cas/oauth2.0/accessToken` with
+  `client_id=api-public-auth-code`. The first sign-in is in a browser
+  (authorisation code with PKCE, redirect `https://api.eumetsat.int/cli`).
+  The old consumer key and secret stop working at the end of January 2027.
+  For your account, their page answers "Unable to get or create
+  subscriptions for user".
+- **So Tesserae will sign in the new way.** On your own computer, a
+  "Connect EUMETSAT" step: you sign in at EUMETSAT, then paste the code it
+  shows into Tesserae, never into a chat. Tesserae keeps the refresh token
+  in `user.db` and renews it before it lapses. For a cloud session,
+  `EUMETSAT_REFRESH_TOKEN` in the environment settings is the starting
+  point. `user.eumetsat.int` is not yet an allowed host. Ask for it only
+  once a renewal is refused.
+- **Licences** (EUMETSAT Data Policy, amended 25 November 2025):
+  - The hourly Level 1 SEVIRI and FCI scans are Core data: free to
+    everyone under CC BY 4.0, at any time. Which scan of the hour counts
+    is still to be confirmed.
+  - Other scans at least an hour old need the free "Meteosat > 1 hr latency
+    & Metop" licence. It allows any use, but not passing on the original
+    numerical data.
+  - Scans under an hour old need the "Meteosat < 1 hr latency" licence. For
+    personal, educational or research use it is free and is accepted
+    online. It rules out commercial and operational use, and passing on the
+    original data.
+  - So: live every 15 minutes only for someone who holds that licence, and
+    otherwise the newest hourly scan. Bundled samples come only from Core
+    hourly scans.
+- **Pictures with no sign-in.** EUMETView (`view.eumetsat.int`) serves map
+  pictures without a sign-in:
+  - Layers: `msg_fes:ir108` and `msg_iodc:ir108` every 15 minutes, and
+    `mtg_fd:ir105_hrfi` every 10. When checked at 21:49 UTC, the newest
+    was from 21:00.
+  - They are pictures, not measurements. Asking for a point returns grey
+    levels (RGB 81, 81, 81 for MSG; `GRAY_INDEX` 0 to 255 for MTG), with no
+    published scale to temperature. Its coverage service (WCS) offers no
+    Meteosat layer.
+  - So they serve as a picture, not for the temperature under the pointer.
+    Their terms are not yet read.
+- **Sizes**, from the open search API (no sign-in needed):
+  - MSG at 0° (MSG3, `EO:EUM:DAT:MSG:HRSEVIRI`) and over the Indian Ocean
+    (MSG2 at 45.5° E, `…-IODC`): one native `.nat` file of 122 to 127 MB per
+    15-minute scan. It holds all channels, with their lines interleaved.
+  - MTG FCI at 0° (MTI1, `EO:EUM:DAT:0662`, FDHSI): 535 to 552 MB per
+    10-minute scan, in 41 NetCDF-4 chunks. Each chunk holds all 16
+    channels. HRFI (`EO:EUM:DAT:0665`) is 623 to 638 MB.
+  - For comparison, GOES band 13 is 24 MB. Whole `.nat` files every hour
+    come to about 3 GB a day per satellite.
+  - Still to measure: reading only the IR channel's HDF5 chunks from the
+    FCI files by HTTP ranges, and EUMETSAT's Data Tailor, which cuts out
+    one channel and area as a job.
+- **What you do:**
+  1. Request both licences, choosing personal use for the second.
+  2. Sign out and in again. A licence can take an hour to take effect.
+  3. For a cloud session, run EUMETSAT's sign-in script (Data Store guide,
+     Authentication, Option 1). Put the refresh token it prints into the
+     environment settings as `EUMETSAT_REFRESH_TOKEN`.
 
 ### M9 · What's mine, analyst summary, public demo
 
