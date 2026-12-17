@@ -519,7 +519,7 @@ export default function MapPage() {
               ? `${raised.length} ${raised.length === 1 ? 'thing' : 'things'} on the map ${raised.length === 1 ? 'is' : 'are'} raised in the brief`
               : 'Nothing on the map is raised in the brief'}
         </h1>
-        {raised.length > 0 ? (
+        {raised.length > 0 && (
           <ul className={s.raised}>
             {raised.slice(0, 5).map((r) => (
               <li key={`${r.layer.id}:${r.id}`}>
@@ -532,13 +532,12 @@ export default function MapPage() {
             ))}
             {raised.length > 5 && <li className={s.faint}>And {raised.length - 5} more, coloured on the map.</li>}
           </ul>
-        ) : (
-          !loadingAny && (
-            <p className={p.muted}>
-              {counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted.at(-1)}` : counted[0]} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
-              {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}. Severity colours are kept for what the brief raises.
-            </p>
-          )
+        )}
+        {!loadingAny && (
+          <p className={p.muted}>
+            {counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted.at(-1)}` : counted[0]} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
+            {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}. Severity colours are kept for what the brief raises.
+          </p>
         )}
       </header>
 

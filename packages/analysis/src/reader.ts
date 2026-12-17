@@ -26,6 +26,8 @@ export interface EndpointState<R> {
   dataTime: string | null;
   obtainedAt: string;
   stale: boolean;
+  /** The time range the records cover, where it is known exactly: a replay's query states it. */
+  covers?: { from: string; to: string };
 }
 
 export interface Claim<T> {
@@ -77,6 +79,14 @@ export interface IntelReader {
   claims<T>(sourceId: string): Claim<T>[];
   claim<T>(entityId: string, sourceId: string): Claim<T> | null;
   events<T>(sourceId: string, opts?: { type?: string; since?: string }): StoredEvent<T>[];
+  /**
+   * Events of one source in a box round a place (at least `km` each way) and
+   * a time range, from inclusive, to exclusive. Optional: for stores too
+   * large to load whole; callers filter what `events` returns otherwise.
+   */
+  eventsNear?<T>(sourceId: string, opts: { lat: number; lon: number; km: number; from: string; to: string; type?: string }): StoredEvent<T>[];
+  /** How many events one source holds in a time range, and the first and last of their times. Optional, as `eventsNear`. */
+  eventStats?(sourceId: string, opts?: { from?: string; to?: string; type?: string }): { count: number; first: string | null; last: string | null };
   /** IDs of events and entities that link to `id`, with the stating source. */
   linksTo(id: string, relation?: string): { fromId: string; sourceId: string }[];
   /** The first time any data was stored at all. */

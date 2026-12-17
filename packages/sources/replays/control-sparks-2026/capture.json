@@ -1,0 +1,26 @@
+{
+ "capturedAt": "2026-12-17T01:44:44.068Z",
+ "files": [
+  {
+   "file": "usgs-explosions.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&eventtype=explosion,chemical%20explosion,nuclear%20explosion,accidental%20explosion,industrial%20explosion,experimental%20explosion&starttime=2026-11-12T19:53:02&endtime=2026-12-15T19:53:02&latitude=39.5173&longitude=-119.6439&maxradiuskm=100",
+   "bytes": 2655,
+   "sha256": "aedfec3519cc05d42885d36d8e1ee2fb5e4608f30130a1440c1d78dfbb799b89",
+   "obtainedAt": "2026-12-17T01:31:52.293Z"
+  },
+  {
+   "file": "gdelt-near.tsv.gz",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 1172,
+   "sha256": "5b454597e0c625fdc38aca005e1dd75740776adede0d9b813591cc617869d29f",
+   "obtainedAt": "2026-12-17T01:45:44.690Z"
+  },
+  {
+   "file": "gdelt-files.json",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 199987,
+   "sha256": "af0d4f4fa8f09fa1496abcc59079a9a96a43f2d3f6207f3d16035a49f0f52a6c",
+   "obtainedAt": "2026-12-17T01:45:44.690Z"
+  }
+ ]
+}

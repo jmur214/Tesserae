@@ -16,10 +16,13 @@ import type { StoredMode } from './store';
 export const EVENT_RETENTION_DAYS: Record<string, number> = {
   report: 45,
   earthquake: 90,
+  // Explosion-typed seismic events: 30 days to judge whether blasting recurs at a place, and a margin.
+  'seismic-other': 45,
   hazard: 400,
   outage: 30,
   alert: 45,
-  conflict: 3,
+  // News-coded conflict: the 7 days before a surge, the day of it, and a margin.
+  conflict: 9,
   // A year of monthly UCDP releases, measured from each event's end.
   'organised-violence': 400,
 };
@@ -322,6 +325,30 @@ export class FusedStore {
          ORDER BY time DESC`,
       )
       .all({ sourceId, type: opts.type ?? null, since: opts.since ?? null }) as EventRow[];
+  }
+
+  /** Events of one source in a latitude and longitude box and a time range (from inclusive, to exclusive). */
+  eventsInBox(sourceId: string, box: { south: number; north: number; west: number; east: number }, from: string, to: string, type?: string): EventRow[] {
+    // A box that crosses the dateline is two boxes.
+    const lonClause = box.west <= box.east ? 'lon BETWEEN @west AND @east' : '(lon >= @west OR lon <= @east)';
+    return this.db
+      .prepare(
+        `SELECT * FROM events WHERE source_id = @sourceId AND time >= @from AND time < @to
+           AND (@type IS NULL OR type = @type)
+           AND lat BETWEEN @south AND @north AND ${lonClause}
+         ORDER BY time`,
+      )
+      .all({ sourceId, from, to, type: type ?? null, ...box }) as EventRow[];
+  }
+
+  /** How many events one source holds in a time range, and the first and last of their times. */
+  eventStats(sourceId: string, opts: { from?: string; to?: string; type?: string } = {}): { count: number; first: string | null; last: string | null } {
+    return this.db
+      .prepare(
+        `SELECT COUNT(*) AS count, MIN(time) AS first, MAX(time) AS last FROM events WHERE source_id = @sourceId
+           AND (@from IS NULL OR time >= @from) AND (@to IS NULL OR time < @to) AND (@type IS NULL OR type = @type)`,
+      )
+      .get({ sourceId, from: opts.from ?? null, to: opts.to ?? null, type: opts.type ?? null }) as { count: number; first: string | null; last: string | null };
   }
 
   /** Links in both directions, with the other end's label where known. */

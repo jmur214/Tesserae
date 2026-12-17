@@ -4,6 +4,7 @@ import { SEVERITY_ORDER } from '@tesserae/core';
 import { gdacsSeverity, pagerSeverity } from '@tesserae/sources';
 import { basisOf, type StoredEvent } from '../reader';
 import { DAY, HOUR, ageSeconds, day, duration, list, plural } from '../text';
+import { fusionRule } from '../fusion/findings';
 import { finish, type Rule } from './types';
 
 interface QuakeBody {
@@ -204,4 +205,4 @@ export const outages: Rule = {
   },
 };
 
-export const GEO_RULES: Rule[] = [quakeImpact, gdacsAlerts, outages];
+export const GEO_RULES: Rule[] = [quakeImpact, gdacsAlerts, outages, fusionRule];

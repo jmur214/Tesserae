@@ -1,0 +1,223 @@
+/* Findings: corroboration, kinds and the pieces linked by a rule. */
+
+.kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kind {
+  font-size: var(--fs-13);
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.corroboration {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--sev-elevated-text);
+}
+
+.corroboration.well {
+  color: var(--sev-high-text);
+}
+
+.rings {
+  display: inline-flex;
+}
+
+.rings span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: var(--surface);
+}
+
+.rings span + span {
+  margin-left: -4px;
+}
+
+.says {
+  font-size: var(--fs-15);
+  color: var(--text-muted);
+  max-width: 62ch;
+}
+
+.history {
+  font-size: var(--fs-14);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--sample-bg);
+  border: 1px solid var(--sample-border);
+  color: var(--text);
+}
+
+.faint {
+  color: var(--text-faint);
+  font-size: var(--fs-14);
+}
+
+/* The pieces, as a line from the anchor down. */
+
+.pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.piece {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.piece:last-child {
+  padding-bottom: 0;
+}
+
+/* The line joining one piece to the next. */
+.piece:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 16px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  margin: 5px 0 0 3px;
+  border-radius: 50%;
+  border: 2px solid var(--data);
+  background: var(--surface);
+}
+
+.anchor .dot {
+  background: var(--data);
+}
+
+.uncounted .dot {
+  border-style: dashed;
+  border-color: var(--text-faint);
+}
+
+.pieceBody {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pieceKicker {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text-faint);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.notCountedTag {
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+}
+
+.pieceLabel {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pieceDetail,
+.pieceMeta {
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
+.baseRate,
+.notCounted {
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+  max-width: 62ch;
+}
+
+.baseRateLabel {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.notCounted {
+  font-style: italic;
+}
+
+.examples {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: var(--fs-14);
+  display: grid;
+  gap: 2px;
+}
+
+.examples a {
+  overflow-wrap: anywhere;
+}
+
+.pieceBasis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.external {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* In the detail panel. */
+
+.detail {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.detailTitle {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+
+.notes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+  display: grid;
+  gap: 4px;
+}

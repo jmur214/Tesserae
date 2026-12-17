@@ -13,6 +13,8 @@
  *   verify-live [source ...]     fetch live, parse and check; stores nothing
  *   check                        parse and check every stored sample
  *   shapes                       write shape fixtures from local-only samples
+ *   replay-capture <id|all> [--refill]  fetch the files a fusion replay reads (packages/sources/replays);
+ *                                with --refill, only the news files a capture could not read
  */
 import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -48,6 +50,7 @@ import { loadDotEnv } from './config';
 import { memoryStores } from './db';
 import { createGateway } from './gateway';
 import { StoreReader } from './reader';
+import { captureReplay, refillReplay, replayIds } from './replays';
 import { reposFor } from './repos';
 
 loadDotEnv();
@@ -63,6 +66,7 @@ const { positionals, values } = parseArgs({
     notes: { type: 'string' },
     'keep-previous': { type: 'boolean' },
     'keep-raw': { type: 'string' },
+    refill: { type: 'boolean' },
   },
 });
 
@@ -400,6 +404,19 @@ function cmdShapes() {
   }
 }
 
+/** Fetch the captured files of one fusion replay, or all, through the egress gateway. */
+async function cmdReplayCapture() {
+  const target = args[0];
+  if (!target) throw new Error('usage: replay-capture <id|all> [--refill]');
+  const ids = target === 'all' ? replayIds() : [target];
+  const refill = values.refill === true;
+  const gateway = createGateway();
+  for (const id of ids) {
+    console.log(`${id}:`);
+    await (refill ? refillReplay : captureReplay)(id, gateway, (line) => console.log(line));
+  }
+}
+
 const commands: Record<string, () => unknown> = {
   list: cmdList,
   samples: cmdSamples,
@@ -408,6 +425,7 @@ const commands: Record<string, () => unknown> = {
   'verify-live': cmdVerifyLive,
   check: cmdCheck,
   shapes: cmdShapes,
+  'replay-capture': cmdReplayCapture,
 };
 
 const run = command ? commands[command] : undefined;

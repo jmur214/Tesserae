@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M5 complete; M6 next, then M8, then M7 and M9*
+*Plan v1 · 2026-12-11 · Status: M0 to M5 complete; M6 part 1 complete, part 2 next; then M8, then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1334,6 +1334,102 @@ archive is a day behind; this samples adsb.lol's live API.
 - Three documented historical events, replayed from captured data, each yield a
   finding with the expected evidence kinds.
 - Three negative controls yield none.
+
+**Design (2026-12-17)**
+
+What the data held allows, and the guards of 3.6 made concrete:
+
+- **Rules start from an anchor.** Each rule names one kind of item that can
+  start a finding (an anchor) and, for each other kind it accepts, how far
+  away and how long before or after the anchor a supporting item may be.
+  Rules are data with a version, and the Methods page lists them. A finding
+  lists every piece with its distance and time offset from the anchor, and
+  the rule that linked it.
+- **Kinds are counted once, and derived evidence counts as its origin.** A
+  supporting item of the anchor's own kind adds nothing to the count. A
+  GDACS earthquake alert is computed from the seismic reading, so it is
+  shown and not counted: without this guard every strong earthquake would be
+  "corroborated" by its own alert.
+- **Base rates decide, not only inform.** News is always being coded
+  somewhere, so news counts as evidence only as a surge: the news-coded
+  conflict events within 25 km in the 24 hours after the anchor must be at
+  least 20 and three times the most in any 24 hours of the 7 days before.
+  Thermal hotspots count only where the place had hotspots on at most one
+  day in ten of the 60 days before, so farmland burning corroborates
+  nothing. An anchor that recurs is routine and starts nothing: an
+  explosion-typed seismic event where such events came on more than one day
+  in ten of the 30 days before is blasting at a mine. Where the data before
+  is missing (the bundled samples hold one 15-minute news file), the base
+  rate is unknown and the support does not count; the finding list says so.
+- **Wording is fixed.** Two independent kinds make *corroborated (2 kinds)*,
+  three or more *well corroborated (3+ kinds)*. One kind alone is not a
+  finding. A finding says "consistent with", never "caused by".
+- **Inputs not stored as events** are read the same way: GNSS interference
+  cells per UTC day (from archive days and live samples) and spoofing
+  places, as signals. News-coded events are now kept 9 days, not 3, so the
+  7 days before a surge are held.
+
+Rule set, version 1:
+
+| Rule | Anchor | Supports |
+|---|---|---|
+| GNSS warning measured | A navigational warning of GNSS interference (published) | Cells where over 10% of at least 10 aircraft reported poor accuracy, and spoofing places, on a day the warning was in force: inside its area or within 25 km of the edge, within a circle's radius and 25 km, or within 150 km of a point it gives with no radius (signals) |
+| Explosion | A seismic event its catalogue types as an explosion, not routine (signatures) | A news surge within 25 km in the 24 hours after (published); thermal hotspots within 5 km from 1 hour before to 36 hours after (imagery) |
+| Fire | A cluster of thermal hotspots where hotspots are rare (imagery) | A news surge within 25 km (published); researched conflict within 10 km, the same day or the next (published); a seismic event within 30 km in the 36 hours before (signatures) |
+| Strong earthquake | Magnitude 6 or more, or a PAGER alert (signatures) | An internet outage in a country within 300 km in the 12 hours after, where outages are not routine (network); the GDACS alert, shown and not counted |
+
+Replays and controls, from captured data and kept as test fixtures and as a
+"Replays" view in the app, marked as history:
+
+| | Case | Rule | Expected |
+|---|---|---|---|
+| Replay | Beirut port explosion, 4 Aug 2020 | Explosion | Signatures and published |
+| Replay | Shahid Rajaee port explosion, Bandar Abbas, 26 Apr 2025 | Fire | Imagery and published |
+| Replay | Toropets arsenal fire, 18 Sep 2024 | Fire | Imagery and published |
+| Control | A strong earthquake with a GDACS alert and nothing else | Strong earthquake | None: the alert is derived |
+| Control | An explosion-typed event near a city with its usual news | Explosion | None: routine, no surge |
+| Control | Crop burning in Punjab with news nearby | Fire | None: hotspots are routine there |
+
+The bundled data also holds a current case: HYDROPAC 627/26 warns of GNSS
+interference near Fujairah, and the 15 Dec 2026 archive day measures it in
+cells 100 to 140 km away. Interference measured where no warning is held
+(the Baltic, whose NAVAREA I warnings NGA does not broadcast) stays
+single-source.
+
+Parts: first the correlator, the GNSS, explosion and strong-earthquake rules,
+the replays and controls that need no new site, and findings in the Brief,
+the map and the detail panel. Then thermal hotspots (NASA FIRMS) and
+European seismic coverage (EMSC), which need two more sites allowed, with
+the fire rule and its replays and control.
+
+**Progress (2026-12-17): part 1 done.**
+
+- The correlator and three rules, version 1, in `packages/analysis/src/fusion`:
+  GNSS warning measured, explosion, strong earthquake. A Fusion screen lists
+  the findings, what each rule examined and why every item that made no
+  finding made none, the replays and controls with their verdicts, and the
+  rules. Findings also reach the Brief's attention list, a map layer and the
+  detail panel, which shows every piece with its distance, timing, base rate
+  and whether it counts.
+- On the bundled samples: one finding, HYDROPAC 627/26 and three measured
+  cells at 102, 113 and 137 km (corroborated, 2 kinds). The explosion rule
+  examined 59 items: 20 routine, 19 with under 7 days of catalogue before
+  them, 20 whose news surge cannot be judged from one news file. The
+  strong-earthquake rule examined 11, with no outage data bundled.
+- Replays (`packages/sources/replays`, captured through the gateway, each
+  file with its SHA-256, parsed by the live source modules): Beirut 2020
+  yields corroborated (2 kinds), signatures and published, from 725 events
+  within 25 km in the 24 hours after against at most 41 in any 24 hours of
+  the week before; a separate script over the raw GDELT files gave the same
+  counts. The Vanuatu control yields none (its GDACS alert is derived), and
+  so does the Sparks control.
+- Done-when so far: 1 of 3 replays and 2 of 3 controls. The Bandar Abbas and
+  Toropets replays and the Punjab control need thermal hotspots (part 2).
+- Learned: USGS types almost no event outside North America as an explosion,
+  so the explosion rule will seldom fire beyond it, and the fire rule
+  carries the rest. NGA's warning API with all statuses returns 503 and the
+  broadcast lists hold no history, so the GNSS rule cannot be replayed on
+  past warnings; its current case and the unit tests are its test.
 
 ### M7 · Watch, alert, cases, export: complete
 

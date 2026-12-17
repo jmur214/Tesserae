@@ -27,7 +27,10 @@ M5 (geopolitics and the map) are complete. M5 brought the Map screen, four
 sanctions lists, navigational and airspace warnings, researched conflict
 events, GNSS interference and spoofing from aircraft, live sampling of areas
 you choose for recent interference, and the Geo screen with a page for every
-country. M6 (fusion) is next, then M8, and only then M7 and M9.
+country. M6 (fusion) is under way: its first part, findings from three rules
+tested on a documented explosion and two controls, is done; thermal hotspots,
+the fire rule and its replays wait on two sites being allowed. Then M8, and
+only then M7 and M9.
 
 **The Brief** answers the main questions from 51 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -181,6 +184,32 @@ for a country are listed quietly, apart from those with something to say.
 ![Ukraine's page: conflict, GNSS, sanctions, threat actors and objects in orbit, each with its source](docs/screenshots/m5/country-ua-desktop.png)
 
 ![Palestine's page, with the events UCDP places there but codes to Israel](docs/screenshots/m5/country-ps-desktop.png)
+
+**The Fusion screen** shows where two or more independent kinds of evidence
+agree, by written, versioned rules: a navigational warning of GNSS
+interference and aircraft measuring it, a seismic event typed as an
+explosion and a surge of news-coded conflict nearby, a strong earthquake and
+an internet outage close by. A finding lists every piece with its distance,
+its time from the first, and what it was judged against, and says the
+pieces are consistent, never that one caused another. Kinds are counted
+once: GDACS computes its earthquake alert from the seismic reading, so the
+alert is shown and not counted. News counts only as a surge against the
+week before, and an explosion where blasting recurs counts as routine. For
+every item that made no finding, the screen says why. The bundled samples
+hold one finding: NGA's HYDROPAC 627/26 off Fujairah, measured by aircraft
+102 to 137 km away on 15 December 2026.
+
+The rules are tested on captured history, shown on the same screen and
+marked as history: the Beirut port explosion of 4 August 2020 yields a
+finding from USGS's explosion-typed reading and 725 news-coded events within
+25 km in the next 24 hours, against at most 41 in any day of the week
+before. Two controls yield none: a seismic event USGS typed as an explosion
+near Sparks, Nevada, with no surge of news after it, and a magnitude 6.3 earthquake off Vanuatu whose only other evidence is its
+own GDACS alert.
+
+![The Fusion screen, offline, from stored samples and captured replays](docs/screenshots/m6/fusion-desktop.png)
+
+![A finding's pieces, each with its distance, timing and base rate](docs/screenshots/m6/fusion-finding-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
 time and a hash of the raw response, with your notes. Cyber objects export as

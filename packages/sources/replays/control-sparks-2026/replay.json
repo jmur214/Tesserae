@@ -1,0 +1,32 @@
+{
+ "id": "control-sparks-2026",
+ "title": "An explosion-typed event near Reno, Nevada",
+ "summary": "A control. On 14 December 2026 the Nevada network recorded a magnitude 1.7 event 9 km east-south-east of Sparks and typed it as an explosion: most likely blasting, though not often enough there to count as routine. Nothing unusual was reported: an explosion near a city with no surge of news after it should make no finding.",
+ "reference": {
+  "label": "USGS event nn00928197",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nn00928197"
+ },
+ "time": "2026-12-14T19:53:02.456Z",
+ "place": "Sparks, Nevada, United States",
+ "control": true,
+ "expected": null,
+ "rule": "explosion",
+ "inputs": [
+  {
+   "sourceId": "usgs-earthquakes",
+   "endpoint": "explosions-month",
+   "file": "usgs-explosions.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&eventtype=explosion,chemical%20explosion,nuclear%20explosion,accidental%20explosion,industrial%20explosion,experimental%20explosion&starttime=2026-11-12T19:53:02&endtime=2026-12-15T19:53:02&latitude=39.5173&longitude=-119.6439&maxradiuskm=100",
+   "covers": "seismic events USGS types as explosions, within 100 km, from 12 Nov to 15 Dec 2026"
+  }
+ ],
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2026-12-07T19:30:00.000Z",
+  "to": "2026-12-15T20:00:00.000Z",
+  "lat": 39.5173,
+  "lon": -119.6439,
+  "km": 50
+ }
+}

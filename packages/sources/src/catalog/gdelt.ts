@@ -67,6 +67,34 @@ export function rewriteGdeltUrl(u: string): string {
   return u.replace(/^https?:\/\/data\.gdeltproject\.org\//, 'https://storage.googleapis.com/data.gdeltproject.org/');
 }
 
+/** One export file's rows, tab-separated, 61 columns: also used to read rows kept from archived files. */
+export function parseGdeltRows(tsv: Uint8Array | string) {
+  return collect(csvRows(tsv, '\t'), (r) => {
+    if (r.length !== 61) throw new Error(`expected 61 columns, found ${r.length}`);
+    const added = gdeltTime(r[59]!);
+    if (!r[0] || !added) return null;
+    const d = r[1]!;
+    return {
+      kind: 'event',
+      id: r[0],
+      eventDate: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null,
+      added,
+      actor1: { code: str(r[5]), name: str(r[6]), country: str(r[7]) },
+      actor2: { code: str(r[15]), name: str(r[16]), country: str(r[17]) },
+      eventCode: r[26]!,
+      rootCode: r[28]!,
+      quadClass: num(r[29]),
+      goldstein: num(r[30]),
+      mentions: num(r[31]),
+      sources: num(r[32]),
+      articles: num(r[33]),
+      avgTone: num(r[34]),
+      geo: { type: num(r[51]), name: str(r[52]), country: str(r[53]), lat: num(r[56]), lon: num(r[57]) },
+      sourceUrl: str(r[60]),
+    } satisfies GdeltEvent;
+  });
+}
+
 const LASTUPDATE = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt';
 
 export const gdeltEvents = defineSource<GdeltFile | GdeltEvent>({
@@ -130,30 +158,7 @@ export const gdeltEvents = defineSource<GdeltFile | GdeltEvent>({
     }
     const [, tsv] = Object.entries(unzip(body))[0] ?? [];
     if (!tsv) throw new Error('empty GDELT archive');
-    const c = collect(csvRows(tsv, '\t'), (r) => {
-      if (r.length !== 61) throw new Error(`expected 61 columns, found ${r.length}`);
-      const added = gdeltTime(r[59]!);
-      if (!r[0] || !added) return null;
-      const d = r[1]!;
-      return {
-        kind: 'event',
-        id: r[0],
-        eventDate: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null,
-        added,
-        actor1: { code: str(r[5]), name: str(r[6]), country: str(r[7]) },
-        actor2: { code: str(r[15]), name: str(r[16]), country: str(r[17]) },
-        eventCode: r[26]!,
-        rootCode: r[28]!,
-        quadClass: num(r[29]),
-        goldstein: num(r[30]),
-        mentions: num(r[31]),
-        sources: num(r[32]),
-        articles: num(r[33]),
-        avgTone: num(r[34]),
-        geo: { type: num(r[51]), name: str(r[52]), country: str(r[53]), lat: num(r[56]), lon: num(r[57]) },
-        sourceUrl: str(r[60]),
-      } satisfies GdeltEvent;
-    });
+    const c = parseGdeltRows(tsv);
     const t = latest(c.records.map((r) => r.added));
     return { ...c, dataTime: t, newest: t };
   },

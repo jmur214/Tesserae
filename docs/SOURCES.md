@@ -363,7 +363,7 @@ as such, plus your own receiver.
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| USGS earthquakes | Earthquakes | Keyless | Yes (public domain) | Live (D) | Re-checked directly. Feed carries its own generation time. |
+| USGS earthquakes | Earthquakes, and seismic events typed as explosions | Keyless | Yes (public domain) | Live (D) | Re-checked directly. Feed carries its own generation time. **The "earthquake" feeds also carry quarry blasts and explosions**: only each event's `type` tells them apart, and the titles do not. A separate FDSN query asks for explosion types over the last 30 days, for the fusion rule's base rate. Outside North America, USGS types almost nothing as an explosion: Beirut 2020 is a rare case. |
 | GDACS | Multi-hazard alerts with alert levels | Keyless | Yes, with attribution | Live (D) | Maximum 100 per page. Re-checked directly: **the default list is unsorted and leads with droughts that began in 2022**, and it returns only orange and red alerts unless green is asked for. Sort and filter ourselves. |
 | NASA EONET v3 | Natural events (fires, storms, volcanoes) | Keyless | Yes | Live (D) | Returns open events only by default. Its two endpoints differ in shape. |
 | NOAA weather alerts | US alerts | Keyless | Yes | Live (S) | Added during this check. |

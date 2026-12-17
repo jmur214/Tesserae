@@ -8,6 +8,7 @@ import { BriefPage } from './pages/BriefPage';
 import { CasesPage } from './pages/cases/CasesPage';
 import { CyberPage } from './pages/cyber/CyberPage';
 import { MethodsPage } from './pages/MethodsPage';
+import { FusionPage } from './pages/fusion/FusionPage';
 import { InvestigatePage } from './pages/investigate/InvestigatePage';
 import { ScreenPage } from './pages/ScreenPage';
 import { displayId } from './components/Indicator';
@@ -54,6 +55,7 @@ function Route({ path }: { path: string }) {
         <GeoPage />
       </Suspense>
     );
+  if (path === '/fusion') return <FusionPage />;
   if (path === '/investigate') return <InvestigatePage />;
   if (path === '/cases') return <CasesPage />;
   const screen = screenFor(path);

@@ -1,4 +1,4 @@
-import { BookOpen, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { BookOpen, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
 import type { Domain } from '@tesserae/core';
 
 export interface Screen {
@@ -19,6 +19,7 @@ export const SCREENS: Screen[] = [
   { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', purpose: 'Vulnerabilities by urgency, with the evidence for each, what moved this week, space software and vendors.', domains: ['cyber'] },
   { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', purpose: 'Conflict, disaster alerts, outages, GNSS interference and sanctions by country, each counted by its source’s own coding, with a page for every country.', domains: ['geo'] },
   { path: '/space', label: 'Space', icon: Satellite, group: 'domains', purpose: 'Space weather with NOAA’s stated effects, radio passes over your receiver, close approaches, launches, re-entries and space software.', domains: ['space'] },
+  { path: '/fusion', label: 'Fusion', icon: Combine, group: 'work', purpose: 'Findings where two or more independent kinds of evidence agree, by written rules tested on past events and on controls.', domains: ['geo'] },
   { path: '/investigate', label: 'Investigate', icon: Search, group: 'work', purpose: 'A dossier for any indicator, built from stored sources only. Nothing contacts the thing being investigated.' },
   { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', purpose: 'What you pin, frozen as the sources stated it, with your notes and STIX or MISP export.' },
   { path: '/sources', label: 'Sources', icon: Database, group: 'reference', purpose: 'Health, mode, data time and licence of every source.' },

@@ -105,6 +105,11 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
       const d = [0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('');
       return <path className={className} d={`${d}Z`} />;
     }
+    case 'target': {
+      // A ring around a dot: a finding linking more than one kind of evidence.
+      const ring = (R: number) => `M${x - R},${y}a${R},${R} 0 1,0 ${R * 2},0a${R},${R} 0 1,0 ${-R * 2},0Z`;
+      return <path className={className} fillRule="evenodd" d={`${ring(r * 1.3)}${ring(r * 0.82)}${ring(r * 0.45)}`} />;
+    }
     default:
       return <circle className={className} cx={x} cy={y} r={r} />;
   }

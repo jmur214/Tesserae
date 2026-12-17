@@ -21,6 +21,7 @@ export const KIND_LABEL: Record<string, string> = {
   spacewx: 'Space weather scale',
   country: 'Country',
   earthquake: 'Earthquake',
+  'seismic-other': 'Seismic event, not an earthquake',
   'nav-warning': 'Navigational warning',
   'organised-violence': 'Conflict event (UCDP)',
   'airspace-restriction': 'Airspace restriction',
@@ -433,9 +434,11 @@ export function eventFacts(
   const b = ev.body;
   switch (type) {
     case 'earthquake':
+    case 'seismic-other':
       return {
         url: (b.url as string) ?? null,
         facts: [
+          ...(type === 'seismic-other' ? [f('Type', b.eventType as string | null, 'text', { note: 'As USGS types it. Most explosions it records are blasting at mines.' })] : []),
           f('Magnitude', b.magnitude as number | null, 'number', { digits: 1, note: b.magnitudeType ? `Type ${String(b.magnitudeType)}.` : undefined }),
           f('Origin time', ev.time, 'time'),
           f('Where', b.place as string | null),

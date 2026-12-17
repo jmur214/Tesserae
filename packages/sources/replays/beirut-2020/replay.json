@@ -1,0 +1,35 @@
+{
+ "id": "beirut-2020",
+ "title": "Beirut port explosion",
+ "summary": "Ammonium nitrate stored at the port of Beirut exploded at 15:08 UTC (18:08 local time) on 4 August 2020, killing more than 200 people. USGS recorded a magnitude 3.3 seismic event and typed it as an explosion.",
+ "reference": {
+  "label": "USGS event us6000b9bx",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000b9bx"
+ },
+ "time": "2020-08-04T15:08:18.000Z",
+ "place": "Beirut, Lebanon",
+ "control": false,
+ "expected": [
+  "signatures",
+  "published"
+ ],
+ "rule": "explosion",
+ "inputs": [
+  {
+   "sourceId": "usgs-earthquakes",
+   "endpoint": "explosions-month",
+   "file": "usgs-explosions.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&eventtype=explosion,chemical%20explosion,nuclear%20explosion,accidental%20explosion,industrial%20explosion,experimental%20explosion&starttime=2020-07-03T15:08:18&endtime=2020-08-05T15:08:18&latitude=33.901&longitude=35.519&maxradiuskm=100",
+   "covers": "seismic events USGS types as explosions, within 100 km, from 3 Jul to 5 Aug 2020"
+  }
+ ],
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2020-07-28T14:45:00.000Z",
+  "to": "2020-08-05T15:15:00.000Z",
+  "lat": 33.901,
+  "lon": 35.519,
+  "km": 50
+ }
+}

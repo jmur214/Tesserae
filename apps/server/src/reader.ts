@@ -4,6 +4,7 @@
  */
 import type { Claim, EndpointState, IntelReader, JournalEntry, SourceInfo, StoredEvent } from '@tesserae/analysis';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
+import type { EventRow } from './fused';
 import type { Repos } from './repos';
 import { describeSource } from './status';
 
@@ -99,7 +100,26 @@ export class StoreReader implements IntelReader {
   }
 
   events<T>(sourceId: string, opts: { type?: string; since?: string } = {}): StoredEvent<T>[] {
-    return this.repos.fused.events(sourceId, opts).map((e) => ({
+    return this.repos.fused.events(sourceId, opts).map((e) => this.toEvent<T>(e));
+  }
+
+  eventsNear<T>(sourceId: string, opts: { lat: number; lon: number; km: number; from: string; to: string; type?: string }): StoredEvent<T>[] {
+    const dLat = opts.km / 111;
+    const dLon = Math.min(180, opts.km / (111 * Math.max(0.01, Math.cos((opts.lat * Math.PI) / 180))));
+    const wrap = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
+    const box =
+      dLon >= 180
+        ? { south: opts.lat - dLat, north: opts.lat + dLat, west: -180, east: 180 }
+        : { south: opts.lat - dLat, north: opts.lat + dLat, west: wrap(opts.lon - dLon), east: wrap(opts.lon + dLon) };
+    return this.repos.fused.eventsInBox(sourceId, box, opts.from, opts.to, opts.type).map((e) => this.toEvent<T>(e));
+  }
+
+  eventStats(sourceId: string, opts: { from?: string; to?: string; type?: string } = {}): { count: number; first: string | null; last: string | null } {
+    return this.repos.fused.eventStats(sourceId, opts);
+  }
+
+  private toEvent<T>(e: EventRow): StoredEvent<T> {
+    return {
       id: e.id,
       sourceId: e.source_id,
       type: e.type,
@@ -113,7 +133,7 @@ export class StoreReader implements IntelReader {
       body: JSON.parse(e.body) as T,
       firstSeen: e.first_seen,
       mode: e.mode,
-    }));
+    };
   }
 
   linksTo(id: string, relation?: string): { fromId: string; sourceId: string }[] {

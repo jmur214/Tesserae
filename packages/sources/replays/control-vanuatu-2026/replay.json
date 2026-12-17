@@ -1,0 +1,31 @@
+{
+ "id": "control-vanuatu-2026",
+ "title": "A strong earthquake off Vanuatu",
+ "summary": "A control. A magnitude 6.3 earthquake struck at sea 117 km north-east of Norsup, Vanuatu, on 8 October 2026. USGS’s PAGER estimate was green; GDACS raised an orange alert from the magnitude and the population within reach. Counting sources, the seismic reading and the alert would look like two kinds of evidence; the alert is computed from the reading, so there is only one.",
+ "reference": {
+  "label": "USGS event us6000u0xi",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000u0xi"
+ },
+ "time": "2026-10-08T09:00:07.000Z",
+ "place": "At sea, 117 km north-east of Norsup, Vanuatu",
+ "control": true,
+ "expected": null,
+ "rule": "strong-earthquake",
+ "inputs": [
+  {
+   "sourceId": "usgs-earthquakes",
+   "endpoint": "m45-week",
+   "file": "usgs-quakes.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=4.5&starttime=2026-10-07T09:00:07&endtime=2026-10-09T09:00:07&latitude=-15.5411&longitude=168.1889&maxradiuskm=300",
+   "covers": "earthquakes of magnitude 4.5 and above within 300 km, from 7 to 9 Oct 2026"
+  },
+  {
+   "sourceId": "gdacs",
+   "endpoint": "events",
+   "file": "gdacs-alerts.json",
+   "url": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ&fromdate=2026-10-08&todate=2026-10-09",
+   "covers": "GDACS earthquake alerts, orange and red, on 8 and 9 Oct 2026"
+  }
+ ],
+ "news": null
+}

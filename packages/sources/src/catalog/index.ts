@@ -175,7 +175,7 @@ export type { QuakeRecord } from './usgs';
 export type { GdacsRecord } from './gdacs';
 export { GDACS_TYPES } from './gdacs';
 export type { GdeltEvent, GdeltFile, GdeltRecord } from './gdelt';
-export { CAMEO_ROOT } from './gdelt';
+export { CAMEO_ROOT, parseGdeltRows } from './gdelt';
 export { IODA_SIGNALS } from './ioda';
 export type { SatnogsTransmitter, SatnogsObservation } from './satnogs';
 export type { SocratesRecord, SocratesObject } from './socrates';

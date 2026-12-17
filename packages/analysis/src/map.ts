@@ -8,7 +8,7 @@
  * it, at the brief's severity. Counts shade countries in one hue.
  */
 import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
-import { defang, entityId, ipv4ToInt } from '@tesserae/core';
+import { EVIDENCE_KIND_LABEL, defang, entityId, ipv4ToInt } from '@tesserae/core';
 import type { CountryRange, LaunchRecord } from '@tesserae/sources';
 import type { InfraIndex } from './infra';
 import { airspace, launchHazards, seaHazards } from './map-areas';
@@ -21,6 +21,7 @@ import { basisOf, type IntelReader, type StoredEvent } from './reader';
 import { gdacsAlerts, outages, quakeImpact } from './rules/geo';
 import type { RuleContext } from './rules/types';
 import { DAY, ageSeconds, date, day, list, plural } from './text';
+import { findingSeverity, findings as fusionFindings } from './fusion/findings';
 
 export interface MapContext extends RuleContext {
   /** The basemap's name for a country code, or null when the basemap has no such country. */
@@ -36,6 +37,21 @@ export interface MapContext extends RuleContext {
 const src = (r: IntelReader, ids: string[]) => ids.map((id) => ({ id, name: r.source(id)?.name ?? id }));
 
 const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
+  {
+    id: 'findings',
+    title: 'Corroborated findings',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'target',
+    defaultOn: true,
+    mark: 'One finding: two or more independent kinds of evidence linked by a fusion rule, drawn where the item that started it is placed.',
+    scale: 'Larger is better corroborated: three kinds or more.',
+    method: [
+      'Each fusion rule starts from one item, such as a navigational warning or a seismic event typed as an explosion, and looks for items of other kinds near it in place and time. A finding needs two independent kinds; one kind alone is never drawn.',
+      'A finding says the pieces are consistent with one another, never that one caused another. Open it to see every piece with its distance and time offset, what each was judged against, and the rule that linked them.',
+      'Replays of past events are not drawn here: they are on the Fusion page, marked as history.',
+    ],
+  },
   {
     id: 'quakes',
     title: 'Earthquakes',
@@ -260,6 +276,7 @@ export const MAP_LAYER_IDS = LAYERS.map((l) => l.id);
 
 export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
   const ids: Record<ApiMapLayerId, string[]> = {
+    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda'],
     quakes: ['usgs-earthquakes'],
     hazards: ['gdacs'],
     'hazards-year': ['gdacs'],
@@ -292,6 +309,41 @@ function raised(items: { subjectId: string; severity: Severity }[]): Map<string,
 }
 
 const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
+  findings(ctx) {
+    const out = fusionFindings(ctx);
+    const anchors = out.examined.reduce((n, e) => n + e.anchors, 0);
+    if (!out.findings.length) return empty('findings', out.bases, `No corroborated findings: ${plural(anchors, 'item')} examined, none with a second kind of evidence.`, out.notes);
+    const points = out.findings.map(
+      (f): ApiMapPoint => ({
+        id: f.id,
+        lat: f.location.lat,
+        lon: f.location.lon,
+        label: f.headline,
+        detail: `${f.label}: ${f.kinds.map((k) => EVIDENCE_KIND_LABEL[k].toLowerCase()).join(' and ')}`,
+        time: f.time,
+        size: f.kinds.length >= 3 ? 1 : 0.5,
+        placed: 'point',
+        severity: findingSeverity(f),
+        open: f.id,
+        members: [],
+        facts: [
+          { label: 'Rule', value: `${f.rule.title}, version ${f.rule.version}` },
+          { label: 'Pieces', value: `${f.pieces.length}, of which ${f.pieces.filter((p) => p.counted).length} counted` },
+        ],
+      }),
+    );
+    const well = out.findings.filter((f) => f.corroboration === 'well-corroborated').length;
+    return {
+      id: 'findings',
+      state: 'shown',
+      bases: out.bases,
+      summary: `${plural(points.length, 'finding')}${well ? `, ${well} well corroborated` : ''}, from ${plural(anchors, 'item')} examined.`,
+      points,
+      countries: [],
+      steps: null,
+      notes: out.notes,
+    };
+  },
   'launch-hazards': (ctx) => launchHazards(ctx.r),
   'sea-hazards': (ctx) => seaHazards(ctx.r),
   violence: (ctx) => violence(ctx.r),

@@ -11,5 +11,7 @@ export { parseTle, tleChecksum, validateTleLine, CONJUNCTION_OBJECTS_MAX } from 
 export type { SwpcRecord, ScaleDay, KpPoint, Alert, SolarWindPoint, MagPoint, FluxPoint, FlareStatus, Forecast3Day } from './catalog/swpc';
 export type { LaunchRecord } from './catalog/launch-library';
 export type { QuakeRecord } from './catalog/usgs';
+export { EXPLOSION_TYPES, notEarthquake, quakeTitle } from './catalog/usgs';
 export type { GdacsRecord } from './catalog/gdacs';
 export type { GdeltEvent, GdeltFile } from './catalog/gdelt';
+export { unzip } from './formats';

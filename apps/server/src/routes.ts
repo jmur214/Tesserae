@@ -15,6 +15,7 @@ import { ThreatCache, threatRoutes } from './threat';
 import { VulnCache, vulnRoutes } from './vulns';
 import { CountryRangeCache, mapRoutes } from './map';
 import { geoRoutes } from './geo';
+import { GEO, findingDetail, fusionRoutes } from './fusion';
 
 export function briefRoutes(
   app: FastifyInstance,
@@ -22,7 +23,7 @@ export function briefRoutes(
 ): void {
   const { repos, sources, gateway, config, now } = deps;
   const reader = (t = now()) => new StoreReader(repos, sources, gateway, t, config.offline);
-  const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t) });
+  const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO });
   const vulns = new VulnCache(repos);
   vulnRoutes(app, { repos, cache: vulns, reader, now });
   const orbits = new OrbitService(repos);
@@ -35,8 +36,11 @@ export function briefRoutes(
   const ranges = new CountryRangeCache(repos);
   mapRoutes(app, { repos, infra: investigate.infra, ranges, ruleContext, reader, now, offline: config.offline });
   geoRoutes(app, { repos, infra: investigate.infra, sanctions: investigate.sanctions, threats, ranges, ruleContext, now });
+  fusionRoutes(app, { ruleContext, now });
   const itemOf = (r: StoreReader, t: Date, id: string) =>
-    buildItem(
+    id.startsWith('finding:') || id.startsWith('replay:')
+      ? findingDetail({ r, watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO }, id)
+      : buildItem(
       repos,
       r,
       id,

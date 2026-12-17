@@ -14,6 +14,7 @@ import { AddToCase } from './AddToCase';
 import { VulnUrgency } from './vuln/VulnUrgency';
 import { OrbitDetail } from './orbit/OrbitDetail';
 import { ThreatDetail } from './threat/ThreatDetail';
+import { FindingDetail } from './fusion/FindingPieces';
 import s from './ItemDetail.module.css';
 
 const RELATION: Record<string, { out: string; in: string }> = {
@@ -105,8 +106,12 @@ function Body({ item }: { item: ApiItem }) {
               <Search size={14} aria-hidden /> Investigate
             </Link>
           )}
-          <WatchButton id={item.id} watched={item.watched} />
-          <AddToCase subjectId={item.id} label={item.label} />
+          {!item.finding && (
+            <>
+              <WatchButton id={item.id} watched={item.watched} />
+              <AddToCase subjectId={item.id} label={item.label} />
+            </>
+          )}
           <button
             type="button"
             className={s.secondary}
@@ -123,6 +128,8 @@ function Body({ item }: { item: ApiItem }) {
 
       {item.threat && <ThreatDetail t={item.threat} id={item.id} />}
 
+      {item.finding && <FindingDetail f={item.finding} />}
+
       {item.attention.length > 0 && (
         <section className={s.raised} aria-label="On the brief">
           <h3 className={s.sectionTitle}>On the brief</h3>
@@ -137,35 +144,37 @@ function Body({ item }: { item: ApiItem }) {
         </section>
       )}
 
-      <section>
-        <h3 className={s.sectionTitle}>
-          What the sources say <span className={s.count}>{item.statements.length}</span>
-        </h3>
-        {item.statements.length === 0 ? (
-          <p className={s.faint}>
-            {item.kind === 'product'
-              ? 'This is an entry in Tesserae’s own watchlist of space software, not a statement from a source. The vulnerabilities below are linked to it by OSV’s records or by the CVE records themselves; the Methods page says how.'
-              : 'No source has made a statement about this yet. It is known only as a place other items point to.'}
-          </p>
-        ) : (
-          <div className={s.statements}>
-            {item.statements.map((st, i) => (
-              <article key={`${st.basis.sourceId}-${i}`} className={s.statement}>
-                <header className={s.statementHead}>
-                  <Basis basis={st.basis} />
-                  {st.url && (
-                    <a href={st.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={s.external}>
-                      Record at source <ExternalLink size={13} aria-hidden />
-                    </a>
-                  )}
-                </header>
-                <Facts facts={st.facts} />
-                <p className={s.licence}>Licence: {st.licence}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      {!item.finding && (
+        <section>
+          <h3 className={s.sectionTitle}>
+            What the sources say <span className={s.count}>{item.statements.length}</span>
+          </h3>
+          {item.statements.length === 0 ? (
+            <p className={s.faint}>
+              {item.kind === 'product'
+                ? 'This is an entry in Tesserae’s own watchlist of space software, not a statement from a source. The vulnerabilities below are linked to it by OSV’s records or by the CVE records themselves; the Methods page says how.'
+                : 'No source has made a statement about this yet. It is known only as a place other items point to.'}
+            </p>
+          ) : (
+            <div className={s.statements}>
+              {item.statements.map((st, i) => (
+                <article key={`${st.basis.sourceId}-${i}`} className={s.statement}>
+                  <header className={s.statementHead}>
+                    <Basis basis={st.basis} />
+                    {st.url && (
+                      <a href={st.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={s.external}>
+                        Record at source <ExternalLink size={13} aria-hidden />
+                      </a>
+                    )}
+                  </header>
+                  <Facts facts={st.facts} />
+                  <p className={s.licence}>Licence: {st.licence}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {item.links.length > 0 && (
         <section>
@@ -174,24 +183,26 @@ function Body({ item }: { item: ApiItem }) {
         </section>
       )}
 
-      <section>
-        <h3 className={s.sectionTitle}>History</h3>
-        {item.journal.length === 0 ? (
-          <p className={s.faint}>No change recorded. Changes are recorded from the second time a source is read, so the first reading is the baseline.</p>
-        ) : (
-          <ol className={s.history}>
-            {item.journal.map((j) => (
-              <li key={j.id}>
-                <span className={s.when}>
-                  <TimeText iso={j.at} />
-                </span>
-                <span>{j.summary}</span>
-                <span className={s.faint}>{j.basis.sourceName}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      {!item.finding && (
+        <section>
+          <h3 className={s.sectionTitle}>History</h3>
+          {item.journal.length === 0 ? (
+            <p className={s.faint}>No change recorded. Changes are recorded from the second time a source is read, so the first reading is the baseline.</p>
+          ) : (
+            <ol className={s.history}>
+              {item.journal.map((j) => (
+                <li key={j.id}>
+                  <span className={s.when}>
+                    <TimeText iso={j.at} />
+                  </span>
+                  <span>{j.summary}</span>
+                  <span className={s.faint}>{j.basis.sourceName}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
     </div>
   );
 }

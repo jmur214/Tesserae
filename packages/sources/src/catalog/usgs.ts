@@ -21,15 +21,28 @@ export interface QuakeRecord {
   /** automatic or reviewed */
   reviewStatus: string | null;
   url: string | null;
+  /** USGS's own word for what it was: earthquake, explosion, quarry blast… Null when not given. */
+  eventType: string | null;
 }
 
 type Feature = { id: string; properties: Record<string, unknown>; geometry: { coordinates: number[] } };
 
 const B = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary';
+const FDSN = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
 
-/** "M5.1 earthquake, 238 km W of Adak, Alaska". Magnitude to one decimal, as USGS reports it. */
-export function quakeTitle(q: Pick<QuakeRecord, 'magnitude' | 'magnitudeType' | 'place'>): string {
-  const m = q.magnitude === null ? 'Earthquake' : `M${q.magnitude.toFixed(1)} earthquake`;
+/**
+ * The types USGS gives to explosions, as opposed to blasting at quarries and
+ * mines (typed "quarry blast" or "mining explosion"), which it also records.
+ */
+export const EXPLOSION_TYPES = ['explosion', 'chemical explosion', 'nuclear explosion', 'accidental explosion', 'industrial explosion', 'experimental explosion'] as const;
+
+/** True for anything USGS does not call an earthquake (null is taken as an earthquake, as the feeds mean). */
+export const notEarthquake = (eventType: string | null | undefined) => !!eventType && eventType !== 'earthquake';
+
+/** "M5.1 earthquake, 238 km W of Adak, Alaska". Magnitude to one decimal, as USGS reports it; USGS's type when not an earthquake. */
+export function quakeTitle(q: Pick<QuakeRecord, 'magnitude' | 'magnitudeType' | 'place'> & { eventType?: string | null }): string {
+  const what = notEarthquake(q.eventType) ? q.eventType! : 'earthquake';
+  const m = q.magnitude === null ? what.charAt(0).toUpperCase() + what.slice(1) : `M${q.magnitude.toFixed(1)} ${what}`;
   return q.place ? `${m}, ${q.place}` : m;
 }
 
@@ -39,7 +52,7 @@ export const usgsEarthquakes = defineSource<QuakeRecord>({
     name: 'Earthquakes',
     provider: 'US Geological Survey',
     homepage: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php',
-    description: 'Earthquakes worldwide, with magnitude, depth and USGS impact alert level.',
+    description: 'Earthquakes worldwide, with magnitude, depth and USGS impact alert level, and the seismic events USGS types as explosions.',
     domains: ['geo'],
     evidenceKind: 'signatures',
     milestone: 'M1',
@@ -55,11 +68,22 @@ export const usgsEarthquakes = defineSource<QuakeRecord>({
     },
     storageClass: 'event',
     defaults: { order: 'Newest first.', pagination: 'None: fixed windows (hour, day, week, month).' },
-    traps: ['Magnitudes and locations are revised: "updated" and the review status change after first publication.'],
+    traps: [
+      'Magnitudes and locations are revised: "updated" and the review status change after first publication.',
+      'Not everything is an earthquake: the "type" property says explosion, quarry blast and more. Most explosions are blasting at a few mines, typed "explosion" by the local network.',
+    ],
   },
   endpoints: [
     { name: 'm45-week', description: 'Magnitude 4.5 and above, past 7 days.', url: `${B}/4.5_week.geojson`, format: 'json', sample: '4.5_week.geojson', newestWithinSeconds: 2 * 86_400 },
     { name: 'significant-month', description: 'Significant earthquakes, past 30 days.', url: `${B}/significant_month.geojson`, format: 'json', sample: 'significant_month.geojson', mayBeEmpty: true },
+    {
+      name: 'explosions-month',
+      description: 'Seismic events typed as explosions, past 30 days, any magnitude: for fusion, and to tell blasting that recurs from an explosion that does not.',
+      url: (ctx) => `${FDSN}?format=geojson&orderby=time&eventtype=${EXPLOSION_TYPES.map(encodeURIComponent).join(',')}&starttime=${new Date(ctx.now.getTime() - 30 * 86_400_000).toISOString().slice(0, 10)}`,
+      format: 'json',
+      sample: 'explosions_month.geojson',
+      mayBeEmpty: true,
+    },
   ],
   parse(_endpoint, body) {
     const raw = json<{ metadata: { generated: number; count: number }; features: Feature[] }>(body);
@@ -85,6 +109,7 @@ export const usgsEarthquakes = defineSource<QuakeRecord>({
         significance: num(p.sig),
         reviewStatus: str(p.status),
         url: str(p.url),
+        eventType: str(p.type),
       } satisfies QuakeRecord;
     });
     return { ...c, dataTime: iso(raw.metadata.generated), newest: latest(c.records.map((r) => r.time)), sourceTotal: raw.metadata.count };
@@ -94,7 +119,7 @@ export const usgsEarthquakes = defineSource<QuakeRecord>({
       entities: [],
       events: records.map((q) => ({
         id: eventId('usgs-earthquakes', q.id),
-        type: 'earthquake',
+        type: notEarthquake(q.eventType) ? 'seismic-other' : 'earthquake',
         domain: 'geo' as const,
         time: q.time,
         endTime: null,
@@ -112,6 +137,7 @@ export const usgsEarthquakes = defineSource<QuakeRecord>({
           reviewStatus: q.reviewStatus,
           url: q.url,
           updated: q.updated,
+          eventType: q.eventType,
         },
       })),
       links: [],

@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ApiEvidenceGrade, ApiItem, ApiMethods, ApiSpaceSoftware, ApiTier, ApiVendor, ApiVulnList, ApiVulnTrend } from '@tesserae/core';
 import { PINNED_IDS, SOURCES, listSamples } from '@tesserae/sources';
+import { VULN_SOURCES } from '@tesserae/analysis';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
 import { readConfig } from '../src/config';
@@ -18,8 +19,9 @@ import { reposFor } from '../src/repos';
 
 const previousLocal = process.env.TESSERAE_LOCAL_SAMPLES;
 
+/** Just after the newest vulnerability sample was captured: a newer sample of another kind must not move the week. */
 function newestCapture(): Date {
-  const t = SOURCES.flatMap((s) => listSamples(s.manifest.id).filter((x) => x.scope === 'bundled').map((x) => x.meta.capturedAt)).sort().at(-1)!;
+  const t = SOURCES.filter((s) => (VULN_SOURCES as readonly string[]).includes(s.manifest.id)).flatMap((s) => listSamples(s.manifest.id).filter((x) => x.scope === 'bundled').map((x) => x.meta.capturedAt)).sort().at(-1)!;
   return new Date(Date.parse(t) + 10 * 60_000);
 }
 

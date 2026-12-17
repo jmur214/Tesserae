@@ -326,6 +326,8 @@ export interface ApiItem {
   orbit?: ApiOrbitDetail;
   /** For a group, campaign, piece of software, technique or threat actor: what links to what, by source. */
   threat?: ApiThreatDetail;
+  /** For a fusion finding: every piece, with distances, offsets and base rates. */
+  finding?: ApiFinding;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1277,7 +1279,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'gnss-live' | 'spoofing' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'gnss' | 'gnss-live' | 'spoofing' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1292,7 +1294,7 @@ export interface ApiMapLayerInfo {
    */
   kind: 'points' | 'areas' | 'countries' | 'cells';
   /** Areas are told apart by their outline: solid, dashed or dotted. */
-  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'target' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
   /** What one mark means. */
   mark: string;
@@ -1569,5 +1571,117 @@ export interface ApiGeoOverview {
   /** Every country on the basemap, by name: each has a page. */
   index: { iso2: string; name: string }[];
   sanctions: ApiSanctionsPanel;
+  notes: string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Fusion                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Fixed wording: two independent kinds, or three or more. One kind alone is not a finding. */
+export type ApiCorroboration = 'corroborated' | 'well-corroborated';
+
+/** One piece of a finding: the anchor that started it, or a piece that supports it. */
+export interface ApiFusionPiece {
+  role: 'anchor' | 'support';
+  kind: EvidenceKind;
+  /** False when it adds no kind: the anchor's kind again, or derived from another piece. */
+  counted: boolean;
+  /** Why it is not counted, when it is not. */
+  notCounted: string | null;
+  label: string;
+  detail: string | null;
+  /** What opens in the detail panel, when there is something to open. */
+  subjectId: string | null;
+  /** The original record at its source, when it has a page. */
+  url: string | null;
+  basis: ApiBasis;
+  time: string;
+  /** From the anchor: kilometres, rounded; null for the anchor itself. */
+  distanceKm: number | null;
+  /** Seconds from the anchor's time, negative before it; null for the anchor itself. */
+  offsetSeconds: number | null;
+  /** When the offset alone would mislead, the timing in words ("on 15 Dec 2026, while the warning was in force"). */
+  timing: string | null;
+  /** What this piece was judged against, in words. */
+  baseRate: string | null;
+  location: { lat: number; lon: number } | null;
+  /** A few of the records behind a count, with links to the original reports. */
+  examples: { label: string; url: string | null; time: string }[];
+}
+
+export interface ApiFinding {
+  /** `finding:<rule>:<anchor id>`: also the subject ID for the detail panel. */
+  id: string;
+  corroboration: ApiCorroboration;
+  /** "Corroborated (2 kinds)". */
+  label: string;
+  /** The independent kinds counted, the anchor's first. */
+  kinds: EvidenceKind[];
+  headline: string;
+  /** The rule's fixed sentence: "consistent with", never "caused by". */
+  says: string;
+  time: string;
+  location: { lat: number; lon: number };
+  place: string | null;
+  rule: { id: string; version: number; title: string };
+  pieces: ApiFusionPiece[];
+  notes: string[];
+}
+
+export interface ApiFusionRule {
+  id: string;
+  version: number;
+  title: string;
+  anchor: string;
+  supports: { kind: EvidenceKind; text: string }[];
+  says: string;
+  method: string[];
+}
+
+/** Why anchors made no finding, per rule. */
+export interface ApiFusionExamined {
+  rule: string;
+  title: string;
+  anchors: number;
+  findings: number;
+  /** Grouped, commonest first. */
+  reasons: { text: string; count: number }[];
+  /** The anchors that made none, newest first, at most 20, each with every reason. */
+  without: { label: string; subjectId: string | null; time: string; reasons: string[] }[];
+}
+
+export interface ApiFindings {
+  findings: ApiFinding[];
+  examined: ApiFusionExamined[];
+  /** What could not be judged with the data held, in plain words. */
+  notes: string[];
+  rules: ApiFusionRule[];
+  bases: ApiBasis[];
+}
+
+/** A documented past event, or a control, run through the rules from captured data. */
+export interface ApiReplay {
+  id: string;
+  title: string;
+  /** What happened, as documented, with the reference. */
+  summary: string;
+  reference: { label: string; url: string };
+  time: string;
+  place: string;
+  control: boolean;
+  /** The kinds a finding should count, or null for a control that should make none. */
+  expected: EvidenceKind[] | null;
+  findings: ApiFinding[];
+  /** For anchors that made no finding: why. */
+  examined: ApiFusionExamined[];
+  /** Expected and produced agree. */
+  passed: boolean;
+  /** Where each piece of captured data came from. */
+  provenance: { sourceId: string; sourceName: string; text: string; url: string | null }[];
+}
+
+export interface ApiReplays {
+  replays: ApiReplay[];
   notes: string[];
 }

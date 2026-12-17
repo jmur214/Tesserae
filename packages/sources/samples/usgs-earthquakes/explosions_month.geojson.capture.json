@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "usgs-earthquakes",
+  "endpoint": "explosions-month",
+  "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&eventtype=explosion,chemical%20explosion,nuclear%20explosion,accidental%20explosion,industrial%20explosion,experimental%20explosion&starttime=2026-11-17",
+  "capturedAt": "2026-12-17T01:07:44.757Z",
+  "serverDate": "2026-12-17T01:07:44.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json; charset=utf-8",
+  "lastModified": "2026-12-17T01:07:44.000Z",
+  "route": "direct",
+  "file": "explosions_month.geojson",
+  "storedEncoding": "identity",
+  "sha256": "825fd75c8b6b45e857cceb6ca4cafb55872552f37566ad38b4877923d6e3f040",
+  "bytes": 43228,
+  "truncation": null,
+  "dataTime": "2026-12-17T01:07:44.000Z"
+}

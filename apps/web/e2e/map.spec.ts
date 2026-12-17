@@ -14,7 +14,9 @@ test.describe('map', () => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');
     const lead = page.getByRole('heading', { level: 1 });
-    await expect(lead).toHaveText('Nothing on the map is raised in the brief');
+    await expect(lead).toHaveText('1 thing on the map is raised in the brief');
+    // The finding off Fujairah: two kinds of evidence, raised on the brief, so coloured and listed here.
+    await expect(page.getByRole('button', { name: 'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured', exact: true })).toBeVisible();
     // The two-second check: the headline and the map are on the first screen.
     const map = page.getByRole('img', { name: /World map/ });
     await expect(map).toBeVisible();
@@ -30,12 +32,12 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
-    // 121 earthquakes, 4 disaster alerts, 90 places of coded conflict and 11 spoofing places, 36 launch and re-entry hazard areas, and 1,082 interference cells.
+    // 1 finding, 121 earthquakes, 4 disaster alerts, 90 places of coded conflict and 11 spoofing places, 36 launch and re-entry hazard areas, and 1,082 interference cells.
     await expect(layers.getByLabel('Launch and re-entry hazard areas')).toBeChecked();
     await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
-    await expect(map.locator('g[data-tip]')).toHaveCount(262);
+    await expect(map.locator('g[data-tip]')).toHaveCount(263);
     await expect(map.locator('path[data-tip*="% of aircraft, centre"]')).toHaveCount(1082);
-    await expect(page.getByText('226 marks, 36 areas and 1,082 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('227 marks, 36 areas and 1,082 shaded cells from 7 layers.')).toBeVisible();
     await shot(page, 'map', info.project.name);
 
     // Zoom works, and returns to the whole world.
@@ -111,7 +113,7 @@ test.describe('map', () => {
     await expect(toggle).not.toBeChecked();
     await toggle.check();
     await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
-    await expect(page.getByText('1,673 marks, 36 areas and 1,082 shaded cells from 7 layers.')).toBeVisible();
+    await expect(page.getByText('1,674 marks, 36 areas and 1,082 shaded cells from 8 layers.')).toBeVisible();
     // A monthly release dated by its events' days: shown as a date, never as midnight UTC.
     await expect(layers).toContainText('data 31 October 2026');
 

@@ -1,0 +1,331 @@
+/**
+ * Replays: documented past events, and controls, run through the fusion
+ * rules from captured data. Each replay keeps the files it was captured
+ * from (or, for news, the rows Tesserae would store from each file, near the
+ * place) with the URL, size and SHA-256 of every file read, so anyone can
+ * fetch the same files and check the result. They are read through the same
+ * parsers and the same rules as stored data.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
+import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
+import { REPO_ROOT, SOURCES, parseGdeltRows, unzip, type DefinedSource, type EgressGateway, type GdeltEvent } from '@tesserae/sources';
+
+export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
+
+interface FileInput {
+  sourceId: string;
+  endpoint: string;
+  file: string;
+  url: string;
+  /** What the query covers, in words, for the provenance list. */
+  covers: string;
+}
+
+interface NewsInput {
+  file: string;
+  index: string;
+  /** First and last 15-minute file, inclusive. */
+  from: string;
+  to: string;
+  lat: number;
+  lon: number;
+  km: number;
+}
+
+export interface ReplaySpec {
+  id: string;
+  title: string;
+  summary: string;
+  reference: { label: string; url: string };
+  time: string;
+  place: string;
+  control: boolean;
+  expected: EvidenceKind[] | null;
+  rule: string;
+  /** Kept from the capture for the reader: when each file-based input's data runs to. */
+  inputs: FileInput[];
+  news: NewsInput | null;
+}
+
+interface Captured {
+  file: string;
+  url: string;
+  bytes: number;
+  sha256: string;
+  obtainedAt: string;
+}
+
+interface NewsFile {
+  time: string;
+  url: string;
+  bytes: number | null;
+  sha256: string | null;
+  /** Rows in the file; rows Tesserae stores from it (material conflict, with a place); of those, rows kept here near the place. */
+  rows: number;
+  stored: number;
+  kept: number;
+  /** Set when the file could not be read: the hours it covers are then missing. */
+  missing?: string;
+}
+
+const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+const need = (id: string): DefinedSource => {
+  const s = SOURCES.find((x) => x.manifest.id === id);
+  if (!s) throw new Error(`unknown source ${id}`);
+  return s;
+};
+
+export function replayIds(): string[] {
+  if (!existsSync(REPLAYS_DIR)) return [];
+  return readdirSync(REPLAYS_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(REPLAYS_DIR, d.name, 'replay.json')))
+    .map((d) => d.name)
+    .sort();
+}
+
+export function readSpec(id: string): ReplaySpec {
+  return JSON.parse(readFileSync(join(REPLAYS_DIR, id, 'replay.json'), 'utf8')) as ReplaySpec;
+}
+
+/* ------------------------------------------------------------------ */
+/* Capture                                                             */
+/* ------------------------------------------------------------------ */
+
+const GDELT_FOLDER = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/';
+const GDELT_FILE = (stamp: string) => `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/${stamp}.export.CSV.zip`;
+const stampOf = (ms: number) => new Date(ms).toISOString().replace(/[-:T]/g, '').slice(0, 14);
+
+/** The per-file index, one file to a line: small, and a diff shows which file changed. */
+export function newsIndexJson(within: { lat: number; lon: number; km: number }, files: NewsFile[]): string {
+  return `{"within":${JSON.stringify(within)},"files":[\n${files.map((f) => JSON.stringify(f)).join(',\n')}\n]}\n`;
+}
+
+/** The rows of a GDELT export file that the store keeps: material conflict with a place. */
+function storedRows(records: GdeltEvent[]): GdeltEvent[] {
+  return records.filter((r) => r.quadClass === 4 && r.geo.lat !== null && r.geo.lon !== null && !(r.geo.lat === 0 && r.geo.lon === 0));
+}
+
+/** One GDELT export file: its counts, and the rows near the place, or why it could not be read. */
+async function newsFile(gateway: EgressGateway, news: NewsInput, t: number): Promise<{ file: NewsFile; kept: string[] }> {
+  const url = GDELT_FILE(stampOf(t));
+  const time = new Date(t).toISOString();
+  try {
+    const res = await gateway.fetch('gdelt-events', url);
+    if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+    const [, tsv] = Object.entries(unzip(res.body))[0] ?? [];
+    if (!tsv) throw new Error('empty archive');
+    const text = new TextDecoder().decode(tsv);
+    const lines = text.split('\n').filter(Boolean);
+    const records = parseGdeltRows(text).records.filter((r): r is GdeltEvent => r.kind === 'event');
+    const stored = storedRows(records);
+    const near = new Set(stored.filter((r) => km({ lat: news.lat, lon: news.lon }, { lat: r.geo.lat!, lon: r.geo.lon! }) <= news.km).map((r) => r.id));
+    const mine = lines.filter((l) => near.has(l.slice(0, l.indexOf('\t'))));
+    return { file: { time, url, bytes: res.body.length, sha256: sha256(res.body), rows: lines.length, stored: stored.length, kept: mine.length }, kept: mine };
+  } catch (e) {
+    return { file: { time, url, bytes: null, sha256: null, rows: 0, stored: 0, kept: 0, missing: (e as Error).message }, kept: [] };
+  }
+}
+
+/** Write the kept rows and the per-file index; returns their capture entries. */
+function writeNews(dir: string, news: NewsInput, files: NewsFile[], kept: string[]): Captured[] {
+  const rows = gzipSync(Buffer.from(kept.join('\n') + '\n'));
+  const index = Buffer.from(newsIndexJson({ lat: news.lat, lon: news.lon, km: news.km }, files));
+  writeFileSync(join(dir, news.file), rows);
+  writeFileSync(join(dir, news.index), index);
+  const at = new Date().toISOString();
+  return [
+    { file: news.file, url: GDELT_FOLDER, bytes: rows.length, sha256: sha256(rows), obtainedAt: at },
+    { file: news.index, url: GDELT_FOLDER, bytes: index.length, sha256: sha256(index), obtainedAt: at },
+  ];
+}
+
+/** Fetch again only the news files a capture could not read, and fold them in. */
+export async function refillReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
+  const spec = readSpec(id);
+  const news = spec.news;
+  if (!news) return log('  nothing to refill: this replay reads no news');
+  const dir = join(REPLAYS_DIR, id);
+  const files = (JSON.parse(readFileSync(join(dir, news.index), 'utf8')) as { files: NewsFile[] }).files;
+  const kept = gunzipSync(readFileSync(join(dir, news.file))).toString('utf8').split('\n').filter(Boolean);
+  let filled = 0;
+  for (const [i, f] of files.entries()) {
+    if (!f.missing) continue;
+    const again = await newsFile(gateway, news, Date.parse(f.time));
+    files[i] = again.file;
+    kept.push(...again.kept);
+    if (!again.file.missing) filled++;
+    log(`  ${again.file.missing ? '✗' : '✓'} ${f.time}: ${again.file.missing ?? `${again.kept.length} rows kept`}`);
+  }
+  const cap = JSON.parse(readFileSync(join(dir, 'capture.json'), 'utf8')) as { capturedAt: string; files: Captured[] };
+  cap.files = [...cap.files.filter((c) => c.file !== news.file && c.file !== news.index), ...writeNews(dir, news, files, kept)];
+  writeFileSync(join(dir, 'capture.json'), JSON.stringify(cap, null, 1) + '\n');
+  log(`  ✓ ${filled} files filled; ${files.filter((f) => f.missing).length} still missing`);
+}
+
+/** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
+export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
+  const spec = readSpec(id);
+  const dir = join(REPLAYS_DIR, id);
+  mkdirSync(dir, { recursive: true });
+  const captured: Captured[] = [];
+  for (const input of spec.inputs) {
+    const res = await gateway.fetch(input.sourceId, input.url);
+    if (res.status !== 200) throw new Error(`${input.url}: HTTP ${res.status}`);
+    writeFileSync(join(dir, input.file), res.body);
+    captured.push({ file: input.file, url: input.url, bytes: res.body.length, sha256: sha256(res.body), obtainedAt: res.obtainedAt });
+    log(`  ✓ ${input.file}: ${res.body.length} bytes`);
+  }
+  const news = spec.news;
+  if (news) {
+    const files: NewsFile[] = [];
+    const kept: string[] = [];
+    for (let t = Date.parse(news.from); t <= Date.parse(news.to); t += 15 * 60_000) {
+      const got = await newsFile(gateway, news, t);
+      files.push(got.file);
+      kept.push(...got.kept);
+      if (files.length % 96 === 0) log(`  … ${files.length} news files read`);
+    }
+    // A file that failed to arrive is tried once more: missing should mean GDELT lacks it, not a dropped connection.
+    for (const [i, f] of files.entries()) {
+      if (!f.missing) continue;
+      const again = await newsFile(gateway, news, Date.parse(f.time));
+      files[i] = again.file;
+      kept.push(...again.kept);
+    }
+    captured.push(...writeNews(dir, news, files, kept));
+    log(`  ✓ ${news.file}: ${kept.length} rows kept from ${files.length} files (${files.filter((f) => f.missing).length} missing)`);
+  }
+  writeFileSync(join(dir, 'capture.json'), JSON.stringify({ capturedAt: new Date().toISOString(), files: captured }, null, 1) + '\n');
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading and running                                                 */
+/* ------------------------------------------------------------------ */
+
+function info(s: DefinedSource, dataTime: string | null, obtainedAt: string | null): SourceInfo {
+  const m = s.manifest;
+  return { id: m.id, name: m.name, provider: m.provider, domains: m.domains, evidenceKind: m.evidenceKind, licence: m.licence.name, mode: 'sample', dataTime, obtainedAt, stale: false };
+}
+
+/** A query's end, from its own URL: what the captured catalogue runs to. */
+const endOf = (url: string) => {
+  const v = new URL(url).searchParams.get('endtime');
+  return v ? new Date(v.endsWith('Z') ? v : `${v}Z`).toISOString() : null;
+};
+
+/** A query's start: with its end, the span the catalogue covers, which a base rate needs. */
+const startOf = (url: string) => {
+  const v = new URL(url).searchParams.get('starttime');
+  return v ? new Date(v.endsWith('Z') ? v : `${v}Z`).toISOString() : null;
+};
+
+const n = (v: number) => v.toLocaleString('en-GB');
+
+/** A reader over one replay's captured files, and what it was built from. */
+export function replayReader(id: string): { reader: MemoryReader; provenance: ApiReplay['provenance'] } {
+  const spec = readSpec(id);
+  const dir = join(REPLAYS_DIR, id);
+  const cap = JSON.parse(readFileSync(join(dir, 'capture.json'), 'utf8')) as { capturedAt: string; files: Captured[] };
+  const sources = new Map<string, SourceInfo>();
+  const pending: { sourceId: string; endpoint: string; events: MemoryEvent[]; dataTime: string | null; records: unknown[]; covers?: { from: string; to: string } }[] = [];
+  const provenance: ApiReplay['provenance'] = [];
+  /** A captured file, refused unless capture.json lists it with the same SHA-256. */
+  const checked = (file: string) => {
+    const body = readFileSync(join(dir, file));
+    const got = cap.files.find((f) => f.file === file);
+    if (!got) throw new Error(`${id}/${file} is not listed in its capture.json`);
+    if (got.sha256 !== sha256(body)) throw new Error(`${id}/${file} does not match its recorded SHA-256`);
+    return body;
+  };
+
+  for (const input of spec.inputs) {
+    const s = need(input.sourceId);
+    const body = checked(input.file);
+    const got = cap.files.find((f) => f.file === input.file);
+    const parsed = s.parse(input.endpoint, body, { obtainedAt: new Date(got?.obtainedAt ?? cap.capturedAt), lastModified: null });
+    const dataTime = endOf(input.url) ?? parsed.dataTime;
+    const norm = s.normalise?.(input.endpoint, parsed.records, { obtainedAt: new Date(got?.obtainedAt ?? cap.capturedAt), dataTime }) ?? { events: [] };
+    sources.set(s.manifest.id, info(s, dataTime, got?.obtainedAt ?? cap.capturedAt));
+    const start = startOf(input.url);
+    pending.push({ sourceId: s.manifest.id, endpoint: input.endpoint, events: norm.events as MemoryEvent[], dataTime, records: parsed.records, ...(start && dataTime ? { covers: { from: start, to: dataTime } } : {}) });
+    provenance.push({ sourceId: s.manifest.id, sourceName: s.manifest.name, text: `${n(parsed.records.length)} ${parsed.records.length === 1 ? 'record' : 'records'}: ${input.covers}`, url: input.url });
+  }
+
+  let tally: { time: string; count: number }[] = [];
+  const news = spec.news;
+  if (news) {
+    const s = need('gdelt-events');
+    const index = JSON.parse(checked(news.index).toString('utf8')) as { files: NewsFile[] };
+    const rows = gunzipSync(checked(news.file));
+    const records = parseGdeltRows(rows).records;
+    const norm = s.normalise?.('export', records, { obtainedAt: new Date(cap.capturedAt), dataTime: null }) ?? { events: [] };
+    const read = index.files.filter((f) => !f.missing);
+    tally = read.map((f) => ({ time: f.time, count: f.stored }));
+    sources.set('gdelt-events', info(s, read.at(-1)?.time ?? null, cap.capturedAt));
+    pending.push({ sourceId: 'gdelt-events', endpoint: 'export', events: norm.events as MemoryEvent[], dataTime: read.at(-1)?.time ?? null, records: [] });
+    const missing = index.files.length - read.length;
+    provenance.push({
+      sourceId: 'gdelt-events',
+      sourceName: s.manifest.name,
+      text: `${n(read.length)} files of 15 minutes from ${index.files[0]!.time.slice(0, 16).replace('T', ' ')} to ${index.files.at(-1)!.time.slice(0, 16).replace('T', ' ')} UTC${missing ? `, ${n(missing)} missing` : ''}; ${n(read.reduce((x, f) => x + f.stored, 0))} material-conflict events with a place, of which the ${n(records.length)} within ${news.km} km are kept here`,
+      url: 'https://www.gdeltproject.org/data.html#rawdatafiles',
+    });
+  }
+
+  const reader = new MemoryReader([...sources.values()]);
+  for (const p of pending) {
+    reader.addEvents(p.sourceId, p.events);
+    reader.setEndpoint(p.sourceId, p.endpoint, { records: p.records, mode: 'sample', dataTime: p.dataTime, obtainedAt: cap.capturedAt, stale: false, ...(p.covers ? { covers: p.covers } : {}) });
+  }
+  if (tally.length) reader.setTally('gdelt-events', 'conflict', tally);
+  return { reader, provenance };
+}
+
+const sameKinds = (a: EvidenceKind[], b: EvidenceKind[]) => a.length === b.length && a.every((k) => b.includes(k));
+
+/** Run one replay through its rule. */
+export function runReplay(id: string, geo: GeoLookup): ApiReplay {
+  const spec = readSpec(id);
+  const { reader, provenance } = replayReader(id);
+  const out = correlate(fusionData(reader, geo), { rules: [spec.rule] });
+  const findings: ApiFinding[] = out.findings.map((f) => ({ ...f, id: `replay:${id}:${f.id}`, pieces: f.pieces.map((p) => ({ ...p, subjectId: null })) }));
+  const passed = spec.control ? findings.length === 0 : findings.some((f) => sameKinds(f.kinds, spec.expected ?? []));
+  return {
+    id,
+    title: spec.title,
+    summary: spec.summary,
+    reference: spec.reference,
+    time: spec.time,
+    place: spec.place,
+    control: spec.control,
+    expected: spec.expected,
+    findings,
+    examined: out.examined.map((e) => ({ ...e, without: e.without.map((w) => ({ ...w, subjectId: null })) })),
+    passed,
+    provenance,
+  };
+}
+
+let cache: ApiReplays | null = null;
+
+/** Every replay, run once: their files never change while the app runs. */
+export function allReplays(geo: GeoLookup): ApiReplays {
+  if (cache) return cache;
+  const replays: ApiReplay[] = [];
+  const notes: string[] = [];
+  for (const id of replayIds()) {
+    try {
+      replays.push(runReplay(id, geo));
+    } catch (e) {
+      const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
+      notes.push(missing ? `The replay ${id} has no captured data yet: \`pnpm --filter @tesserae/server cli replay-capture ${id}\` captures it.` : `The replay ${id} could not be run: ${(e as Error).message}`);
+    }
+  }
+  replays.sort((a, b) => Number(a.control) - Number(b.control) || a.time.localeCompare(b.time));
+  cache = { replays, notes };
+  return cache;
+}

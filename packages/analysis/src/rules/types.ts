@@ -1,4 +1,5 @@
 import type { ApiAttention, Domain, EvidenceKind } from '@tesserae/core';
+import type { GeoLookup } from '../fusion/evidence';
 import type { IntelReader } from '../reader';
 
 export interface RuleContext {
@@ -12,6 +13,8 @@ export interface RuleContext {
    * list and the domain's posture, so nothing disappears silently.
    */
   note?: (text: string) => void;
+  /** Countries from the basemap, for rules that ask which countries lie near a place. */
+  geo?: GeoLookup;
 }
 
 /**

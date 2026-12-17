@@ -1,0 +1,19 @@
+{
+ "capturedAt": "2026-12-17T01:18:56.670Z",
+ "files": [
+  {
+   "file": "usgs-quakes.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=4.5&starttime=2026-10-07T09:00:07&endtime=2026-10-09T09:00:07&latitude=-15.5411&longitude=168.1889&maxradiuskm=300",
+   "bytes": 1914,
+   "sha256": "3b67076ba4d30101014c97df632cdad8cb60ed036e74af5ceb3939533812db91",
+   "obtainedAt": "2026-12-17T01:18:38.872Z"
+  },
+  {
+   "file": "gdacs-alerts.json",
+   "url": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ&fromdate=2026-10-08&todate=2026-10-09",
+   "bytes": 2775,
+   "sha256": "d7a2266effcf199c84e6bb2032b4b04274f8bd611d5d109bef4acae9565d44ad",
+   "obtainedAt": "2026-12-17T01:18:56.670Z"
+  }
+ ]
+}
