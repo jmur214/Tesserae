@@ -15,6 +15,11 @@ export interface CheckOptions {
   obtainedAt: Date;
   /** Shape fixtures keep structure but not values: skip value checks. */
   shapeOnly?: boolean;
+  /**
+   * A capture of an earlier day (CaptureMeta.pastDay): recency is judged
+   * against the end of that day, not the time it was obtained.
+   */
+  pastDay?: string;
 }
 
 /** Default share of records that may fail validation. */
@@ -66,13 +71,14 @@ export function checkResult(endpoint: Endpoint, result: ParseResult, opts: Check
   }
 
   const obtained = opts.obtainedAt.getTime();
+  const judgedAt = opts.pastDay ? Math.min(obtained, Date.parse(`${opts.pastDay}T00:00:00Z`) + 86_400_000) : obtained;
   if (endpoint.newestWithinSeconds && result.newest) {
-    const age = (obtained - Date.parse(result.newest)) / 1000;
+    const age = (judgedAt - Date.parse(result.newest)) / 1000;
     if (age > endpoint.newestWithinSeconds) {
       failures.push({
         check: 'recency',
         message:
-          `Newest record (${result.newest}) was ${formatAge(age)} old when obtained; expected within ${formatAge(endpoint.newestWithinSeconds)}. ` +
+          `Newest record (${result.newest}) was ${formatAge(age)} old ${opts.pastDay ? `at the end of ${opts.pastDay}, the day asked for` : 'when obtained'}; expected within ${formatAge(endpoint.newestWithinSeconds)}. ` +
           'The source may be returning oldest records first, or has stopped updating.',
       });
     }

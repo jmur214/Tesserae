@@ -114,6 +114,8 @@ export interface CaptureOptions {
   keepPrevious?: number;
   /** Sees each response an assembled endpoint reads, to build test fixtures from. */
   onResponse?: (url: string, body: Uint8Array) => void;
+  /** An earlier UTC day for an endpoint that reads by day (see AssembleContext.pastDay). */
+  pastDay?: string;
 }
 
 export async function captureEndpoint(
@@ -126,6 +128,10 @@ export async function captureEndpoint(
   const now = opts.now ?? new Date();
   const keep = opts.keepCves ?? new Set<string>();
   const ctx = fetchContext(gateway, source, now, opts.interest ?? { focus: keep }, opts.onResponse);
+  if (opts.pastDay !== undefined) {
+    if (!endpoint.assemble) throw new Error(`${source.manifest.id}/${endpointName} does not read by day: --day does not apply`);
+    ctx.pastDay = opts.pastDay;
+  }
   if (endpoint.assemble) {
     const capturedAt = new Date().toISOString();
     const a = await endpoint.assemble(ctx);
@@ -143,6 +149,7 @@ export async function captureEndpoint(
       keepIps: opts.keepIps,
       keepNetworksOf: opts.keepNetworksOf,
       keepPrevious: opts.keepPrevious,
+      pastDay: opts.pastDay,
     });
   }
   const url = await resolveUrl(endpoint, ctx);
@@ -178,6 +185,8 @@ export interface ImportInfo {
   keepIps?: ReadonlySet<string>;
   keepNetworksOf?: ReadonlySet<string>;
   keepPrevious?: number;
+  /** The earlier day an endpoint that reads by day was asked for. */
+  pastDay?: string;
 }
 
 export function importCapture(source: DefinedSource, endpointName: string, received: Uint8Array, info: ImportInfo): CaptureOutcome {
@@ -221,6 +230,7 @@ export function importCapture(source: DefinedSource, endpointName: string, recei
       route: info.route,
       truncation,
       dataTime: result.dataTime,
+      ...(info.pastDay ? { pastDay: info.pastDay } : {}),
       ...(info.notes ? { notes: info.notes } : {}),
     },
     endpoint.sample,

@@ -314,12 +314,12 @@ export class EgressGateway {
     if (policy.maxPerHour !== undefined && times.length >= policy.maxPerHour) {
       throw new EgressError('rate-limited', `Hourly budget for ${host} is spent (${policy.maxPerHour} per hour).`);
     }
+    // The slot is reserved before waiting, so requests made at the same time
+    // queue one interval apart instead of all seeing the same last request.
     const last = times.at(-1);
-    if (last !== undefined) {
-      const wait = last + policy.minIntervalMs - now;
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    }
-    times.push(Date.now());
+    const slot = last === undefined ? now : Math.max(now, last + policy.minIntervalMs);
+    times.push(slot);
     this.history.set(host, times);
+    if (slot > now) await new Promise((r) => setTimeout(r, slot - now));
   }
 }

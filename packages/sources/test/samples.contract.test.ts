@@ -24,7 +24,7 @@ for (const source of SOURCES) {
             obtainedAt,
             lastModified: sample.meta.lastModified ? new Date(sample.meta.lastModified) : null,
           });
-          expect(checkResult(endpoint, result, { obtainedAt })).toEqual([]);
+          expect(checkResult(endpoint, result, { obtainedAt, pastDay: sample.meta.pastDay })).toEqual([]);
           // The parser is deterministic: it reads the same data time as at capture.
           expect(result.dataTime).toBe(sample.meta.dataTime);
         });
@@ -36,7 +36,7 @@ for (const source of SOURCES) {
             for (const h of history) {
               const obtainedAt = new Date(h.meta.capturedAt);
               const result = source.parse(endpoint.name, h.body, { obtainedAt, lastModified: h.meta.lastModified ? new Date(h.meta.lastModified) : null });
-              expect(checkResult(endpoint, result, { obtainedAt })).toEqual([]);
+              expect(checkResult(endpoint, result, { obtainedAt, pastDay: h.meta.pastDay })).toEqual([]);
               expect(result.dataTime).toBe(h.meta.dataTime);
               expect(h.meta.capturedAt < sample.meta.capturedAt, 'older than the current sample').toBe(true);
               expect(h.meta.sha256, 'an unchanged copy records nothing').not.toBe(sample.meta.sha256);

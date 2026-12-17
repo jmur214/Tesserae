@@ -60,6 +60,12 @@ export const CaptureMeta = z.object({
     .nullable(),
   /** The data's own time, as the parser read it at capture. */
   dataTime: z.iso.datetime({ offset: true }).nullable(),
+  /**
+   * Set when an endpoint that reads one UTC day was asked for an earlier
+   * day, to build history: the capture holds that day as the source served
+   * it at capture time. Recency is judged against the end of this day.
+   */
+  pastDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   notes: z.string().optional(),
 });
 export type CaptureMeta = z.infer<typeof CaptureMeta>;

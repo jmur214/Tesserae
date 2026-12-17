@@ -16,6 +16,7 @@ import type { BuiltLayer } from './map-built';
 import { gnss } from './map-gnss';
 import { gnssLive } from './map-gnss-live';
 import { hotspots } from './map-hotspots';
+import { RFI_MIN_HEARD, RFI_MIN_PASSES, RFI_WINDOW_DAYS, rfi } from './map-rfi';
 import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
@@ -198,6 +199,24 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'rfi',
+    title: 'Radar interference, from Sentinel-1',
+    domain: 'geo',
+    kind: 'cells',
+    glyph: 'hex',
+    // Over much of the same land as the GNSS cells: on when asked for.
+    defaultOn: false,
+    mark: `A cell where Sentinel-1’s radar heard radio interference in its own band, around 5.4 GHz, on ${RFI_MIN_HEARD} or more passes over the newest ${RFI_WINDOW_DAYS} UTC days held: something transmitting there or near, not what.`,
+    scale: `Stronger means heard on half or more of at least ${RFI_MIN_PASSES} passes.`,
+    method: [
+      'Sentinel-1’s radar listens between its pulses to measure the noise it will remove from each image, about every five and a half seconds in each of its three sub-swaths. ESA tests each noise measurement’s statistics for radio interference and records the result, with or without a detection, in an interference report published with every product. Tesserae reads those reports for every Interferometric Wide swath product of a UTC day, from the open copy of the archive on AWS, and keeps each product’s footprint and its measurements, not its image.',
+      'Each measurement is placed as a strip: its sub-swath across, about 85 km, and from midway to the measurement before to midway to the next along the track, about 37 km, by the product’s footprint corners (checked against ESA’s geolocation grid, within 2 km). A cell counts as measured by a pass when its centre lies in one of the pass’s strips, and as heard when it lies in a strip ESA flagged.',
+      `Over the newest ${RFI_WINDOW_DAYS} days held, each cell is shaded by the passes over it: light where ${RFI_MIN_HEARD} or more heard interference, strong where half or more of at least ${RFI_MIN_PASSES} did. A cell heard on one pass only is counted and not drawn: once is too few to say it recurs. A pass is one satellite’s datatake, joined across midnight. Cells are H3 hexagons averaging about 1,770 km² (resolution 4).`,
+      'Something heard in a strip is in it or strong enough to reach it from beside it, through the antenna’s side lobes, so a strip says where something may be, not where it is. The band is allocated to radar (radiolocation) as well as to Earth observation, and lies between two bands used by wireless networks; the layer never says what transmitted. Each place is passed over every few days, for well under a minute: blank is not heard when a satellite passed, or not measured.',
+      'A day is read about a day and a half after it ends, when its products have arrived. Not raised in the brief.',
+    ],
+  },
+  {
     id: 'sea-hazards',
     title: 'Firing, operations and attacks at sea',
     domain: 'geo',
@@ -304,6 +323,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     gnss: ['adsb-history'],
     'gnss-live': ['adsb-live'],
     spoofing: ['adsb-history'],
+    rfi: ['sentinel1-rfi'],
     launches: ['launch-library'],
     'launch-hazards': ['faa-tfr', 'nga-warnings'],
     'sea-hazards': ['nga-warnings'],
@@ -368,6 +388,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   violence: (ctx) => violence(ctx.r),
   gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   hotspots: (ctx) => hotspots(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  rfi: (ctx) => rfi(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   'gnss-live': (ctx) => gnssLive(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),
@@ -796,9 +817,9 @@ function hazards(ctx: MapContext, older: boolean): Built {
 export function mapLayer(ctx: MapContext, id: ApiMapLayerId): ApiMapLayer {
   try {
     const b = BUILDERS[id](ctx);
-    return { ...b, areas: b.areas ?? [], cells: b.cells ?? [], coverage: b.coverage ?? null };
+    return { ...b, areas: b.areas ?? [], cells: b.cells ?? [], coverage: b.coverage ?? null, coverageLabel: b.coverage ? (b.coverageLabel ?? null) : null };
   } catch (e) {
-    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [], cells: [], coverage: null };
+    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [], cells: [], coverage: null, coverageLabel: null };
   }
 }
 

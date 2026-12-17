@@ -109,6 +109,12 @@ export interface AssembleContext extends FetchContext {
    * the heads of the urgent tiers (see recordsWanted in the analysis).
    */
   interest: CveInterest;
+  /**
+   * For an endpoint that reads one UTC day: an earlier day (YYYY-MM-DD) to
+   * read instead of its usual one, when capturing history by hand. The
+   * collector never sets it.
+   */
+  pastDay?: string;
 }
 
 /** An area you choose for live sampling of aircraft navigation accuracy: a circle, as the adsb.lol API takes one. */

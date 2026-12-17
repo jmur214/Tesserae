@@ -52,6 +52,9 @@ const empty = (bases: Built['bases'], summary: string, notes: string[] = [], sta
 });
 
 /** The outline of every cell with aircraft, kept for the day it was made from: it takes a few hundred milliseconds. */
+/** The tint is every cell where aircraft were seen; a shaded cell lies over it. */
+export const GNSS_TINT = 'Tint: aircraft seen, under 2%. Blank: none heard';
+
 let coverageCache: { key: string; geometry: ApiGeometry } | null = null;
 
 function coverageOf(d: InterferenceDay): ApiGeometry {
@@ -145,6 +148,7 @@ export function gnss(r: IntelReader, countryAt: (lat: number, lon: number) => st
     countries: [],
     cells,
     coverage: coverageOf(d),
+    coverageLabel: GNSS_TINT,
     steps: GNSS_STEPS,
     notes: [
       'What aircraft report, not proof of jamming: faulty equipment also reports poor accuracy, and spoofing can leave reported accuracy looking good.',

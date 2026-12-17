@@ -193,4 +193,19 @@ describe('egress gateway', () => {
     await g.fetch('a', 'https://data.example.org/x');
     await expect(g.fetch('a', 'https://data.example.org/x')).rejects.toMatchObject({ code: 'rate-limited' });
   });
+
+  it('keeps requests made at the same time one interval apart', async () => {
+    const sent: number[] = [];
+    const g = new EgressGateway({
+      fetchImpl: (async () => {
+        sent.push(Date.now());
+        return new Response('{}', { status: 200 });
+      }) as never,
+      env: {},
+    });
+    g.register(manifest('a', ['data.example.org']), { 'data.example.org': { minIntervalMs: 40 } });
+    await Promise.all([1, 2, 3, 4].map(() => g.fetch('a', 'https://data.example.org/x')));
+    sent.sort((x, y) => x - y);
+    for (let i = 1; i < sent.length; i++) expect(sent[i]! - sent[i - 1]!).toBeGreaterThanOrEqual(35);
+  });
 });

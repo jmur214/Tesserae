@@ -147,8 +147,12 @@
 .heat1 { fill: color-mix(in oklab, var(--data-heat) 42%, var(--map-land)); stroke: color-mix(in oklab, var(--data-heat) 42%, var(--map-land)); }
 .heat2 { fill: var(--data-heat); stroke: var(--data-heat); }
 
+/* Radio interference heard from orbit, in a third hue: it shares land with the GNSS cells. */
+.radio1 { fill: color-mix(in oklab, var(--data-radio) 42%, var(--map-land)); stroke: color-mix(in oklab, var(--data-radio) 42%, var(--map-land)); }
+.radio2 { fill: var(--data-radio); stroke: var(--data-radio); }
+
 /* In the legend the swatch keeps a plain edge. */
-.stepSwatch.cell1, .stepSwatch.cell2, .stepSwatch.heat1, .stepSwatch.heat2 { stroke: var(--map-border); stroke-width: 1; }
+.stepSwatch.cell1, .stepSwatch.cell2, .stepSwatch.heat1, .stepSwatch.heat2, .stepSwatch.radio1, .stepSwatch.radio2 { stroke: var(--map-border); stroke-width: 1; }
 
 .cell:hover {
   stroke: var(--text);

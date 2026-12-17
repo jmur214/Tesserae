@@ -67,6 +67,12 @@ describe('response checks', () => {
     expect(f.map((x) => x.check)).toEqual(['recency']);
   });
 
+  it('judge a capture of an earlier day by the end of that day', () => {
+    const r = { records: [1], rejected: [], dataTime: '2026-12-01T23:40:00Z', newest: '2026-12-01T23:40:00Z' };
+    expect(checkResult(endpoint, r, { obtainedAt: at, pastDay: '2026-12-01' })).toEqual([]);
+    expect(checkResult(endpoint, r, { obtainedAt: at, pastDay: '2026-12-02' }).map((x) => x.message)).toEqual([expect.stringContaining('at the end of 2026-12-02, the day asked for')]);
+  });
+
   it('flag a response that filled its page limit', () => {
     const f = checkResult(endpoint, { records: [1, 2, 3], rejected: [], dataTime: '2026-12-11T17:59:00Z', newest: '2026-12-11T17:59:00Z' }, { obtainedAt: at });
     expect(f.map((x) => x.check)).toEqual(['truncated']);

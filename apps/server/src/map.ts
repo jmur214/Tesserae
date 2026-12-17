@@ -1,5 +1,5 @@
 /** Map layers: one request per layer, so one that fails leaves the rest drawn. */
-import { MAP_LAYER_IDS, buildCountryIndex, mapLayer, mapLayers, type CountryIndex, type IntelReader, type RuleContext } from '@tesserae/analysis';
+import { MAP_LAYER_IDS, buildCountryIndex, mapLayer, mapLayers, prepareRfi, type CountryIndex, type IntelReader, type RuleContext } from '@tesserae/analysis';
 import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers } from '@tesserae/core';
 import { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, requestsPerDay } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
@@ -31,15 +31,28 @@ export function mapRoutes(
   const ranges = deps.ranges;
   const names = () => new Map(countries().map((c) => [c.iso2, c.name]));
 
-  app.get('/api/map/layers', async (): Promise<ApiMapLayers> => ({
-    layers: mapLayers(deps.reader()),
-    basemap: {
-      asOf: COUNTRIES_AS_OF,
-      notes: [
-        'Borders are Natural Earth’s de facto lines, not an endorsement of any claim. Disputed and breakaway areas are hatched, each with Natural Earth’s note.',
-      ],
-    },
-  }));
+  // The radar layer takes a few seconds to make for each new window of days: made in slices, between requests, once the Map screen opens.
+  let preparing = false;
+  const prepare = () => {
+    if (preparing) return;
+    preparing = true;
+    prepareRfi(deps.reader(), countryAt)
+      .catch(() => {})
+      .finally(() => (preparing = false));
+  };
+
+  app.get('/api/map/layers', async (): Promise<ApiMapLayers> => {
+    prepare();
+    return {
+      layers: mapLayers(deps.reader()),
+      basemap: {
+        asOf: COUNTRIES_AS_OF,
+        notes: [
+          'Borders are Natural Earth’s de facto lines, not an endorsement of any claim. Disputed and breakaway areas are hatched, each with Natural Earth’s note.',
+        ],
+      },
+    };
+  });
 
   const gnssAreas = (): ApiGnssAreas => {
     const { areas, chosen } = deps.repos.user.gnssAreas();

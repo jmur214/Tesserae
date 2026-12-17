@@ -44,6 +44,8 @@ interface Obtained {
   obtainedAt: string;
   lastModified: string | null;
   url: string | null;
+  /** A sample of an earlier day (CaptureMeta.pastDay). */
+  pastDay?: string;
 }
 
 /**
@@ -61,7 +63,7 @@ function storeResponse(
   const id = source.manifest.id;
   const obtainedAt = new Date(got.obtainedAt);
   const result = source.parse(endpoint.name, got.body, { obtainedAt, lastModified: got.lastModified ? new Date(got.lastModified) : null });
-  const failures = checkResult(endpoint, result, { obtainedAt });
+  const failures = checkResult(endpoint, result, { obtainedAt, pastDay: got.pastDay });
   const rawSha256 = stores.intel.storeRaw(got.body, got.contentType, startedAt);
   const keep = worthKeeping(endpoint, result, failures);
   const baseline = !stores.intel.state(id, endpoint.name);
@@ -159,6 +161,7 @@ export function ingestSamples(
               obtainedAt: sample.meta.capturedAt,
               lastModified: sample.meta.lastModified,
               url: sample.meta.url,
+              pastDay: sample.meta.pastDay,
             },
             startedAt,
             now,

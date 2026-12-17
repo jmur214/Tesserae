@@ -1279,7 +1279,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'rfi' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1431,6 +1431,8 @@ export interface ApiMapLayer {
    * that blank reads as no data rather than nothing found.
    */
   coverage: ApiGeometry | null;
+  /** What the tint means, and what blank means, in the layer's own terms: for the legend. */
+  coverageLabel: string | null;
   /** The shade steps of a count or share, for the legend; label words a step that is not a plain count. */
   steps: { step: number; from: number; to: number | null; label?: string }[] | null;
   notes: string[];

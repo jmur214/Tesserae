@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "sourceId": "sentinel1-rfi",
+  "endpoint": "reports",
+  "url": "https://sentinel-s1-l1c.s3.eu-central-1.amazonaws.com/GRD/2026/11/25/",
+  "capturedAt": "2026-12-17T04:33:58.572Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/gzip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "reports.json@20261217T043358Z",
+  "storedEncoding": "identity",
+  "sha256": "28fe0bf2d0d8a82b0041288515c12b28853523d31f07bb25feaa09dddad94210",
+  "bytes": 108660,
+  "truncation": null,
+  "dataTime": "2026-11-26T00:00:23.248Z",
+  "pastDay": "2026-11-25",
+  "notes": "Reduced by Tesserae (reduction 1): 972 products of 2026-11-25 read, 0 without a report or footprint; 18,038 noise measurements, 637 flagged by ESA. The images are not read. Read on a later date, for history: the day as the bucket held it then."
+}

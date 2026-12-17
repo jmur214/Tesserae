@@ -26,6 +26,8 @@ export interface DrawnLayer {
   cells: ApiMapCell[];
   /** Where a cell layer has data at all. */
   coverage: ApiGeometry | null;
+  /** What the tint and blank mean, for the legend. */
+  coverageLabel: string | null;
 }
 
 export interface Selection {
@@ -115,10 +117,10 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
   }
 }
 
-/** Cell layers that measure heat get their own hue; the rest share the data hue. */
-const HEAT_LAYERS = new Set<string>(['hotspots']);
+/** Cell layers that measure heat or radio interference from orbit get their own hues; the rest share the data hue. */
+const CELL_HUE: Record<string, string> = { hotspots: 'heat', rfi: 'radio' };
 /** The class for a cell layer's shade step. */
-export const cellShade = (layer: string | undefined, step: number) => s[`${layer && HEAT_LAYERS.has(layer) ? 'heat' : 'cell'}${step}`];
+export const cellShade = (layer: string | undefined, step: number) => s[`${(layer && CELL_HUE[layer]) ?? 'cell'}${step}`];
 
 /** A small legend icon for a layer's glyph; a cell layer's, at one of its shade steps. */
 export function GlyphIcon({ glyph, placed = 'point', step = 2, layer }: { glyph: ApiMapLayerInfo['glyph']; placed?: ApiMapPoint['placed']; step?: number; layer?: string }) {

@@ -8,7 +8,7 @@ import type { AreaRun, SampledRun } from '@tesserae/sources';
 import { cellArea, cellToBoundary, cellToLatLng, cellsToMultiPolygon } from 'h3-js';
 import { circleRing } from './map-areas';
 import type { BuiltLayer } from './map-built';
-import { gnssPercent, gnssShare, gnssStep, GNSS_STEPS } from './map-gnss';
+import { GNSS_TINT, gnssPercent, gnssShare, gnssStep, GNSS_STEPS } from './map-gnss';
 import { basisOf, type IntelReader } from './reader';
 import { plural } from './text';
 
@@ -178,6 +178,7 @@ export function gnssLive(r: IntelReader, countryAt: (lat: number, lon: number) =
           ).map((poly) => poly.map((ring) => ring.map(([lon, lat]) => [round(lon!, 2), round(lat!, 2)] as [number, number]))),
         }
       : null,
+    coverageLabel: GNSS_TINT,
     steps: GNSS_STEPS,
     notes: [
       ...run.areas.map(areaSentence),

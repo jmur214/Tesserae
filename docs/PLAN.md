@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M5 complete; M6 part 1 complete, part 2 next; then M8, then M7 and M9*
+*Plan v1 · 2026-12-11 · Status: M0 to M6 complete; M8 under way (radar finder, part 1 built); then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1514,6 +1514,109 @@ Independent modules on a stable core. Order by your interest.
 
 Each module is done when it has real samples, contract tests, a Sources entry,
 a Methods entry and at least one fusion rule that uses it.
+
+**Order (2026-12-17).** You left the order open, so it follows what this
+environment's network reaches today, then what fusion gains most:
+
+1. **Radar finder.** The Sentinel-1 bucket on AWS answers anonymous
+   requests, and it is reachable now.
+2. **Military and government aircraft.** adsb.lol, already used for GNSS,
+   lists aircraft its database flags as military; registries are on GitHub.
+3. **Imagery.** Sentinel-2 images on AWS, also reachable, for before and
+   after views of a finding's place. Night lights need a NASA login.
+4. **Ships, signatures (radiation), social, propagation, financial.** Each
+   needs a host allowed first, asked for when its module starts, with the
+   refused request as evidence.
+5. **Own receiver.** Adapters for formats the modules above already read
+   (readsb's aircraft JSON is the adsb.lol format), with samples from public
+   feeds in the same formats.
+
+**Radar finder: design (2026-12-17)**
+
+What the data is, measured before building:
+
+- Each Sentinel-1 GRD product on the bucket `sentinel-s1-l1c` is stored
+  unpacked, so its interference report (`annotation/rfi/rfi-*.xml`, 14 to
+  42 KB per polarisation) and its footprint (`preview/map-overlay.kml`,
+  1 KB) can be read without the image (about 1 GB). On 15 Dec 2026 there
+  were 897 IW products; reading them took 140 s and reduced to 190 KB.
+  The reports exist from early 2022 (none in Sept 2021, present from
+  Jan 2022).
+- **What counts as heard:** ESA's processor's own flag, `rfiDetected`, in
+  each noise measurement (per sub-swath, every 5.5 s, about 37 km along
+  track). No threshold is invented here. The two polarisations are merged.
+  On 15 Dec 2026, 638 of 16,724 measurements were flagged.
+- **Where:** a measurement stands for its sub-swath (about 85 km across)
+  from midway to the previous measurement to midway to the next. It is
+  placed by interpolating the footprint's corners by time and sub-swath:
+  checked against ESA's geolocation grid, within 2 km at 9 points. A strong
+  transmitter can also be heard from outside the strip, through the
+  antenna's side lobes. So a strip says where something may be, not where
+  it is; strips from other passes narrow it.
+- **Kept:** per UTC day, every product's footprint and its noise
+  measurements (swath, time, which polarisations flagged it, ESA's power
+  to three figures), about 100 KB a day gzipped, for 62 days. Placement on
+  H3 cells of resolution 4 (about 45 km across, near the precision the
+  strips allow) is done when read, versioned apart from the reduction, so
+  a better placement needs no new capture.
+- **Never named:** the band near 5.405 GHz is allocated to radar as well
+  as Earth observation, and lies between two bands of wireless networks.
+  The layer says "radar interference heard by Sentinel-1", never what made
+  it.
+- **Base rate:** for each cell, the passes that measured it and the passes
+  that heard something, over the 30 days before. A cell heard on most
+  passes holds a fixed transmitter; a cell heard now that was quiet on many
+  passes before is new.
+- **Checked on a documented case:** German Patriot units deployed near
+  Zamość, Poland, from late January 2023. Sentinel-1A measured within 15 km
+  of the town on 13 passes from 4 Dec 2022 to 21 Jan 2023 and heard
+  interference on 2 of them. From 24 Jan to 19 Feb it heard interference on
+  4 of 9, the first on 26 Jan, over the town itself. GDELT placed no news
+  event within 50 km of Zamość from 15 to 27 Jan 2023 (Warsaw had 316 on
+  23 Jan alone), so news cannot corroborate a deployment like this one.
+
+**Built, part 1 (2026-12-17): the source and the map layer.**
+
+- `sentinel1-rfi` reads one UTC day: the bucket's listing for the day, then
+  each IW product's footprint and interference reports, six at a time,
+  about 2,600 small files in a minute or two. The egress gateway now
+  reserves each request's slot before it waits, so requests made together
+  still keep their host's interval.
+- Past days are captured with `pnpm capture sentinel1-rfi reports --day
+  YYYY-MM-DD` (from 1 Jan 2022). Such a capture records the day it asked
+  for, and its recency is judged at the end of that day, not when it was
+  fetched. `--keep-history N` keeps N earlier captures.
+- Bundled: 31 UTC days, 15 Nov to 15 Dec 2026, 3.4 MB. A footprint across
+  the antimeridian is written with longitudes past 180 (181.27 seen on
+  18 Nov); it is wrapped when read.
+- Checked against a separate Python reading of the bucket for 15 to
+  17 Nov: the same products and flagged measurements, one measurement in
+  about 18,000 apart at a rounding step. A separate Python placement of the
+  30 bundled days agrees on 5,858 of the 5,871 cells drawn (13 differ
+  either way, at a strip's edge) and on 1,107 of the 1,115 heard on half or
+  more of their passes.
+- The layer, off at first, covers the newest 30 days held: 116,173 cells
+  measured, 5,871 heard on two or more passes, 1,115 of them on half or
+  more of four or more. The 8,179 heard once are counted in its notes, not
+  drawn. A faint tint marks every cell measured, so blank reads as not
+  measured. The cells heard most are over Donbas, south-east Turkey and the
+  Gulf off Bahrain, each heard on every pass.
+- Cost: placing 30 days takes about 3 s, the outline of the cells measured
+  about 1 s. Both are made in slices of at most a quarter of a second,
+  between requests, once the Map screen opens, so the server never stops
+  answering; the response is about 3.9 MB, 0.4 MB compressed.
+
+**What the data say about a rule.** In a separate capture, over 11 days
+each judged against the days before, a group of touching cells that a pass
+heard, where each cell had been quiet on four or more earlier passes, came
+up 95 to 142 times a day worldwide. New interference alone is common, so the rule needs a second,
+independent kind of evidence near it. A first look at the India–Pakistan
+strikes of 7 May 2025: Sentinel-1A, passing at 00:58 UTC, heard new
+interference in four cells near Sialkot and Jammu, and GDELT placed 439
+news-coded conflict events within 50 km in the 24 hours from 12 hours
+before, against at most 119 in any 24 hours of the week before. The rule
+is set in part 2, on replays like this one and on controls, and recorded
+here once it is built.
 
 ### M9 · What's mine, analyst summary, public demo
 

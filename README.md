@@ -30,9 +30,11 @@ you choose for recent interference, and the Geo screen with a page for every
 country. M6 brought fusion: four written, versioned rules that link
 independent kinds of evidence, thermal hotspots from NASA FIRMS and seismic
 events from EMSC as inputs, each rule tested on captured history and on
-controls. Next is M8, and only then M7 and M9.
+controls. M8 is under way: its first module, the radar finder, now puts
+on the map where Sentinel-1 heard radar interference over 30 days. Then M7
+and M9.
 
-**The Brief** answers the main questions from 53 sources across cyber,
+**The Brief** answers the main questions from 54 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -160,6 +162,21 @@ brief raises. A list view gives the same marks as text.
 ![Eight aircraft at cruise height reported standing at Amman, five after a jump from the eastern Mediterranean](docs/screenshots/m5/map-spoofing-desktop.png)
 
 ![The areas sampled for recent interference, what they cost, and what one run over the Gulf found](docs/screenshots/m5/map-gnss-live-desktop.png)
+
+**Radar interference** (off at first) comes from the reports ESA puts
+inside every Sentinel-1 radar product: while it listens between pulses, the
+radar flags radio energy in its own band, around 5.4 GHz. Tesserae reads
+only those small reports and the product footprints from the open bucket on
+AWS, never the images, and places each flagged measurement on the ground as
+the strip it covers, about 85 by 37 km. Each place is passed over every few
+days, so the layer counts passes over 30 days: for 16 November to
+15 December 2026, 5,871 cells heard on two or more passes, 1,115 of them on
+half or more, of 116,173 measured, led by Donbas, south-east Turkey and the
+Gulf. It says something transmitted there or near, never what.
+
+![Radar interference heard by Sentinel-1 over 30 days, beside GNSS interference](docs/screenshots/m8/map-rfi-desktop.png)
+
+![A cell over Donbas heard on all 15 passes in 30 days](docs/screenshots/m8/map-rfi-card-desktop.png)
 
 **The Geo screen** shows, for each kind of signal, where it counts most:
 deaths in UCDP's researched conflict, GDELT's news-coded conflict, disaster

@@ -31,6 +31,18 @@
  * Myanmar, western Ukraine, Smolensk, St Petersburg and Jammu); 343
  * aircraft made 964 moves faster than 650 m/s. Countries were checked by
  * a separate ray-casting script over the bundled basemap.
+ *
+ * Radar interference: a separate Python reading of the Sentinel-1 bucket
+ * for 15 to 17 Nov 2026 found the same products and the same flagged
+ * measurements as the bundled days (one measurement in about 18,000
+ * differs, where two polarisations' times straddle a rounding step). A
+ * separate Python placement of the 30 bundled days (h3's polygon_to_cells
+ * over each strip; strips across the antimeridian skipped) gives 116,101
+ * cells measured, 5,871 heard on two or more passes and 8,179 on one: the
+ * same drawn cells but 13 either way, and 1,107 of the 1,115 heard on half
+ * or more. The few that differ lie at the edge of a strip, where the two
+ * placements draw the line a little differently. Of the 75 cells measured
+ * only here, 68 lie by the antimeridian; 3 are measured only there.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -83,7 +95,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'rfi', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -105,6 +117,40 @@ describe('map layers', () => {
     expect(h.notes.join(' ')).toMatch(/16 Dec 2026 is held too, but is not yet whole/);
     expect(h.notes.join(' ')).toMatch(/blank is nothing seen, not nothing burning/);
   });
+
+  it('shades cells where Sentinel-1 heard interference on two or more passes in 30 days, and never says what transmitted', async () => {
+    const l = await layer('rfi');
+    expect(l.state).toBe('shown');
+    expect(l.bases.map((b) => [b.sourceId, b.mode])).toEqual([['sentinel1-rfi', 'sample']]);
+    expect(l.summary).toBe('16 Nov 2026 to 15 Dec 2026, 30 UTC days: Sentinel-1 heard interference in 5,871 cells on 2 or more passes, 1,115 of them on half or more of 4 or more, of 116,173 cells measured.');
+    expect(l.steps!.map((x) => x.label)).toEqual(['Heard on 2 or more passes', 'Half or more, of 4+ passes']);
+    expect(l.cells).toHaveLength(5_871);
+    expect(l.cells.filter((c) => c.step === 2)).toHaveLength(1_115);
+    // Most often heard first: a cell over Donbas heard on every pass.
+    const top = l.cells[0]!;
+    expect(top.label).toBe('Heard on 15 of 15 passes, centre in Ukraine');
+    expect(top.facts).toEqual([
+      { label: 'Passes', value: '15 of the 15 passes over the cell heard interference: 100%' },
+      { label: 'Last heard', value: '15 Dec 2026, 03:39 UTC, by Sentinel-1D' },
+      { label: 'Centre', value: '48.21° N, 37.95° E, in Ukraine' },
+      { label: 'Cell', value: 'H3 842d607ffffffff, resolution 4, about 1,670 km²' },
+    ]);
+    expect(l.cells.slice(1, 3).map((c) => c.label)).toEqual(['Heard on 15 of 15 passes, centre in Turkey', 'Heard on 14 of 14 passes, centre over water']);
+    // Too few passes for a share: drawn, said so, never shaded as heard on half or more.
+    const few = l.cells.filter((c) => c.facts.some((f) => f.label === 'Caution'));
+    expect(few).toHaveLength(420);
+    expect(few.every((c) => c.step === 1 && /· few passes$/.test(c.detail ?? ''))).toBe(true);
+    expect(few[0]!.facts.at(-1)!.value).toMatch(/^Only [23] passes in the 30 days held: too few to say how often it is heard\.$/);
+    const notes = l.notes.join(' ');
+    expect(notes).toMatch(/a faint tint marks the 116,173 cells measured\. 8,179 cells heard on one pass only are not drawn/);
+    expect(notes).toMatch(/It does not say what transmitted\./);
+    expect(notes).toMatch(/Contains modified Copernicus Sentinel data, processed by ESA\./);
+    expect(l.coverage?.type).toBe('MultiPolygon');
+    expect(l.coverageLabel).toBe('Tint: measured, heard on fewer than 2 passes. Blank: not measured');
+    // Heard, never named: no word for a kind of transmitter anywhere in what the layer says.
+    expect(JSON.stringify(l)).not.toMatch(/patriot|s-[34]00|air.?defen[cs]e|missile|military|weapon|jamm/i);
+    expect(contacted).toEqual([]);
+  }, 60_000);
 
   it('places command-and-control addresses by estimated country, from stored lists only', async () => {
     const c2 = await layer('c2');

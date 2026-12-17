@@ -472,7 +472,7 @@ export default function MapPage() {
     .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
     .map((l) => {
       const d = byId.get(l.id)?.q.data;
-      return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null };
+      return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null };
     })
     .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage);
 
@@ -613,9 +613,9 @@ export default function MapPage() {
                       <GlyphIcon glyph="hex" step={x.step} layer={l.info.id} /> {x.label}
                     </span>
                   ))}
-                  {l.coverage && (
+                  {l.coverage && l.coverageLabel && (
                     <span className={s.legendItem}>
-                      <i className={s.swatchCoverage} aria-hidden /> Tint: aircraft seen, under 2%. Blank: none heard
+                      <i className={s.swatchCoverage} aria-hidden /> {l.coverageLabel}
                     </span>
                   )}
                 </div>

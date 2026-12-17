@@ -9,6 +9,7 @@ import { screenshotter, watch } from './support';
 
 const shot = screenshotter('m5');
 const shot6 = screenshotter('m6');
+const shot8 = screenshotter('m8');
 
 test.describe('map', () => {
   test('layers, marks, the list view and the selected card', async ({ page, baseURL }, info) => {
@@ -127,6 +128,37 @@ test.describe('map', () => {
     await expect(card).toContainText('Fire radiative power');
     await expect(card).toContainText('of nominal or high confidence');
     expect(name).toMatch(/^[\d,]+ thermal hotspots, centre (in|over)/);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('radar interference is off at first, counts passes over 30 days, and never says what transmitted', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const toggle = layers.getByLabel('Radar interference, from Sentinel-1');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(layers).toContainText(
+      '16 Nov 2026 to 15 Dec 2026, 30 UTC days: Sentinel-1 heard interference in 5,871 cells on 2 or more passes, 1,115 of them on half or more of 4 or more, of 116,173 cells measured.',
+    );
+    await expect(layers).toContainText('Heard on 2 or more passes');
+    await expect(layers).toContainText('Half or more, of 4+ passes');
+    await expect(page.getByText('Tint: measured, heard on fewer than 2 passes. Blank: not measured')).toBeVisible();
+    await expect(page.getByText('227 marks, 36 areas and 6,953 shaded cells from 8 layers.')).toBeVisible();
+    await shot8(page, 'map-rfi', info.project.name);
+
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'Radar interference, from Sentinel-1' });
+    await list.getByRole('button', { name: 'Heard on 15 of 15 passes, centre in Ukraine' }).click();
+    const card = page.getByRole('region', { name: 'Selected: Heard on 15 of 15 passes, centre in Ukraine' });
+    await expect(card).toContainText('15 of the 15 passes over the cell heard interference: 100%');
+    await expect(card).toContainText('15 Dec 2026, 03:39 UTC, by Sentinel-1D');
+    await expect(card).toContainText('48.21° N, 37.95° E, in Ukraine');
+    await expect(card).not.toContainText(/patriot|missile|military|air defen/i);
+    await card.scrollIntoViewIfNeeded();
+    await shot8(page, 'map-rfi-card', info.project.name);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

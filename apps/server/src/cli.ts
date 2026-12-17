@@ -3,10 +3,13 @@
  *
  *   list                         every source, its status and its samples
  *   samples                      every stored sample and what it holds
- *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b] [--keep-previous] [--keep-raw <dir>]
+ *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b] [--keep-previous] [--keep-history <n>]
+ *           [--keep-raw <dir>] [--day YYYY-MM-DD]
  *                                fetch live and store as a sample; with --keep-previous the
- *                                sample it replaces moves to history/ (one is kept); --keep-raw
- *                                also writes the responses an assembled endpoint read, for fixtures
+ *                                sample it replaces moves to history/ (one is kept, or n with
+ *                                --keep-history); --keep-raw also writes the responses an
+ *                                assembled endpoint read, for fixtures; --day reads an earlier
+ *                                day, for an endpoint that reads one day
  *   import <source> <endpoint> <file> --url <url> [--headers <curl -D file>]
  *          [--route direct|mirror|intermediary] [--scope bundled|local]
  *                                store a response captured some other way
@@ -67,6 +70,8 @@ const { positionals, values } = parseArgs({
     route: { type: 'string' },
     notes: { type: 'string' },
     'keep-previous': { type: 'boolean' },
+    'keep-history': { type: 'string' },
+    day: { type: 'string' },
     'keep-raw': { type: 'string' },
     refill: { type: 'boolean' },
   },
@@ -87,6 +92,21 @@ function scopeArg(): SampleScope | undefined {
   if (!values.scope) return undefined;
   if (values.scope !== 'bundled' && values.scope !== 'local') throw new Error('--scope must be bundled or local');
   return values.scope;
+}
+
+function keepHistory(): number | undefined {
+  if (values['keep-history'] !== undefined) {
+    const n = Number(values['keep-history']);
+    if (!Number.isInteger(n) || n < 1 || n > 90) throw new Error('--keep-history must be a whole number from 1 to 90');
+    return n;
+  }
+  return values['keep-previous'] ? 1 : undefined;
+}
+
+function pastDay(): string | undefined {
+  if (values.day === undefined) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.day) || Number.isNaN(Date.parse(`${values.day}T00:00:00Z`))) throw new Error('--day must be a UTC day, YYYY-MM-DD');
+  return values.day;
 }
 
 const pad = (s: string, n: number) => (s.length >= n ? s : s + ' '.repeat(n - s.length));
@@ -255,12 +275,13 @@ async function cmdCapture() {
             keepIps: relatedIps(source.manifest.id),
             keepNetworksOf: relatedIps(source.manifest.id, true),
             interest: interestFromSamples(),
-            keepPrevious: values['keep-previous'] ? 1 : undefined,
+            keepPrevious: keepHistory(),
+            pastDay: pastDay(),
             onResponse: keepRaw(),
           }),
         );
         summarise(source, endpoint.name, out.meta, out.result.records.length, out.result.rejected.length);
-        const failures = checkResult(endpoint, out.result, { obtainedAt: new Date(out.meta.capturedAt) });
+        const failures = checkResult(endpoint, out.result, { obtainedAt: new Date(out.meta.capturedAt), pastDay: out.meta.pastDay });
         for (const f of failures) console.log(`    ! ${f.check}: ${f.message}`);
       } catch (e) {
         failed++;
@@ -367,7 +388,7 @@ function cmdCheck() {
         obtainedAt,
         lastModified: sample.meta.lastModified ? new Date(sample.meta.lastModified) : null,
       });
-      const failures = checkResult(endpoint, result, { obtainedAt });
+      const failures = checkResult(endpoint, result, { obtainedAt, pastDay: sample.meta.pastDay });
       console.log(`${failures.length ? '!' : '✓'} ${pad(`${s.manifest.id}/${endpoint.name}`, 34)} ${result.records.length} records`);
       for (const f of failures) console.log(`    ${f.check}: ${f.message}`);
       if (failures.length) bad++;

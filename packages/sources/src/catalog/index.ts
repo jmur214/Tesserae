@@ -32,6 +32,7 @@ import { swpc } from './swpc';
 import { usgsEarthquakes } from './usgs';
 import { emsc } from './emsc';
 import { firms } from './firms';
+import { sentinel1Rfi } from './sentinel1-rfi';
 
 /** Every registered source, in the order the Sources page lists them. */
 export const SOURCES: DefinedSource[] = [
@@ -79,6 +80,7 @@ export const SOURCES: DefinedSource[] = [
   faaTfr,
   adsbHistory,
   adsbLive,
+  sentinel1Rfi,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -91,6 +93,7 @@ export function getSource(id: string): DefinedSource | undefined {
 export {
   emsc,
   firms,
+  sentinel1Rfi,
   adsbHistory,
   adsbLive,
   ucdpCandidate,
