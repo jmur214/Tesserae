@@ -13,6 +13,8 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
 | `control-punjab-2025` | Crop burning near Ferozepur, Punjab, 8 to 10 November 2025 | fire | no finding: the fires are new to their fields, and nothing of another kind is near them |
 | `control-sparks-2026` | A seismic event USGS typed as an explosion near Sparks, Nevada, 14 December 2026, with nothing unusual reported | explosion | no finding |
 | `control-vanuatu-2026` | A magnitude 6.3 earthquake at sea off Vanuatu, 8 October 2026, with a GDACS orange alert computed from it | strong-earthquake | no finding: the alert is not an independent kind |
+| `india-pakistan-2025` | Strikes and fire across the India–Pakistan border near Jammu, 7 May 2025, heard by Sentinel-1A about five hours after | radar | a finding counting signals and published reporting |
+| `control-haarlem-2026` | New radar interference on the Dutch coast by Haarlem, 14 December 2026, with nothing unusual reported | radar | no finding: the interference is new to its cells, and nothing of another kind is near it |
 
 ## What a folder holds
 
@@ -33,6 +35,14 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   yearly file holds every day, so a day with no row kept is a day held with
   no hotspot near the place, not a missing day. NOAA-21's yearly files are
   not published (404), so the replays read NOAA-20's.
+- Radar interference likewise: ESA publishes each Sentinel-1 product's
+  interference reports, about 900 products a day, so only the products near
+  the place are read: those that started in the two hours either side of
+  when Sentinel-1 passes over its longitude, and whose footprint comes
+  within the stated distance. They are kept, as the source module reads
+  them, in `s1-near.json.gz`, and `s1-files.json` records for each day how
+  many products were listed, read, outside the place or unreadable, and
+  each file kept (footprint and reports) with its size and SHA-256.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
 
@@ -52,9 +62,11 @@ replay is about 770 files and takes about 15 minutes.
 
 ## Licences
 
-USGS data is in the public domain. GDACS and GDELT allow reuse with
-attribution. FIRMS data is NASA open data, used with the acknowledgement
-LANCE asks for. EMSC's events are CC BY 4.0, credited to EMSC; its terms
-forbid mirroring the catalogue, so a replay keeps only the events within
-0.5° of its place over about five weeks. The rows kept here are GDELT's machine coding of news reports,
-each with the report's link, not the reports themselves.
+USGS data is in the public domain. Sentinel-1 data is free, full and open
+under the Copernicus licence: the radar replays contain modified Copernicus
+Sentinel data. GDACS and GDELT allow reuse with attribution. FIRMS data is
+NASA open data, used with the acknowledgement LANCE asks for. EMSC's events
+are CC BY 4.0, credited to EMSC; its terms forbid mirroring the catalogue,
+so a replay keeps only the events within 0.5° of its place over about five
+weeks. The rows kept here are GDELT's machine coding of news reports, each
+with the report's link, not the reports themselves.

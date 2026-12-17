@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test';
 import { screenshotter, watch } from './support';
 
 const shot = screenshotter('m6');
+const shot8 = screenshotter('m8');
 
 test.describe('fusion', () => {
   test('leads with the finding, opens its pieces, and shows the replays that test the rules', async ({ page, baseURL }, info) => {
@@ -17,7 +18,7 @@ test.describe('fusion', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 corroborated finding');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 19,810 items examined by 4 rules');
+    await expect(findings).toContainText('From 20,215 items examined by 5 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');
@@ -29,9 +30,12 @@ test.describe('fusion', () => {
     // Two days of hotspots are bundled: every cluster is examined, and none can be judged new.
     await expect(examined).toContainText('19,739 items examined, 0 findings');
     await expect(examined).toContainText('Whether hotspots recur here is unknown: fewer than 30 of the 60 days before are held.');
+    // 31 days of radar interference are bundled: groups new to their cells are found, but one 15-minute news file cannot judge a surge.
+    await expect(examined).toContainText('405 items examined, 0 findings');
+    await expect(examined).toContainText('A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected')).toHaveCount(6);
+    await expect(replays.getByText('As expected')).toHaveCount(8);
     await expect(replays.getByText('Not as expected')).toHaveCount(0);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
@@ -44,6 +48,21 @@ test.describe('fusion', () => {
     await expect(fire).toContainText('Finding, replayed from history');
     await expect(fire).toContainText('thermal hotspots');
     await shot(page, 'fusion-fire-replay', info.project.name);
+    await page.keyboard.press('Escape');
+
+    // New radar interference near Jammu on 7 May 2025, with the surge of news round it; never what transmitted.
+    const jammu = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /India–Pakistan border near Jammu/ }) });
+    await jammu.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot8(page, 'fusion-radar-replays', info.project.name);
+    await jammu.getByRole('button', { name: /Corroborated \(2 kinds\)/ }).click();
+    const radar = page.getByRole('dialog');
+    await expect(radar).toContainText('New radar interference, India');
+    await expect(radar).toContainText('Sentinel-1A heard interference in 4 cells');
+    await expect(radar).toContainText('Heard 7 May 2025 00:59 UTC, by Sentinel-1A.');
+    await expect(radar).toContainText('843d305ffffffff, 843d30dffffffff and 1 more)');
+    await expect(radar).toContainText('within 50 km in the 24 hours from 12 hours before the pass');
+    await expect(radar).not.toContainText(/missile|air.?defen[cs]e|battery|jammer/i);
+    await shot8(page, 'fusion-radar-replay', info.project.name);
     await page.keyboard.press('Escape');
 
     await findings.getByRole('button', { name: 'Open the finding' }).click();

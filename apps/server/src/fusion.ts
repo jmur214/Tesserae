@@ -1,5 +1,6 @@
 /** Fusion: findings from stored data, and replays of documented events from captured data. */
-import { findingItem, findings, type GeoLookup, type RuleContext } from '@tesserae/analysis';
+import { findingItem, findings, placeInSlices, type GeoLookup, type RuleContext } from '@tesserae/analysis';
+import type { RfiDay } from '@tesserae/sources';
 import type { ApiFindings, ApiItem, ApiReplays } from '@tesserae/core';
 import type { FastifyInstance } from 'fastify';
 import { countries, countryIsoAt } from './countries';
@@ -32,4 +33,16 @@ export function findingDetail(ctx: RuleContext, id: string): ApiItem | null {
 export function fusionRoutes(app: FastifyInstance, deps: { ruleContext: (t: Date) => RuleContext; now: () => Date }): void {
   app.get('/api/findings', async (): Promise<ApiFindings> => findings(deps.ruleContext(deps.now())));
   app.get('/api/replays', async (): Promise<ApiReplays> => allReplays(GEO));
+
+  // The radar rule reads a month of radar interference, placed on the ground: a few seconds of work, done
+  // from start a day at a time between requests, so the first brief does not wait for it.
+  let closed = false;
+  app.addHook('onClose', async () => {
+    closed = true;
+  });
+  setImmediate(() => {
+    if (closed) return;
+    const days = deps.ruleContext(deps.now()).r.days?.<RfiDay>('sentinel1-rfi', 'reports') ?? [];
+    placeInSlices(days, () => closed).catch(() => {});
+  });
 }

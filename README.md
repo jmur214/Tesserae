@@ -30,9 +30,11 @@ you choose for recent interference, and the Geo screen with a page for every
 country. M6 brought fusion: four written, versioned rules that link
 independent kinds of evidence, thermal hotspots from NASA FIRMS and seismic
 events from EMSC as inputs, each rule tested on captured history and on
-controls. M8 is under way: its first module, the radar finder, now puts
-on the map where Sentinel-1 heard radar interference over 30 days. Then M7
-and M9.
+controls. M8 is under way: its first module, the radar finder, puts on
+the map where Sentinel-1 heard radar interference over 30 days, and a fifth
+rule, "New radar interference", links interference new to a place with
+reported conflict there, tested on the strikes near Jammu in May 2025 and
+on a control by Haarlem. Then M7 and M9.
 
 **The Brief** answers the main questions from 54 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -207,8 +209,9 @@ agree, by written, versioned rules: a navigational warning of GNSS
 interference and aircraft measuring it, a seismic event typed as an
 explosion and a surge of news-coded conflict or thermal hotspots nearby, a
 fire new to its place seen from orbit with news, researched conflict or a
-seismic event beside it, and a strong earthquake with an internet outage
-close by. A finding lists every piece with its distance,
+seismic event beside it, a strong earthquake with an internet outage
+close by, and radar interference new to a place with a surge of news-coded
+conflict or researched conflict there. A finding lists every piece with its distance,
 its time from the first, and what it was judged against, and says the
 pieces are consistent, never that one caused another. Kinds are counted
 once: GDACS computes its earthquake alert from the seismic reading, so the
@@ -234,6 +237,20 @@ Nevada, with no surge of news after it; a magnitude 6.3 earthquake off
 Vanuatu whose only other evidence is its own GDACS alert; and crop burning
 near Ferozepur, Punjab, whose fires are new to their fields but have nothing
 of another kind beside them.
+
+The radar rule is tested the same way. When Indian strikes on Pakistan began
+in the early hours of 7 May 2025, Sentinel-1A passed over Jammu about five
+hours later and heard interference in 4 cells where at least 5 passes in the
+30 days before had heard none; within 50 km, 488 news-coded conflict events
+in the 24 hours from 12 hours before the pass, against at most 96 a day in
+the week before. The finding says "New radar interference, India" and never
+what transmitted. Its control, new interference on the Dutch coast by
+Haarlem on 14 December 2026, had 3 news-coded events within 50 km, and makes
+no finding.
+
+![The radar rule's replay near Jammu and its control, beside the earlier replays](docs/screenshots/m8/fusion-radar-replays-desktop.png)
+
+![New radar interference near Jammu: the cells new to Sentinel-1A, and the surge of news round them](docs/screenshots/m8/fusion-radar-replay-desktop.png)
 
 ![The Fusion screen, offline, from stored samples and captured replays](docs/screenshots/m6/fusion-desktop.png)
 

@@ -4,3 +4,4 @@ export * from './correlate';
 export * from './memory';
 export * from './findings';
 export * from './hotspots';
+export * from './radar';

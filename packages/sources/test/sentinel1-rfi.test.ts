@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cornersOf, passOf, productOf, readRfiDay, readRfiReport } from '../src/catalog/sentinel1-rfi';
+import { cornersOf, footprintNear, passHours, passOf, productOf, readRfiDay, readRfiReport, RFI_REDUCTION, startHourOf, type RfiDay } from '../src/catalog/sentinel1-rfi';
 import { loadSampleHistory } from '../src/framework/samples';
 
 const dir = join(__dirname, 'fixtures', 'sentinel1-rfi');
@@ -59,5 +59,54 @@ describe('Sentinel-1 interference reports', () => {
       .find((d) => d.day === '2026-11-15');
     expect(day, 'the bundled history holds 15 November 2026').toBeDefined();
     expect(day!.products.find((p) => p.id === SIBERIA)).toEqual(product(SIBERIA));
+  });
+});
+
+describe('reading only the products near one place, for a replay', () => {
+  it('looks in the UTC hours Sentinel-1 passes over a longitude: two hours either side of 06:00 and 18:00 local solar time', () => {
+    expect(passHours(74.857)).toEqual([
+      [23, 4],
+      [11, 16],
+    ]);
+    expect(passHours(4.5)).toEqual([
+      [3, 8],
+      [15, 20],
+    ]);
+    expect(passHours(-120)).toEqual([
+      [12, 16],
+      [0, 4],
+    ]);
+    expect(startHourOf(SIBERIA)).toBe(0);
+    expect(startHourOf(CHUKCHI)).toBe(18);
+  });
+
+  it('keeps a footprint that comes within the distance of the place, across the antimeridian too', () => {
+    const c = cornersOf(read(SIBERIA, 'map-overlay.kml'));
+    expect(footprintNear(c, { lat: 53.94, lon: 88.7 }, 0)).toBe(true);
+    // About 54 km south of its southern edge.
+    expect(footprintNear(c, { lat: 52.7, lon: 88.5 }, 60)).toBe(true);
+    expect(footprintNear(c, { lat: 52.7, lon: 88.5 }, 50)).toBe(false);
+    const w = cornersOf(read(CHUKCHI, 'map-overlay.kml'));
+    const lon = w.reduce((a, [x]) => a + (x < 0 ? x + 360 : x), 0) / 4;
+    const lat = w.reduce((a, [, y]) => a + y, 0) / 4;
+    expect(footprintNear(w, { lat, lon: lon > 180 ? lon - 360 : lon }, 0)).toBe(true);
+    expect(footprintNear(w, { lat, lon: lon - 180 }, 500)).toBe(false);
+  });
+
+  it('accounts for every product listed: read, unread, or outside the place', () => {
+    const p = product(SIBERIA);
+    const day = (outside: number): RfiDay => ({
+      day: '2026-11-15',
+      reduction: RFI_REDUCTION,
+      listed: { 'IW/DV': 3 },
+      region: { lat: 53.94, lon: 88.7, km: 100, hours: passHours(88.7), outside },
+      unread: [],
+      products: [p],
+      measurements: p.noise.length,
+      heard: p.noise.filter((n) => n[2] > 0).length,
+      readAt: '2026-12-17T00:00:00.000Z',
+    });
+    expect(readRfiDay(Buffer.from(JSON.stringify(day(2)))).region!.outside).toBe(2);
+    expect(() => readRfiDay(Buffer.from(JSON.stringify(day(1))))).toThrow('3 products listed, 2 accounted for');
   });
 });

@@ -1,0 +1,33 @@
+{
+ "id": "control-haarlem-2026",
+ "title": "New radar interference on the Dutch coast",
+ "summary": "A control. At 17:24 UTC on 14 December 2026 Sentinel-1D heard interference in two cells on the North Sea coast by Haarlem, where at least 19 passes in the 30 days before had heard none. The Netherlands was at peace, and Amsterdam, 35 km away, is in the news every day: new interference with only the usual news near it should make no finding.",
+ "reference": {
+  "label": "ESA’s interference report for that Sentinel-1D product",
+  "url": "https://sentinel-s1-l1c.s3.eu-central-1.amazonaws.com/GRD/2026/12/14/IW/DV/S1D_IW_GRDH_1SDV_20261214T172425_20261214T172450_005904_00B649_2D4E/annotation/rfi/rfi-iw-vh.xml"
+ },
+ "time": "2026-12-14T17:24:45.000Z",
+ "place": "Haarlem and the North Sea coast, Netherlands",
+ "control": true,
+ "expected": null,
+ "rule": "radar",
+ "inputs": [],
+ "radar": {
+  "file": "s1-near.json.gz",
+  "index": "s1-files.json",
+  "from": "2026-11-11",
+  "to": "2026-12-14",
+  "lat": 52.38,
+  "lon": 4.5,
+  "km": 100
+ },
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2026-12-04T00:00:00.000Z",
+  "to": "2026-12-15T12:00:00.000Z",
+  "lat": 52.38,
+  "lon": 4.5,
+  "km": 150
+ }
+}

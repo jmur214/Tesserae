@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M6 complete; M8 under way (radar finder, part 1 built); then M7 and M9*
+*Plan v1 · 2026-12-11 · Status: M0 to M6 complete; M8 under way (radar finder built: map layer and fusion rule); then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1380,6 +1380,7 @@ Rule set (version 1; the explosion rule is version 2 from part 2):
 | Explosion | A seismic event its catalogue types as an explosion, not routine (signatures) | A news surge within 25 km in the 24 hours after (published); thermal hotspots within 5 km from 12 hours before to 36 hours after, where hotspots are rare (imagery) |
 | New fire | A cluster of 3 or more hotspots on one UTC day, none within 3 km the day before, and hotspots within 3 km on at most one day in ten of the 60 days before (imagery) | A news surge within 25 km in the 24 hours from 12 hours before the first hotspot (published); an event UCDP places exactly within 10 km, dated the day of the first hotspot or the next (published); an EMSC seismic event within 30 km from 36 hours before to 12 hours after, where such events are rare (signatures) |
 | Strong earthquake | Magnitude 6 or more, or a PAGER alert (signatures) | An internet outage in a country within 300 km in the 12 hours after, where outages are not routine (network); the GDACS alert, shown and not counted |
+| New radar interference (M8) | Touching cells a Sentinel-1 pass heard interference near 5.4 GHz in, where at least 4 passes in the 30 days before measured each cell and heard none, on the 3 newest days (signals) | A news surge within 50 km in the 24 hours from 12 hours before the pass (published); an event UCDP places exactly within 50 km, dated the day of the pass or the day before, where such events are not routine (published) |
 
 Replays and controls, from captured data and kept as test fixtures and as a
 "Replays" view in the app, marked as history:
@@ -1392,6 +1393,8 @@ Replays and controls, from captured data and kept as test fixtures and as a
 | Control | A strong earthquake with a GDACS alert and nothing else | Strong earthquake | None: the alert is derived |
 | Control | An explosion-typed event near a city with its usual news | Explosion | None: routine, no surge |
 | Control | Crop burning near Ferozepur, Punjab, 8 to 10 Nov 2025 | New fire | None: new fires, with nothing of another kind |
+| Replay (M8) | Strikes and fire across the India–Pakistan border near Jammu, 7 May 2025 | New radar interference | Signals and published |
+| Control (M8) | New radar interference on the Dutch coast by Haarlem, 14 Dec 2026 | New radar interference | None: new interference, with nothing of another kind |
 
 The bundled data also holds a current case: HYDROPAC 627/26 warns of GNSS
 interference near Fujairah, and the 15 Dec 2026 archive day measures it in
@@ -1606,17 +1609,72 @@ What the data is, measured before building:
   between requests, once the Map screen opens, so the server never stops
   answering; the response is about 3.9 MB, 0.4 MB compressed.
 
-**What the data say about a rule.** In a separate capture, over 11 days
-each judged against the days before, a group of touching cells that a pass
-heard, where each cell had been quiet on four or more earlier passes, came
-up 95 to 142 times a day worldwide. New interference alone is common, so the rule needs a second,
-independent kind of evidence near it. A first look at the India–Pakistan
-strikes of 7 May 2025: Sentinel-1A, passing at 00:58 UTC, heard new
-interference in four cells near Sialkot and Jammu, and GDELT placed 439
-news-coded conflict events within 50 km in the 24 hours from 12 hours
-before, against at most 119 in any 24 hours of the week before. The rule
-is set in part 2, on replays like this one and on controls, and recorded
-here once it is built.
+**What the data say about a rule.** Over the bundled month, on each day
+with 25 or more days held before it, a pass heard about 120 to 140 groups of
+touching cells a day worldwide (124 to 139 from 10 to 15 December 2026)
+where each cell had been measured on four or more passes in the 30 days
+before and heard on none. New interference alone is common: a pass listens
+over a place for well under a minute every few days, so a transmitter that
+is on only sometimes looks new whenever a pass catches it. The rule needs a
+second, independent kind of evidence near it.
+
+**Built, part 2 (2026-12-17): the rule "New radar interference", version 1.**
+
+- Anchor (signals): on the 3 newest UTC days held, the cells a pass heard
+  where at least 4 passes held in the 30 days before measured each cell and
+  heard none there, grouped where they touch. Its timing says it may have
+  begun any time after the last quiet pass; its base rate says how many
+  passes were quiet, and whether later passes held heard it again.
+- Supports, both published, so a finding has two kinds at most:
+  - a news surge within 50 km of the group's centre in the 24 hours from
+    12 hours before the pass, by the explosion rule's test (at least 20,
+    and 3 times the most in any 24 hours of the 7 days before);
+  - an event UCDP places exactly within 50 km, dated the day of the pass or
+    the day before, unless UCDP placed events within 50 km on more than one
+    day in ten of the 30 days before: near a front, fighting is routine.
+- 50 km, not the 25 km of explosions: cells are about 45 km across, a
+  strong transmitter is heard through the antenna's side lobes from beyond
+  its strip, and GDELT places events at towns.
+- A finding reads "New radar interference, India", never what transmitted.
+- A replay keeps only the products near its place: those that started
+  within two hours either side of when Sentinel-1 passes over its longitude
+  (06:00 and 18:00 local solar time; on every product of the bundled month,
+  within 1.3 hours up to 60° of latitude) and whose footprint comes within
+  the distance. A cell further out was measured by passes that were not
+  kept, so it is not judged. The SHA-256 of every file kept is listed.
+- Cost: finding the groups on 3 days takes about 0.3 s once the days are
+  placed, and placing (about 3.5 s for the bundled month) is shared with
+  the map layer.
+
+**Results on captured history.**
+
+- Strikes and fire across the India–Pakistan border near Jammu, 7 May 2025
+  (replay `india-pakistan-2025`): Sentinel-1A passed at 00:59 UTC, about
+  five hours after the strikes began, and heard interference in 4 touching
+  cells (about 7,900 km², centred at 32.9° N, 75.1° E) where each had been
+  measured on at least 5 passes in the 30 days before and heard none. Within
+  50 km of that centre, 488 news-coded conflict events in the 24 hours from
+  12 hours before the pass, against at most 96 (typically 78) in any 24 hours
+  of the 7 days before: a finding of two kinds, signals and published. A
+  separate Python script over GDELT rows fetched apart from the capture gave
+  the same counts. A wider read, 200 km round, found the same pass heard
+  3 new cells by Bandipora, about 170 km north, with 53 events against at
+  most 25: no surge there, so no finding. The replay holds no UCDP events,
+  so the second support is not tried. Three of GDELT's 1,057 files for those days are not published
+  (HTTP 404): one in the 24 hours judged, which can only lower its count,
+  and two in the days before, each 1 of 96 in its day.
+- Control: new radar interference on the Dutch coast by Haarlem, 14 Dec 2026
+  (`control-haarlem-2026`): Sentinel-1D at 17:24 UTC heard interference in
+  2 cells where at least 19 passes before heard none, and in one more cell
+  just south. Within 50 km, 3 news-coded conflict events (Amsterdam is
+  35 km away) and none for the other cell, against the 20 a surge needs: no
+  finding, as expected. The separate script counted 3 as well, against 4 to
+  15 a day in the week before.
+- What it takes: the rule reads a month of radar interference placed on the
+  ground. The server places it from start, a day at a time between
+  requests (it answered a health check within 26 ms throughout), so the
+  first brief does not wait about 5 s for it. A day held in a new store is
+  known by what it holds, so it is not placed again.
 
 ### M9 · What's mine, analyst summary, public demo
 

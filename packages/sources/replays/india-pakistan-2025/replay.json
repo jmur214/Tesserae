@@ -1,0 +1,36 @@
+{
+ "id": "india-pakistan-2025",
+ "title": "Strikes and fire across the India–Pakistan border near Jammu",
+ "summary": "Between 01:05 and 01:30 India Standard Time on 7 May 2025 (19:35 to 20:00 UTC on 6 May), Indian Air Force strikes hit nine sites in Pakistan and Pakistan-administered Kashmir. Firing across the Line of Control followed; by the afternoon of 7 May, 15 Indian civilians had been reported killed by it. Sentinel-1A passed over Jammu at 00:59 UTC on 7 May, about five hours after the strikes began.",
+ "reference": {
+  "label": "Carnegie Endowment: Indian airstrikes in Pakistan, May 7, 2025",
+  "url": "https://carnegieendowment.org/posts/2025/05/indian-airstrikes-in-pakistan-may-7-2025"
+ },
+ "time": "2025-05-06T19:35:00.000Z",
+ "place": "Jammu, near the border of India and Pakistan",
+ "control": false,
+ "expected": [
+  "signals",
+  "published"
+ ],
+ "rule": "radar",
+ "inputs": [],
+ "radar": {
+  "file": "s1-near.json.gz",
+  "index": "s1-files.json",
+  "from": "2025-04-04",
+  "to": "2025-05-07",
+  "lat": 32.7266,
+  "lon": 74.857,
+  "km": 100
+ },
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2025-04-27T12:00:00.000Z",
+  "to": "2025-05-08T12:00:00.000Z",
+  "lat": 32.7266,
+  "lon": 74.857,
+  "km": 150
+ }
+}

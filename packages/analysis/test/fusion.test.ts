@@ -7,9 +7,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ApiBasis } from '@tesserae/core';
-import type { HotspotCell, HotspotDay } from '@tesserae/sources';
-import { HOTSPOT_REDUCTION } from '@tesserae/sources';
-import { clustersOf, correlate, destination, HotspotHistory, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type NewsItem, type OutageItem, type SeismicItem, type Span, type WarningItem } from '../src/fusion';
+import type { HotspotCell, HotspotDay, RfiDay, RfiMeasurement, RfiRegion } from '@tesserae/sources';
+import { HOTSPOT_REDUCTION, RFI_REDUCTION } from '@tesserae/sources';
+import { clustersOf, correlate, destination, HotspotHistory, km, RadarHistory, radarItems, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type NewsItem, type OutageItem, type SeismicItem, type Span, type WarningItem } from '../src/fusion';
 
 const DAY = 86_400_000;
 const T = '2020-08-04T15:08:18.000Z';
@@ -372,5 +372,143 @@ describe('explosion rule: thermal hotspots', () => {
     const other = [2, 5, 9, 20].map((d, i) => seismic({ id: `event:emsc:x${i}`, sourceId: 'emsc', eventType: 'ex', time: at(-d * DAY) }));
     const out = explosionRule({ ...fusionData({ items: [seismic(), ...other] }), hotspots: history(held(near)) });
     expect(out.findings).toHaveLength(1);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * Radar interference: one footprint of about 180 by 220 km over Lebanon and
+ * Syria, measured by a pass every 5 days. A pass hears the strip of its
+ * fifth measurement in the middle sub-swath, or nothing.
+ */
+const FOOTPRINT: [number, number][] = [
+  [35, 35],
+  [37, 35],
+  [37, 33],
+  [35, 33],
+];
+const stamp = (iso: string) => iso.replace(/[-:]/g, '').slice(0, 15);
+/** A day with one product of one pass, starting at 15:10 UTC. */
+function rfiDay(day: string, take: number, heard: boolean, region?: RfiRegion): RfiDay {
+  const start = `${day}T15:10:00.000Z`;
+  const stop = `${day}T15:10:25.000Z`;
+  const noise: RfiMeasurement[] = [];
+  for (const swath of [1, 2, 3]) for (let i = 0; i < 10; i++) noise.push([swath, 1250 + 2500 * i, heard && swath === 2 && i === 4 ? 1 : 0, 0]);
+  const id = `S1A_IW_GRDH_1SDV_${stamp(start)}_${stamp(stop)}_033000_${take.toString(16).toUpperCase().padStart(6, '0')}_ABCD`;
+  const product = { id, pass: `S1A:${take.toString(16).toUpperCase().padStart(6, '0')}`, start, stop, corners: FOOTPRINT, pols: ['vv'], mitigation: ['None'], noise };
+  return { day, reduction: RFI_REDUCTION, listed: { 'IW/DV': 1 }, ...(region ? { region } : {}), unread: [], products: [product], measurements: noise.length, heard: heard ? 1 : 0, readAt: start };
+}
+let radarSets = 0;
+/** Passes on the given days before the pass judged (day 0, which hears), and any after. */
+function radarHistory(quiet: number[], heardBefore: number[] = [], after: { day: number; heard: boolean }[] = [], region?: RfiRegion): RadarHistory {
+  const v = `test-radar:${++radarSets}`;
+  const days = [...quiet.map((k) => rfiDay(dayOff(k), 100 + k + 50, false, region)), ...heardBefore.map((k) => rfiDay(dayOff(k), 100 + k + 50, true, region)), rfiDay(D, 150, true, region), ...after.map((a) => rfiDay(dayOff(a.day), 200 + a.day, a.heard, region))];
+  return new RadarHistory('sentinel1-rfi', days.map((r) => ({ day: r.day, mode: 'sample' as const, obtainedAt: T, version: v, record: () => r })));
+}
+const QUIET4 = [-20, -15, -10, -5];
+
+describe('radar history: interference new to a place', () => {
+  it('finds the cells a pass heard where 4 passes in the 30 days before measured them and heard none', () => {
+    const h = radarHistory(QUIET4);
+    const got = h.newGroups(D, 4, 30);
+    expect(got.groups).toHaveLength(1);
+    const g = got.groups[0]!;
+    expect(g.pass).toBe('S1A:000096');
+    expect(g.quiet).toBe(4);
+    expect(g.lastQuiet).toBe(`${dayOff(-5)}T15:10:00.000Z`);
+    expect(g.first).toBe(`${D}T15:10:11.250Z`);
+    expect(g.later).toEqual({ measured: 0, heard: 0 });
+    expect(got.fresh).toBe(g.cells.length);
+    expect([got.recurring, got.unknown]).toEqual([0, 0]);
+    // The strip's middle lies 45% of the way along the footprint and halfway across.
+    expect(km(g.centre, { lat: 34.1, lon: 36 })).toBeLessThan(40);
+  });
+
+  it('cannot judge cells measured on only 3 passes before, and does not call recurring interference new', () => {
+    const few = radarHistory([-15, -10, -5]).newGroups(D, 4, 30);
+    expect(few.groups).toHaveLength(0);
+    expect(few.unknown).toBeGreaterThan(0);
+    const again = radarHistory(QUIET4, [-12]).newGroups(D, 4, 30);
+    expect(again.groups).toHaveLength(0);
+    expect(again.recurring).toBeGreaterThan(0);
+  });
+
+  it('counts only passes in the 30 days before', () => {
+    expect(radarHistory([-35, -15, -10, -5]).newGroups(D, 4, 30).groups).toHaveLength(0);
+  });
+
+  it('tells whether later passes heard it again', () => {
+    const g = radarHistory(QUIET4, [], [
+      { day: 3, heard: true },
+      { day: 6, heard: false },
+    ]).newGroups(D, 4, 30).groups[0]!;
+    expect(g.later).toEqual({ measured: 2, heard: 1 });
+  });
+
+  it('in a replay of one place, judges only the cells within its distance: passes further out were not kept', () => {
+    const near = radarHistory(QUIET4, [], [], { lat: 34.1, lon: 36, km: 100, hours: [], outside: 0 });
+    expect(near.newGroups(D, 4, 30).groups).toHaveLength(1);
+    const far = radarHistory(QUIET4, [], [], { lat: 34.1, lon: 38, km: 100, hours: [], outside: 0 });
+    expect(far.newGroups(D, 4, 30)).toEqual({ groups: [], fresh: 0, recurring: 0, unknown: 0 });
+  });
+});
+
+describe('radar rule', () => {
+  const items = () => radarItems(radarHistory(QUIET4)).items;
+  const HEARD = `${D}T15:10:11.250Z`;
+  const fromHeard = (ms: number) => new Date(Date.parse(HEARD) + ms).toISOString();
+  const newsOff = (start: number, count: number, tag: string, kmAway: number): NewsItem[] => {
+    const p = destination(items()[0]!.place!, kmAway, 45);
+    return Array.from({ length: count }, (_, i) => ({ id: `${tag}-${i}`, time: fromHeard(start + i * 60_000), place: p, placeName: null, title: `report ${tag} ${i}`, url: null }));
+  };
+  const spans = { conflictSpan: { from: `${dayOff(-90)}T00:00:00.000Z`, to: `${dayOff(5)}T00:00:00.000Z` } };
+  const radarRule = (over: Parameters<typeof fusionData>[0]) => correlate(fusionData({ near: ['LB'], ...over, items: [...items(), ...(over.items ?? [])] }), { rules: ['radar'] });
+  const fighting = (day: string, kmAway = 30) => ucdp(day, destination(items()[0]!.place!, kmAway, 200));
+
+  it('finds new interference with a news surge within 50 km in the 24 hours from 12 hours before the pass, and never says what transmitted', () => {
+    const out = radarRule({ news: newsOff(-HOURS(11), 25, 'after', 45) });
+    expect(out.findings).toHaveLength(1);
+    const f = out.findings[0]!;
+    expect(f.kinds).toEqual(['signals', 'published']);
+    expect(f.headline).toBe('New radar interference, Lebanon');
+    expect(f.place).toMatch(/^Lebanon, 34\.\d° N, 3[56]\.\d° E$/);
+    expect(f.pieces[0]!.label).toMatch(/^Sentinel-1A heard interference in (one cell|\d cells) \(about [\d,]+ km²\) where at least 4 passes before heard none$/);
+    expect(f.pieces[0]!.timing).toBe(`Heard 4 Aug 2020 15:10 UTC, by Sentinel-1A. A pass listens over a place for well under a minute, every few days: it may have begun any time after the last quiet pass, 30 Jul 2020 15:10 UTC`);
+    expect(f.pieces[0]!.baseRate).toBe('Each of its cells was measured on at least 4 passes held in the 30 days before, and none heard anything there. No later pass held has measured these cells yet.');
+    expect(f.pieces[1]!.label).toBe('25 news-coded conflict events within 50 km in the 24 hours from 12 hours before the pass');
+    expect(JSON.stringify(f)).not.toMatch(/patriot|missile|air.?defen[cs]e|jammer|battery/i);
+  });
+
+  it('does not count news beyond 50 km, or before the 12 hours', () => {
+    const far = radarRule({ news: newsOff(-HOURS(11), 25, 'after', 55) });
+    expect(far.findings).toHaveLength(0);
+    expect(far.examined[0]!.without[0]!.reasons[0]).toBe('No news surge: no news-coded conflict event within 50 km in the 24 hours from 12 hours before the pass.');
+    // Ten events within 50 km: counted exactly, below the twenty a surge needs.
+    const thin = radarRule({ news: newsOff(-HOURS(11), 10, 'after', 45) });
+    expect(thin.examined[0]!.without[0]!.reasons[0]).toBe('No news surge: 10 news-coded conflict events within 50 km in the 24 hours from 12 hours before the pass, fewer than the 20 a surge needs.');
+    expect(radarRule({ news: newsOff(-HOURS(13), 25, 'before', 10) }).findings).toHaveLength(0);
+  });
+
+  it('counts an event UCDP places within 50 km on the day before the pass, where fighting is not routine', () => {
+    const out = radarRule({ items: [fighting(dayOff(-1)), ...[-10, -20, -30].map((k) => fighting(dayOff(k)))], ...spans });
+    expect(out.findings).toHaveLength(1);
+    const piece = out.findings[0]!.pieces.find((p) => p.role === 'support')!;
+    expect(piece.baseRate).toBe('UCDP placed events within 50 km on 3 days of the 30 days before.');
+    // Four days of the thirty before: routine.
+    const routine = radarRule({ items: [fighting(dayOff(-1)), ...[-10, -20, -25, -30].map((k) => fighting(dayOff(k)))], ...spans });
+    expect(routine.findings).toHaveLength(0);
+    expect(routine.examined[0]!.without[0]!.reasons).toContain('Fighting within 50 km is routine: UCDP placed events there on 4 of the 30 days before.');
+    expect(radarRule({ items: [fighting(dayOff(-2))], ...spans }).findings).toHaveLength(0);
+    expect(radarRule({ items: [fighting(D, 55)], ...spans }).findings).toHaveLength(0);
+  });
+
+  it('needs a second kind: new interference alone is not a finding', () => {
+    const out = radarRule({ ...spans });
+    expect(out.findings).toHaveLength(0);
+    expect(out.examined[0]!.without[0]!.reasons).toEqual([
+      'No news surge: no news-coded conflict event within 50 km in the 24 hours from 12 hours before the pass.',
+      'No event UCDP places within 50 km on the day of the pass or the day before.',
+    ]);
   });
 });

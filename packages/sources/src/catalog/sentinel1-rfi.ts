@@ -63,12 +63,29 @@ export interface RfiProduct {
   noise: RfiMeasurement[];
 }
 
+/**
+ * For a replay, a day keeps only the products near one place: those that
+ * started in the UTC hours when Sentinel-1 passes over its longitude and
+ * whose footprint comes within a distance of it.
+ */
+export interface RfiRegion {
+  lat: number;
+  lon: number;
+  km: number;
+  /** The UTC hours [from, to) whose products were looked at. A window can run past midnight: [22, 2]. */
+  hours: [number, number][];
+  /** Products listed but not kept: started outside those hours, or with a footprint further away. */
+  outside: number;
+}
+
 export interface RfiDay {
   /** YYYY-MM-DD, UTC: the day of the products' folder in the bucket. */
   day: string;
   reduction: typeof RFI_REDUCTION;
   /** Products listed under the day, per mode. */
   listed: Record<string, number>;
+  /** Set when only the products near one place were kept. */
+  region?: RfiRegion;
   /** Products not read, and why: no interference report (processed before 2022) or no footprint. */
   unread: { id: string; why: string }[];
   products: RfiProduct[];
@@ -195,7 +212,6 @@ export async function listProducts(fetchText: (url: string) => Promise<string>, 
 
 const notFound = (e: unknown) => e instanceof EgressError && e.status === 404;
 
-/** Read one UTC day of products: footprint and reports for each, skipping those without them. */
 /** Run `work` on each item with at most `width` at a time. The gateway still spaces the requests. */
 async function eachAtMost<T>(items: readonly T[], width: number, work: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
@@ -208,18 +224,90 @@ async function eachAtMost<T>(items: readonly T[], width: number, work: (item: T)
 /** Products read at the same time. */
 const READ_WIDTH = 6;
 
-export async function readDay(fetchText: (url: string) => Promise<string>, day: string, now: Date): Promise<RfiDay> {
+/**
+ * When Sentinel-1 passes over a longitude: its orbit crosses the equator
+ * northward at 18:00 local solar time, so it passes about 06:00 (going
+ * south) and 18:00 (going north). Measured on every product of 16 November
+ * to 15 December 2026, the local solar time at a product's centre lies
+ * within 1.3 hours of those up to 60° of latitude. Two hours either side
+ * leaves a margin for a footprint whose centre lies a few hundred
+ * kilometres from the place, up to 55° of latitude.
+ */
+export const PASS_HOURS = { eitherSide: 2, maxLat: 55 };
+
+/** The UTC hours [from, to) in which Sentinel-1 passes over a longitude. */
+export function passHours(lon: number): [number, number][] {
+  return [6, 18].map((local) => {
+    const centre = local - lon / 15;
+    const from = Math.floor(centre - PASS_HOURS.eitherSide);
+    const to = Math.ceil(centre + PASS_HOURS.eitherSide);
+    return [((from % 24) + 24) % 24, ((to % 24) + 24) % 24] as [number, number];
+  });
+}
+
+const inHours = (hour: number, windows: [number, number][]) => windows.some(([a, b]) => (a < b ? hour >= a && hour < b : hour >= a || hour < b));
+
+/** The UTC hour a product started, from its name. */
+export function startHourOf(id: string): number {
+  const m = /_\d{8}T(\d\d)\d{4}_/.exec(id);
+  if (!m) throw new Error(`not a Sentinel-1 product name: ${id}`);
+  return Number(m[1]);
+}
+
+/** Whether a footprint comes within a distance of a place, in a flat frame round the place (a footprint is about 250 km across). */
+export function footprintNear(corners: [number, number][], p: { lat: number; lon: number }, km: number): boolean {
+  const cos = Math.cos((p.lat * Math.PI) / 180);
+  // Unwrap the corners from the first, so a footprint across the antimeridian,
+  // or one half a world away, stays one shape in the flat frame.
+  const wrap = (d: number) => d - 360 * Math.round(d / 360);
+  let dlon = wrap(corners[0]![0] - p.lon);
+  const xy = corners.map(([lon, lat], i) => {
+    if (i > 0) dlon += wrap(lon - corners[i - 1]![0]);
+    return [dlon * 111.32 * cos, (lat - p.lat) * 110.57] as const;
+  });
+  let inside = false;
+  for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) {
+    const [xi, yi] = xy[i]!;
+    const [xj, yj] = xy[j]!;
+    if (yi > 0 !== yj > 0 && 0 < ((xj - xi) * -yi) / (yj - yi) + xi) inside = !inside;
+  }
+  if (inside) return true;
+  return xy.some(([ax, ay], i) => {
+    const [bx, by] = xy[(i + 1) % xy.length]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(ax + t * dx, ay + t * dy) <= km;
+  });
+}
+
+/**
+ * Read one UTC day of products: footprint and reports for each, skipping
+ * those without them. With `near`, only the products that started in the
+ * hours Sentinel-1 passes over the place and whose footprint comes within
+ * its distance are kept: for a replay of one place.
+ */
+export async function readDay(fetchText: (url: string) => Promise<string>, day: string, now: Date, near?: { lat: number; lon: number; km: number }): Promise<RfiDay> {
   const listed: Record<string, number> = {};
   const unread: RfiDay['unread'] = [];
   const products: RfiProduct[] = [];
+  const hours = near ? passHours(near.lon) : [];
+  if (near && Math.abs(near.lat) > PASS_HOURS.maxLat) throw new Error(`a place nearer the poles than ${PASS_HOURS.maxLat}° is passed at other hours: read whole days`);
+  let outside = 0;
   for (const mode of RFI_REDUCTION.modes) {
-    const folders = await listProducts(fetchText, day, mode);
-    listed[mode] = folders.length;
+    const all = await listProducts(fetchText, day, mode);
+    listed[mode] = all.length;
+    const folders = near ? all.filter((f) => inHours(startHourOf(f.replace(/\/$/, '').split('/').at(-1)!), hours)) : all;
+    outside += all.length - folders.length;
     const pols = POLS[mode.split('/')[1]!]!;
     await eachAtMost(folders, READ_WIDTH, async (folder) => {
       const id = folder.replace(/\/$/, '').split('/').at(-1)!;
       try {
         const kml = await fetchText(`${S1_BUCKET}/${folder}preview/map-overlay.kml`);
+        if (near && !footprintNear(cornersOf(kml), near, near.km)) {
+          outside++;
+          return;
+        }
         const reports: { pol: string; body: string }[] = [];
         for (const pol of pols) {
           try {
@@ -242,7 +330,17 @@ export async function readDay(fetchText: (url: string) => Promise<string>, day: 
   products.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   unread.sort((a, b) => a.id.localeCompare(b.id));
   const all = products.flatMap((p) => p.noise);
-  return { day, reduction: RFI_REDUCTION, listed, unread, products, measurements: all.length, heard: all.filter((n) => n[2] > 0).length, readAt: now.toISOString() };
+  return {
+    day,
+    reduction: RFI_REDUCTION,
+    listed,
+    ...(near ? { region: { lat: near.lat, lon: near.lon, km: near.km, hours, outside } } : {}),
+    unread,
+    products,
+    measurements: all.length,
+    heard: all.filter((n) => n[2] > 0).length,
+    readAt: now.toISOString(),
+  };
 }
 
 const isGzip = (b: Uint8Array) => b[0] === 0x1f && b[1] === 0x8b;
@@ -276,7 +374,8 @@ export function readRfiDay(body: Uint8Array): RfiDay {
   }
   if (measurements !== d.measurements || heard !== d.heard) throw new Error(`${d.day}: the measurements do not add up`);
   const listed = Object.values(d.listed ?? {}).reduce((a, b) => a + b, 0);
-  if (listed !== d.products.length + d.unread.length) throw new Error(`${d.day}: ${listed} products listed, ${d.products.length + d.unread.length} accounted for`);
+  const accounted = d.products.length + d.unread.length + (d.region?.outside ?? 0);
+  if (listed !== accounted) throw new Error(`${d.day}: ${listed} products listed, ${accounted} accounted for`);
   return d;
 }
 

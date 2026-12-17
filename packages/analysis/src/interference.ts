@@ -12,7 +12,7 @@
  * something may be, not where it is.
  */
 import { cellToLatLng, gridDisk, latLngToCell } from 'h3-js';
-import type { RfiDay, RfiProduct } from '@tesserae/sources';
+import type { RfiDay, RfiProduct, RfiRegion } from '@tesserae/sources';
 
 export const RFI_PLACEMENT = {
   version: 1,
@@ -119,6 +119,8 @@ function cellNumber(cell: string): number {
 
 /** The H3 index of a numbered cell. */
 export const cellName = (i: number) => table.names[i]!;
+/** The number of a cell met so far, or undefined. */
+export const knownCell = (name: string): number | undefined => table.ids.get(name);
 /** The centre of a numbered cell, [longitude, latitude]. */
 export const cellCentre = (i: number): Corner => [table.lon[i]!, table.lat[i]!];
 
@@ -286,29 +288,68 @@ const KEEP_PLACED = 70;
 type StoredDay = { day: string; version: string; record(): RfiDay };
 const placedKey = (d: StoredDay) => `${RFI_PLACEMENT.version}:${d.day}:${d.version}`;
 
+/**
+ * The same day held in another store (each test's, or a store made again)
+ * has another version: it is known again by what it holds, when it was read
+ * and how much, and is not placed twice.
+ */
+const sameDay = new Map<string, RfiPass[]>();
+const contentKey = (r: RfiDay) => `${RFI_PLACEMENT.version}:${r.day}:${r.reduction.version}:${r.readAt}:${r.products.length}:${r.measurements}:${r.heard}`;
+
+function placedOf(d: StoredDay): { passes: RfiPass[]; region: RfiRegion | null } {
+  const key = placedKey(d);
+  const had = placed.get(key);
+  if (had) return { passes: had, region: null };
+  const rec = d.record();
+  // A replay's day keeps only the products near one place: a few, placed in milliseconds and not kept.
+  if (rec.region) return { passes: dayPasses(rec), region: rec.region };
+  const same = contentKey(rec);
+  const passes = sameDay.get(same) ?? dayPasses(rec);
+  placed.set(key, passes);
+  sameDay.delete(same);
+  sameDay.set(same, passes);
+  while (sameDay.size > KEEP_PLACED) sameDay.delete(sameDay.keys().next().value!);
+  return { passes, region: null };
+}
+
 /** Places a stored day unless it is placed already, for those who place days a slice at a time: true when it did the work. */
 export function placeDay(d: StoredDay): boolean {
-  const key = placedKey(d);
-  if (placed.has(key)) return false;
-  placed.set(key, dayPasses(d.record()));
+  if (placed.has(placedKey(d))) return false;
+  placedOf(d);
   return true;
 }
 
 /**
- * The passes of some stored days, placed. A day is placed the first time
- * it is asked for (about a tenth of a second) and kept while its record is
- * unchanged.
+ * The passes of some stored days, placed, and the region they were kept
+ * for when they hold only the products near one place. A day is placed the
+ * first time it is asked for (about a tenth of a second) and kept while its
+ * record is unchanged.
  */
-export function placedPasses(days: readonly StoredDay[]): RfiPass[] {
+export function placedDays(days: readonly StoredDay[]): { passes: RfiPass[]; region: RfiRegion | null } {
   const want = new Set<string>();
   const out: RfiPass[][] = [];
+  let region: RfiRegion | null = null;
   for (const d of days) {
-    const key = placedKey(d);
-    want.add(key);
-    placeDay(d);
-    out.push(placed.get(key)!);
+    want.add(placedKey(d));
+    const got = placedOf(d);
+    out.push(got.passes);
+    region ??= got.region;
   }
   // Two months of days are kept at most: a replaced record's day goes first, as the oldest put in.
   for (const k of placed.keys()) if (placed.size > KEEP_PLACED && !want.has(k)) placed.delete(k);
-  return passesOf(out);
+  return { passes: passesOf(out), region };
+}
+
+export const placedPasses = (days: readonly StoredDay[]): RfiPass[] => placedDays(days).passes;
+
+/**
+ * Places every day given that is not placed yet, one day at a time,
+ * yielding to other work between days: about a tenth of a second each, so
+ * a server places a month in the background without ever stopping.
+ */
+export async function placeInSlices(days: readonly StoredDay[], stopped: () => boolean = () => false): Promise<void> {
+  for (const d of days) {
+    if (stopped()) return;
+    if (placeDay(d)) await new Promise((resolve) => setImmediate(resolve));
+  }
 }

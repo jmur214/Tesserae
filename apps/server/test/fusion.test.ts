@@ -18,6 +18,18 @@
  * the same count over its kept rows gives 3 in the 24 hours after the
  * explosion-typed event of 14 December 2026, against 0, 0, 0, 0, 0, 3 and
  * 0 before: no surge.
+ *
+ * The Jammu replay was checked by a separate Python script over GDELT
+ * rows captured apart from the replay: within 50 km of the group's centre
+ * (32.89° N, 75.07° E), 488 located material-conflict events were added in
+ * the 24 hours from 12 hours before Sentinel-1A's pass at 00:59 UTC on
+ * 7 May 2025, against 55, 86, 78, 79, 75, 64 and 96 in the 24-hour spans
+ * before it: a surge. The other new group of that pass, 3 cells by
+ * Bandipora (34.44° N, 74.82° E), had 53 against at most 25: no surge, as
+ * 53 is less than 3 times 25. For the Haarlem control, the same script
+ * over its kept rows gives 3 within 50 km of 52.36° N, 4.38° E in the 24
+ * hours from 12 hours before Sentinel-1D's pass at 17:24 UTC on
+ * 14 December 2026, against 5, 9, 4, 8, 15, 10 and 5 before: no surge.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -88,13 +100,23 @@ describe('findings from the bundled samples', () => {
       ['explosion', 59, 0],
       ['strong-earthquake', 11, 0],
       ['fire', 19_739, 0],
+      ['radar', 405, 0],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
     // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
     expect(out.examined[3]!.reasons).toEqual([{ text: 'Whether hotspots recur here is unknown: fewer than 30 of the 60 days before are held.', count: 19_739 }]);
     expect(out.notes.join(' ')).toMatch(/one 15-minute file only/);
     expect(out.notes.join(' ')).toMatch(/Thermal hotspots are held for 2 days \(15 Dec 2026 to 16 Dec 2026\)/);
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1']);
+    // Radar interference: 31 days bundled, so groups new to their cells are found, but no news surge can be judged.
+    const radar = out.examined[4]!;
+    expect(radar.reasons).toEqual([{ text: 'A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.', count: 405 }]);
+    expect(radar.without[0]!.label).toBe('Sentinel-1C heard interference in one cell (about 2,100 km²) where at least 7 passes before heard none');
+    expect(radar.without[0]!.reasons[1]).toBe('UCDP’s events are held only to 31 Oct 2026, before the day of the pass: UCDP publishes a month or more after.');
+    expect(out.notes).toContain(
+      'Radar interference is held for 31 days (15 Nov 2026 to 15 Dec 2026). On the 3 newest days, passes heard interference in 691 cells where it was new, 1,862 where it had been heard before, and 147 measured on fewer than 4 passes before, too few to say (a cell counted once for each pass).',
+    );
+    expect(JSON.stringify(radar)).not.toMatch(/patriot|s-300|s-400|missile|air.?defen[cs]e|jammer/i);
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
   });
 
@@ -127,8 +149,10 @@ describe('replays of documented events and controls', () => {
       ['beirut-2020', true],
       ['toropets-2024', true],
       ['bandar-abbas-2025', true],
+      ['india-pakistan-2025', true],
       ['control-punjab-2025', true],
       ['control-vanuatu-2026', true],
+      ['control-haarlem-2026', true],
       ['control-sparks-2026', true],
     ]);
     const beirut = out.replays[0]!;
@@ -166,6 +190,28 @@ describe('replays of documented events and controls', () => {
     const punjab = out.replays.find((r) => r.id === 'control-punjab-2025')!;
     expect(punjab.findings).toEqual([]);
     expect(punjab.examined.find((e) => e.rule === 'fire')!.anchors).toBeGreaterThan(0);
+
+    // Radar interference new to 4 cells by Jammu, heard about five hours after the strikes began, with a surge of news.
+    const jammu = out.replays.find((r) => r.id === 'india-pakistan-2025')!;
+    expect(jammu.findings.map((x) => [x.headline, x.kinds, x.time])).toEqual([['New radar interference, India', ['signals', 'published'], '2025-05-07T00:59:40.773Z']]);
+    const radar = jammu.findings[0]!;
+    expect(radar.pieces[0]!.label).toBe('Sentinel-1A heard interference in 4 cells (about 7,900 km²) where at least 5 passes before heard none');
+    expect(radar.pieces[0]!.baseRate).toBe('Each of its cells was measured on at least 5 passes held in the 30 days before, and none heard anything there. No later pass held has measured these cells yet.');
+    const news = radar.pieces.find((p) => p.kind === 'published')!;
+    expect(news.label).toBe('488 news-coded conflict events within 50 km in the 24 hours from 12 hours before the pass');
+    expect(news.baseRate).toBe('At most 96 in any 24 hours of the 7 days before; 78 in a typical 24 hours.');
+    expect(JSON.stringify(radar)).not.toMatch(/\b(Patriot|S-400|HQ-9|battery|jammer|military radar)\b/i);
+    expect(jammu.provenance.map((p) => p.sourceId).sort()).toEqual(['gdelt-events', 'sentinel1-rfi']);
+
+    // New interference by Haarlem, with no more news near it than usual: no finding.
+    const haarlem = out.replays.find((r) => r.id === 'control-haarlem-2026')!;
+    expect(haarlem.findings).toEqual([]);
+    const heard = haarlem.examined.find((e) => e.rule === 'radar')!;
+    expect(heard.anchors).toBe(2);
+    expect(heard.without.map((w) => [w.label, w.reasons[0]])).toEqual([
+      ['Sentinel-1D heard interference in 2 cells (about 3,000 km²) where at least 19 passes before heard none', 'No news surge: 3 news-coded conflict events within 50 km in the 24 hours from 12 hours before the pass, fewer than the 20 a surge needs.'],
+      ['Sentinel-1D heard interference in one cell (about 1,500 km²) where at least 19 passes before heard none', 'No news surge: no news-coded conflict event within 50 km in the 24 hours from 12 hours before the pass.'],
+    ]);
 
     const vanuatu = out.replays.find((r) => r.id === 'control-vanuatu-2026')!;
     expect(vanuatu.examined.flatMap((e) => e.reasons.map((x) => x.text))).toContain('Its GDACS alert is computed from the same seismic reading, so it is shown and not counted.');

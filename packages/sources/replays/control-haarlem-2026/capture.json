@@ -1,0 +1,33 @@
+{
+ "capturedAt": "2026-12-17T06:42:59.144Z",
+ "files": [
+  {
+   "file": "s1-near.json.gz",
+   "url": "https://sentinel-s1-l1c.s3.eu-central-1.amazonaws.com/GRD/",
+   "bytes": 9229,
+   "sha256": "5f6912560889c0aa285dd5fff9361f0b78767bd8d39a3fb7face83a5fb1a98c4",
+   "obtainedAt": "2026-12-17T06:24:34.346Z"
+  },
+  {
+   "file": "s1-files.json",
+   "url": "https://sentinel-s1-l1c.s3.eu-central-1.amazonaws.com/GRD/",
+   "bytes": 64301,
+   "sha256": "1d0c4becfca927d75edcf6e9e5fed9e7a50bcd2b6bcbfaf8cb7361469ed46dd7",
+   "obtainedAt": "2026-12-17T06:24:34.346Z"
+  },
+  {
+   "file": "gdelt-near.tsv.gz",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 23533,
+   "sha256": "bc73e5a0385a52b7eb13fe4e0ea93440883859541517b3902ee0b3f23d1c91fa",
+   "obtainedAt": "2026-12-17T06:42:59.143Z"
+  },
+  {
+   "file": "gdelt-files.json",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 286434,
+   "sha256": "b21d2694b01789fe659e0da5926504808723e5e8d5b6decc1e806e57daca5295",
+   "obtainedAt": "2026-12-17T06:42:59.143Z"
+  }
+ ]
+}

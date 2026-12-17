@@ -5,12 +5,13 @@
  * where a rule asks, not loaded whole.
  */
 import type { ApiBasis, EvidenceKind } from '@tesserae/core';
-import { EXPLOSION_TYPES, type HotspotDay, type InterferenceDay, type SampledRun, type TextShape } from '@tesserae/sources';
+import { EXPLOSION_TYPES, type HotspotDay, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
 import { cellToLatLng } from 'h3-js';
 import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
 import { destination as destinationOf, km, type Place } from './geo';
 import { clustersOf, HotspotHistory, type Cluster } from './hotspots';
+import { RadarHistory, type RadarGroup } from './radar';
 
 interface Base {
   /** Stable: the stored event's ID, or one made for a measurement. */
@@ -52,6 +53,12 @@ export interface ConflictItem extends Base {
   dayEnd: string;
   wherePrec: number;
   datePrec: number;
+}
+
+/** Cells where a Sentinel-1 pass heard interference new to them. */
+export interface RadarItem extends Base {
+  type: 'radar';
+  group: RadarGroup;
 }
 
 export interface WarningItem extends Base {
@@ -102,7 +109,7 @@ export interface NewsItem {
   url: string | null;
 }
 
-export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem;
+export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem;
 
 export interface Span {
   from: string;
@@ -123,6 +130,8 @@ export interface FusionData {
   outageSpan: Span | null;
   /** Thermal hotspots held per UTC day. */
   hotspots?: HotspotHistory | null;
+  /** Radar interference held: its days, and what the passes on the days examined heard, cell by cell. */
+  radar?: { days: string[]; fresh: number; recurring: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -235,6 +244,39 @@ const latLonText = (p: Place) => `${Math.abs(p.lat).toFixed(2)}° ${p.lat < 0 ? 
 /** The fire rule examines clusters of at least this many hotspots, on this many of the newest days held. */
 export const FIRE_MIN_DETECTIONS = 3;
 export const FIRE_EXAMINE_DAYS = 3;
+
+/** The radar rule examines the passes of this many of the newest days held. */
+export const RADAR_EXAMINE_DAYS = 3;
+/** A cell is new to interference when at least this many passes in the days before measured it and none heard anything there. */
+export const RADAR_QUIET = { days: 30, minPasses: 4 };
+
+const MISSION: Record<string, string> = { S1A: 'Sentinel-1A', S1B: 'Sentinel-1B', S1C: 'Sentinel-1C', S1D: 'Sentinel-1D' };
+/** "Sentinel-1A" from a pass "S1A:075465". */
+export const missionOf = (pass: string) => MISSION[pass.split(':')[0]!] ?? pass.split(':')[0]!;
+/** Two significant figures: cells are about 1,770 km² each, and their edges are not where a transmitter is. */
+const areaText = (km2: number) => `about ${Number(km2.toPrecision(2)).toLocaleString('en-GB')} km²`;
+
+/** Groups of cells newly heard on the newest days held, as anchors. */
+export function radarItems(h: RadarHistory, kind: EvidenceKind = 'signals'): { items: RadarItem[]; fresh: number; recurring: number; unknown: number } {
+  const from = h.days.at(-RADAR_EXAMINE_DAYS) ?? h.days[0]!;
+  const got = h.newGroups(from, RADAR_QUIET.minPasses, RADAR_QUIET.days);
+  const items = got.groups.map(
+    (g): RadarItem => ({
+      type: 'radar',
+      id: `radar:${g.pass}:${g.names[0]}`,
+      subjectId: null,
+      sourceId: h.sourceId,
+      kind,
+      time: g.first,
+      endTime: g.last,
+      place: g.centre,
+      label: `${missionOf(g.pass)} heard interference in ${g.cells.length === 1 ? 'one cell' : `${g.cells.length} cells`} (${areaText(g.areaKm2)}) where at least ${g.quiet} passes before heard none`,
+      url: null,
+      group: g,
+    }),
+  );
+  return { items, fresh: got.fresh, recurring: got.recurring, unknown: got.unknown };
+}
 
 /** Fallbacks for a reader that cannot query by place: filter what it holds. */
 function newsFrom(r: IntelReader): Pick<FusionData, 'news' | 'newsHeld' | 'newsSpan' | 'newsPoints'> {
@@ -475,6 +517,17 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     }
   }
 
+  // Radar interference: groups of cells newly heard on the newest days held start the radar rule.
+  let radar = null as FusionData['radar'];
+  const rfiDays = r.days?.<RfiDay>('sentinel1-rfi', 'reports') ?? [];
+  if (rfiDays.length) {
+    base('sentinel1-rfi');
+    const h = new RadarHistory('sentinel1-rfi', rfiDays);
+    const got = radarItems(h, r.source('sentinel1-rfi')?.evidenceKind ?? 'signals');
+    items.push(...got.items);
+    radar = { days: h.days, fresh: got.fresh, recurring: got.recurring, unknown: got.unknown, region: h.region ? { lat: h.region.lat, lon: h.region.lon, km: h.region.km } : null };
+  }
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -484,6 +537,7 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     explosionSpan,
     outageSpan,
     hotspots,
+    radar,
     seismicSpan,
     conflictSpan,
     measuredDays,

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { HotspotReducer, REPO_ROOT, SOURCES, parseGdeltRows, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay } from '@tesserae/sources';
+import { HotspotReducer, REPO_ROOT, S1_BUCKET, SOURCES, parseGdeltRows, readDay, readRfiDay, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type RfiDay } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -46,6 +46,25 @@ interface ArchiveInput {
   covers: string;
 }
 
+/**
+ * Sentinel-1's interference reports near the place: for each UTC day, the
+ * products that started in the hours Sentinel-1 passes over its longitude
+ * and whose footprint comes within the distance, reduced as the store
+ * keeps them. The SHA-256 of every file whose content is kept is listed.
+ */
+interface RadarInput {
+  /** The days kept, gzip JSON. */
+  file: string;
+  /** The files read for the products kept, and each day's counts. */
+  index: string;
+  /** UTC days, inclusive. */
+  from: string;
+  to: string;
+  lat: number;
+  lon: number;
+  km: number;
+}
+
 interface NewsInput {
   file: string;
   index: string;
@@ -70,6 +89,7 @@ export interface ReplaySpec {
   /** Kept from the capture for the reader: when each file-based input's data runs to. */
   inputs: FileInput[];
   archives?: ArchiveInput[];
+  radar?: RadarInput;
   news: NewsInput | null;
 }
 
@@ -212,6 +232,46 @@ export async function refillReplay(id: string, gateway: EgressGateway, log: (s: 
   log(`  ✓ ${filled} files filled; ${files.filter((f) => f.missing).length} still missing`);
 }
 
+const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** Read the radar input's days near the place, and write them with the index of files read. */
+async function captureRadar(dir: string, r: RadarInput, gateway: EgressGateway, log: (s: string) => void): Promise<Captured[]> {
+  const days: RfiDay[] = [];
+  const files: { url: string; bytes: number; sha256: string }[] = [];
+  for (let d = r.from; d <= r.to; d = nextDay(d)) {
+    for (let attempt = 1; ; attempt++) {
+      const read: typeof files = [];
+      const fetchText = async (url: string) => {
+        const res = await gateway.fetch('sentinel1-rfi', url);
+        read.push({ url, bytes: res.body.length, sha256: sha256(res.body) });
+        return new TextDecoder().decode(res.body);
+      };
+      try {
+        const day = await readDay(fetchText, d, new Date(), { lat: r.lat, lon: r.lon, km: r.km });
+        const kept = new Set(day.products.map((p) => p.id));
+        files.push(...read.filter((f) => kept.has(f.url.split('/').at(-3) ?? '') || kept.has(f.url.split('/').at(-4) ?? '')));
+        days.push(day);
+        log(`  ✓ ${d}: ${day.products.length} products near, of ${Object.values(day.listed).reduce((a, b) => a + b, 0)} listed`);
+        break;
+      } catch (e) {
+        // A dropped connection is tried again; a day that still fails stops the capture rather than leaving a hole.
+        if (attempt >= 3) throw new Error(`${d}: ${(e as Error).message}`, { cause: e });
+        log(`  … ${d}: ${(e as Error).message}; trying again`);
+      }
+    }
+  }
+  const body = gzipSync(Buffer.from(JSON.stringify(days)));
+  const counts = days.map((d) => ({ day: d.day, listed: Object.values(d.listed).reduce((a, b) => a + b, 0), outside: d.region?.outside ?? 0, unread: d.unread.length, products: d.products.length }));
+  const index = Buffer.from(`{"within":${JSON.stringify({ lat: r.lat, lon: r.lon, km: r.km, hours: days[0]?.region?.hours ?? [] })},"days":[\n${counts.map((c) => JSON.stringify(c)).join(',\n')}\n],"files":[\n${files.map((f) => JSON.stringify(f)).join(',\n')}\n]}\n`);
+  writeFileSync(join(dir, r.file), body);
+  writeFileSync(join(dir, r.index), index);
+  const at = new Date().toISOString();
+  return [
+    { file: r.file, url: `${S1_BUCKET}/GRD/`, bytes: body.length, sha256: sha256(body), obtainedAt: at },
+    { file: r.index, url: `${S1_BUCKET}/GRD/`, bytes: index.length, sha256: sha256(index), obtainedAt: at },
+  ];
+}
+
 /** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
 export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
   const spec = readSpec(id);
@@ -242,6 +302,7 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
     });
     log(`  ✓ ${a.file}: ${kept} of ${rows} rows kept from ${(res.body.length / 1e6).toFixed(1)} MB`);
   }
+  if (spec.radar) captured.push(...(await captureRadar(dir, spec.radar, gateway, log)));
   const news = spec.news;
   if (news) {
     const files: NewsFile[] = [];
@@ -348,6 +409,26 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     });
   }
 
+  let radarDays: RfiDay[] = [];
+  const rr = spec.radar;
+  if (rr) {
+    const s = need('sentinel1-rfi');
+    const got = cap.files.find((f) => f.file === rr.file);
+    radarDays = (JSON.parse(gunzipSync(checked(rr.file)).toString('utf8')) as RfiDay[]).map((d) => readRfiDay(Buffer.from(JSON.stringify(d))));
+    const index = JSON.parse(checked(rr.index).toString('utf8')) as { within: { hours: [number, number][] }; files: unknown[] };
+    const products = radarDays.reduce((a, d) => a + d.products.length, 0);
+    const listed = radarDays.reduce((a, d) => a + Object.values(d.listed).reduce((x, y) => x + y, 0), 0);
+    const newest = radarDays.flatMap((d) => d.products.map((p) => p.stop)).sort().at(-1) ?? null;
+    sources.set(s.manifest.id, info(s, newest, got?.obtainedAt ?? cap.capturedAt));
+    const hours = index.within.hours.map(([a, b]) => `${String(a).padStart(2, '0')}:00 to ${String(b).padStart(2, '0')}:00`).join(' and ');
+    provenance.push({
+      sourceId: s.manifest.id,
+      sourceName: s.manifest.name,
+      text: `${n(products)} products on ${n(radarDays.length)} UTC days, ${radarDays[0]!.day} to ${radarDays.at(-1)!.day}, whose footprint comes within ${rr.km} km, of the ${n(listed)} listed; only those that started between ${hours} UTC, when Sentinel-1 passes over this longitude, were looked at. The SHA-256 of each of the ${n(index.files.length)} files kept is listed beside them`,
+      url: `${S1_BUCKET}/?list-type=2&delimiter=/&prefix=GRD/`,
+    });
+  }
+
   let tally: { time: string; count: number }[] = [];
   const news = spec.news;
   if (news) {
@@ -376,6 +457,7 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
   }
   if (tally.length) reader.setTally('gdelt-events', 'conflict', tally);
   for (const d of dayInputs) reader.setDays(d.sourceId, d.endpoint, d.days, { mode: 'sample', obtainedAt: cap.capturedAt });
+  if (radarDays.length) reader.setDays('sentinel1-rfi', 'reports', radarDays, { mode: 'sample', obtainedAt: cap.capturedAt });
   return { reader, provenance };
 }
 

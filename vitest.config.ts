@@ -9,6 +9,8 @@ export default defineConfig({
           include: ['packages/*/test/**/*.test.ts', 'apps/*/test/**/*.test.ts'],
           exclude: ['**/*.contract.test.ts', '**/node_modules/**'],
           environment: 'node',
+          // A server test's first brief places a month of bundled radar interference: a few seconds, more with files run side by side.
+          testTimeout: 20_000,
         },
       },
       {

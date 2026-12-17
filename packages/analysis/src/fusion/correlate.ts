@@ -10,7 +10,7 @@ import type { ApiBasis, ApiCorroboration, ApiFinding, ApiFindings, ApiFusionExam
 import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
 import { notEarthquake, regionName } from '@tesserae/sources';
 import { date, list, plural } from '../text';
-import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, isExplosion, MEASURED, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type NewsItem, type OutageItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
+import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type NewsItem, type OutageItem, type RadarItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
 import { km, outside, type Place } from './geo';
 import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
 
@@ -69,6 +69,23 @@ export const QUAKE_RULE = {
   alert: { withinKm: 100, hours: 3 },
 };
 
+export const RADAR_RULE = {
+  id: 'radar',
+  version: 1,
+  title: 'New radar interference',
+  examineDays: RADAR_EXAMINE_DAYS,
+  quiet: RADAR_QUIET,
+  /**
+   * From a group's centre: cells are about 45 km across, and a strong
+   * transmitter is heard through the antenna's side lobes from beyond the
+   * strip it is placed on.
+   */
+  newsKm: 50,
+  /** A pass is a snapshot: the transmitter may have been switched on any time since the last quiet pass. */
+  newsLeadHours: 12,
+  conflict: { withinKm: 50, days: 30, minDays: 7, maxShare: 0.1 },
+};
+
 const N = EXPLOSION_RULE.news;
 const RT = EXPLOSION_RULE.routine;
 const HS = EXPLOSION_RULE.hotspots;
@@ -77,6 +94,8 @@ const F = FIRE_RULE;
 const FR = FIRE_RULE.routine;
 const FS = FIRE_RULE.seismic;
 const FC = FIRE_RULE.conflict;
+const R = RADAR_RULE;
+const RC = RADAR_RULE.conflict;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -165,6 +184,31 @@ export const FUSION_RULES: ApiFusionRule[] = [
       `News counts only as a surge, as for explosions. Its window opens ${F.newsLeadHours} hours before the first hotspot: the satellites pass about every 12 hours, so a fire may have begun that long before it was seen.`,
       'UCDP’s events are researched and dated to the day, so they count without a base rate; how often UCDP recorded fighting near the place is shown with each.',
       'The VIIRS satellites cross in the early afternoon and after midnight, local time. A fire that starts and ends between passes is not seen, and cloud and thick smoke hide fires.',
+    ],
+  },
+  {
+    id: R.id,
+    version: R.version,
+    title: R.title,
+    anchor: `Cells about 45 km across, touching each other, where a Sentinel-1 pass heard interference near 5.4 GHz and at least ${R.quiet.minPasses} passes held in the ${R.quiet.days} days before had measured each cell and heard none there (signals).`,
+    supports: [
+      {
+        kind: 'published',
+        text: `A surge of news-coded conflict within ${R.newsKm} km of the cells’ centre in the ${N.hours} hours from ${R.newsLeadHours} hours before the pass: at least ${N.min} events, and ${N.factor} times the most in any 24 hours of the ${N.daysBefore} days before.`,
+      },
+      {
+        kind: 'published',
+        text: `An event of deadly organised violence that UCDP places exactly, within ${RC.withinKm} km, dated to the UTC day of the pass or the day before, where UCDP placed events within ${RC.withinKm} km on no more than ${RC.maxShare * 100}% of the ${RC.days} days before.`,
+      },
+    ],
+    says: 'The pieces are consistent with something newly transmitting near 5.4 GHz at a place and time of reported conflict. They do not say what transmitted.',
+    method: [
+      'Starts from the interference reports in Sentinel-1’s radar products. While the satellite measures its receiver’s noise, ESA’s processor flags whether something on the ground transmitted near 5.405 GHz. Each measurement is placed on the H3 cells of resolution 4 (about 45 km across) whose centres lie under the strip of ground it covers. A pass is one continuous acquisition.',
+      `Only what is new to a place is examined: on the ${R.examineDays} newest UTC days held, the cells a pass heard where at least ${R.quiet.minPasses} passes held in the ${R.quiet.days} days before measured the cell and none heard anything there, grouped where they touch. A cell heard before is a transmitter that recurs; one measured on fewer passes cannot be judged new.`,
+      'New interference alone is common. Across the world about 120 to 140 groups a day passed this test on the days with 25 or more days held before them (10 to 15 December 2026). A satellite passes over a place every few days and listens for well under a minute, so a transmitter that is on only sometimes looks new whenever a pass catches it. What keeps such groups from being findings is the second kind.',
+      `News counts only as a surge, as for explosions, within ${R.newsKm} km of the cells’ centre: cells are about 45 km across, and a strong transmitter is heard through the antenna’s side lobes from beyond the strip. The window opens ${R.newsLeadHours} hours before the pass.`,
+      `UCDP’s events count unless fighting within ${RC.withinKm} km is routine: on more than one day in ten of the ${RC.days} days before. UCDP publishes a month or more after, so recent passes are judged on news alone.`,
+      'It never says what transmitted. Air-defence, coastal and weather radars and radio links all use frequencies near 5.4 GHz. Only ESA’s flag is used: its power values have no stated scale for comparing products.',
     ],
   },
 ];
@@ -305,6 +349,15 @@ interface SurgeWindow {
   leadHours: number;
   /** "the 24 hours after", given the span held ("24 hours", "5 hours held"). */
   rel(span24: string): string;
+  /** How far round the place news counts: the explosion rule's distance unless given. */
+  withinKm?: number;
+}
+
+/** The end of a 24-hour news window opening at T, cut where the news held ends, and its span in words. */
+function surgeEnd(span: { to: string }, T: number): { end: number; span24: string } {
+  const end = Math.min(T + N.hours * HOUR, Date.parse(span.to) + 1);
+  const hours = Math.floor((end - T) / HOUR);
+  return { end, span24: hours >= N.hours ? `${N.hours} hours` : `${plural(hours, 'hour')} held` };
 }
 const AFTER: SurgeWindow = { leadHours: 0, rel: (s) => `the ${s} after` };
 
@@ -320,33 +373,32 @@ function newsSurge(data: FusionData, p: Place, t: string, w: SurgeWindow = AFTER
     const cannot = `A news surge cannot be judged: it is judged against the ${N.daysBefore} days before, and news-coded events are held only from ${when(span.from)}.`;
     return { piece: null, reason: why(cannot, `A news surge cannot be judged: fewer than ${N.daysBefore} days of news-coded events are held before it.`) };
   }
-  const end = Math.min(T + N.hours * HOUR, Date.parse(span.to) + 1);
+  const withinKm = w.withinKm ?? N.withinKm;
+  const { end, span24 } = surgeEnd(span, T);
   if (end <= T) return { piece: null, reason: why('No news-coded events are held from after it.') };
   const windows = Array.from({ length: N.daysBefore }, (_, k) => ({ from: iso(T - (k + 1) * DAY), to: iso(T - k * DAY) }));
   const totals = windows.map((w) => data.newsHeld(w.from, w.to));
   const typicalTotal = median(totals);
   const gap = windows.find((_, k) => !totals[k] || totals[k]! < typicalTotal / 2);
   if (gap) return { piece: null, reason: why(`A news surge cannot be judged: the news held is missing or thin for the 24 hours from ${when(gap.from)}.`, 'A news surge cannot be judged: the news held has a gap in the days before.') };
-  const before = windows.map((w) => data.news(p, N.withinKm, w.from, w.to).length);
-  const after = data.news(p, N.withinKm, t, iso(end)).sort((x, y) => x.time.localeCompare(y.time) || x.id.localeCompare(y.id));
+  const before = windows.map((w) => data.news(p, withinKm, w.from, w.to).length);
+  const after = data.news(p, withinKm, t, iso(end)).sort((x, y) => x.time.localeCompare(y.time) || x.id.localeCompare(y.id));
   const most = Math.max(...before);
   const typical = median(before);
-  const hours = Math.floor((end - T) / HOUR);
-  const span24 = hours >= N.hours ? `${N.hours} hours` : `${plural(hours, 'hour')} held`;
   const baseRate = `At most ${n(most)} in any 24 hours of the ${N.daysBefore} days before; ${n(typical)} in a typical 24 hours.`;
   if (after.length < N.min || after.length < N.factor * most) {
     return {
       piece: null,
       reason: why(
-        `No news surge: ${n(after.length)} news-coded conflict events within ${N.withinKm} km in ${w.rel(span24)}, against at most ${n(most)} in any 24 hours of the ${N.daysBefore} days before.`,
+        `No news surge: ${n(after.length)} news-coded conflict events within ${withinKm} km in ${w.rel(span24)}, against at most ${n(most)} in any 24 hours of the ${N.daysBefore} days before.`,
         'No news surge: news-coded conflict near it stayed at its usual level.',
       ),
     };
   }
-  return { piece: surgePiece(after, p, anchorTime, w.rel(span24), baseRate), reason: null };
+  return { piece: surgePiece(after, p, anchorTime, w.rel(span24), baseRate, withinKm), reason: null };
 }
 
-function surgePiece(after: NewsItem[], p: Place, t: string, rel: string, baseRate: string): Piece {
+function surgePiece(after: NewsItem[], p: Place, t: string, rel: string, baseRate: string, withinKm: number): Piece {
   const places = new Map<string, { count: number; place: Place; name: string | null }>();
   for (const e of after) {
     const k = `${e.place.lat.toFixed(3)},${e.place.lon.toFixed(3)}`;
@@ -368,7 +420,7 @@ function surgePiece(after: NewsItem[], p: Place, t: string, rel: string, baseRat
   return {
     role: 'support',
     kind: 'published',
-    label: `${n(after.length)} news-coded conflict events within ${N.withinKm} km in ${rel}`,
+    label: `${n(after.length)} news-coded conflict events within ${withinKm} km in ${rel}`,
     detail: `Reported, not verified: GDELT codes events from news by machine, and one story told many times counts many times. Placed most at ${top
       .slice(0, 3)
       .map((x) => `${x.name ?? `${x.place.lat.toFixed(2)}, ${x.place.lon.toFixed(2)}`} (${n(x.count)})`)
@@ -709,7 +761,7 @@ function fire(a: HotspotItem, data: FusionData): Outcome {
     supports,
     reasons,
     anchorBaseRate: `${rarity.text} None within ${F.continuesKm} km the day before.`,
-    anchorTiming: `First seen ${when(c.first)}${c.last !== c.first ? `, last ${when(c.last)}` : ''}. The satellites pass about every 12 hours: it may have begun up to 12 hours before it was first seen`,
+    anchorTiming: `First seen ${when(c.first)}${when(c.last) !== when(c.first) ? `, last ${when(c.last)}` : ''}. The satellites pass about every 12 hours: it may have begun up to 12 hours before it was first seen`,
     anchorDetail: `Fire radiative power summed over the detections: ${frp < 1 ? 'under 1' : n(round(frp))} MW. ${c.cells.length > 1 ? `Its places reach ${n(Math.max(1, round(c.spanKm)))} km from the centre. ` : ''}A hotspot is a pixel hotter than its surroundings: a fire, a flare or another heat source.`,
   };
 }
@@ -802,6 +854,116 @@ function alertPiece(x: AlertItem, a: SeismicItem, d: number): Piece {
 }
 
 /* ------------------------------------------------------------------ */
+/* New radar interference                                              */
+/* ------------------------------------------------------------------ */
+
+/** What the radar rule compares every group with, read once for all of them. */
+interface RadarIndex {
+  news: PointIndex | null;
+  conflict: ConflictItem[];
+}
+const radarIndexes = new WeakMap<FusionData, RadarIndex>();
+
+function radarIndex(data: FusionData): RadarIndex {
+  const had = radarIndexes.get(data);
+  if (had) return had;
+  const times = data.items.filter((x) => x.type === 'radar').map((x) => Date.parse(x.time));
+  let news: PointIndex | null = null;
+  if (times.length && data.newsSpan && data.newsPoints) {
+    const from = Math.min(...times) - R.newsLeadHours * HOUR;
+    const to = Math.max(...times) - R.newsLeadHours * HOUR + N.hours * HOUR;
+    news = new PointIndex(data.newsPoints(iso(from), iso(to)));
+  }
+  const ix: RadarIndex = { news, conflict: data.items.filter((x): x is ConflictItem => x.type === 'conflict-event' && !!x.place) };
+  radarIndexes.set(data, ix);
+  return ix;
+}
+
+const latLon1 = (p: Place) => `${Math.abs(p.lat).toFixed(1)}° ${p.lat < 0 ? 'S' : 'N'}, ${Math.abs(p.lon).toFixed(1)}° ${p.lon < 0 ? 'W' : 'E'}`;
+
+function radar(a: RadarItem, data: FusionData): Outcome {
+  const g = a.group;
+  const T = Date.parse(a.time);
+  const D = dayOf(T);
+  const ix = radarIndex(data);
+  const supports: Piece[] = [];
+  const reasons: Reason[] = [];
+  const rel = (s: string) => `the ${s} from ${R.newsLeadHours} hours before the pass`;
+
+  // News: a surge, judged against the days before. Most groups have no news near them at all: those are told quickly.
+  const span = data.newsSpan;
+  const from = T - R.newsLeadHours * HOUR;
+  const judgeable = span && Date.parse(span.from) <= from - N.daysBefore * DAY + 20 * 60_000;
+  const window = span ? surgeEnd(span, from) : null;
+  // Counting stops at the least a surge needs, so a count below it is exact.
+  const count = judgeable && ix.news && window && window.end > from ? ix.news.count(a.place!, R.newsKm, from, window.end, N.min) : N.min;
+  if (count < N.min) {
+    const within = `within ${R.newsKm} km in ${rel(window!.span24)}`;
+    const text = count ? `No news surge: ${plural(count, 'news-coded conflict event')} ${within}, fewer than the ${N.min} a surge needs.` : `No news surge: no news-coded conflict event ${within}.`;
+    reasons.push(why(text, 'No news surge: news-coded conflict near it stayed at its usual level.'));
+  } else {
+    const surge = newsSurge(data, a.place!, a.time, { leadHours: R.newsLeadHours, withinKm: R.newsKm, rel });
+    if (surge.piece) supports.push(surge.piece);
+    if (surge.reason) reasons.push(surge.reason);
+  }
+
+  // Researched conflict, unless fighting near it is routine.
+  const cs = data.conflictSpan;
+  const near = ix.conflict
+    .filter((x) => x.dayEnd >= addDay(D, -1) && x.dayStart <= D)
+    .map((x) => ({ x, d: km(a.place!, x.place!) }))
+    .filter((v) => v.d <= RC.withinKm);
+  if (!cs) reasons.push(why('No researched conflict from UCDP is held.'));
+  else if (cs.to.slice(0, 10) < D) reasons.push(why(`UCDP’s events are held only to ${dayText(cs.to.slice(0, 10))}, before the day of the pass: UCDP publishes a month or more after.`, 'UCDP’s events are not yet held for the days round it.'));
+  else if (!near.length) reasons.push(why(`No event UCDP places within ${RC.withinKm} km on the day of the pass or the day before.`, 'No researched conflict near it.'));
+  else {
+    const end = addDay(D, -1);
+    const start = addDay(end, -RC.days);
+    const heldFrom = cs.from.slice(0, 10) > start ? cs.from.slice(0, 10) : start;
+    const covered = Math.max(0, Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${heldFrom}T00:00:00Z`)) / DAY));
+    if (covered < RC.minDays) {
+      reasons.push(why(`UCDP placed an event within ${RC.withinKm} km, but whether fighting is routine there is unknown: UCDP’s events are held only from ${dayText(cs.from.slice(0, 10))}.`, 'Whether fighting is routine near it is unknown: too little of UCDP’s events is held before it.'));
+    } else {
+      const days = new Set(ix.conflict.filter((y) => y.dayStart >= heldFrom && y.dayStart < end && km(a.place!, y.place!) <= RC.withinKm).map((y) => y.dayStart)).size;
+      const baseRate = `UCDP placed events within ${RC.withinKm} km on ${plural(days, 'day')} of the ${covered} days before.`;
+      if (days / covered > RC.maxShare) {
+        reasons.push(why(`Fighting within ${RC.withinKm} km is routine: UCDP placed events there on ${days} of the ${covered} days before.`, 'Fighting near it is routine.'));
+      } else {
+        for (const { x, d } of near.sort((p, q) => p.d - q.d).slice(0, 5)) {
+          supports.push({
+            role: 'support',
+            kind: x.kind,
+            label: x.label,
+            detail: 'Researched by UCDP from news and other reports, placed at an exact place and dated to the day. Fighting near new interference is consistent with a radar switched on, not proof of one.',
+            subjectId: x.subjectId,
+            url: x.url,
+            sourceId: x.sourceId,
+            time: x.time,
+            distanceKm: round(d),
+            offsetSeconds: Math.round((Date.parse(x.time) - T) / 1000),
+            timing: `Dated ${x.dayStart === x.dayEnd ? dayText(x.dayStart) : `${dayText(x.dayStart)} to ${dayText(x.dayEnd)}`}: UCDP dates events to the day, not the hour`,
+            baseRate,
+            location: x.place,
+            examples: [],
+          });
+        }
+      }
+    }
+  }
+
+  const later = g.later.measured
+    ? `Heard again on ${g.later.heard} of the ${plural(g.later.measured, 'later pass', 'later passes')} held that measured these cells.`
+    : 'No later pass held has measured these cells yet.';
+  return {
+    supports,
+    reasons,
+    anchorBaseRate: `Each of its cells was measured on at least ${g.quiet} passes held in the ${R.quiet.days} days before, and none heard anything there. ${later}`,
+    anchorTiming: `Heard ${when(g.first)}${when(g.last) !== when(g.first) ? ` to ${when(g.last)}` : ''}, by ${missionOf(g.pass)}. A pass listens over a place for well under a minute, every few days: it may have begun any time after the last quiet pass, ${when(g.lastQuiet)}`,
+    anchorDetail: `${plural(g.strips.length, 'flagged noise measurement')} on pass ${g.pass.replace(':', ' datatake ')}, placed on H3 cells of resolution 4 (${list([...g.names.slice(0, 3), ...(g.names.length > 3 ? [`${n(g.names.length - 3)} more`] : [])])})${g.cells.length > 1 ? `, reaching ${n(Math.max(1, round(g.spanKm)))} km from their centre` : ''}. ESA’s processor flags that something on the ground transmitted near 5.405 GHz while the satellite measured its receiver’s noise: it says that something transmitted, never what.`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Running the rules                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -849,6 +1011,13 @@ const RUNS: RuleRun[] = [
       const c = countryAt(a.place!, d);
       return `New fire${c ? `, ${c}` : ''}`;
     },
+    dateBy: 'anchor',
+  },
+  {
+    rule: FUSION_RULES[4]!,
+    anchors: (d) => d.items.filter((x) => x.type === 'radar'),
+    evaluate: (a, d) => radar(a as RadarItem, d),
+    headline: (a, d) => `New radar interference, ${countryAt(a.place!, d) ?? 'over water'}`,
     dateBy: 'anchor',
   },
 ];
@@ -937,6 +1106,11 @@ function placeOf(a: Evidence, data: FusionData): string | null {
     return c ? `${c}, ${at}` : at;
   }
   if (a.type === 'gnss-warning') return a.regions.length ? list(a.regions.slice(0, 2).map(regionName)) : null;
+  if (a.type === 'radar') {
+    // To 0.1°: the centre of cells about 45 km across, not a transmitter's place.
+    const c = countryAt(a.place!, data);
+    return c ? `${c}, ${latLon1(a.place!)}` : latLon1(a.place!);
+  }
   return null;
 }
 
@@ -953,6 +1127,15 @@ function dataNotes(data: FusionData): string[] {
   if (!h) notes.push('No thermal hotspot data is held, so no new fire can be found and explosions are judged without it.');
   else if (h.days.length < FR.minDays + 1) {
     notes.push(`Thermal hotspots are held for ${plural(h.days.length, 'day')} (${dayText(h.days[0]!)} to ${dayText(h.days.at(-1)!)}). Whether a fire is new to its place is judged against the ${FR.days} days before it, and at least ${FR.minDays} must be held, so no new fire can be found yet.`);
+  }
+  const rd = data.radar;
+  if (!rd) notes.push('No radar interference from Sentinel-1 is held, so no new radar interference can be found.');
+  else {
+    const days = `${plural(rd.days.length, 'day')} (${dayText(rd.days[0]!)} to ${dayText(rd.days.at(-1)!)})`;
+    const where = rd.region ? `, only the products within ${rd.region.km} km of one place` : '';
+    notes.push(
+      `Radar interference is held for ${days}${where}. On the ${plural(Math.min(R.examineDays, rd.days.length), 'newest day', 'newest days')}, passes heard interference in ${plural(rd.fresh, 'cell')} where it was new, ${n(rd.recurring)} where it had been heard before, and ${n(rd.unknown)} measured on fewer than ${R.quiet.minPasses} passes before, too few to say (a cell counted once for each pass).`,
+    );
   }
   if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');
   if (!data.outageSpan) notes.push('No internet outage data is held, so strong earthquakes have nothing of another kind to compare with. IODA’s data is kept on this machine only once collected.');
