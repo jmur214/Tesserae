@@ -1,3 +1,4 @@
+/// <reference path="../seek-bzip.d.ts" />
 /**
  * Clouds now, in infrared, from three geostationary satellites on AWS:
  * GOES-East and GOES-West (NOAA) and Himawari-9 (JMA, redistributed by

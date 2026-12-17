@@ -121,7 +121,7 @@ export class ImageryService {
         latest: frame(latest),
         frames: frames.length ? frames : [frame(latest)],
         earth: m.earth,
-        credit: def.manifest.licence.attribution,
+        credit: def.manifest.licence.attribution ?? def.manifest.licence.name,
         notes,
       });
     }
