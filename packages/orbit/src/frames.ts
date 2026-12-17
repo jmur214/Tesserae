@@ -26,6 +26,17 @@ export function temeToEcf(r: Vec3, theta: number): Vec3 {
   return [c * r[0] + s * r[1], -s * r[0] + c * r[1], r[2]];
 }
 
+/** Earth-fixed back to TEME: the rotation of temeToEcf undone. */
+export function ecfToTeme(r: Vec3, theta: number): Vec3 {
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  return [c * r[0] - s * r[1], s * r[0] + c * r[1], r[2]];
+}
+
+/** WGS-84 semi-axes, km. */
+export const WGS84_A_KM = A;
+export const WGS84_B_KM = A * (1 - F);
+
 /** Velocity in the rotating frame: rotate, then remove the frame's own motion. */
 export function temeToEcfVelocity(r: Vec3, v: Vec3, theta: number): Vec3 {
   const rv = temeToEcf(v, theta);

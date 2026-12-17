@@ -27,6 +27,7 @@ const MapPage = lazy(() => import('./pages/map/MapPage'));
 const GeoPage = lazy(() => import('./pages/geo/GeoPage'));
 const ImageryPage = lazy(() => import('./pages/imagery/ImageryPage'));
 const LookPage = lazy(() => import('./pages/imagery/LookPage'));
+const ReceiverPage = lazy(() => import('./pages/imagery/ReceiverPage'));
 
 function Route({ path }: { path: string }) {
   if (path === '/') return <BriefPage />;
@@ -67,6 +68,12 @@ function Route({ path }: { path: string }) {
     return (
       <Suspense fallback={<p className={p.muted}>Loading…</p>}>
         <LookPage />
+      </Suspense>
+    );
+  if (path === '/imagery/receiver')
+    return (
+      <Suspense fallback={<p className={p.muted}>Loading…</p>}>
+        <ReceiverPage />
       </Suspense>
     );
   if (path === '/fusion') return <FusionPage />;

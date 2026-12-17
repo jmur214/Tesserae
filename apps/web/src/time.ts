@@ -28,6 +28,21 @@ export function formatTime(iso: string, zone: TimeZoneMode, now = new Date()): s
   return `${p.day} ${MONTHS[p.mo]}${year} ${pad(p.h)}:${pad(p.mi)} ${zoneLabel(d, zone)}`;
 }
 
+/** A time of day in a zone: "04:08", "04:08:31" and the zone's name ("UTC"). */
+export function clockOf(iso: string, zone: TimeZoneMode): { hm: string; hms: string; zone: string } {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { hm: 'unknown time', hms: 'unknown time', zone: '' };
+  const p = parts(d, zone);
+  const hm = `${pad(p.h)}:${pad(p.mi)}`;
+  return { hm, hms: `${hm}:${pad(zone === 'utc' ? d.getUTCSeconds() : d.getSeconds())}`, zone: zoneLabel(d, zone) };
+}
+
+/** "04:08:31 UTC": a time of day to the second, for a moment within a few minutes' pass. */
+export function formatSeconds(iso: string, zone: TimeZoneMode): string {
+  const c = clockOf(iso, zone);
+  return `${c.hms} ${c.zone}`;
+}
+
 /** "11 December 2026" */
 export function formatDate(iso: string, zone: TimeZoneMode): string {
   const d = new Date(iso);

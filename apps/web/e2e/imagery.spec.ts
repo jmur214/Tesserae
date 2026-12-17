@@ -9,9 +9,10 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { type ApiImagery, type ApiLook, fromUtm, kelvinOfCode, pixelToLatLon, utmOfEpsg, wrapLon } from '@tesserae/core';
+import { type ApiImagery, type ApiLook, type ApiReceiverPass, fromUtm, kelvinOfCode, pixelToLatLon, utmOfEpsg, wrapLon } from '@tesserae/core';
 import { geoEqualEarth } from 'd3-geo';
 import { decodePng } from '../../../packages/sources/src/formats/png';
+import { cellPlace, decodeLines, lineAt, timeOfLine } from '../src/imagery/pass';
 import { codeAt } from '../src/imagery/raster';
 import { screenshotter, watch } from './support';
 
@@ -221,6 +222,73 @@ test.describe('imagery', () => {
       await expect(page.getByText(fine(ll.lat, ll.lon))).toBeVisible();
     }
     await shot8(page, 'look', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('a pass from a receiver: placed, checked against the coastlines, and read point by point', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    await page.goto('/imagery');
+    const section = page.getByRole('region', { name: 'From a receiver' });
+    await expect(section).toContainText('No receiver folder is set, so the sample pass is shown.');
+    const card = section.getByRole('link', { name: /^Meteor-M N2-3/ });
+    await expect(card).toContainText('16 November 2023, 04:06 to 04:11 UTC');
+    await expect(card).toContainText('Sample');
+    await card.click();
+    await expect(page).toHaveURL(/\/imagery\/receiver\?pass=sample%3A2023-11-16_04-04_meteor_m2-x_lrpt_137Mhz$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meteor-M N2-3');
+    await expect(page.getByText('16 November 2023, 04:06 to 04:11 UTC. Someone else’s real pass, received in Bengaluru, India: a sample, not from your receiver.')).toBeVisible();
+
+    // The two-second check: the placed picture is on the first screen.
+    const picture = page.getByRole('img', { name: /Natural-looking \(2-2-1\), placed, north up/ });
+    await expect(picture).toBeVisible();
+    expect((await picture.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height - 150);
+    await expect(page.getByText('Drawing the pass…')).toBeHidden();
+    const side = page.getByRole('complementary', { name: 'About this pass' });
+    await expect(side.getByRole('region', { name: 'How it was placed' })).toContainText('Placed, and checked against the coastlines');
+    await expect(side).toContainText('141 of 254 blocks of 8 lines (56%)');
+    await expect(side).toContainText('carbform');
+
+    // A point over Gujarat, read in the browser, against the same pass and picture worked out here.
+    const id = 'sample:2023-11-16_04-04_meteor_m2-x_lrpt_137Mhz';
+    const pass = (await (await page.request.get(`/api/imagery/receiver/pass?id=${encodeURIComponent(id)}`)).json()) as ApiReceiverPass;
+    const v = pass.view!;
+    const png = decodePng(new Uint8Array(await (await page.request.get(`/api/imagery/receiver/picture?id=${encodeURIComponent(id)}&kind=view&show=221`)).body()));
+    expect([png.width, png.height]).toEqual([v.width, v.height]);
+    const [cx, cy] = [Math.round(v.width * 0.35) + 0.5, Math.round(v.height * 0.3) + 0.5];
+    expect(png.pixels[(Math.floor(cy) * v.width + Math.floor(cx)) * 4 + 3]).toBe(255);
+    const at = cellPlace(v, cx, cy);
+    const seen = timeOfLine(pass, lineAt(v, decodeLines(v), cx, cy)!)!;
+    const frame = (await picture.boundingBox())!;
+    const position = { x: (cx / v.width) * frame.width, y: (cy / v.height) * frame.height };
+    if (phone) await picture.tap({ position });
+    else await page.mouse.move(frame.x + position.x, frame.y + position.y);
+    const reading = page.getByLabel('At the pointer');
+    await expect(reading).toContainText('Seen at');
+    const text = await reading.innerText();
+    const [, lat, lon] = /(\d+\.\d\d)° N, (\d+\.\d\d)° E/.exec(text)!;
+    // Within a cell of where it was aimed (a screen pixel covers several cells).
+    expect(Math.abs(Number(lat) - at.lat)).toBeLessThan(0.05);
+    expect(Math.abs(Number(lon) - at.lon)).toBeLessThan(0.05);
+    const [, hh, mm, ss] = /Seen at (\d\d):(\d\d):(\d\d) UTC/.exec(text)!;
+    const t = Date.parse(`2023-11-16T${hh}:${mm}:${ss}Z`);
+    expect(Math.abs(t - Date.parse(seen))).toBeLessThan(3000);
+    await expect(reading).toContainText('Within a few km: placed, then checked against the coastlines.');
+    await shot8(page, 'receiver', info.project.name);
+
+    // Another picture of the same pass, and the pass as received.
+    await page.getByRole('button', { name: 'False colour (3-2-1)' }).click();
+    await expect(page.getByRole('img', { name: /False colour \(3-2-1\), placed/ })).toBeVisible();
+    await page.getByRole('button', { name: 'As received' }).click();
+    const raw = page.getByRole('img', { name: /False colour \(3-2-1\), as received/ });
+    await expect(raw).toBeVisible();
+    const rb = (await raw.boundingBox())!;
+    if (phone) await raw.tap({ position: { x: rb.width / 2, y: rb.height / 2 } });
+    else await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2);
+    await expect(reading).toContainText(/Line [\d,]+ of 1,128/);
+    await expect(reading).toContainText(/Scanned at 04:\d\d:\d\d UTC/);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

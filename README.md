@@ -44,8 +44,10 @@ satellites, GOES-West, GOES-East and Himawari, read from NOAA's open copies
 on AWS, with the temperature under the pointer and a cloud layer on the
 map, and Sentinel-2's true-colour pictures of a place before and after a
 finding, read from ESA's open archive on AWS a few megabytes at a time.
-Meteosat over Europe and Africa (which needs a free EUMETSAT key) and
-pictures from your own receiver are next, then M7 and M9.
+It also reads the passes your own receiver has decoded with SatDump, places
+each on the map from the orbit and the scan, and checks the placing
+against the coastlines in the picture. Meteosat over Europe and Africa
+(which needs a free EUMETSAT key) is next, then M7 and M9.
 
 **The Brief** answers the main questions from 55 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -255,9 +257,32 @@ Shahid Rajaee replays carry stored looks, made by the same code from the
 captured bytes. Reading the files was checked against tifffile, and the
 grid against pyproj and the `mgrs` library.
 
+**From a receiver.** If you receive weather satellites yourself, with an
+RTL-SDR and SatDump, set `TESSERAE_RECEIVER_DIR` to the folder SatDump
+writes its passes into. Tesserae reads that folder and nothing else: it
+never tunes, starts or drives the radio, and never transmits. Each pass of
+Meteor-M's MSU-MR is placed pixel by pixel from the satellite's orbit
+elements and the scanner's geometry, with the timing SatDump recorded for
+every block of lines, and then checked: the coastlines in the picture are
+matched against the map's, and if both halves of the pass agree, the
+picture is moved by what they show. On the two passes tested the settings
+alone left the picture 7 and 9 km off; the check found it, and after the
+shift places read right to within a few km. If the check does not settle
+(open sea, cloud, night), the picture is still drawn, placed by the
+settings alone, and the page says so in amber. Point at any spot to read
+its latitude and longitude and the second it was scanned, or switch to the
+picture as received, row by row. Blocks that carry no time are left out,
+not guessed, and are counted. With no folder set, the page shows a sample:
+one real pass of Meteor-M N2-3 received in Bengaluru and published by
+carbform under the GNU GPL 3.0, bundled unchanged in
+[assets/receiver-sample](assets/receiver-sample) and marked on screen as
+not yours. The screenshot below is made from that sample.
+
 ![The Earth in infrared from GOES-West, with the temperature and place under the pointer](docs/screenshots/m8/imagery-desktop.png)
 
 ![Shahid Rajaee port from Sentinel-2: before, the morning after under smoke, and the first clear pass after](docs/screenshots/m8/look-desktop.png)
+
+![A Meteor-M pass over western India, placed and checked against the coastlines, with the place and scan time under the pointer (made from carbform's GPL-3.0 sample)](docs/screenshots/m8/receiver-desktop.png)
 
 ![Clouds now on the map: three satellites, each part's scan time, and the gap over Europe and Africa](docs/screenshots/m8/map-clouds-desktop.png)
 
@@ -425,6 +450,10 @@ The app listens on 127.0.0.1 only. To reach it from another device, set
 loopback without one. Other settings and optional keys are listed in
 [.env.example](.env.example).
 
+To read passes from your own receiver, set `TESSERAE_RECEIVER_DIR` to the
+folder SatDump writes into. Passes are found up to two folders below it;
+hidden folders and links are not followed, and nothing in it is changed.
+
 ## Commands
 
 | Command | What it does |
@@ -467,6 +496,12 @@ not the original data, and is not endorsed by NOAA or JMA. Pictures from
 Sentinel-2 contain modified Copernicus Sentinel data (2020 to 2025 in the
 stored looks), processed by ESA, read from Element 84's cloud-optimised
 archive on AWS.
+
+The receiver sample in `assets/receiver-sample` is a separate work, not
+under Apache 2.0: one pass decoded with SatDump by carbform, from
+[carbform/noaa_meteor_images](https://github.com/carbform/noaa_meteor_images),
+under the GNU GPL 3.0, whose text is beside it. Its files are unchanged;
+their hashes are in its README. The receiver screenshots are made from it.
 
 Two libraries read the imagery files. [h5wasm](https://github.com/usnistgov/h5wasm)
 reads GOES's HDF5 files; it is software developed at the National Institute

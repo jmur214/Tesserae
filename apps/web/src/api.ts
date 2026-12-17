@@ -1,6 +1,8 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApiApproaches,
+  ApiReceiver,
+  ApiReceiverPass,
   ApiAttentionList,
   ApiCase,
   ApiCaseSummary,
@@ -171,6 +173,26 @@ export const useFindings = () => useQuery({ queryKey: ['fusion', 'findings'], qu
 export const useReplays = () => useQuery({ queryKey: ['fusion', 'replays'], queryFn: () => get<ApiReplays>('/api/replays'), staleTime: Infinity });
 /** New scans are fetched every half hour; asking every five minutes finds each soon after. */
 export const useImagery = () => useQuery({ queryKey: ['imagery'], queryFn: () => get<ApiImagery>('/api/imagery'), refetchInterval: BRIEF_REFRESH });
+
+/* Your own receiver */
+export const useReceiver = () => useQuery({ queryKey: ['receiver'], queryFn: () => get<ApiReceiver>('/api/imagery/receiver'), refetchInterval: 60_000 });
+/** A pass, placed: the server's reason is the error's message when it cannot be read. */
+export const useReceiverPass = (id: string | null) =>
+  useQuery({
+    queryKey: ['receiver', 'pass', id],
+    queryFn: async () => {
+      const path = `/api/imagery/receiver/pass?id=${encodeURIComponent(id!)}`;
+      const res = await fetch(path, { headers: { accept: 'application/json' }, credentials: 'same-origin' });
+      const out = (await res.json().catch(() => null)) as (ApiReceiverPass & { message?: string }) | null;
+      if (!res.ok) throw new ApiError(res.status, out?.message ?? `${path} answered ${res.status}`);
+      return out!;
+    },
+    enabled: !!id,
+    staleTime: Infinity,
+    retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2,
+  });
+export const receiverPicture = (id: string, kind: 'view' | 'raw', show: string) =>
+  `/api/imagery/receiver/picture?id=${encodeURIComponent(id)}&kind=${kind}&show=${encodeURIComponent(show)}`;
 
 /* Sentinel-2 at a place */
 export const useLooks = () => useQuery({ queryKey: ['looks'], queryFn: () => get<ApiLooks>('/api/imagery/looks') });

@@ -2028,6 +2028,101 @@ and the cloud layer.** Steps (1) and (2).
   links to its look.
 - Next: (4).
 
+**Own receiver: design (2026-12-17)**
+
+What the data is, measured before building:
+
+- A SatDump output folder holds `dataset.json` (satellite, rough time,
+  products) and one folder per instrument. For Meteor-M over LRPT that is
+  `MSU-MR/`: `product.cbor` and one 16-bit grey PNG per channel, 1568
+  pixels across, eight lines per block. `product.cbor` carries the
+  orbital elements, the time of every block (−1 where the signal dropped)
+  and the projection settings SatDump used.
+- Real folders: two Meteor-M2-3 passes over India (8 and 16 November 2023),
+  published by carbform on GitHub under GPL-3.0, read field by field (a
+  CBOR reader written here, identical to the `cbor2` library on both). 42%
+  of the 16 November blocks have no time: the signal dropped twice.
+- SatDump 1.2.2 (November 2024) is the stable release; 2.0 alphas, from
+  mid-2026, change the product layout (per-channel depth and transform).
+  No real 2.0 folder was found, so 2.0 products are recognised and their
+  pictures shown, but not placed.
+- SatDump cannot be run in the build environment. Its placement model
+  (`normal_single_line`: SGP4, geodetic nadir, the inertial velocity as
+  along-track, roll across the scan, the ray to the WGS-84 ellipsoid) and
+  its time filter and line spreading are rewritten from its 1.2.2 source.
+  SatDump's own projected picture of the 16 November pass, on its 9.8 km
+  world grid, agrees with ours to within one grid cell.
+- Against the coastline (the near-infrared channel, where sea is dark,
+  correlated with land from the bundled 1:50m basemap, within 15 km of the
+  coast, brightest 15% left out as cloud): with the settings stored in
+  the products, coastlines in the pictures sit 7.1 km north and 2.5 km
+  east (16 November) and 8.9 km north and 0.4 km east (8 November) of
+  Natural Earth's. Each pass's two halves agree within 2.4 and 3.9 km.
+  Natural Earth's 1:10m land gives the same within 0.4 km. SatDump has
+  since changed this satellite's time offset from −0.8 s to 0 s; with its
+  current settings the same passes sit 2.1 and 3.8 km off.
+
+Design:
+
+1. **Folder.** `TESSERAE_RECEIVER_DIR`, read only, files under it only
+   (no link leaves it), two levels deep. Tesserae never drives the radio.
+   Without the setting, the bundled sample alone is shown, marked.
+2. **Placement.** As SatDump placed it, with the settings stored in the
+   product; then the coastline check above on every pass with a visible
+   or near-infrared channel. Where the check settles (enough clear coast,
+   both halves within 4 km of each other, the best shift inside the
+   search), the picture is moved by the measured amount and the page says
+   so with the numbers; otherwise it says the placement is unchecked and
+   that passes tested were up to 9 km off. Terrain is ignored.
+3. **The pass page.** The picture north-up on a local grid (about 1.5 km
+   a pixel), country lines drawn over it, the pointer giving the place
+   and the time that place was seen; the footprint on a small map; the
+   channels and the composite SatDump would make, aligned by time the way
+   SatDump aligns them; the picture as received beside it; the lines
+   received and missed; the satellite, its elements' age and the credit.
+   Brightness is as decoded, not calibrated: no temperatures.
+4. **Sample.** The 16 November pass, SatDump's files unchanged (3.5 MB),
+   with the GPL-3.0 text and where it came from, marked as a sample.
+5. **Later.** The pass on the main map, a finding's place seen by your
+   receiver, SatDump 2.0 placement once a real 2.0 folder is available.
+
+**Built, part 6 (2026-12-17): your own receiver.** Step (4), as designed
+above, with these measured results and choices.
+
+- Readers in `sources`: CBOR (every major type; checked against RFC 8949's
+  examples and against `cbor2` on the real files), 16-bit PNG, SatDump's
+  `dataset.json` and image products, its time filter and line spreading,
+  and channel alignment (by time, never by a missing time). The pointing
+  model is in `orbit` (`scan.ts`). Placing every pixel takes 2.7 s, so
+  points are placed every 8 pixels on the first and last line of each
+  block and the picture is warped between them (mean 29 m from placing
+  each pixel, worst 350 m).
+- The coastline check runs on the near-infrared channel (else channel 1
+  or 3; never the thermal channels, whose land-and-sea contrast turns
+  round at night) over the middle 70% of the swath, on 1.1 km cells, within
+  about 11 km of a coast, searching 16 km each way. On the sample it reads
+  7.0 km north and 2.0 km east, the two halves within 2.0 km of each other,
+  and moves the picture back by that; correlation 0.61 as SatDump placed
+  it, 0.73 after. The same pass moved 10 km south and 5 km west reads that
+  much less, within a cell. Open sea does not settle.
+- Blocks without a time on every channel are left out: on the sample they
+  hold no picture (checked), and 141 of 254 blocks remain, in five
+  stretches. A pixel missing on any channel of a composite is left out
+  rather than shown in a false colour.
+- The folder: read two levels deep; links are not followed (a linked pass
+  folder, instrument folder or picture is refused, tested); only the
+  folder's own name is shown, never its path; a pass is asked for by an id
+  matched against the list, never by a path. Tesserae never writes there.
+- Screens: a section "From a receiver" on Imagery, and a pass page at
+  `/imagery/receiver`: the picture north-up on 1.5 km cells with country
+  lines, the place and the second a point was seen under the pointer, the
+  composites 2-2-1 and 3-2-1 and each channel, the pass as received, how
+  it was placed with the numbers, what was received and lost, the
+  elements' age, the ground seen on a small globe, notes and credit. On a
+  phone the reading sits straight under the picture.
+- Not yet: the pass on the main map and beside a finding, a thermal-only
+  night pass checked another way, and SatDump 2.0 placement.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

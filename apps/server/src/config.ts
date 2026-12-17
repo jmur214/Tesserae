@@ -26,6 +26,8 @@ export interface Config {
   passphrase: string | null;
   /** Built web app to serve. Absent in development (Vite serves it). */
   webDist: string;
+  /** Your receiver's SatDump output folder, read only. Null: the bundled sample pass alone is shown. */
+  receiverDir: string | null;
 }
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
@@ -52,5 +54,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     offline: env.TESSERAE_OFFLINE === '1' || env.TESSERAE_OFFLINE === 'true',
     passphrase,
     webDist: env.TESSERAE_WEB_DIST ?? join(REPO_ROOT, 'apps/web/dist'),
+    receiverDir: env.TESSERAE_RECEIVER_DIR?.trim() || null,
   };
 }

@@ -8,7 +8,7 @@ import type { ApiImagery, ApiImageryFrame, ApiImagerySatellite } from '@tesserae
 import { MOSAIC_MAX_ZENITH, kelvinOfCode, parallaxKm, pixelToLatLon, viewZenith } from '@tesserae/core';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useBasemap, useImagery, useLooks } from '../../api';
+import { useBasemap, useImagery, useLooks, useReceiver } from '../../api';
 import { Basis } from '../../components/Basis';
 import { ModeBadge } from '../../components/ModeBadge';
 import { TimeText } from '../../components/TimeText';
@@ -21,6 +21,7 @@ import { formatTime } from '../../time';
 import p from '../Page.module.css';
 import { Disc, type Reading } from './Disc';
 import { place } from './place';
+import { ReceiverPasses } from './ReceiverPasses';
 import { StoredLooks } from './StoredLooks';
 import { COLD_K, WARM_K } from './stretch';
 import s from './Imagery.module.css';
@@ -202,6 +203,7 @@ export default function ImageryPage() {
   const q = useImagery();
   const basemap = useBasemap();
   const looks = useLooks();
+  const receiver = useReceiver();
   const asked = useLocation().search.get('sat');
   const sats = q.data?.satellites ?? [];
   const sat = sats.find((x) => x.sourceId === asked) ?? sats[0] ?? null;
@@ -328,6 +330,17 @@ export default function ImageryPage() {
         <p>
           <Link to="/imagery/place">Look at a place</Link>
         </p>
+      </section>
+
+      <section className={s.close} aria-labelledby="from-receiver">
+        <h2 id="from-receiver" className={p.sectionTitle}>
+          From a receiver
+        </h2>
+        <p className={p.muted}>
+          Pictures a weather satellite broadcasts as it passes, received on 137 MHz with an antenna and an RTL-SDR and decoded with SatDump: Meteor-M’s pictures at about 1 km, placed on the map from the times and orbit stored with each pass. Tesserae reads the folder SatDump saves to; it never drives the radio.
+        </p>
+        {receiver.error && <p className={s.failed}>The receiver folder could not be read: {receiver.error.message}.</p>}
+        <ReceiverPasses data={receiver.data} />
       </section>
     </div>
   );

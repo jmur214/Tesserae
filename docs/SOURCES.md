@@ -578,9 +578,34 @@ in 2026 except where noted.
 | dumpvdl2 | Aircraft data messages (VDL2) | JSON to file or UDP |
 | dumphfdl | HF data link (last release 2025-11) | JSON to file or UDP. One radio covers only part of the band. |
 | Dire Wolf | Packet radio (APRS) | KISS over TCP, CSV logs |
-| SatDump | Weather-satellite imagery | Product directories. The command line changed in 2026. |
+| SatDump | Weather-satellite imagery | Product directories: `dataset.json`, and per instrument `product.cbor` with one PNG per channel. Read by the receiver screen since M8; see below. The command line changed in 2026. |
 | radiosonde_auto_rx | Weather balloons | JSON over UDP. Uploading must be switched off. |
 | rtl_power | Spectrum sweeps | CSV |
+
+**SatDump passes, as read (M8).** Tested on SatDump 1.x products of
+Meteor-M's MSU-MR. Traps:
+
+- `product.cbor` is CBOR, not JSON. It holds the orbit elements used, a
+  time for each block of 8 lines, and the projection settings
+  (`normal_single_line`: scan angle, roll, pitch and yaw offsets, a time
+  offset and a time filter).
+- The channel PNGs are 16-bit, but the values are 8-bit times 256.
+- About half the blocks in a weak pass carry no time (141 of 254 in the
+  sample), and their lines hold nothing. They are left out and counted.
+- The time filter drops the first time and the first after each gap over
+  10 s, as SatDump's does; blocks in the sample are about 1.23 s apart.
+- Placed with the stored settings alone, the sample sat 7 km north and
+  2 km east of the coastlines; a second pass tested, not bundled, 9 km.
+  Hence the coastline check. It is set up for MSU-MR's daylight channels
+  only: thermal channels see land and sea differently by day and night.
+- SatDump 2.0 changes the product layout; not read yet.
+
+The sample in `assets/receiver-sample` is one pass of Meteor-M N2-3 received
+in Bengaluru on 16 November 2023 and decoded by carbform, copied unchanged
+from [carbform/noaa_meteor_images](https://github.com/carbform/noaa_meteor_images)
+on 2026-12-17 under the GNU GPL 3.0. Its raw frames and composites are left
+out. It is shown only when no folder of your own is set, marked as a
+sample, and is never mixed with your passes.
 
 **RTL-SDR Blog V4.** 500 kHz to 1.766 GHz, about 2.5 MHz of stable bandwidth.
 HF works by simply tuning (built-in upconverter). The bias tee is switched in

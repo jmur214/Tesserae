@@ -172,6 +172,9 @@ importers:
       '@tesserae/core':
         specifier: workspace:*
         version: link:../core
+      '@tesserae/orbit':
+        specifier: workspace:*
+        version: link:../orbit
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1

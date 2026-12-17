@@ -1906,3 +1906,103 @@ export interface ApiLooks {
   /** What the archive's host learns from a live look. */
   learns: string;
 }
+
+/** Where a pass came from: your own receiver's folder, or the bundled sample (someone else's pass). */
+export type ApiReceiverOrigin = 'own' | 'sample';
+
+/** How a receiver pass sits on the map. */
+export interface ApiReceiverPlacement {
+  /**
+   * checked: placed by SatDump's stored settings, then moved to line its
+   * coastlines up with the map's, both halves of the pass agreeing.
+   * stored: SatDump's stored settings only, the coastline check unsettled.
+   * none: not placed (the picture is shown as received).
+   */
+  method: 'checked' | 'stored' | 'none';
+  /** In words: how it was placed and how far off it may be. */
+  words: string;
+  /** Where the coastlines sat from the map's before any move, km (north and east positive). Null when not measured. */
+  offsetKm: { north: number; east: number } | null;
+  /** The two halves' offsets, km, when measured. */
+  halvesKm: { north: number; east: number }[];
+  /** Correlation of the picture's near-infrared with land, as placed and at the best offset. */
+  correlation: { unshifted: number; best: number } | null;
+  /** Why the check did not settle, in words. */
+  unsettled: string | null;
+}
+
+/** One pass in the list. */
+export interface ApiReceiverPassSummary {
+  id: string;
+  origin: ApiReceiverOrigin;
+  /** The output folder's name (relative to your folder for your own). */
+  folder: string;
+  /** The satellite as SatDump names it, and as people write it. */
+  satelliteCode: string;
+  satellite: string;
+  instrument: string;
+  /** First and last line with a time, UTC. Null when none can be read. */
+  start: string | null;
+  end: string | null;
+  channels: string[];
+  /** Whether it carries what placing needs: times, orbital elements and SatDump's scanner settings. */
+  placeable: boolean;
+  /** Why the pass cannot be shown, in words. */
+  problem: string | null;
+}
+
+/** A picture of a pass that can be asked for: a composite of channels, or one channel. */
+export interface ApiReceiverShow {
+  key: string;
+  label: string;
+  /** What it shows, in words. */
+  hint: string;
+}
+
+/** A receiver pass, drawn north-up on a local grid. */
+export interface ApiReceiverPass extends ApiReceiverPassSummary {
+  shows: ApiReceiverShow[];
+  /** The placed picture: a north-up grid, `cellKm` square cells; null when not placed. */
+  view: {
+    width: number;
+    height: number;
+    cellKm: number;
+    /** Grid: lat = latMax − row·res; lon = lonMin + col·res/kx (wrapped to ±180°), at cell centres row + 0.5, col + 0.5. */
+    lonMin: number;
+    latMax: number;
+    res: number;
+    kx: number;
+    /** Picture line at every `step`th cell (base64 of little-endian 16-bit numbers, 65535 where none), for the time under the pointer. */
+    lines: { step: number; width: number; height: number; data: string };
+    /** Country outlines over the view, as an SVG path in cell units. */
+    outlines: string;
+  } | null;
+  /** The picture as received, before placing: width and lines (half size). */
+  raw: { width: number; height: number; scale: number };
+  /** Time of the first line of each block of the picture, seconds after `start` (null where SatDump's filter dropped it), and the time between lines. */
+  timing: { blockS: (number | null)[]; linesPerBlock: number; lineS: number };
+  /** Outline of the ground seen, for a small map: rings of [lon, lat], one per unbroken stretch. */
+  footprint: [number, number][][];
+  /** Blocks of lines with a time on every channel, of all blocks SatDump wrote. */
+  blocks: { timed: number; total: number; gaps: number };
+  /** Orbital elements carried with the pass: their epoch, and age at the pass, days. */
+  elements: { epoch: string; ageDays: number; norad: number } | null;
+  placed: ApiReceiverPlacement;
+  credit: string;
+  notes: string[];
+}
+
+/** Your receiver's folder and the passes in it. */
+export interface ApiReceiver {
+  folder: {
+    /** unset: no folder named; ok: read; missing or unreadable: named but cannot be read. */
+    state: 'unset' | 'ok' | 'missing' | 'unreadable';
+    /** The folder's own name (not its full path). */
+    name: string | null;
+    message: string;
+  };
+  passes: ApiReceiverPassSummary[];
+  /** Passes found beyond the number listed. */
+  more: number;
+  notes: string[];
+}

@@ -22,7 +22,12 @@ export type { GdacsRecord } from './catalog/gdacs';
 export type { GdeltEvent, GdeltFile } from './catalog/gdelt';
 export type { IrGrid, IrMeta, IrRecord, IrStats } from './catalog/geo-ir';
 export { IR_KEEP_IMAGES, IR_REDUCTION, IR_TEXT_KEY, checkAgainstStated, clearOffEarth, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid, statsOf } from './catalog/geo-ir';
-export { decodePng, encodeGreyPng, encodePng, readPngHeader } from './formats/png';
+export { decodePng, encodeGreyPng, encodePng, readPngHeader, samples16, type PngReadOptions } from './formats/png';
+export { CborError, decodeCbor, type CborValue } from './formats/cbor';
+export type { LinePlacer, LineProjection, SatDumpChannel, SatDumpDataset, SatDumpImageProduct } from './receiver/satdump';
+export { alignChannels, filterTimes, linePlacer, lineTimes, parseDataset, parseImageProduct, pixelPointing, productOrbit } from './receiver/satdump';
+export type { CoastCheck, CoastOptions, CoastShift, LocalGrid, PlacedGrid } from './receiver/picture';
+export { KM_PER_DEG, coastCheck, fromCell, localGrid, placeGrid, rasterLand, shiftGrid, toCell, warpLookup } from './receiver/picture';
 export { TiffNeedsMore, decodeTile, parseTiffHeader, readTiffHeader, readWindow, type ReadRange, type TiffHeader, type TiffImage } from './formats/tiff';
 export type { S2Cover, S2Pick, S2Role, S2Reader, S2SceneName, S2SceneOverView, S2TileInfo, S2ViewKm, S2ViewMeta, S2ViewPlace } from './catalog/sentinel2';
 export {

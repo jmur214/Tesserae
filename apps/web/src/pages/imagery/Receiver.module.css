@@ -1,0 +1,342 @@
+/* ---- The picture ---- */
+
+.pictureWrap {
+  position: relative;
+  min-width: min(100%, 300px);
+  justify-self: center;
+}
+
+.picture {
+  position: relative;
+  overflow: hidden;
+  /* Hatched where nothing was received, so a gap never reads as dark sea. */
+  background-color: #2a2e35;
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(255, 255, 255, 0.06) 7px 8px);
+  border-radius: var(--radius-m);
+  cursor: crosshair;
+  user-select: none;
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pixelated .image {
+  image-rendering: pixelated;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outline {
+  fill: none;
+  stroke: #e9c46a;
+  stroke-opacity: 0.85;
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.loading {
+  position: absolute;
+  inset: auto var(--space-3) var(--space-3);
+  margin: 0;
+  color: #e9eaec;
+  font-size: var(--fs-14);
+}
+
+.zoom {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.zoom button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.zoom button:disabled {
+  color: var(--text-faint);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- On a narrow screen: the reading straight under the picture, then the controls ---- */
+
+@media (max-width: 1000px) {
+  .stage,
+  .side {
+    display: contents;
+  }
+
+  .slotPicture {
+    order: 1;
+  }
+
+  .slotReading {
+    order: 2;
+  }
+
+  .slotControls {
+    order: 3;
+  }
+
+  .side > * {
+    order: 4;
+  }
+
+  .side > .slotReading {
+    order: 2;
+  }
+}
+
+/* ---- Controls under the picture ---- */
+
+.controls {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.segments button {
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 0;
+  border-right: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-14);
+  cursor: pointer;
+}
+
+.segments button:last-child {
+  border-right: 0;
+}
+
+.segments button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.segments button:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+  max-width: 72ch;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* ---- The panel ---- */
+
+.placement {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.placement h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-16);
+}
+
+.placement p {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
+.placement[data-method='stored'],
+.placement[data-method='none'] {
+  border-color: var(--sev-elevated);
+  background: var(--sev-elevated-bg);
+}
+
+.placement[data-method='stored'] h2,
+.placement[data-method='none'] h2 {
+  color: var(--sev-elevated-text);
+}
+
+.own {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: var(--fs-13);
+  color: var(--text);
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
+.picker select {
+  max-width: 100%;
+}
+
+.folder {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+  max-width: 72ch;
+}
+
+/* ---- The ground seen ---- */
+
+.footprint {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.footprint svg {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+
+.footprint figcaption {
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.fpSphere {
+  fill: var(--map-water);
+  stroke: var(--border-strong);
+}
+
+.fpGraticule {
+  fill: none;
+  stroke: var(--map-graticule);
+  stroke-width: 0.5px;
+}
+
+.fpLand {
+  fill: var(--map-land);
+  stroke: var(--map-border);
+  stroke-width: 0.4px;
+}
+
+.fpSeen {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+  stroke: var(--accent);
+  stroke-width: 1px;
+}
+
+/* ---- Passes on the Imagery screen ---- */
+
+.passes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.passCard {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.passCard:hover {
+  border-color: var(--border-strong);
+}
+
+.passCard strong {
+  font-size: var(--fs-16);
+}
+
+.passMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+}
