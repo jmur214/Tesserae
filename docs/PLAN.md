@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M6 complete; M8 under way (radar finder built: map layer and fusion rule); then M7 and M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-17): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared, Sentinel-2 looks and your own receiver built; Meteosat next); then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The

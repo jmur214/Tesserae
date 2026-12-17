@@ -1,0 +1,95 @@
+# Tesserae: notes for each new session
+
+An OSINT platform for space, cyber and geopolitics, built for one person:
+the account holder. Read `docs/PLAN.md` before changing anything. It holds
+the brief, the decisions, every milestone, and a "Built" entry for each
+part done. `README.md` shows what exists. `docs/SOURCES.md` has every
+source and its traps, and `assets/ASSETS.md` every bundled asset and its
+licence.
+
+## Where things stand (2026-12-17)
+
+- **Done:** M0 to M6. M8, parts 1 to 6: the radar finder, military
+  aircraft, geostationary infrared from GOES and Himawari, Sentinel-2
+  looks, and the own receiver.
+- **Next, Meteosat** (M8), for Europe, Africa and the Middle East. See
+  "Meteosat: access" at the end of M8 in `docs/PLAN.md`.
+  - The account holder has saved `EUMETSAT_REFRESH_TOKEN` as an
+    environment variable. If renewal is refused, their script is
+    `bash ~/eumetsat-login.sh` on their Mac.
+  - Check with them that both EUMETSAT licences are active.
+  - `user.eumetsat.int`, where the sign-in is renewed, is not yet an
+    allowed host. Ask for it after the first refusal, with the refusal as
+    evidence.
+  - Measure before building: the cheapest way to read one infrared
+    channel.
+- **Then:** step (5) of the imagery design, cloud at a finding's place.
+  The agreed order is M8 before M7 or M9.
+- **Branch:** all work is on `claude/dazzling-johnson-3r7ydt`, the
+  repository's default and only branch. Keep committing there when the
+  account holder says to, so the next session starts from your work.
+
+## Non-negotiables (from the brief)
+
+- Receive only, never transmit. Passive only: never contact or probe the
+  thing being investigated.
+- Honest. Every figure shows where it came from and how fresh it is.
+  Never claim precision the data can't support. Say plainly when
+  something is an estimate, a sample or out of date.
+- Never empty, never fake. It runs with no internet and no keys, from
+  stored samples of real data that are clearly marked. No invented data
+  presented as real.
+- Looks professional: clear hierarchy, readable type, and restrained
+  colour that carries meaning, usable on a phone. The most important thing
+  on each screen is obvious within two seconds. No hacker-terminal look,
+  no walls of tables or number tiles, no tiny text, nothing game-like.
+- Public, legal data, or data from the account holder's own equipment.
+  Nothing classified.
+- Test against real captured data from each source.
+
+## Data rules already agreed
+
+- Keep RIPEstat data unbundled, and IODA data local only. No screenshots
+  containing IODA, RIPEstat or UN data.
+- The UN sanctions list is for personal, non-commercial use: never bundle
+  it. For individuals on any sanctions list, store no dates of birth,
+  document numbers or street addresses.
+- Aircraft:
+  - Leave out aircraft that asked not to be tracked (LADD, `dbFlags` 8;
+    PIA, 4), even when they are flagged military.
+  - The 24-bit ICAO address is the identity, and the state of registry
+    comes from its address block. Callsigns are shown as broadcast, never
+    used to identify.
+  - No tracks of privately owned aircraft bundled. GPSJam has no licence:
+    don't bundle it.
+- The radar finder never names what transmitted.
+- Imagery credits are in the README's Licence section. For Meteosat:
+  - Bundle only the hourly scans, which are Core data under CC BY 4.0.
+    Never pass on data under an hour old, which is held under a personal
+    licence.
+  - Attribution: "Contains modified EUMETSAT Meteosat data [year]".
+- `assets/receiver-sample` is GPL-3.0, a separate work kept byte-exact. It
+  is marked `-text` in `.gitattributes`.
+
+## Working
+
+- Node 22.12+ and pnpm 10. Run these checks before each commit:
+  - `pnpm -r typecheck`
+  - `pnpm -s lint`
+  - `pnpm -s test`
+  - `cd apps/web && pnpm -s build && pnpm -s e2e`
+- The browser run rewrites every screenshot in `docs/screenshots`. Restore
+  the ones that changed only because they show the clock time.
+- Style: single quotes and long lines. Never run prettier.
+- Keep scratch files outside the repository. Treat downloaded files as
+  untrusted.
+- Requests out use the generic user agent
+  `Mozilla/5.0 (compatible; osint-collector/0.1; receive-only)`. Never
+  send the account holder's name, email or project to an outside service.
+- Credentials come only from the environment settings, which the account
+  holder fills in. Never ask for one in chat. Never write one into the
+  repository, a log or a sample.
+- No model names in commits, code or docs. Open no pull request unless
+  asked.
+- The account holder reads plain language: short sentences, and
+  explanations without jargon.
