@@ -1527,6 +1527,18 @@ environment's network reaches today, then what fusion gains most:
    lists aircraft its database flags as military; registries are on GitHub.
 3. **Imagery.** Sentinel-2 images on AWS, also reachable, for before and
    after views of a finding's place. Night lights need a NASA login.
+   You asked (2026-12-17) for imagery as current as free sources allow,
+   working without a receiver, and on a desktop install also from your own
+   RTL-SDR. Measured that day: GOES-East, GOES-West and Himawari-9 full-disk
+   images every 10 minutes on AWS (about 360 MB each for GOES), and
+   Sentinel-2 true-colour tiles (about 4 MB, cloud-optimised, so a crop
+   reads only its part) are reachable; NASA's daily global imagery (GIBS)
+   and the Sentinel-2 search service are not yet allowed. Meteosat, for
+   Europe, Africa and the Middle East, needs the EUMETSAT account you have
+   made: its Data Store key pair, kept as `EUMETSAT_CONSUMER_KEY` and
+   `EUMETSAT_CONSUMER_SECRET`, never in the repository. From your own
+   receiver: images a decoder such as SatDump saves from Meteor-M passes,
+   read from its folder, so Tesserae never drives the radio.
 4. **Ships, signatures (radiation), social, propagation, financial.** Each
    needs a host allowed first, asked for when its module starts, with the
    refused request as evidence.
