@@ -15,6 +15,8 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
 | `control-vanuatu-2026` | A magnitude 6.3 earthquake at sea off Vanuatu, 8 October 2026, with a GDACS orange alert computed from it | strong-earthquake | no finding: the alert is not an independent kind |
 | `india-pakistan-2025` | Strikes and fire across the India–Pakistan border near Jammu, 7 May 2025, heard by Sentinel-1A about five hours after | radar | a finding counting signals and published reporting |
 | `control-haarlem-2026` | New radar interference on the Dutch coast by Haarlem, 14 December 2026, with nothing unusual reported | radar | no finding: the interference is new to its cells, and nothing of another kind is near it |
+| `poland-drones-2025` | Russian drones over Poland, and the aircraft scrambled against them, night of 9 to 10 September 2025 | military-gathering | a finding counting signals and published reporting. **Not met:** the fighters were not heard, and no cell within 300 km held more than 5 flagged aircraft in any six hours, short of the 8 the rule starts from. Kept as a miss, not tuned away. |
+| `control-delrio-2026` | Twelve military trainers over Del Rio, Texas, by Laughlin Air Force Base, 8 December 2026 00:00 to 06:00 UTC, against at most one in the same hours of the 7 days before | military-gathering | no finding: busier than usual, with no surge of news near it |
 
 ## What a folder holds
 
@@ -43,6 +45,14 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   them, in `s1-near.json.gz`, and `s1-files.json` records for each day how
   many products were listed, read, outside the place or unreadable, and
   each file kept (footprint and reports) with its size and SHA-256.
+- Aircraft likewise: adsb.lol's archive is about 3.4 GB a day, so each day
+  is read whole, reduced as the store reduces it, and only the
+  military-flagged aircraft with a visit within the stated distance are
+  kept, with every aircraft heard there counted per cell, in
+  `adsb-near.json.gz`. `adsb-files.json` records for each day its release,
+  how many aircraft and flagged aircraft the whole day held, how many were
+  left out for privacy, and each archive part read with its size and
+  SHA-256.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
 

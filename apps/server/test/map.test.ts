@@ -219,7 +219,7 @@ describe('map layers', () => {
 
   it('shades GNSS interference cells from one day of aircraft reports, with GPSJam’s share and where aircraft were seen at all', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
-    expect(info.layers.find((l) => l.id === 'gnss')).toMatchObject({ kind: 'cells', glyph: 'hex', sources: [{ id: 'adsb-history', name: 'Aircraft navigation accuracy' }] });
+    expect(info.layers.find((l) => l.id === 'gnss')).toMatchObject({ kind: 'cells', glyph: 'hex', sources: [{ id: 'adsb-history', name: 'Aircraft archive, by day' }] });
     const g = await layer('gnss');
     expect(g.state).toBe('shown');
     expect(g.summary).toBe(
@@ -309,6 +309,36 @@ describe('map layers', () => {
     expect(contacted).toEqual([]);
   });
 
+  it('counts military-flagged aircraft per cell on the newest archive day, beside the 7 days before', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'military')).toMatchObject({ kind: 'cells', defaultOn: false, sources: [{ id: 'adsb-history' }] });
+    const m = await layer('military');
+    expect(m.state).toBe('shown');
+    // A separate Python count over the bundled day: 2,716 kept (2,717 flagged, 1 privacy-flagged left out), in 2,137 cells: 1,382 with 1 to 4, 624 with 5 to 19, 131 with 20 or more.
+    expect(m.summary).toBe('15 Dec 2026, UTC day: 2,716 military-flagged aircraft heard in 2,137 cells; 131 with 20 or more. The busiest: 133 flagged aircraft, over United States of America.');
+    const cells = m.cells!;
+    expect(cells).toHaveLength(2_137);
+    expect([1, 2, 3].map((k) => cells.filter((c) => c.step === k).length)).toEqual([1_382, 624, 131]);
+    expect(m.steps!.map((x) => x.label)).toEqual(['1 to 4 aircraft', '5 to 19', '20 or more']);
+    // Tinted where any aircraft was heard: 5,830 cells that day, merged into one outline.
+    expect(m.coverage!.type).toBe('MultiPolygon');
+    expect(m.coverageLabel).toBe('Tint: aircraft heard, none flagged. Blank: none heard');
+    const top = cells[0]!;
+    expect([top.id, top.lat, top.lon]).toEqual(['834452fffffffff', 30.9894, -86.9657]);
+    const fact = (label: string) => top.facts.find((f) => f.label === label)?.value;
+    expect(fact('By six hours (UTC 00, 06, 12, 18)')).toBe('12 · 0 · 70 · 109');
+    expect(fact('All aircraft heard, same hours')).toBe('133 · 27 · 251 · 395');
+    expect(fact('Flagged, 7 days before')).toBe('155, 120, 161, 161, 55, 18, 85');
+    expect(fact('Types')).toBe('TEX2 71, A119 30, C30J 6, 13 more');
+    expect(fact('Registered in')).toBe('United States of America 133');
+    expect(fact('Aircraft')).toBe('A93240 PC12 06-0692, ACFBB7 C172 N9358L, ADFDD0 BE20 92-03328, ADFED3 BE20 85-51265, ADFED6 BE20 85-51268, ADFED7 BE20 85-51270, 127 more');
+    expect(top.detail).toBe('Most often TEX2 and A119 · at most 161 on the 7 days before');
+    expect(m.notes.join(' ')).toContain('1 whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) was left out');
+    // No callsign is kept for a day, and nothing is fetched to draw it.
+    expect(JSON.stringify(m)).not.toMatch(/callsign/i);
+    expect(contacted).toEqual([]);
+  });
+
   it('draws military-flagged aircraft from the live list, each by its address, with the state its address block gives', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
     expect(info.layers.find((l) => l.id === 'military-live')).toMatchObject({ kind: 'points', glyph: 'ring', defaultOn: false, sources: [{ id: 'adsb-mil', name: 'Military aircraft now' }] });
@@ -332,7 +362,7 @@ describe('map layers', () => {
 
   it('marks places where two or more aircraft at cruise height reported barely moving, with how many jumped there', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
-    expect(info.layers.find((l) => l.id === 'spoofing')).toMatchObject({ kind: 'points', glyph: 'triangle-down', defaultOn: true, sources: [{ id: 'adsb-history', name: 'Aircraft navigation accuracy' }] });
+    expect(info.layers.find((l) => l.id === 'spoofing')).toMatchObject({ kind: 'points', glyph: 'triangle-down', defaultOn: true, sources: [{ id: 'adsb-history', name: 'Aircraft archive, by day' }] });
     const sp = await layer('spoofing');
     expect(sp.state).toBe('shown');
     expect(sp.summary).toBe('15 Dec 2026, UTC day: 11 places where two or more aircraft at cruise height reported barely moving, a sign of GNSS spoofing. The largest: 10 aircraft, in Russia.');

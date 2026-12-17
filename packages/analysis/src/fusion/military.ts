@@ -188,6 +188,20 @@ export class MilitaryHistory {
     return v ? (v.flagged.get(key(cell, block))?.size ?? 0) : undefined;
   }
 
+  /** On the days from `fromDay`, the cell and block where the most flagged aircraft were heard, the earliest on a tie; null when none were heard. */
+  busiest(fromDay: string): { day: string; block: number; cell: string; count: number } | null {
+    let best: { day: string; block: number; cell: string; count: number } | null = null;
+    for (const day of this.days) {
+      if (day < fromDay) continue;
+      for (const [k, set] of this.views.get(day)!.flagged) {
+        const [cell, b] = k.split('|') as [string, string];
+        const c = { day, block: Number(b), cell, count: set.size };
+        if (!best || c.count > best.count || (c.count === best.count && (c.day < best.day || (c.day === best.day && (c.block < best.block || (c.block === best.block && c.cell < best.cell)))))) best = c;
+      }
+    }
+    return best;
+  }
+
   /** On the days from `fromDay`, cell-blocks where flagged aircraft gathered, as groups of touching cells per day and block. */
   gatherings(fromDay: string, rule: GatheringRule): GatheringScan {
     const scan: GatheringScan = { groups: [], judged: 0, usual: 0, coverage: 0, unknown: 0 };

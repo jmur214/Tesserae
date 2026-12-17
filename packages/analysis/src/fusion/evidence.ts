@@ -139,7 +139,7 @@ export interface FusionData {
   /** Radar interference held: its days, and what the passes on the days examined heard, cell by cell. */
   radar?: { days: string[]; fresh: number; recurring: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
   /** Military-flagged aircraft held: their days, and what the cell-blocks with enough of them on the days examined were judged. */
-  military?: { days: string[]; judged: number; usual: number; coverage: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
+  military?: { days: string[]; judged: number; usual: number; coverage: number; unknown: number; region: { lat: number; lon: number; km: number } | null; most: { day: string; block: number; cell: string; count: number; place: { lat: number; lon: number } } | null } | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -292,6 +292,14 @@ export const GATHERING_EXAMINE_DAYS = 2;
 export const GATHERING: GatheringRule = { min: 8, factor: 3, daysBefore: 7, coverageFactor: 1.5, coverageSlack: 10 };
 
 const BLOCK_START = ['00:00', '06:00', '12:00', '18:00'];
+
+/** The busiest cell and block on the days examined, with its centre. */
+function busiestOf(h: MilitaryHistory): NonNullable<FusionData['military']>['most'] {
+  const b = h.busiest(h.days.at(-GATHERING_EXAMINE_DAYS) ?? h.days[0]!);
+  if (!b) return null;
+  const [lat, lon] = cellToLatLng(b.cell);
+  return { ...b, place: { lat, lon } };
+}
 
 export function militaryItems(h: MilitaryHistory, kind: EvidenceKind = 'signals'): { items: MilitaryItem[]; judged: number; usual: number; coverage: number; unknown: number } {
   const from = h.days.at(-GATHERING_EXAMINE_DAYS) ?? h.days[0]!;
@@ -577,7 +585,7 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
       const got = militaryItems(h, r.source('adsb-history')?.evidenceKind ?? 'signals');
       items.push(...got.items);
       const region = h.region;
-      military = { days: h.days, judged: got.judged, usual: got.usual, coverage: got.coverage, unknown: got.unknown, region };
+      military = { days: h.days, judged: got.judged, usual: got.usual, coverage: got.coverage, unknown: got.unknown, region, most: busiestOf(h) };
     }
   }
 

@@ -164,6 +164,57 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('military aircraft are off at first, counted by address in grey, and the live list names each by its address block', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const day = layers.getByLabel('Military aircraft, by day');
+    const now = layers.getByLabel('Military aircraft now');
+    await expect(day).not.toBeChecked();
+    await expect(now).not.toBeChecked();
+    await day.check();
+    await expect(layers).toContainText('15 Dec 2026, UTC day: 2,716 military-flagged aircraft heard in 2,137 cells; 131 with 20 or more. The busiest: 133 flagged aircraft, over United States of America.');
+    await expect(layers).toContainText('1 to 4 aircraft');
+    await expect(layers).toContainText('20 or more');
+    await expect(page.getByText('Tint: aircraft heard, none flagged. Blank: none heard')).toBeVisible();
+    await expect(page.getByText('227 marks, 36 areas and 3,219 shaded cells from 8 layers.')).toBeVisible();
+    // GNSS interference is on at first, with a grey tint of its own: off, so the grey counts read alone.
+    await layers.getByLabel('GNSS interference, from aircraft').uncheck();
+    await expect(page.getByText('227 marks, 36 areas and 2,137 shaded cells from 7 layers.')).toBeVisible();
+    await shot8(page, 'map-military', info.project.name);
+
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'Military aircraft, by day' });
+    await list.getByRole('button', { name: '133 flagged aircraft, over United States of America' }).click();
+    const card = page.getByRole('region', { name: 'Selected: 133 flagged aircraft, over United States of America' });
+    await expect(card).toContainText('12 · 0 · 70 · 109');
+    await expect(card).toContainText('155, 120, 161, 161, 55, 18, 85');
+    await expect(card).toContainText('TEX2 71, A119 30, C30J 6, 13 more');
+    await expect(card).toContainText('30.99° N, 86.97° W, over United States of America');
+    await expect(card).not.toContainText(/callsign/i);
+    await card.scrollIntoViewIfNeeded();
+    await shot8(page, 'map-military-card', info.project.name);
+
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+    await day.uncheck();
+    await now.check();
+    await expect(layers).toContainText('List of 15:39 UTC, 17 Dec 2026: 330 military-flagged aircraft with a recent position, most often TEX2 (54), T38 (41) and EC45 (25).');
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const live = page.getByRole('region', { name: 'Military aircraft now' });
+    await live.getByRole('button', { name: 'Show all 330' }).click();
+    await live.getByRole('button', { name: 'C17 · A7-MAA' }).click();
+    const plane = page.getByRole('region', { name: 'Selected: C17 · A7-MAA' });
+    await expect(plane).toContainText('06A248');
+    await expect(plane).toContainText('Qatar');
+    await expect(plane).toContainText('LHOB247');
+    await expect(plane).toContainText('43.803° N, 11.439° E, over Italy');
+    await plane.scrollIntoViewIfNeeded();
+    await shot8(page, 'map-military-live', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
   test('researched conflict events are off at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');
@@ -237,7 +288,7 @@ test.describe('map', () => {
     await expect(card).toContainText('85%: 11 of 13, one left out as GPSJam does');
     await expect(card).toContainText('59.63° N, 29.13° E, in Russia');
     await expect(card).toContainText('H3 8411317ffffffff, resolution 4');
-    await expect(card.getByRole('button', { name: 'Aircraft navigation accuracy' })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Aircraft archive, by day' })).toBeVisible();
     const gpsjam = card.getByRole('link', { name: /Same day at GPSJam/ });
     expect(await gpsjam.getAttribute('href')).toBe('https://gpsjam.org/?lat=59.63&lon=29.13&z=6&date=2026-12-15');
     expect(await gpsjam.getAttribute('rel')).toContain('noreferrer');
@@ -346,7 +397,7 @@ test.describe('map', () => {
     await expect(card).toContainText('5 of 8, moving more than 650 m/s between two positions');
     await expect(card).toContainText('Over water 5: where each was reported just before, to 0.1°');
     await expect(card).toContainText('31.72° N, 36.00° E, in Jordan');
-    await expect(card.getByRole('button', { name: 'Aircraft navigation accuracy' })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Aircraft archive, by day' })).toBeVisible();
     // Counts only: no aircraft is named, and nothing links out.
     await expect(card.getByRole('link')).toHaveCount(0);
     await card.scrollIntoViewIfNeeded();

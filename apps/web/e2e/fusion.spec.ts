@@ -18,7 +18,7 @@ test.describe('fusion', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 corroborated finding');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 20,215 items examined by 6 rules');
+    await expect(findings).toContainText('From 20,216 items examined by 6 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');
@@ -35,8 +35,8 @@ test.describe('fusion', () => {
     await expect(examined).toContainText('A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected')).toHaveCount(8);
-    await expect(replays.getByText('Not as expected')).toHaveCount(0);
+    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(9);
+    await expect(replays.getByText('Not as expected', { exact: true })).toHaveCount(1);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
     await shot(page, 'fusion-replays', info.project.name);
@@ -64,6 +64,16 @@ test.describe('fusion', () => {
     await expect(radar).not.toContainText(/missile|air.?defen[cs]e|battery|jammer/i);
     await shot8(page, 'fusion-radar-replay', info.project.name);
     await page.keyboard.press('Escape');
+
+    // The drones over Poland: missed, and the card says why. Del Rio's trainers: unusual, but with nothing near them.
+    const poland = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Russian drones over Poland/ }) });
+    await expect(poland).toContainText('Not as expected');
+    await expect(poland).toContainText('No cell held 8 or more military-flagged aircraft within one six-hour block on the days examined (9 Sep 2025 to 10 Sep 2025): the most was 5, over Poland');
+    await poland.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await shot8(page, 'fusion-military-replays', info.project.name);
+    const delrio = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Military trainers over Del Rio/ }) });
+    await expect(delrio).toContainText('As expected');
+    await expect(delrio).toContainText('No news surge: news-coded conflict near it stayed at its usual level.');
 
     await findings.getByRole('button', { name: 'Open the finding' }).click();
     const panel = page.getByRole('dialog');

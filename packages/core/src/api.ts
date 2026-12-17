@@ -1651,6 +1651,8 @@ export interface ApiFusionExamined {
   reasons: { text: string; count: number }[];
   /** The anchors that made none, newest first, at most 20, each with every reason. */
   without: { label: string; subjectId: string | null; time: string; reasons: string[] }[];
+  /** When the rule had nothing to examine, why, in plain words. */
+  idle?: string | null;
 }
 
 export interface ApiFindings {

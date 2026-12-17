@@ -677,7 +677,7 @@ export function newestDay(list: string, only?: string): { day: string; release: 
 export const adsbHistory = defineSource<InterferenceDay>({
   manifest: {
     id: 'adsb-history',
-    name: 'Aircraft navigation accuracy',
+    name: 'Aircraft archive, by day',
     provider: 'adsb.lol daily archive (globe_history), reduced by Tesserae',
     homepage: 'https://github.com/adsblol/globe_history_2026',
     description:

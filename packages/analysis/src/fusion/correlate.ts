@@ -430,7 +430,7 @@ function newsSurge(data: FusionData, p: Place, t: string, w: SurgeWindow = AFTER
     return {
       piece: null,
       reason: why(
-        `No news surge: ${n(after.length)} news-coded conflict events within ${withinKm} km in ${w.rel(span24)}, against at most ${n(most)} in any 24 hours of the ${N.daysBefore} days before.`,
+        `No news surge: ${after.length ? plural(after.length, 'news-coded conflict event') : 'no news-coded conflict event'} within ${withinKm} km in ${w.rel(span24)}, against at most ${n(most)} in any 24 hours of the ${N.daysBefore} days before.`,
         'No news surge: news-coded conflict near it stayed at its usual level.',
       ),
     };
@@ -1110,6 +1110,8 @@ interface RuleRun {
   headline(a: Evidence, data: FusionData): string;
   /** When the finding is dated: the anchor's time, or the newest support's. */
   dateBy: 'anchor' | 'support';
+  /** Why there was nothing to examine, when there was nothing. */
+  idle?(data: FusionData): string | null;
 }
 
 const isStrong = (a: SeismicItem) => a.eventType === 'earthquake' && ((a.magnitude ?? 0) >= QUAKE_RULE.minMagnitude || (!!a.pagerAlert && QUAKE_RULE.pager.includes(a.pagerAlert)));
@@ -1162,8 +1164,25 @@ const RUNS: RuleRun[] = [
     evaluate: (a, d) => gathering(a as MilitaryItem, d),
     headline: (a, d) => `Military aircraft gathering, ${countryAt(a.place!, d) ?? 'over water'}`,
     dateBy: 'anchor',
+    idle: gatheringIdle,
   },
 ];
+
+/** Why the gathering rule had nothing to examine: how close the days examined came. */
+function gatheringIdle(data: FusionData): string | null {
+  const ml = data.military;
+  if (!ml) return 'No day of military-flagged aircraft is held.';
+  const examined = ml.days.slice(-G.examineDays);
+  const days = examined.length === 1 ? dayText(examined[0]!) : `${dayText(examined[0]!)} to ${dayText(examined.at(-1)!)}`;
+  if (ml.judged) {
+    const parts = [`${n(ml.usual)} usual for the place and hours`, ...(ml.coverage ? [`${n(ml.coverage)} put down to a change of coverage`] : []), ...(ml.unknown ? [`${n(ml.unknown)} not judged for want of the ${GG.daysBefore} days before`] : [])];
+    return `${GG.min} or more military-flagged aircraft were heard in a cell within one six-hour block ${plural(ml.judged, 'time')} on the days examined (${days}): ${list(parts)}${ml.unknown ? '' : ', and none unusual'}.`;
+  }
+  if (!ml.most) return `No military-flagged aircraft was heard on the days examined (${days})${ml.region ? ` within ${ml.region.km} km` : ''}.`;
+  const m = ml.most;
+  const where = countryAt(m.place, data);
+  return `No cell held ${GG.min} or more military-flagged aircraft within one six-hour block on the days examined (${days}): the most was ${n(m.count)}, ${where ? `over ${where}` : 'over water'} between ${BLOCK_HOURS[m.block]} and ${BLOCK_HOURS[m.block + 1]} UTC on ${dayText(m.day)}. Many military aircraft fly unheard.`;
+}
 
 /** The country whose land holds a place, by name. */
 function countryAt(p: Place, data: FusionData): string | null {
@@ -1234,6 +1253,7 @@ export function correlate(data: FusionData, opts: { rules?: string[] } = {}): Ap
       findings: made,
       reasons: [...reasons].map(([text, count]) => ({ text, count })).sort((x, y) => y.count - x.count || x.text.localeCompare(y.text)),
       without: without.sort((x, y) => y.time.localeCompare(x.time)).slice(0, 20),
+      idle: anchors.length ? null : (run.idle?.(data) ?? null),
     });
   }
   findings.sort((x, y) => y.time.localeCompare(x.time) || x.id.localeCompare(y.id));

@@ -139,6 +139,12 @@
   font-weight: 600;
 }
 
+.idle {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
 .reasons {
   list-style: none;
   margin: 0;

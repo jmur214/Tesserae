@@ -78,4 +78,16 @@ describe('a gathering of military aircraft', () => {
     expect(g.count).toBe(9);
     expect(g.aircraft.find((a) => a.hex === 'ae9999')).toMatchObject({ from: 6 * H + 10, to: 9 * H + 30 });
   });
+
+  it('gives the busiest cell and block on the days examined, the earliest on a tie', () => {
+    const other = latLngToCell(53, 20, 3);
+    const late: MilitaryAircraft[] = Array.from({ length: 5 }, (_, k) => ({ hex: (0xbe0000 + k).toString(16), reg: null, type: null, desc: null, visits: [[other, 20 * H, 20 * H + 60]] }));
+    const h = new MilitaryHistory('a', rows([...before(6, 9), day('2026-12-07', 4), day('2026-12-08', 1, 41, late)]));
+    // 9 on the days before do not count: only the 2 newest days are examined.
+    expect(h.busiest('2026-12-07')).toEqual({ day: '2026-12-08', block: 3, cell: other, count: 5 });
+    expect(h.busiest('2026-12-08')).toEqual({ day: '2026-12-08', block: 3, cell: other, count: 5 });
+    const tie = new MilitaryHistory('a', rows([day('2026-12-07', 5), day('2026-12-08', 0, 40, late)]));
+    expect(tie.busiest('2026-12-07')).toEqual({ day: '2026-12-07', block: 1, cell: CELL, count: 5 });
+    expect(new MilitaryHistory('a', rows([day('2026-12-08', 0)])).busiest('2026-12-08')).toBeNull();
+  });
 });

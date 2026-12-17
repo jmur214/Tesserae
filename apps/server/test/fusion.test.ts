@@ -30,6 +30,22 @@
  * over its kept rows gives 3 within 50 km of 52.36° N, 4.38° E in the 24
  * hours from 12 hours before Sentinel-1D's pass at 17:24 UTC on
  * 14 December 2026, against 5, 9, 4, 8, 15, 10 and 5 before: no surge.
+ *
+ * The gathering rule was checked by a separate Python script over the
+ * bundled archive days: on 14 and 15 December, 796 cell-blocks held 8 or
+ * more military-flagged aircraft, 795 of them under three times the most
+ * in the same cell and hours of the 7 days before. The one left is 8 in a
+ * cell over the Ionian Sea between 06:00 and 12:00 UTC on 15 December,
+ * against at most 2 before. For the Poland replay, the same script finds
+ * no cell-block within 300 km of Lublin with 8 or more on 9 or 10
+ * September 2025: the most is 5, between 06:00 and 12:00 UTC on 9
+ * September, in a cell centred at 51.42° N, 20.90° E. The fighters that
+ * met the drones were not heard. For the Del Rio control, 12 flagged
+ * aircraft, all trainers, were heard in one cell between 00:00 and 06:00
+ * UTC on 8 December 2026, against at most 1 before; a separate count of
+ * GDELT rows fetched apart from the replay gives 1 news-coded conflict
+ * event within 150 km in the 24 hours from 6 hours before the first,
+ * against 11, 3, 0, 7, 11, 7 and 3 before: no surge.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -101,7 +117,7 @@ describe('findings from the bundled samples', () => {
       ['strong-earthquake', 11, 0],
       ['fire', 19_739, 0],
       ['radar', 405, 0],
-      ['military-gathering', 0, 0],
+      ['military-gathering', 1, 0],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
     // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
@@ -117,6 +133,20 @@ describe('findings from the bundled samples', () => {
       'Radar interference is held for 31 days (15 Nov 2026 to 15 Dec 2026). On the 3 newest days, passes heard interference in 691 cells where it was new, 1,862 where it had been heard before, and 147 measured on fewer than 4 passes before, too few to say (a cell counted once for each pass).',
     );
     expect(JSON.stringify(radar)).not.toMatch(/patriot|s-300|s-400|missile|air.?defen[cs]e|jammer/i);
+    // Military aircraft: one gathering over the Ionian Sea on 15 December, with too little news held to judge a surge.
+    const gathered = out.examined[5]!;
+    expect(gathered.reasons).toEqual([{ text: 'A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.', count: 1 }]);
+    expect(gathered.idle).toBeNull();
+    expect(gathered.without.map((w) => [w.label, w.time])).toEqual([
+      ['8 military-flagged aircraft heard in one cell of about 120 km between 06:00 and 12:00 UTC, at least 3 times the most there in the same hours of the 7 days before', '2026-12-15T06:00:00.000Z'],
+    ]);
+    expect(gathered.without[0]!.reasons).toEqual([
+      'A news surge cannot be judged: it is judged against the 7 days before, and news-coded events are held only from 11 Dec 2026 20:00 UTC.',
+      'UCDP’s events are held only to 31 Oct 2026, before the day of the gathering: UCDP publishes a month or more after.',
+    ]);
+    expect(out.notes).toContain(
+      'Military-flagged aircraft are held for 9 days (7 Dec 2026 to 15 Dec 2026). On the 2 newest days, 8 or more were heard in a cell within one six-hour block 796 times: 795 usual for the place and hours, 0 put down to a change of coverage, 0 not judged for want of the 7 days before, and 1 unusual.',
+    );
     expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
   });
@@ -151,8 +181,10 @@ describe('replays of documented events and controls', () => {
       ['toropets-2024', true],
       ['bandar-abbas-2025', true],
       ['india-pakistan-2025', true],
+      ['poland-drones-2025', false],
       ['control-punjab-2025', true],
       ['control-vanuatu-2026', true],
+      ['control-delrio-2026', true],
       ['control-haarlem-2026', true],
       ['control-sparks-2026', true],
     ]);
@@ -216,6 +248,31 @@ describe('replays of documented events and controls', () => {
 
     const vanuatu = out.replays.find((r) => r.id === 'control-vanuatu-2026')!;
     expect(vanuatu.examined.flatMap((e) => e.reasons.map((x) => x.text))).toContain('Its GDACS alert is computed from the same seismic reading, so it is shown and not counted.');
+  });
+
+  it('misses the drones over Poland, says why, and finds nothing at Del Rio', async () => {
+    const out = await get<ApiReplays>('/api/replays');
+    // The fighters were not heard: no cell came near the 8 the rule starts from. Reported, not tuned away.
+    const poland = out.replays.find((r) => r.id === 'poland-drones-2025')!;
+    expect([poland.passed, poland.findings]).toEqual([false, []]);
+    const idle = poland.examined.find((e) => e.rule === 'military-gathering')!;
+    expect([idle.anchors, idle.reasons, idle.without]).toEqual([0, [], []]);
+    expect(idle.idle).toBe('No cell held 8 or more military-flagged aircraft within one six-hour block on the days examined (9 Sep 2025 to 10 Sep 2025): the most was 5, over Poland between 06:00 and 12:00 UTC on 9 Sep 2025. Many military aircraft fly unheard.');
+    expect(poland.provenance.map((p) => p.sourceId).sort()).toEqual(['adsb-history', 'gdelt-events']);
+
+    // Twelve trainers over Laughlin Air Force Base: unusual for the place and hours, with nothing reported near it.
+    const delrio = out.replays.find((r) => r.id === 'control-delrio-2026')!;
+    expect(delrio.findings).toEqual([]);
+    const ex = delrio.examined.find((e) => e.rule === 'military-gathering')!;
+    expect([ex.anchors, ex.idle]).toEqual([1, null]);
+    expect(ex.without.map((w) => [w.label, w.time])).toEqual([
+      ['12 military-flagged aircraft heard in one cell of about 120 km between 00:00 and 06:00 UTC, at least 3 times the most there in the same hours of the 7 days before', '2026-12-08T00:12:50.000Z'],
+    ]);
+    expect(ex.without[0]!.reasons).toEqual([
+      'No news surge: 1 news-coded conflict event within 150 km in the 24 hours from 6 hours before the first aircraft, against at most 11 in any 24 hours of the 7 days before.',
+      'No researched conflict from UCDP is held.',
+    ]);
+    expect(JSON.stringify(delrio)).not.toMatch(/\b(fighter|bomber|exercise|operation|deploy)/i);
   });
 
   it('contacts nothing', () => {

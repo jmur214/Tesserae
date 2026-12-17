@@ -73,6 +73,7 @@ function Examined({ e }: { e: ApiFusionExamined }) {
           {plural(e.anchors, 'item')} examined, {plural(e.findings, 'finding')}
         </span>
       </div>
+      {e.anchors === 0 && e.idle && <p className={s.idle}>{e.idle}</p>}
       {e.reasons.length > 0 && (
         <ul className={s.reasons}>
           {e.reasons.map((r) => (
@@ -111,7 +112,7 @@ function Examined({ e }: { e: ApiFusionExamined }) {
 }
 
 function ReplayCard({ r }: { r: ApiReplay }) {
-  const reasons = r.examined.flatMap((e) => e.reasons).slice(0, 3);
+  const reasons = r.examined.flatMap((e) => [...(e.idle ? [e.idle] : []), ...e.reasons.map((x) => x.text)]).slice(0, 3);
   return (
     <article className={s.card}>
       <div className={s.cardHead}>
@@ -149,7 +150,7 @@ function ReplayCard({ r }: { r: ApiReplay }) {
       {r.findings.length === 0 && reasons.length > 0 && (
         <ul className={s.why}>
           {reasons.map((x) => (
-            <li key={x.text}>{x.text}</li>
+            <li key={x}>{x}</li>
           ))}
         </ul>
       )}

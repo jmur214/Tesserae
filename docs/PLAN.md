@@ -1742,6 +1742,76 @@ What the data is, measured before building:
   country, the aircraft by count, type and state of registry; never a
   mission or a purpose.
 
+**Built, part 3 (2026-12-17): military aircraft by address, two map layers
+and the rule "Military aircraft gathering", version 1.**
+
+- The archive day's reduction (military rule version 2) keeps the flagged
+  aircraft with their visits, beside its GNSS counts; the same capture
+  reads both. A new source, `adsb-mil`, reads adsb.lol's live list.
+- Map: "Military aircraft now" (rings, one per aircraft with a recent
+  position) and "Military aircraft, by day" (grey cells in 3 steps: 1 to
+  4, 5 to 19, 20 or more; tinted where any aircraft was heard). Both off at
+  first, neither raised in the brief on its own.
+- A rule that had nothing to examine says why, on the Fusion screen and on
+  a replay's card: for this rule, the most flagged aircraft any cell held
+  in six hours on the days examined, and where.
+- The archive source is now called "Aircraft archive, by day": it feeds
+  GNSS and military aircraft alike.
+
+**Results on captured history.**
+
+- **A weekly cycle.** Flagged aircraft kept per day, 1 to 15 December
+  2026: 2,751, 2,945, 2,646, 2,189, 872 (Saturday), 751, 2,199, 2,773,
+  2,889, 2,917, 2,487, 789 (Saturday), 672, 2,009, 2,716. Weekends carry
+  about a third of weekday traffic. Comparing with the most on any of the 7
+  days before, never the mean, keeps a Monday from looking like a gathering
+  after a quiet Sunday. 0 to 3 a day were left out for privacy.
+- **Thresholds set by how often the anchor starts on ordinary days**, over
+  8 to 15 December, before any replay was run: at least 5 aircraft and 3
+  times, about 6 a day; **at least 8 and 3 times, 10 cell-blocks in 8
+  days, in 9 groups**: trainers at Del Rio (12 against 1), four groups of
+  Pilatus PC-21s off south-east Spain and over the Gulf (9 to 11 against
+  1 to 3), mixed types over South Carolina, a group over Oklahoma, airliner types
+  flagged military off Florida (two touching cells, 8 and 13 against 2 and
+  3) and transports over the Ionian Sea (8 against 2); at least 10, 5; at
+  least 15 or 20, none. 8 and 3 it is: about one a day worldwide, enough to
+  look at, and none of them a coverage change. A separate Python script
+  and Tesserae agree on every count: 2,771 cell-blocks judged, 2,761 usual,
+  none put down to coverage. The scan over 15 days takes 41 ms.
+- **Bundled:** 9 days, 7 to 15 December (3.2 MB), so the 2 newest days
+  have their 7 days before. On 14 and 15 December, 796 cell-blocks held 8
+  or more flagged aircraft, 795 usual; the one left, over the Ionian Sea,
+  is examined, and no news surge can be judged: one 15-minute file of news
+  is bundled.
+- **The daily layer, 15 December**, checked by a separate script: 2,716
+  aircraft kept of 2,717 flagged, in 2,137 cells (1,382 with 1 to 4, 624
+  with 5 to 19, 131 with 20 or more), 5,830 cells with any aircraft heard.
+  The busiest, 133 over the Florida panhandle: T-6 trainers 71, AW119
+  helicopters 30, by the database's types.
+- **Replay, Russian drones over Poland, 9 to 10 September 2025: missed.**
+  Within 300 km of Lublin, 31, 24, 21, 18, 12, 9, 24, 21 and 17 flagged
+  aircraft a day from 2 to 10 September; that night only six were heard, by
+  their address blocks: an A330 registered in the Netherlands, a Saab 340
+  and a W-3 helicopter in Poland, a Gulfstream in Turkey (before the
+  incursion), an H-60 in the United States, and an A319 in Hungary on the
+  10th. The fighters that met
+  the drones were not heard. No cell held more than 5 in any six hours:
+  even at 3 aircraft the rule finds nothing unusual. News did surge, by a
+  separate count of GDELT rows within 150 km and 24 hours from 6 hours
+  before: Lublin 120 against at most 9 a day before, Warsaw 386 against at
+  most 63; Rzeszów 88 against 35, short of 3 times. A gathering seen in
+  aircraft that announce themselves is not how an air defence response
+  shows. Kept as a miss; the thresholds were not changed for it.
+- **Control, Del Rio, 8 December 2026: as expected.** Twelve trainers
+  (T-38 8, T-6 4) between 00:00 and 06:00 UTC against at most 1 before
+  start the rule; 1 news-coded event within 150 km against at most 11 a day
+  before, and no UCDP event held: no finding.
+- **What the rule can and cannot see.** It sees training surges, exercises
+  and deployments flown with transponders on, where volunteer receivers
+  listen. It cannot see what flies silent, and much of what matters does.
+  Its anchor is a signal to look at; a finding needs reported conflict
+  beside it.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

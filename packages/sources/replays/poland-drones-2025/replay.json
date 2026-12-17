@@ -1,0 +1,36 @@
+{
+ "id": "poland-drones-2025",
+ "title": "Russian drones over Poland, and the aircraft scrambled against them",
+ "summary": "From about 23:30 Polish time on 9 September 2025 (21:30 UTC), during a large Russian attack on Ukraine, Russian drones crossed into Polish airspace, most from Belarus. Polish and allied jets were scrambled and the drones judged a threat were shot down; Poland closed the airports at Rzeszów, Lublin, Warsaw Chopin and Modlin. Polish officials put the number of drones at 19 to 21.",
+ "reference": {
+  "label": "Al Jazeera: Polish and NATO forces scramble to shoot down Russian drones (10 September 2025)",
+  "url": "https://www.aljazeera.com/news/2025/9/10/poland-downs-drones-during-airspace-intrusion-as-russia-strikes-ukraine"
+ },
+ "time": "2025-09-09T21:30:00.000Z",
+ "place": "Eastern Poland, round Lublin",
+ "control": false,
+ "expected": [
+  "signals",
+  "published"
+ ],
+ "rule": "military-gathering",
+ "inputs": [],
+ "aircraft": {
+  "file": "adsb-near.json.gz",
+  "index": "adsb-files.json",
+  "from": "2025-09-02",
+  "to": "2025-09-10",
+  "lat": 51.25,
+  "lon": 22.57,
+  "km": 300
+ },
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2025-09-02T06:00:00.000Z",
+  "to": "2025-09-11T06:00:00.000Z",
+  "lat": 51.25,
+  "lon": 22.57,
+  "km": 300
+ }
+}

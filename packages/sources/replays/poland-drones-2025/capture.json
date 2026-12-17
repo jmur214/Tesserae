@@ -1,0 +1,33 @@
+{
+ "capturedAt": "2026-12-17T17:03:06.968Z",
+ "files": [
+  {
+   "file": "adsb-near.json.gz",
+   "url": "https://github.com/adsblol/globe_history_2025/releases/download/v2025.09.02-planes-readsb-prod-0/",
+   "bytes": 12563,
+   "sha256": "98956d2f6ed548aa5ebc04a46d065f129f8a6ebb439e6c9162c009064ff58340",
+   "obtainedAt": "2026-12-17T16:48:42.773Z"
+  },
+  {
+   "file": "adsb-files.json",
+   "url": "https://github.com/adsblol/globe_history_2025/releases/download/v2025.09.02-planes-readsb-prod-0/",
+   "bytes": 5763,
+   "sha256": "c11f0fd0aa907e474ee03ff1ceb4d3b9ed3d6a37cc00aa66e121a34c6c54e107",
+   "obtainedAt": "2026-12-17T16:48:42.773Z"
+  },
+  {
+   "file": "gdelt-near.tsv.gz",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 83090,
+   "sha256": "47983df989057a8fbda5d2e9b54b73fcdd6a82e48cd9604224a6b0fde0de7e8a",
+   "obtainedAt": "2026-12-17T17:03:06.967Z"
+  },
+  {
+   "file": "gdelt-files.json",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 224913,
+   "sha256": "a14931532b8137dae1d0f0ec5a4b4f2812d04a9ba1337fd840974f249b9a7891",
+   "obtainedAt": "2026-12-17T17:03:06.967Z"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "sourceId": "adsb-history",
+  "endpoint": "day",
+  "url": "https://github.com/adsblol/globe_history_2026/releases/download/v2026.12.10-planes-readsb-prod-0/",
+  "capturedAt": "2026-12-17T16:50:48.196Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "day.json@20261217T165048Z.gz",
+  "storedEncoding": "gzip",
+  "sha256": "1808a10602bd1e34a87f4499bb3f7b4480162f19387c5071c79decd60907a0a6",
+  "bytes": 2060974,
+  "truncation": null,
+  "dataTime": "2026-12-10T00:00:00.000Z",
+  "pastDay": "2026-12-10",
+  "notes": "Computed by Tesserae (rule 2, military aircraft rule 2) from v2026.12.10-planes-readsb-prod-0: 2 parts, 3.68 GB, 70,461 aircraft, 2,917 flagged as military and kept by address. The archive itself is not stored; its parts' SHA-256 are in the file. Read on a later date, for history."
+}

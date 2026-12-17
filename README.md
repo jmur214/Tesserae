@@ -34,9 +34,14 @@ controls. M8 is under way: its first module, the radar finder, puts on
 the map where Sentinel-1 heard radar interference over 30 days, and a fifth
 rule, "New radar interference", links interference new to a place with
 reported conflict there, tested on the strikes near Jammu in May 2025 and
-on a control by Haarlem. Then M7 and M9.
+on a control by Haarlem. Its second, military and government aircraft,
+maps aircraft adsb.lol's database flags as military, by their transponder
+address, now and over a whole day, and a sixth rule, "Military aircraft
+gathering", looks for more of them in one place than in the week before.
+It missed the drones over Poland in September 2025, and says why. Imagery
+is next, then M7 and M9.
 
-**The Brief** answers the main questions from 54 sources across cyber,
+**The Brief** answers the main questions from 55 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -180,6 +185,31 @@ Gulf. It says something transmitted there or near, never what.
 
 ![A cell over Donbas heard on all 15 passes in 30 days](docs/screenshots/m8/map-rfi-card-desktop.png)
 
+**Military aircraft** (two layers, off at first) are the aircraft
+adsb.lol's database flags as military: a flag its maintainers keep from
+public registers and reports, not a verdict. Each is known by its 24-bit
+ICAO address, and its state of registry is read from the ICAO block the
+address falls in, never from a callsign, which the crew sets and is shown
+only as broadcast. Aircraft whose owners joined the FAA's LADD or PIA
+privacy programmes are left out, even when flagged. "Military aircraft now"
+marks each flagged aircraft with a recent position in adsb.lol's live list
+(330 in the bundled list of 15:39 UTC on 17 December 2026; 87 more had no
+position and are counted, not drawn). "Military aircraft, by day" counts
+them per cell of about 120 km over a whole UTC day of the archive, in grey:
+a count of what flies, not a measure of anything wrong. On 15 December
+2026, 2,716 flagged aircraft in 2,137 cells; the busiest, 133 over the
+Florida panhandle, were mostly T-6 trainers (71) and AW119 helicopters (30),
+by the database's types. Each cell gives its
+six-hour counts, all aircraft heard there in the same hours, and the 7 days
+before. Blank is no data: only where volunteer receivers hear aircraft is
+tinted, and many military aircraft fly unheard, so every count is a floor.
+
+![Military-flagged aircraft per cell on 15 December 2026, in grey](docs/screenshots/m8/map-military-desktop.png)
+
+![The busiest cell: its six-hour counts, the week before, types and addresses](docs/screenshots/m8/map-military-card-desktop.png)
+
+![One aircraft in the live list: its address, the state its address block gives, and its callsign as broadcast](docs/screenshots/m8/map-military-live-desktop.png)
+
 **The Geo screen** shows, for each kind of signal, where it counts most:
 deaths in UCDP's researched conflict, GDELT's news-coded conflict, disaster
 alerts, internet outages as the brief raises them, and GNSS interference and
@@ -210,8 +240,9 @@ interference and aircraft measuring it, a seismic event typed as an
 explosion and a surge of news-coded conflict or thermal hotspots nearby, a
 fire new to its place seen from orbit with news, researched conflict or a
 seismic event beside it, a strong earthquake with an internet outage
-close by, and radar interference new to a place with a surge of news-coded
-conflict or researched conflict there. A finding lists every piece with its distance,
+close by, radar interference new to a place with a surge of news-coded
+conflict or researched conflict there, and more military-flagged aircraft
+in one place than in the week before with the same. A finding lists every piece with its distance,
 its time from the first, and what it was judged against, and says the
 pieces are consistent, never that one caused another. Kinds are counted
 once: GDACS computes its earthquake alert from the seismic reading, so the
@@ -248,7 +279,26 @@ what transmitted. Its control, new interference on the Dutch coast by
 Haarlem on 14 December 2026, had 3 news-coded events within 50 km, and makes
 no finding.
 
+The gathering rule starts from a cell and six-hour block where at least 8
+flagged aircraft were heard, and at least 3 times the most in the same cell
+and hours on any of the 7 days before; when other aircraft heard there rose
+as well, it is put down to a new receiver. Weekends carry about a third of
+weekday traffic, so the week before always holds both. Over 8 ordinary days
+of December 2026 the anchor started 9 times worldwide, about once a day:
+trainers at Del Rio, Pilatus PC-21s off south-east Spain and over the Gulf,
+and airliner and transport types off Florida and over the Ionian Sea. Its
+replay is the night Russian drones crossed into Poland, 9 to 10 September
+2025: by a separate count, news surged near Lublin (120 events against at
+most 9 a day), but the fighters that met the drones were not heard, and no
+cell within 300 km held more than 5 flagged aircraft in any six hours. The rule makes no finding, the card says
+"Not as expected" and why, and the thresholds were not changed to catch it.
+Its control, twelve trainers over Del Rio, Texas, on 8 December 2026
+against at most one before, starts the rule and makes no finding: 1
+news-coded event nearby against up to 11 a day before.
+
 ![The radar rule's replay near Jammu and its control, beside the earlier replays](docs/screenshots/m8/fusion-radar-replays-desktop.png)
+
+![The drones over Poland, missed and said why, beside the Del Rio control](docs/screenshots/m8/fusion-military-replays-desktop.png)
 
 ![New radar interference near Jammu: the cells new to Sentinel-1A, and the surge of news round them](docs/screenshots/m8/fusion-radar-replay-desktop.png)
 
