@@ -25,6 +25,11 @@ import type {
   ApiGnssArea,
   ApiGnssAreas,
   ApiImagery,
+  ApiLook,
+  ApiLookKm,
+  ApiLookScene,
+  ApiLookView,
+  ApiLooks,
   ApiItem,
   ApiLaunches,
   ApiMapLayer,
@@ -166,6 +171,44 @@ export const useFindings = () => useQuery({ queryKey: ['fusion', 'findings'], qu
 export const useReplays = () => useQuery({ queryKey: ['fusion', 'replays'], queryFn: () => get<ApiReplays>('/api/replays'), staleTime: Infinity });
 /** New scans are fetched every half hour; asking every five minutes finds each soon after. */
 export const useImagery = () => useQuery({ queryKey: ['imagery'], queryFn: () => get<ApiImagery>('/api/imagery'), refetchInterval: BRIEF_REFRESH });
+
+/* Sentinel-2 at a place */
+export const useLooks = () => useQuery({ queryKey: ['looks'], queryFn: () => get<ApiLooks>('/api/imagery/looks') });
+export const useStoredLook = (replayId: string | null) =>
+  useQuery({
+    queryKey: ['look', replayId],
+    queryFn: () => get<ApiLook>(`/api/imagery/looks/${encodeURIComponent(replayId!)}`),
+    enabled: !!replayId,
+    staleTime: Infinity,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
+  });
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+    credentials: 'same-origin',
+  });
+  const out = (await res.json().catch(() => null)) as (T & { message?: string }) | null;
+  if (!res.ok) throw new ApiError(res.status, out?.message ?? `${path} answered ${res.status}`);
+  return out!;
+}
+
+export interface LookAsk {
+  lat: number;
+  lon: number;
+  at: string | null;
+  km: ApiLookKm;
+  title: string | null;
+}
+
+/** Ask Sentinel-2's archive about a place, at a person's request. The server refuses offline and while local-only is on. */
+export const useLiveLook = () => useMutation({ mutationFn: (q: LookAsk) => postJson<ApiLook>('/api/imagery/look', q) });
+
+/** The picture of one more pass, at a person's request. */
+export const useLookView = () =>
+  useMutation({ mutationFn: (q: { scene: string; lat: number; lon: number; km: ApiLookKm }) => postJson<{ view: ApiLookView; scene: ApiLookScene }>('/api/imagery/look/view', q) });
 export const useGeo = () => useQuery({ queryKey: ['geo'], queryFn: () => get<ApiGeoOverview>('/api/geo'), refetchInterval: BRIEF_REFRESH });
 export const useCountry = (iso2: string | null) =>
   useQuery({
@@ -209,6 +252,7 @@ export function useLocalOnly() {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['privacy'] });
       void qc.invalidateQueries({ queryKey: ['investigate'] });
+      void qc.invalidateQueries({ queryKey: ['looks'] });
     },
   });
 }

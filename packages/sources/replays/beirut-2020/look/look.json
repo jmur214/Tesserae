@@ -1,0 +1,18 @@
+{
+  "replayId": "beirut-2020",
+  "title": "Beirut port explosion",
+  "placeName": "Beirut, Lebanon",
+  "place": {
+    "lat": 33.901,
+    "lon": 35.519
+  },
+  "at": "2020-08-04T15:08:18.000Z",
+  "km": 5,
+  "capturedAt": "2026-12-17T19:45:05.758Z",
+  "requests": 27,
+  "bytesRead": 9368025,
+  "views": {
+    "S2A_36SYC_20200724_1_L2A": "S2A_36SYC_20200724_1_L2A-5km.png",
+    "S2B_36SYC_20200808_1_L2A": "S2B_36SYC_20200808_1_L2A-5km.png"
+  }
+}

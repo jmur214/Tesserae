@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "sentinel2-look",
+  "endpoint": "scenes",
+  "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/?list-type=2&delimiter=/&prefix=sentinel-s2-l2a-cogs/40/R/DR/2025/4/",
+  "capturedAt": "2026-12-17T19:23:24.690Z",
+  "serverDate": "2026-12-17T19:23:25.000Z",
+  "httpStatus": 200,
+  "contentType": "application/xml",
+  "lastModified": null,
+  "route": "direct",
+  "file": "scenes-40RDR-2025-04.xml",
+  "storedEncoding": "identity",
+  "sha256": "dbb54723a90085ce91ae38423393b9e76b9c0924312c2ac2fbcecc446f862d5e",
+  "bytes": 1192,
+  "truncation": null,
+  "dataTime": "2025-04-27T00:00:00.000Z"
+}

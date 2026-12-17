@@ -1,0 +1,19 @@
+{
+  "replayId": "bandar-abbas-2025",
+  "title": "Shahid Rajaee port explosion and fire",
+  "placeName": "Shahid Rajaee port, Bandar Abbas, Iran",
+  "place": {
+    "lat": 27.12,
+    "lon": 56.07
+  },
+  "at": "2025-04-26T22:56:00.000Z",
+  "km": 5,
+  "capturedAt": "2026-12-17T19:44:59.563Z",
+  "requests": 25,
+  "bytesRead": 18380049,
+  "views": {
+    "S2C_40RDR_20250422_0_L2A": "S2C_40RDR_20250422_0_L2A-5km.png",
+    "S2B_40RDR_20250427_0_L2A": "S2B_40RDR_20250427_0_L2A-5km.png",
+    "S2C_40RDR_20250502_0_L2A": "S2C_40RDR_20250502_0_L2A-5km.png"
+  }
+}

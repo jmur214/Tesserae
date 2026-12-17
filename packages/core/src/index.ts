@@ -5,3 +5,4 @@ export * from './time';
 export type * from './api';
 export * from './net';
 export * from './geostationary';
+export * from './utm';

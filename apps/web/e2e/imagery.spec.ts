@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { type ApiImagery, kelvinOfCode, pixelToLatLon, wrapLon } from '@tesserae/core';
+import { type ApiImagery, type ApiLook, fromUtm, kelvinOfCode, pixelToLatLon, utmOfEpsg, wrapLon } from '@tesserae/core';
 import { geoEqualEarth } from 'd3-geo';
 import { decodePng } from '../../../packages/sources/src/formats/png';
 import { codeAt } from '../src/imagery/raster';
@@ -154,6 +154,103 @@ test.describe('imagery', () => {
     // The list view says the picture is on the map only.
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Clouds now (infrared)' })).toContainText('A picture, so it is on the map only');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('Sentinel-2 up close: Shahid Rajaee before and after, as stored with the replay', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    const look = (await (await page.request.get('/api/imagery/looks/bandar-abbas-2025')).json()) as ApiLook;
+    await page.goto('/imagery');
+    const close = page.getByRole('region', { name: 'Up close, from Sentinel-2' });
+    await expect(close).toContainText('The app is offline, so only the looks stored with the replays can be opened.');
+    await expect(close.getByRole('link')).toHaveText([/^Shahid Rajaee port/, /^Toropets/, /^Beirut/, 'Look at a place']);
+    await close.getByRole('link', { name: /^Shahid Rajaee port/ }).click();
+    await expect(page).toHaveURL(/\/imagery\/place\?replay=bandar-abbas-2025$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shahid Rajaee port, Bandar Abbas, Iran');
+    await expect(page.getByText('Shahid Rajaee port explosion and fire: before and after the finding, 26 Apr 2025 22:56 UTC.')).toBeVisible();
+    await expect(page.getByText(/^Sample/).first()).toBeVisible();
+
+    const figures = page.getByRole('figure');
+    await expect(figures).toHaveCount(3);
+    await expect(figures.locator('span').filter({ hasText: /^(Before|First pass after|First clear pass after)$/ })).toHaveText(['Before', 'First pass after', 'First clear pass after']);
+    const pictures = page.getByRole('img', { name: /^Sentinel-2 true colour, 5 km across/ });
+    await expect(pictures).toHaveCount(3);
+    for (const img of await pictures.all()) await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(512);
+    // The two-second check: the pictures are on the first screen.
+    if (!phone) expect((await pictures.first().boundingBox())!.y).toBeLessThan(page.viewportSize()!.height - 200);
+    await expect(figures.nth(1)).toContainText('ESA’s classification calls >99.9% of the view cloud or shadow. It often calls smoke, dust and haze cloud: look at the picture.');
+    await expect(figures.nth(0)).toContainText('Clear by ESA’s classification');
+
+    // A point on the first picture, read on every picture at once, against the same grid worked out here.
+    const v = look.picks[0]!.view!;
+    const [px, py] = [120, 380];
+    const ll = fromUtm({ ...utmOfEpsg(v.epsg)!, easting: v.originX + px * v.pixelM, northing: v.originY - py * v.pixelM });
+    const fine = (lat: number, lon: number) => `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'W'}`;
+    const frame = (await pictures.first().boundingBox())!;
+    const position = { x: (px / 512) * frame.width, y: (py / 512) * frame.height };
+    if (phone) await pictures.first().tap({ position });
+    else await page.mouse.move(frame.x + position.x, frame.y + position.y);
+    await expect(page.getByText(fine(ll.lat, ll.lon))).toBeVisible();
+    await expect(page.getByText(/km from the marked place/)).toBeVisible();
+    for (const f of await figures.all()) await expect(f.locator('svg line')).toHaveCount(2);
+
+    // Brighten changes only how the pictures are shown.
+    await page.getByLabel(/Brighten/).check();
+    expect(await pictures.first().evaluate((el) => getComputedStyle(el).filter)).toContain('brightness');
+    await page.getByLabel(/Brighten/).uncheck();
+
+    const passes = page.getByRole('region', { name: 'Passes read' });
+    await expect(passes.getByRole('listitem')).toHaveCount(4);
+    await expect(passes.getByRole('listitem').nth(1)).toContainText('The finding');
+    await expect(passes).toContainText('Pictures of other passes can be made only when the archive can be asked.');
+    const about = page.getByRole('complementary', { name: 'About these pictures' });
+    await expect(about).toContainText('40RDR, on UTM zone 40N (EPSG 32640)');
+    await expect(about).toContainText('5 km across, 512 by 512 pixels of 10 m');
+    await expect(about).toContainText('25 requests, 18 MB, when captured');
+    await expect(about).toContainText('Contains modified Copernicus Sentinel data 2025, processed by ESA');
+    await about.getByText(/^How to read them/).click();
+    await expect(about).toContainText('It often calls smoke, dust, haze and bright ground cloud');
+    if (phone) await pictures.first().scrollIntoViewIfNeeded();
+    else {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const box = (await pictures.first().boundingBox())!;
+      await page.mouse.move(box.x + position.x, box.y + position.y);
+      await expect(page.getByText(fine(ll.lat, ll.lon))).toBeVisible();
+    }
+    await shot8(page, 'look', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('from a replayed finding to its pictures; a live look is not asked offline', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/fusion');
+    const replays = page.getByRole('region', { name: 'Replays and controls' });
+    const toropets = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Toropets/ }) });
+    await toropets.getByRole('button', { name: /Well corroborated \(3 kinds\)/ }).click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByRole('heading', { name: 'From orbit' })).toBeVisible();
+    await panel.getByRole('link', { name: 'Sentinel-2 before and after' }).click();
+    await expect(page).toHaveURL(/\/imagery\/place\?replay=toropets-2024$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toropets, Tver region, Russia');
+    await expect(page.getByRole('img', { name: /^Sentinel-2 true colour, 10 km across/ })).toHaveCount(2);
+    const passes = page.getByRole('region', { name: 'Passes read' });
+    // The pass that missed 11% of the view, where ESA marked pixels defective, is not shown.
+    await expect(passes.getByRole('listitem').filter({ hasText: '16 September 2024' })).toContainText('saw 89% of the view');
+    await expect(passes.getByRole('listitem').filter({ hasText: '18 September 2024' })).toContainText('missed the view');
+    await shot8(page, 'look-toropets', info.project.name);
+
+    await page.goto('/imagery/place?lat=27.12&lon=56.07&km=5');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('A place, up close');
+    const form = page.getByRole('form', { name: 'Look at a place' });
+    await expect(form.getByLabel('Latitude')).toHaveValue('27.12');
+    await expect(form.getByRole('button', { name: 'Look' })).toBeDisabled();
+    await expect(form).toContainText('The app is running offline, so the archive cannot be asked.');
+    await expect(page.getByRole('region', { name: 'Stored looks, from the replays' }).getByRole('link')).toHaveCount(3);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

@@ -15,6 +15,7 @@
   "signatures"
  ],
  "rule": "fire",
+ "look": { "km": 10 },
  "inputs": [
   {
    "sourceId": "emsc",

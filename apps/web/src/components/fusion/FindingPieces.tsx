@@ -5,6 +5,7 @@
  */
 import { EVIDENCE_KIND_LABEL, type ApiFinding, type ApiFusionPiece, type EvidenceKind } from '@tesserae/core';
 import { ExternalLink } from 'lucide-react';
+import { useLooks } from '../../api';
 import { Link, setParam } from '../../router';
 import { Basis } from '../Basis';
 import { TimeText } from '../TimeText';
@@ -122,6 +123,35 @@ export function FindingPieces({ f }: { f: ApiFinding }) {
   );
 }
 
+/**
+ * A link to Sentinel-2's pictures of the place, before and after: the look
+ * stored with a replay where there is one; otherwise the place, which the
+ * look page asks the archive about only when the person presses Look.
+ */
+function FromOrbit({ f }: { f: ApiFinding }) {
+  const looks = useLooks();
+  const replayId = f.id.startsWith('replay:') ? f.id.split(':')[1]! : null;
+  const stored = replayId ? looks.data?.stored.find((x) => x.replayId === replayId) : undefined;
+  if (replayId && !stored) return null;
+  const live = `/imagery/place?lat=${f.location.lat.toFixed(5)}&lon=${f.location.lon.toFixed(5)}&at=${encodeURIComponent(f.time)}&km=5&title=${encodeURIComponent(f.headline)}`;
+  return (
+    <section>
+      <h3 className={s.detailTitle}>From orbit</h3>
+      <p className={s.faint}>
+        {stored ? (
+          <>
+            <Link to={`/imagery/place?replay=${stored.replayId}`}>Sentinel-2 before and after</Link>: the pictures stored with this replay, {stored.km} km across.
+          </>
+        ) : (
+          <>
+            <Link to={live}>Look from Sentinel-2</Link>: pictures of the place before and after, from the open archive, asked only when you press Look.
+          </>
+        )}
+      </p>
+    </section>
+  );
+}
+
 /** The whole finding, for the detail panel. */
 export function FindingDetail({ f }: { f: ApiFinding }) {
   const replayed = f.id.startsWith('replay:');
@@ -136,6 +166,7 @@ export function FindingDetail({ f }: { f: ApiFinding }) {
         <h3 className={s.detailTitle}>How the pieces were linked</h3>
         <FindingPieces f={f} />
       </section>
+      <FromOrbit f={f} />
       <section>
         <h3 className={s.detailTitle}>Rule</h3>
         <p className={s.faint}>

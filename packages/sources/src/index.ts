@@ -22,6 +22,36 @@ export type { GdacsRecord } from './catalog/gdacs';
 export type { GdeltEvent, GdeltFile } from './catalog/gdelt';
 export type { IrGrid, IrMeta, IrRecord, IrStats } from './catalog/geo-ir';
 export { IR_KEEP_IMAGES, IR_REDUCTION, IR_TEXT_KEY, checkAgainstStated, clearOffEarth, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid, statsOf } from './catalog/geo-ir';
-export { decodePng, encodeGreyPng, readPngHeader } from './formats/png';
+export { decodePng, encodeGreyPng, encodePng, readPngHeader } from './formats/png';
+export { TiffNeedsMore, decodeTile, parseTiffHeader, readTiffHeader, readWindow, type ReadRange, type TiffHeader, type TiffImage } from './formats/tiff';
+export type { S2Cover, S2Pick, S2Role, S2Reader, S2SceneName, S2SceneOverView, S2TileInfo, S2ViewKm, S2ViewMeta, S2ViewPlace } from './catalog/sentinel2';
+export {
+  S2_CLEAR_DATA,
+  S2_CLEAR_OBSCURED,
+  S2_CREDIT,
+  S2_HOST,
+  S2_TEXT_KEY,
+  S2_VIEWS,
+  S2_VIEW_PIXELS,
+  SCL_CLASSES,
+  chooseScenes,
+  findTile,
+  isClear,
+  isViewKm,
+  listingUrl,
+  monthsBetween,
+  onePerPass,
+  parseListing,
+  parseSceneName,
+  parseTileInfo,
+  sawView,
+  sceneCover,
+  sceneOverView,
+  scenesIn,
+  sceneFolder,
+  tileFolder,
+  trueColourView,
+  viewPlace,
+} from './catalog/sentinel2';
 export type { Png } from './formats/png';
 export { unzip } from './formats';

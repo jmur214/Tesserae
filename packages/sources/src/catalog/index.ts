@@ -35,6 +35,7 @@ import { emsc } from './emsc';
 import { firms } from './firms';
 import { sentinel1Rfi } from './sentinel1-rfi';
 import { goesEastIr, goesWestIr, himawariIr } from './geo-ir';
+import { sentinel2Look } from './sentinel2';
 
 /** Every registered source, in the order the Sources page lists them. */
 export const SOURCES: DefinedSource[] = [
@@ -87,6 +88,7 @@ export const SOURCES: DefinedSource[] = [
   goesEastIr,
   goesWestIr,
   himawariIr,
+  sentinel2Look,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -100,6 +102,7 @@ export {
   goesEastIr,
   goesWestIr,
   himawariIr,
+  sentinel2Look,
   emsc,
   firms,
   sentinel1Rfi,

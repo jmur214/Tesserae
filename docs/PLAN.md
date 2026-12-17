@@ -1532,8 +1532,8 @@ environment's network reaches today, then what fusion gains most:
    RTL-SDR. Measured that day: GOES-East, GOES-West and Himawari-9 full-disk
    images every 10 minutes on AWS (24 MB for one infrared band; 368 MB for
    all sixteen), and
-   Sentinel-2 true-colour tiles (about 4 MB, cloud-optimised, so a crop
-   reads only its part) are reachable; NASA's daily global imagery (GIBS)
+   Sentinel-2 true-colour tiles (200 to 320 MB each, cloud-optimised, so
+   a crop reads only its part: 2 to 6 MB) are reachable; NASA's daily global imagery (GIBS)
    and the Sentinel-2 search service are not yet allowed. Meteosat, for
    Europe, Africa and the Middle East, needs the EUMETSAT account you have
    made: its Data Store key pair, kept as `EUMETSAT_CONSUMER_KEY` and
@@ -1891,12 +1891,55 @@ the ledger.
    the place when they passed: a reason absence was not evidence. The
    replays with fires (Bandar Abbas, Toropets) are in the Meteosat gap, so
    this waits for Meteosat.
-4. **Sentinel-2 latest look.** For a place: the newest scenes over its
-   10 km by 10 km tile, with ESA's cloud cover for each, and a true-colour
-   crop read by range requests from the cloud-optimised file (about 4 MB a
-   tile, of which a crop reads a fraction). Before and after for a
-   finding's place. The search service is not yet allowed, so scenes are
-   listed from the bucket's folders.
+4. **Sentinel-2 latest look.** Designed 2026-12-17, after reading the
+   open archive (the `sentinel-cogs` bucket on AWS, Element 84's
+   cloud-optimised copy of ESA's level-2A products):
+   - **Tiles.** Sentinel-2 cuts the Earth into tiles of 109.8 km square on
+     the UTM grid, named by the military grid (MGRS): `40RDR` holds
+     Shahid Rajaee port. A place's tile is computed, then confirmed by
+     listing the bucket's folder for it; the tile's own file gives its
+     exact corner, which is not always a round number.
+   - **Scenes.** Folders are listed by month (`…/40/R/DR/2025/4/`). Each
+     scene's `tileinfo_metadata.json` (1 KB) gives the crossing time and
+     the share of the tile with data. Its cloud figure read 0.0 for every
+     scene tried, cloudy ones included, so it is not used. Instead, ESA's
+     scene classification (`SCL.tif`, 20 m, about 10 KB a block) is read
+     over the view itself: the share of the view with data, and the share
+     under cloud, thin cirrus or cloud shadow. Two products of the same
+     pass (a reprocessing, or a pass split in two) are shown once: the one
+     with more data over the view, then the newer processing.
+   - **Picture.** The true-colour file (`TCI.tif`, 200 to 320 MB a tile)
+     is tiled in 1,024-pixel blocks with overviews at 20, 40 and 80 m. A
+     view reads the file's header (64 KB) and the one to four blocks it
+     needs: 2 to 6 MB at 10 m (a busy port compresses poorly), about
+     1.7 MB at 20 m. Views are 5.12 km across at 10 m, 10.24 km
+     at 20 m and 20.48 km at 40 m, all 512 pixels square, centred on the
+     place, kept north-up on the UTM grid (the angle to true north is
+     stated). Colours are ESA's; a "brighten" switch changes only the
+     display, and says so. Where a scene has no data the view is hatched.
+   - **Choosing.** A scene is clear over the view when it has data for at
+     least 98% of it and cloud or shadow over at most 5%. At a time (a
+     finding's): the newest clear scene before it; the first scene after
+     it that saw the view, whatever the classification says, since it
+     calls smoke cloud; and the first clear scene after, if later.
+     Without a time: the newest clear scene and the clear one before it.
+     If none is clear, the least obscured, saying so.
+   - **Privacy.** Reading the bucket tells Amazon Web Services which tile,
+     and which blocks of it, are read: roughly which place is looked at.
+     It is a lookup service: asked only when a person asks, never while
+     local-only is on, and shown, not stored (kept in memory for the
+     session).
+   - **Without the internet.** The replays with a visible event (Beirut
+     2020, Toropets 2024, Bandar Abbas 2025) carry a stored look, before
+     and after, made by the same code from the bucket and marked as
+     stored. The listings, tile information and classification blocks are
+     kept as captured; the pictures are kept as the 512-pixel crops the
+     code made from them, with the SHA-256 of every block read.
+   - **Checked independently.** UTM and grid letters against pyproj and
+     the `mgrs` library; block decoding against tifffile, from the same
+     bytes.
+   - **Credit.** "Contains modified Copernicus Sentinel data [year]",
+     processed by ESA, read from the open archive on AWS.
 
 **Honesty, specifically.**
 
@@ -1957,6 +2000,33 @@ and the cloud layer.** Steps (1) and (2).
   satellite sees is dotted and labelled, distinct from the hatch of
   disputed areas.
 - Next: (3), then (4).
+
+**Built, part 5 (2026-12-17): Sentinel-2 at a place.** Step (3).
+
+- Source `sentinel2-look`, a lookup service. A TIFF reader for the
+  archive's files (classic and BigTIFF, Deflate, horizontal differencing,
+  tiled, with their GeoTIFF position) and UTM with the military grid in
+  `core`. Checked against tifffile from the same bytes (every decoded
+  block identical) and against pyproj and `mgrs` at 400 places (under a
+  micrometre).
+- The read is cut short: before a time, passes are read newest first until
+  a clear one; after, oldest first until a clear one; at most six each
+  side. Within a day the later product is read first. Bandar Abbas read 25
+  requests and 18 MB for three pictures; Toropets, at 20 m, 27 requests
+  and 4 MB.
+- Two traps found in testing changed the rule. The classification called
+  the smoke over Shahid Rajaee 99.9% cloud, so the first pass after is
+  shown whatever it says. At Toropets on 16 September 2024 it called an
+  11% stripe seen that is black in the picture (class 1, defective), so
+  defective pixels count as not seen and that pass is passed over.
+- The look page, as designed: pictures side by side (stacked on a phone),
+  the place ringed, a 1, 2 or 4 km scale bar, the angle to true north, the
+  pointer read on every picture at once (kept in view on a phone), the
+  passes read in time order with the finding among them, and the notes.
+  Offline it shows the three stored looks; live, another pass can be shown
+  beside the chosen ones, and the width changed. A finding's detail panel
+  links to its look.
+- Next: (4).
 
 ### M9 · What's mine, analyst summary, public demo
 

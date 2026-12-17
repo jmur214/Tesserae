@@ -1794,3 +1794,115 @@ export interface ApiImagery {
   /** How to read the images: what the temperature means, its limits. */
   notes: string[];
 }
+
+/** Sentinel-2 view widths, in km as named: 5.12, 10.24 and 20.48 km across, all 512 pixels. */
+export type ApiLookKm = 5 | 10 | 20;
+
+/** One Sentinel-2 pass over a place, as its scene classification saw the view. */
+export interface ApiLookScene {
+  id: string;
+  satellite: string;
+  tile: string;
+  /** When the satellite crossed the tile, UTC. */
+  time: string;
+  product: string;
+  baseline: string | null;
+  /** Share of the whole tile with data (ESA's figure). */
+  tileData: number;
+  /** Share of the view with data. */
+  data: number;
+  /** Share of what was seen under cloud, thin cirrus or cloud shadow. */
+  obscured: number;
+  cloud: number;
+  cirrus: number;
+  shadow: number;
+  snow: number;
+  /** Data over at least 98% of the view, and at most 5% of it obscured. */
+  clear: boolean;
+}
+
+/** A picture made for one pass: where it lies, so a pointer can be read. */
+export interface ApiLookView {
+  scene: string;
+  km: ApiLookKm;
+  /** The PNG, served by this app. */
+  url: string;
+  size: number;
+  pixelM: number;
+  epsg: number;
+  originX: number;
+  originY: number;
+  /** The place, in the picture's pixels from its top-left corner. */
+  placePx: { x: number; y: number };
+  /** True north is this many degrees anticlockwise of straight up. */
+  convergence: number;
+  /** Share of the picture with no data. */
+  noData: number;
+  /** Bytes read from the archive for it. */
+  bytesRead: number;
+}
+
+/**
+ * Why a pass is shown. At a time: the newest clear pass before it, the first
+ * pass after it that saw the place (whatever the classification says: smoke
+ * is often classified as cloud), and the first clear pass after if later.
+ * Without a time: the newest clear pass and the clear one before it.
+ */
+export type ApiLookRole = 'before' | 'after' | 'clear-after' | 'newest' | 'earlier';
+
+export interface ApiLookPick {
+  role: ApiLookRole;
+  scene: string;
+  /** Whether the pass is clear over the view; a pick that is not stands in for want of a clear one, or is the first pass after. */
+  clear: boolean;
+  view: ApiLookView | null;
+}
+
+/** A place seen by Sentinel-2: the passes read and the two chosen. */
+export interface ApiLook {
+  place: { lat: number; lon: number };
+  /** The time the look is about (a finding's); null for the newest. */
+  at: string | null;
+  km: ApiLookKm;
+  /** What is being looked at, where known: a replay's or finding's title. */
+  title: string | null;
+  mode: ApiMode;
+  /** Stored with a replay: which one. */
+  stored: { replayId: string; capturedAt: string } | null;
+  tile: string | null;
+  /** Passes read, newest first. */
+  scenes: ApiLookScene[];
+  /** Passes listed in the months looked at but not read, because a clear one was found first. */
+  unread: number;
+  /** The passes shown, in time order. */
+  picks: ApiLookPick[];
+  /** Widths that can be shown: every width live, only those stored otherwise. */
+  widths: ApiLookKm[];
+  obtainedAt: string;
+  requests: number;
+  bytesRead: number;
+  /** Why there is nothing to show, in words; null when there is. */
+  missing: string | null;
+  notes: string[];
+  credit: string;
+}
+
+/** A stored look, for the list of examples. */
+export interface ApiLookStored {
+  replayId: string;
+  title: string;
+  place: { lat: number; lon: number };
+  placeName: string;
+  at: string;
+  km: ApiLookKm;
+  /** The picture after the event, for a thumbnail. */
+  thumbnail: string | null;
+}
+
+/** The looks stored with the replays, and whether the archive can be asked now. */
+export interface ApiLooks {
+  stored: ApiLookStored[];
+  live: 'available' | 'local-only' | 'offline';
+  /** What the archive's host learns from a live look. */
+  learns: string;
+}

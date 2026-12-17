@@ -42,9 +42,10 @@ It missed the drones over Poland in September 2025, and says why. Its
 third, imagery, shows the Earth in infrared now from three weather
 satellites, GOES-West, GOES-East and Himawari, read from NOAA's open copies
 on AWS, with the temperature under the pointer and a cloud layer on the
-map. Sentinel-2 views of a place, Meteosat over Europe and Africa (which
-needs a free EUMETSAT key) and pictures from your own receiver are next,
-then M7 and M9.
+map, and Sentinel-2's true-colour pictures of a place before and after a
+finding, read from ESA's open archive on AWS a few megabytes at a time.
+Meteosat over Europe and Africa (which needs a free EUMETSAT key) and
+pictures from your own receiver are next, then M7 and M9.
 
 **The Brief** answers the main questions from 55 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -235,7 +236,28 @@ labelled as seen by none of them until Meteosat is added. Each satellite's
 part is labelled with its scan time, and hovering gives the temperature and
 the satellite it came from.
 
+**Up close, from Sentinel-2.** A place before and after a time, in true
+colour, 5 to 20 km across at 10 to 40 m a pixel, side by side (stacked on a
+phone). The tile over the place is worked out on the UTM grid and confirmed
+by listing ESA's open archive; each pass's scene classification is read
+over the view to find how much of it the pass saw and how much was cloud or
+shadow; and only the blocks of the 200 to 320 MB picture that the view
+needs are read, 2 to 6 MB a picture. Shown: the newest clear pass before, the first
+pass after that saw the place, whatever the classification says, because
+it calls smoke cloud (99.9% of the view at Shahid Rajaee the morning after
+the explosion, with the port visible under the plume), and the first clear
+pass after. The place is marked, the pointer reads latitude and longitude
+on every picture at once, and the passes read are listed with what the
+classification says of each. Looking is a lookup: asked only when you press
+Look, never while local-only is on, and Amazon Web Services, which hosts
+the archive, learns roughly which place. Offline, the Beirut, Toropets and
+Shahid Rajaee replays carry stored looks, made by the same code from the
+captured bytes. Reading the files was checked against tifffile, and the
+grid against pyproj and the `mgrs` library.
+
 ![The Earth in infrared from GOES-West, with the temperature and place under the pointer](docs/screenshots/m8/imagery-desktop.png)
+
+![Shahid Rajaee port from Sentinel-2: before, the morning after under smoke, and the first clear pass after](docs/screenshots/m8/look-desktop.png)
 
 ![Clouds now on the map: three satellites, each part's scan time, and the gap over Europe and Africa](docs/screenshots/m8/map-clouds-desktop.png)
 
@@ -441,7 +463,10 @@ are listed in [assets/ASSETS.md](assets/ASSETS.md).
 Satellite imagery: GOES-R series data from NOAA, and Himawari-9 data from
 the Japan Meteorological Agency, both through the NOAA Open Data
 Dissemination Program. Tesserae averages and recodes them: what it shows is
-not the original data, and is not endorsed by NOAA or JMA.
+not the original data, and is not endorsed by NOAA or JMA. Pictures from
+Sentinel-2 contain modified Copernicus Sentinel data (2020 to 2025 in the
+stored looks), processed by ESA, read from Element 84's cloud-optimised
+archive on AWS.
 
 Two libraries read the imagery files. [h5wasm](https://github.com/usnistgov/h5wasm)
 reads GOES's HDF5 files; it is software developed at the National Institute

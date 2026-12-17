@@ -1,3 +1,5 @@
+// The server and analysis typecheck this file from their own projects, which do not hold the package’s declarations.
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../seek-bzip.d.ts" />
 /**
  * Clouds now, in infrared, from three geostationary satellites on AWS:

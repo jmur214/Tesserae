@@ -55,7 +55,8 @@ import { memoryStores } from './db';
 import { createGateway } from './gateway';
 import { StoreReader } from './reader';
 import { GEO } from './fusion';
-import { captureReplay, refillReplay, replayIds, runReplay } from './replays';
+import { captureLook } from './look';
+import { REPLAYS_DIR, captureReplay, refillReplay, replayIds, runReplay } from './replays';
 import { reposFor } from './repos';
 
 loadDotEnv();
@@ -440,6 +441,32 @@ async function cmdReplayCapture() {
   }
 }
 
+/**
+ * Capture the Sentinel-2 look stored with a replay: at its first finding's
+ * place and time, at the width its replay.json names under "look". Asks
+ * the archive (a lookup service) on purpose, about the replay's place only.
+ */
+async function cmdLookCapture() {
+  const target = args[0];
+  if (!target) throw new Error('usage: look-capture <id|all>');
+  const gateway = createGateway();
+  gateway.setLocalOnly(false);
+  for (const id of target === 'all' ? replayIds() : [target]) {
+    const spec = JSON.parse(readFileSync(join(REPLAYS_DIR, id, 'replay.json'), 'utf8')) as { title: string; place: string; look?: { km: 5 | 10 | 20 } };
+    if (!spec.look) {
+      if (target !== 'all') console.log(`${id}: its replay.json asks for no look`);
+      continue;
+    }
+    const f = runReplay(id, GEO).findings[0];
+    if (!f?.location) {
+      console.log(`${id}: no finding with a place to look at`);
+      continue;
+    }
+    console.log(`${id}: ${f.location.lat}, ${f.location.lon} at ${f.time}, ${spec.look.km} km`);
+    await captureLook(gateway, { replayId: id, title: spec.title, placeName: spec.place, place: f.location, at: f.time, km: spec.look.km }, REPLAYS_DIR, (line) => console.log(line));
+  }
+}
+
 /** Run one fusion replay, or all, from the files captured for it: nothing is fetched. */
 function cmdReplay() {
   const target = args[0];
@@ -470,6 +497,7 @@ const commands: Record<string, () => unknown> = {
   check: cmdCheck,
   shapes: cmdShapes,
   'replay-capture': cmdReplayCapture,
+  'look-capture': cmdLookCapture,
 };
 
 const run = command ? commands[command] : undefined;

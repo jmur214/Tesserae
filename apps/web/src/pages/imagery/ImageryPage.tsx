@@ -5,10 +5,10 @@
  * loop; and the page says what the picture can and cannot tell.
  */
 import type { ApiImagery, ApiImageryFrame, ApiImagerySatellite } from '@tesserae/core';
-import { MOSAIC_MAX_ZENITH, kelvinOfCode, parallaxKm, pixelToLatLon, viewZenith, wrapLon } from '@tesserae/core';
+import { MOSAIC_MAX_ZENITH, kelvinOfCode, parallaxKm, pixelToLatLon, viewZenith } from '@tesserae/core';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useBasemap, useImagery } from '../../api';
+import { useBasemap, useImagery, useLooks } from '../../api';
 import { Basis } from '../../components/Basis';
 import { ModeBadge } from '../../components/ModeBadge';
 import { TimeText } from '../../components/TimeText';
@@ -20,6 +20,8 @@ import { Link, setParam, useLocation } from '../../router';
 import { formatTime } from '../../time';
 import p from '../Page.module.css';
 import { Disc, type Reading } from './Disc';
+import { place } from './place';
+import { StoredLooks } from './StoredLooks';
 import { COLD_K, WARM_K } from './stretch';
 import s from './Imagery.module.css';
 
@@ -29,10 +31,6 @@ const celsius = (k: number) => {
   return `${c < 0 ? '−' : ''}${Math.abs(c)} °C`;
 };
 const kelvin = (k: number) => `${Math.round(k)} K`;
-export const place = (lat: number, lon: number) => {
-  const w = wrapLon(lon);
-  return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(w).toFixed(2)}° ${w >= 0 ? 'E' : 'W'}`;
-};
 
 function ReadingBox({ reading, sat }: { reading: Reading | null; sat: ApiImagerySatellite }) {
   if (!reading)
@@ -203,6 +201,7 @@ function Lead({ data }: { data: ApiImagery }) {
 export default function ImageryPage() {
   const q = useImagery();
   const basemap = useBasemap();
+  const looks = useLooks();
   const asked = useLocation().search.get('sat');
   const sats = q.data?.satellites ?? [];
   const sat = sats.find((x) => x.sourceId === asked) ?? sats[0] ?? null;
@@ -312,6 +311,24 @@ export default function ImageryPage() {
           </section>
         </>
       )}
+
+      <section className={s.close} aria-labelledby="up-close">
+        <h2 id="up-close" className={p.sectionTitle}>
+          Up close, from Sentinel-2
+        </h2>
+        <p className={p.muted}>
+          A place before and after a time, 5 to 20 km across at 10 to 40 m a pixel, in true colour: ESA’s pictures, read from the open archive only for the few kilometres asked.{' '}
+          {looks.data?.live === 'available'
+            ? 'Look at any place, or open a look stored with a replay.'
+            : looks.data?.live === 'local-only'
+              ? 'Local only is on, so only the looks stored with the replays can be opened.'
+              : 'The app is offline, so only the looks stored with the replays can be opened.'}
+        </p>
+        <StoredLooks looks={looks.data} />
+        <p>
+          <Link to="/imagery/place">Look at a place</Link>
+        </p>
+      </section>
     </div>
   );
 }

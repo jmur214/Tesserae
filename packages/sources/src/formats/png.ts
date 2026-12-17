@@ -1,6 +1,6 @@
 /**
- * PNG, written and read without a library: 8-bit greyscale out (the stored
- * infrared images), any 8-bit non-palette image in. Text chunks carry the
+ * PNG, written and read without a library: any 8-bit non-palette image,
+ * out (the stored infrared images, the Sentinel-2 views) and in. Text chunks carry the
  * metadata, so an image file is its own whole record.
  */
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -44,16 +44,30 @@ const paeth = (a: number, b: number, c: number) => {
  * filters on infrared discs, within 2%), with UTF-8 text chunks.
  */
 export function encodeGreyPng(width: number, height: number, pixels: Uint8Array, text: Record<string, string> = {}): Uint8Array {
-  if (pixels.length !== width * height) throw new Error(`png: ${pixels.length} pixels for ${width} by ${height}`);
-  const raw = Buffer.alloc((width + 1) * height);
+  return encodePng(width, height, 1, pixels, text);
+}
+
+const COLOUR_TYPE: Record<number, number> = { 1: 0, 2: 4, 3: 2, 4: 6 };
+
+/**
+ * One 8-bit image of 1 (grey), 2 (grey and alpha), 3 (RGB) or 4 (RGBA)
+ * channels, interleaved, every row filtered by Paeth, with UTF-8 text
+ * chunks.
+ */
+export function encodePng(width: number, height: number, channels: number, pixels: Uint8Array, text: Record<string, string> = {}): Uint8Array {
+  const colour = COLOUR_TYPE[channels];
+  if (colour === undefined) throw new Error(`png: ${channels} channels cannot be written`);
+  const stride = width * channels;
+  if (pixels.length !== stride * height) throw new Error(`png: ${pixels.length} bytes for ${width} by ${height} with ${channels} channels`);
+  const raw = Buffer.alloc((stride + 1) * height);
   for (let y = 0; y < height; y++) {
-    const o = y * (width + 1);
+    const o = y * (stride + 1);
     raw[o] = 4;
-    const row = y * width;
-    for (let x = 0; x < width; x++) {
-      const a = x ? pixels[row + x - 1]! : 0;
-      const b = y ? pixels[row - width + x]! : 0;
-      const c = x && y ? pixels[row - width + x - 1]! : 0;
+    const row = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= channels ? pixels[row + x - channels]! : 0;
+      const b = y ? pixels[row - stride + x]! : 0;
+      const c = x >= channels && y ? pixels[row - stride + x - channels]! : 0;
       raw[o + 1 + x] = (pixels[row + x]! - paeth(a, b, c)) & 255;
     }
   }
@@ -61,7 +75,7 @@ export function encodeGreyPng(width: number, height: number, pixels: Uint8Array,
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
-  ihdr[9] = 0;
+  ihdr[9] = colour;
   const parts: Uint8Array[] = [SIGNATURE, chunk('IHDR', ihdr)];
   for (const [k, v] of Object.entries(text)) {
     // iTXt: keyword, null, no compression, method 0, empty language and translated keyword.

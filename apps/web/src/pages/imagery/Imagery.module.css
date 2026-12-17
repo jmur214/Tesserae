@@ -388,3 +388,14 @@
 .gap {
   max-width: 72ch;
 }
+
+.close {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.close > p {
+  margin: 0;
+  max-width: 72ch;
+}
