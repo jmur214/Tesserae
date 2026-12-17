@@ -1,0 +1,390 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-15);
+}
+
+.missing {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--text-muted);
+}
+
+.failed {
+  color: var(--problem);
+}
+
+.faint {
+  color: var(--text-faint);
+  font-size: var(--fs-13);
+}
+
+/* ---- Satellite tabs ---- */
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tabName {
+  font-weight: 600;
+  font-size: var(--fs-16);
+}
+
+.tabMeta {
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+/* ---- The image and its panel ---- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.stage {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.discWrap {
+  position: relative;
+  /* As large as the screen allows: the whole disc in view below the heading. */
+  width: min(100%, max(320px, calc(100vh - 340px)));
+  min-width: min(100%, 320px);
+  justify-self: center;
+}
+
+.disc {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  /* Space is drawn clear: a dark field, in either theme, as for any photograph of the Earth from far away. */
+  background: #0b0d10;
+  border-radius: var(--radius-m);
+  cursor: crosshair;
+  user-select: none;
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pixelated .canvas {
+  image-rendering: pixelated;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outline {
+  fill: none;
+  stroke: #e9c46a;
+  stroke-opacity: 0.8;
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ring {
+  fill: none;
+  stroke: #9cc3ff;
+  stroke-opacity: 0.75;
+  stroke-width: 1.2px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.loading {
+  position: absolute;
+  inset: auto var(--space-3) var(--space-3);
+  margin: 0;
+  color: #e9eaec;
+  font-size: var(--fs-14);
+}
+
+.zoom {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.zoom button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.zoom button:disabled {
+  color: var(--text-faint);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
+.below label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+}
+
+/* ---- The panel ---- */
+
+.reading {
+  display: grid;
+  gap: 2px;
+  min-height: 7.5em;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.readValue {
+  margin: 0;
+  font-size: var(--fs-24);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.readPlace {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.readHint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+}
+
+.scale {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ramp {
+  height: 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(to right, #ffffff, #000000);
+}
+
+.ticks {
+  position: relative;
+  height: 2.6em;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticks span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ticks span:first-child {
+  transform: none;
+  text-align: left;
+}
+
+.ticks span:last-child {
+  transform: translateX(-100%);
+  text-align: right;
+}
+
+.scaleWords {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.blockTitle {
+  font-size: var(--fs-16);
+  margin: 0;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--fs-14);
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: var(--space-2);
+}
+
+.facts dt {
+  color: var(--text-faint);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.loop {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.loop input[type='range'] {
+  width: 100%;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-14);
+  cursor: pointer;
+}
+
+.play[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.method summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: var(--fs-14);
+  width: fit-content;
+}
+
+.method ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.1em;
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.credit {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.gap {
+  max-width: 72ch;
+}

@@ -3,12 +3,15 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
+import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
 import { geoArea, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import type { DisputedGeo } from '../../api';
+import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
+import { usePrefs } from '../../prefs';
+import { CloudPicture, cloudTip } from './CloudPicture';
 import s from './Map.module.css';
 
 export const W = 960;
@@ -28,6 +31,14 @@ export interface DrawnLayer {
   coverage: ApiGeometry | null;
   /** What the tint and blank mean, for the legend. */
   coverageLabel: string | null;
+  /** An image layer's picture. */
+  image: ApiMapImage | null;
+}
+
+/** A picture to lay under everything, once its codes have loaded. */
+export interface MapPicture {
+  image: ApiMapImage;
+  grid: LatLonGrid;
 }
 
 export interface Selection {
@@ -65,6 +76,8 @@ interface Hover {
   y: number;
   title: string;
   text: string | null;
+  /** Near the right edge it opens to the left of the pointer. */
+  flip?: boolean;
 }
 
 /** The tooltip keeps its own state, so moving the pointer re-renders only the tooltip. */
@@ -73,7 +86,7 @@ function Tooltip({ bind }: { bind: (set: (h: Hover | null) => void) => void }) {
   useEffect(() => bind(setHover), [bind]);
   if (!hover) return null;
   return (
-    <div className={s.tooltip} style={{ left: hover.x, top: hover.y }} role="presentation">
+    <div className={`${s.tooltip} ${hover.flip ? s.tooltipFlip : ''}`} style={{ left: hover.x, top: hover.y }} role="presentation">
       <strong>{hover.title}</strong>
       {hover.text && <span>{hover.text}</span>}
     </div>
@@ -165,6 +178,7 @@ export function WorldMap({
   steps,
   selected,
   onSelect,
+  picture = null,
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -174,8 +188,11 @@ export function WorldMap({
   steps: number;
   selected: Selection | null;
   onSelect: (s: Selection | null) => void;
+  picture?: MapPicture | null;
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
+  const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
+  const { zone } = usePrefs();
   const path = useMemo(() => geoPath(projection), [projection]);
   const sphere = useMemo(() => path({ type: 'Sphere' }) ?? '', [path]);
   const graticule = useMemo(() => path(geoGraticule10()) ?? '', [path]);
@@ -196,6 +213,15 @@ export function WorldMap({
   }, []);
   const svg = useRef<SVGSVGElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  // How wide the map is on screen: a picture is drawn at that resolution when zoomed in.
+  const [cssWidth, setCssWidth] = useState(0);
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setCssWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const clamp = useCallback((v: { k: number; x: number; y: number }) => {
     const k = Math.min(K_MAX, Math.max(1, v.k));
@@ -277,8 +303,19 @@ export function WorldMap({
     const el = (e.target as Element).closest('[data-tip]');
     const r = box.current?.getBoundingClientRect();
     // A tap selects, and the card says what it is: no tooltip for touch.
-    if (!el || !r || e.pointerType === 'touch') return setHover.current(null);
-    setHover.current({ x: e.clientX - r.left, y: e.clientY - r.top, title: el.getAttribute('data-tip') ?? '', text: el.getAttribute('data-tip-text') });
+    if (!r || e.pointerType === 'touch') return setHover.current(null);
+    const land = !!el?.hasAttribute('data-land');
+    if (picture && (!el || land) && !pointers.current.size) {
+      // Over no mark: what the picture holds there, and the country it is over.
+      const p = toView(e.clientX, e.clientY);
+      const tip = cloudTip(picture.image, picture.grid, frame, (p.x - view.x) / view.k, (p.y - view.y) / view.k, zone);
+      if (tip) {
+        const country = el ? [el.getAttribute('data-tip'), el.getAttribute('data-tip-text')].filter(Boolean).join(': ') : '';
+        return setHover.current({ x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width - 300, title: tip.title, text: country ? `${country}. ${tip.text}` : tip.text });
+      }
+    }
+    if (!el) return setHover.current(null);
+    setHover.current({ x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width - 300, title: el.getAttribute('data-tip') ?? '', text: el.getAttribute('data-tip-text') });
   };
 
   const fillOf = (iso2: string | null) => {
@@ -302,6 +339,7 @@ export function WorldMap({
             d={c.d}
             data-tip={c.name}
             data-tip-text={data?.label}
+            data-land=""
             className={`${s.land} ${fillOf(c.iso2) ?? ''} ${data ? s.hasData : ''} ${sel ? s.selectedLand : ''}`}
             onClick={(e) => {
               if (!data || !countryLayer || !clicked()) return;
@@ -459,6 +497,15 @@ export function WorldMap({
           <path d={sphere} className={s.water} />
           <path d={graticule} className={s.graticule} />
           {landLayer}
+          {picture && <CloudPicture image={picture.image} grid={picture.grid} frame={frame} view={view} size={{ w: W, h: H }} cssWidth={cssWidth} />}
+          {picture && (
+            // Borders again over the picture, so a place can be found under cloud.
+            <g className={s.bordersOver} aria-hidden>
+              {land.map((c) => (
+                <path key={c.key} d={c.d} />
+              ))}
+            </g>
+          )}
           {hatched.map((a) => (
             <path
               key={a.id}

@@ -25,6 +25,7 @@ const SpacePage = lazy(() => import('./pages/space/SpacePage'));
 // The map pulls in its projection and the 1:50m basemap: loaded only when the Map screen opens.
 const MapPage = lazy(() => import('./pages/map/MapPage'));
 const GeoPage = lazy(() => import('./pages/geo/GeoPage'));
+const ImageryPage = lazy(() => import('./pages/imagery/ImageryPage'));
 
 function Route({ path }: { path: string }) {
   if (path === '/') return <BriefPage />;
@@ -53,6 +54,12 @@ function Route({ path }: { path: string }) {
     return (
       <Suspense fallback={<p className={p.muted}>Loading…</p>}>
         <GeoPage />
+      </Suspense>
+    );
+  if (path === '/imagery')
+    return (
+      <Suspense fallback={<p className={p.muted}>Loading…</p>}>
+        <ImageryPage />
       </Suspense>
     );
   if (path === '/fusion') return <FusionPage />;

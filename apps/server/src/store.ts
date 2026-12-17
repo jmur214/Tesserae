@@ -183,6 +183,46 @@ export class IntelStore {
     return row ? (JSON.parse(row.record_json) as R) : null;
   }
 
+  /**
+   * Keep the bodies of only the `keep` newest distinct bodies this endpoint
+   * stored; delete older ones that nothing else refers to. Their runs stay in
+   * the ledger, with the hash of what was received. For heavy bodies (images).
+   */
+  pruneRaw(sourceId: string, endpoint: string, keep: number): number {
+    let deleted = 0;
+    this.db.transaction(() => {
+      const hashes = (this.db.prepare('SELECT raw_sha256 AS h FROM runs WHERE source_id = ? AND endpoint = ? AND raw_sha256 IS NOT NULL ORDER BY id DESC').all(sourceId, endpoint) as { h: string }[]).map((r) => r.h);
+      const kept = new Set<string>();
+      for (const h of hashes) {
+        if (kept.size >= keep) break;
+        kept.add(h);
+      }
+      const elsewhere = this.db.prepare('SELECT 1 FROM runs WHERE raw_sha256 = ? AND NOT (source_id = ? AND endpoint = ?) LIMIT 1');
+      const claimed = this.db.prepare('SELECT 1 FROM claims WHERE raw_sha256 = ? LIMIT 1');
+      const del = this.db.prepare('DELETE FROM raw WHERE sha256 = ?');
+      for (const h of new Set(hashes)) {
+        if (kept.has(h) || elsewhere.get(h, sourceId, endpoint) || claimed.get(h)) continue;
+        deleted += del.run(h).changes;
+      }
+    })();
+    return deleted;
+  }
+
+  /** A stored body by its hash. */
+  rawBody(sha256: string): { body: Buffer; content_type: string | null } | undefined {
+    return this.db.prepare('SELECT body, content_type FROM raw WHERE sha256 = ?').get(sha256) as { body: Buffer; content_type: string | null } | undefined;
+  }
+
+  /** The newest successful runs of an endpoint whose bodies are still held, newest first, one per body. */
+  heldBodies(sourceId: string, endpoint: string, limit: number): { run_id: number; mode: StoredMode; data_time: string | null; obtained_at: string; raw_sha256: string }[] {
+    return this.db
+      .prepare(
+        `SELECT MAX(r.id) AS run_id, r.mode, r.data_time, r.obtained_at, r.raw_sha256 FROM runs r JOIN raw w ON w.sha256 = r.raw_sha256
+         WHERE r.source_id = ? AND r.endpoint = ? AND r.outcome = 'ok' GROUP BY r.raw_sha256 ORDER BY run_id DESC LIMIT ?`,
+      )
+      .all(sourceId, endpoint, limit) as { run_id: number; mode: StoredMode; data_time: string | null; obtained_at: string; raw_sha256: string }[];
+  }
+
   /** Changes whenever anything is stored: a cache key for derived views. */
   dataVersion(): number {
     const row = this.db.prepare('SELECT MAX(id) AS id FROM runs').get() as { id: number | null };

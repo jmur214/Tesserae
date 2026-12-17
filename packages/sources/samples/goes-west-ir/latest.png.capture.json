@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sourceId": "goes-west-ir",
+  "endpoint": "latest",
+  "url": "https://noaa-goes18.s3.amazonaws.com/ABI-L2-CMIPF/2026/351/18/OR_ABI-L2-CMIPF-M6C13_G18_s20263511810221_e20263511819541_c20263511820009.nc",
+  "capturedAt": "2026-12-17T18:25:21.082Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "image/png",
+  "lastModified": null,
+  "route": "direct",
+  "file": "latest.png.gz",
+  "storedEncoding": "gzip",
+  "sha256": "84b1bedd9b139cf11addef189d5dfd21f656ed0bd3e169fe616893496719c875",
+  "bytes": 777884,
+  "truncation": {
+    "kept": "1356 by 1356 pixels at 8 km",
+    "original": "2712 by 2712 pixels at 4 km"
+  },
+  "dataTime": "2026-12-17T18:19:54.100Z",
+  "notes": "Reduced by Tesserae (reduction 1): GOES-18 band 13 (10.33 µm), scanned 2026-12-17T18:10:22.100Z to 2026-12-17T18:19:54.100Z. 23,046,336 pixels on the Earth at 2 km, 180.0 K to 315.3 K; averaged to 4 km and coded in 0.67 K steps (5,764,268 pixels kept). The decoded pixel count matches the file’s own, and its minimum, maximum and mean are within one count (the file’s statistics are taken before packing).  On AWS at 2026-12-17T18:20:17.000Z."
+}

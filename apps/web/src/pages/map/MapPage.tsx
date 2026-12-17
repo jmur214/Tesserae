@@ -15,6 +15,9 @@ import { TimeText } from '../../components/TimeText';
 import { Link, setParam, useLocation } from '../../router';
 import p from '../Page.module.css';
 import { GnssAreas } from './GnssAreas';
+import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
+import { usePrefs } from '../../prefs';
+import { cloudSwatch, useCloudGrid } from './CloudPicture';
 import { GlyphIcon, WorldMap, cellShade, type BasemapGeo, type DrawnLayer, type Selection } from './WorldMap';
 import s from './Map.module.css';
 
@@ -263,7 +266,11 @@ function LayerRow({
         ? `${layer.countries.length} ${layer.countries.length === 1 ? 'country' : 'countries'}`
         : info.kind === 'cells'
           ? `${layer.cells.length.toLocaleString('en-GB')} ${layer.cells.length === 1 ? 'cell' : 'cells'}`
-          : `${(info.kind === 'areas' ? layer.areas.length : layer.points.length).toLocaleString('en-GB')}`
+          : info.kind === 'image'
+            ? layer.image
+              ? `${Math.round(layer.image.coverage * 100)}% of the Earth`
+              : null
+            : `${(info.kind === 'areas' ? layer.areas.length : layer.points.length).toLocaleString('en-GB')}`
       : null;
   const stateText = error ? 'Could not load' : loading ? 'Loading…' : layer?.state === 'not-held' ? 'Not held' : layer?.state === 'failed' ? 'Failed' : layer?.state === 'empty' ? 'None' : null;
   const id = `layer-${info.id}`;
@@ -335,13 +342,35 @@ function ShowAll({ total, open, onOpen }: { total: number; open: boolean; onOpen
   );
 }
 
-function ListView({ drawn, countryLayer, countries, onSelect }: { drawn: DrawnLayer[]; countryLayer: ApiMapLayerInfo | null; countries: ApiMapCountry[]; onSelect: (x: Selection) => void }) {
+function ListView({
+  drawn,
+  countryLayer,
+  countries,
+  onSelect,
+  summaries,
+}: {
+  drawn: DrawnLayer[];
+  countryLayer: ApiMapLayerInfo | null;
+  countries: ApiMapCountry[];
+  onSelect: (x: Selection) => void;
+  summaries: Map<string, string>;
+}) {
   const [all, setAll] = useState<Set<string>>(new Set());
   const cap = <T,>(id: string, xs: T[]) => (all.has(id) ? xs : xs.slice(0, LIST_FIRST));
   const more = (id: string) => setAll((a) => new Set([...a, id]));
   const sorted = (pts: ApiMapPoint[]) => [...pts].sort((a, b) => (b.severity ? SEVERITY_ORDER[b.severity] + 1 : 0) - (a.severity ? SEVERITY_ORDER[a.severity] + 1 : 0) || (b.time ?? '').localeCompare(a.time ?? ''));
   return (
     <div className={s.listView}>
+      {drawn
+        .filter((l) => l.image)
+        .map((l) => (
+          <section key={l.info.id} aria-label={l.info.title}>
+            <h3>{l.info.title}</h3>
+            <p className={s.muted}>
+              {summaries.get(l.info.id)} A picture, so it is on the map only; the Imagery screen reads it point by point.
+            </p>
+          </section>
+        ))}
       {countryLayer && countries.length > 0 && (
         <section aria-label={countryLayer.title}>
           <h3>{countryLayer.title}</h3>
@@ -443,6 +472,7 @@ function ListView({ drawn, countryLayer, countries, onSelect }: { drawn: DrawnLa
 }
 
 export default function MapPage() {
+  const { theme } = usePrefs();
   const info = useMapLayers();
   const basemap = useBasemap();
   const disputed = useDisputed();
@@ -472,9 +502,11 @@ export default function MapPage() {
     .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
     .map((l) => {
       const d = byId.get(l.id)?.q.data;
-      return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null };
+      return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null, image: d?.image ?? null };
     })
-    .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage);
+    .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage || l.image);
+  const pictured = drawn.find((l) => l.image) ?? null;
+  const cloud = useCloudGrid(pictured?.image ?? null);
 
   // What the brief raises, from the layers shown: the first thing to read.
   const raised: Raised[] = [
@@ -563,6 +595,11 @@ export default function MapPage() {
                   The country outlines could not load ({basemap.error.message}); marks are still placed.
                 </p>
               )}
+              {cloud.error && (
+                <p className={s.failed} role="alert">
+                  The cloud picture could not load ({cloud.error}); everything else is drawn.
+                </p>
+              )}
               <WorldMap
                 basemap={(basemap.data as unknown as BasemapGeo) ?? null}
                 disputed={disputed.data ?? null}
@@ -572,6 +609,7 @@ export default function MapPage() {
                 steps={countryData?.steps?.length ?? 5}
                 selected={selected}
                 onSelect={select}
+                picture={pictured?.image && cloud.grid ? { image: pictured.image, grid: cloud.grid } : null}
               />
               {selected && selLayer?.q.data && <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} />}
             </div>
@@ -580,7 +618,7 @@ export default function MapPage() {
               {selected && selLayer?.q.data && (
                 <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} inline />
               )}
-              <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} />
+              <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
           <div className={s.legend}>
@@ -603,6 +641,17 @@ export default function MapPage() {
                 </span>
               )}
             </div>
+            {pictured?.image && (
+              <div className={s.legendRow}>
+                <span>{pictured.info.title}:</span>
+                <span className={s.legendItem}>
+                  <i className={s.swatchCloud} style={{ backgroundImage: cloudSwatch(theme === 'dark') }} aria-hidden /> Colder is stronger: none at {CLOUD_CLEAR_K} K ({CLOUD_CLEAR_K - 273} °C), full at {CLOUD_FULL_K} K (−{273 - CLOUD_FULL_K} °C)
+                </span>
+                <span className={s.legendItem}>
+                  <i className={s.swatchStipple} aria-hidden /> None of the satellites held sees here
+                </span>
+              </div>
+            )}
             {cellLayers.map((l) => {
               const steps = byId.get(l.info.id)?.q.data?.steps ?? [];
               return (

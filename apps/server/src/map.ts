@@ -26,7 +26,17 @@ export class CountryRangeCache {
 
 export function mapRoutes(
   app: FastifyInstance,
-  deps: { repos: Repos; infra: InfraCache; ranges: CountryRangeCache; ruleContext: (t: Date) => RuleContext; reader: (t?: Date) => IntelReader; now: () => Date; offline: boolean },
+  deps: {
+    repos: Repos;
+    infra: InfraCache;
+    ranges: CountryRangeCache;
+    ruleContext: (t: Date) => RuleContext;
+    reader: (t?: Date) => IntelReader;
+    now: () => Date;
+    offline: boolean;
+    /** The cloud picture, from the images the server holds. */
+    clouds?: (r: IntelReader) => ApiMapLayer;
+  },
 ): void {
   const ranges = deps.ranges;
   const names = () => new Map(countries().map((c) => [c.iso2, c.name]));
@@ -91,6 +101,7 @@ export function mapRoutes(
   app.get<{ Params: { id: string } }>('/api/map/layers/:id', async (req, reply): Promise<ApiMapLayer | void> => {
     const id = req.params.id as ApiMapLayerId;
     if (!MAP_LAYER_IDS.includes(id)) return reply.code(404).send({ error: 'unknown-layer', id: req.params.id });
+    if (id === 'clouds' && deps.clouds) return deps.clouds(deps.reader());
     const t = deps.now();
     const ctx = deps.ruleContext(t);
     const byIso = names();

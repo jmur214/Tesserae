@@ -4,3 +4,4 @@ export * from './clock';
 export * from './time';
 export type * from './api';
 export * from './net';
+export * from './geostationary';

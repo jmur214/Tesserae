@@ -34,6 +34,7 @@ import { usgsEarthquakes } from './usgs';
 import { emsc } from './emsc';
 import { firms } from './firms';
 import { sentinel1Rfi } from './sentinel1-rfi';
+import { goesEastIr, goesWestIr, himawariIr } from './geo-ir';
 
 /** Every registered source, in the order the Sources page lists them. */
 export const SOURCES: DefinedSource[] = [
@@ -83,6 +84,9 @@ export const SOURCES: DefinedSource[] = [
   adsbLive,
   sentinel1Rfi,
   adsbMil,
+  goesEastIr,
+  goesWestIr,
+  himawariIr,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -93,6 +97,9 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  goesEastIr,
+  goesWestIr,
+  himawariIr,
   emsc,
   firms,
   sentinel1Rfi,

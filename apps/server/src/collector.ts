@@ -86,6 +86,7 @@ function storeResponse(
     url: got.url,
     checks: failures,
   });
+  if (endpoint.keepBodies) stores.intel.pruneRaw(id, endpoint.name, endpoint.keepBodies);
   if (keep) {
     stores.intel.setState({ sourceId: id, endpoint: endpoint.name, mode: got.mode, runId, dataTime: result.dataTime, obtainedAt: got.obtainedAt, records: result.records });
     if (endpoint.byDay) {

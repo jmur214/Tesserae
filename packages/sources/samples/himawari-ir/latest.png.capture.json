@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sourceId": "himawari-ir",
+  "endpoint": "latest",
+  "url": "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/12/17/1810/",
+  "capturedAt": "2026-12-17T18:25:37.003Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "image/png",
+  "lastModified": null,
+  "route": "direct",
+  "file": "latest.png.gz",
+  "storedEncoding": "gzip",
+  "sha256": "bf0df844436f144372601d71869aefa75e49856692e89ed7351755c92e5595ba",
+  "bytes": 779163,
+  "truncation": {
+    "kept": "1375 by 1375 pixels at 8 km",
+    "original": "2750 by 2750 pixels at 4 km"
+  },
+  "dataTime": "2026-12-17T18:19:40.652Z",
+  "notes": "Reduced by Tesserae (reduction 1): Himawari-9 band 13 (10.41 µm), scanned 2026-12-17T18:10:21.261Z to 2026-12-17T18:19:40.652Z. 23,138,460 pixels on the Earth at 2 km, 179.4 K to 299.4 K (2,394,140 beyond its edge cleared); averaged to 4 km and coded in 0.67 K steps (5,787,288 pixels kept). 10 segments; the last on AWS at 2026-12-17T18:24:54.000Z."
+}

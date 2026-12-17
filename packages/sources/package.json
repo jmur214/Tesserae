@@ -16,7 +16,9 @@
     "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.4",
     "h3-js": "4.5.0",
+    "h5wasm": "0.11.1",
     "papaparse": "^5.7.1",
+    "seek-bzip": "2.0.0",
     "undici": "^7.30.5",
     "zod": "^4.6.7"
   },

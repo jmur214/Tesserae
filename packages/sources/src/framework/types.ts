@@ -1,6 +1,6 @@
 import type { Domain, EvidenceKind, Severity, SourceManifest } from '@tesserae/core';
 
-export type BodyFormat = 'json' | 'ndjson' | 'csv' | 'xml' | 'text' | 'zip';
+export type BodyFormat = 'json' | 'ndjson' | 'csv' | 'xml' | 'text' | 'zip' | 'png';
 
 export interface FetchContext {
   /** Current time from the app clock. */
@@ -83,6 +83,12 @@ export interface Endpoint {
    * whole and the newer still filling.
    */
   byDay?: { keepDays: number; size(record: unknown): number };
+  /**
+   * Keep the bodies of only this many newest fetches; older ones are deleted
+   * from the raw store, and their runs stay in the ledger with the hash of
+   * what was received. For heavy bodies, such as images.
+   */
+  keepBodies?: number;
   /**
    * For a sample made of several requests (for example one file per
    * advisory). Fetches through the gateway and says what it fetched.

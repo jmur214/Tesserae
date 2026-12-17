@@ -1,4 +1,4 @@
-import { BookOpen, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { BookOpen, CloudSun, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
 import type { Domain } from '@tesserae/core';
 
 export interface Screen {
@@ -16,6 +16,7 @@ export const SCREENS: Screen[] = [
   { path: '/', label: 'Brief', icon: Newspaper, group: 'overview', purpose: 'Overall posture, what needs attention, and what changed since you last looked.' },
   { path: '/map', label: 'Map', icon: Map, group: 'overview', purpose: 'What the brief raises on a map, with earthquakes, disaster alerts, news-coded conflict, launches, outages and attacker infrastructure as switchable layers, each with its source and data time.', domains: ['geo', 'cyber'] },
   { path: '/orbit', label: 'Orbit', icon: Orbit, group: 'overview', purpose: 'A 3D globe of tracked objects with one clock, close approaches and their replay.', domains: ['space'] },
+  { path: '/imagery', label: 'Imagery', icon: CloudSun, group: 'overview', purpose: 'The Earth in infrared now, as each weather satellite held sees it, with the temperature and place under the pointer and the scans held as a loop.', domains: ['geo', 'space'] },
   { path: '/cyber', label: 'Cyber', icon: ShieldAlert, group: 'domains', purpose: 'Vulnerabilities by urgency, with the evidence for each, what moved this week, space software and vendors.', domains: ['cyber'] },
   { path: '/geo', label: 'Geo', icon: Earth, group: 'domains', purpose: 'Conflict, disaster alerts, outages, GNSS interference and sanctions by country, each counted by its source’s own coding, with a page for every country.', domains: ['geo'] },
   { path: '/space', label: 'Space', icon: Satellite, group: 'domains', purpose: 'Space weather with NOAA’s stated effects, radio passes over your receiver, close approaches, launches, re-entries and space software.', domains: ['space'] },

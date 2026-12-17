@@ -38,8 +38,13 @@ on a control by Haarlem. Its second, military and government aircraft,
 maps aircraft adsb.lol's database flags as military, by their transponder
 address, now and over a whole day, and a sixth rule, "Military aircraft
 gathering", looks for more of them in one place than in the week before.
-It missed the drones over Poland in September 2025, and says why. Imagery
-is next, then M7 and M9.
+It missed the drones over Poland in September 2025, and says why. Its
+third, imagery, shows the Earth in infrared now from three weather
+satellites, GOES-West, GOES-East and Himawari, read from NOAA's open copies
+on AWS, with the temperature under the pointer and a cloud layer on the
+map. Sentinel-2 views of a place, Meteosat over Europe and Africa (which
+needs a free EUMETSAT key) and pictures from your own receiver are next,
+then M7 and M9.
 
 **The Brief** answers the main questions from 55 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -205,6 +210,34 @@ before. Blank is no data: only where volunteer receivers hear aircraft is
 tinted, and many military aircraft fly unheard, so every count is a floor.
 
 ![Military-flagged aircraft per cell on 15 December 2026, in grey](docs/screenshots/m8/map-military-desktop.png)
+
+**The Imagery screen** shows the Earth in infrared as each geostationary
+weather satellite held sees it: GOES-West and GOES-East (NOAA) and Himawari
+(JMA, through NOAA), each a full disc scanned in about ten minutes, day and
+night alike. The newest scan from each is fetched every half hour from
+NOAA's open buckets on AWS, read in full (24 MB for GOES, ten compressed
+segments for Himawari), and stored averaged 2 by 2 in 8 bits: 4 km below
+the satellite, in steps of 0.67 K. The bundled samples, from 18:10 to
+18:19 UTC on 17 December 2026, are halved again. The decoding was checked
+against independent Python readers (the same stored codes for all 5.8
+million GOES-East pixels) and against the files' own statistics, and the
+navigation against PROJ. Point at the image, or tap it, for the brightness
+temperature there, the place, how steeply the satellite looks at it and how
+far that shifts a cloud top. The screen says plainly that brightness
+temperature is not air temperature, and that a cold clear surface can read
+like cloud. The newest twelve scans of each satellite play as a loop.
+
+**Clouds now (infrared)** (off at first) lays the three newest scans on
+the map: each point takes the satellite that sees it most directly, within
+80° of straight down, on a 0.1° grid. Together they see 72% of the Earth's
+surface; Europe, Africa, the Middle East and Central Asia are dotted and
+labelled as seen by none of them until Meteosat is added. Each satellite's
+part is labelled with its scan time, and hovering gives the temperature and
+the satellite it came from.
+
+![The Earth in infrared from GOES-West, with the temperature and place under the pointer](docs/screenshots/m8/imagery-desktop.png)
+
+![Clouds now on the map: three satellites, each part's scan time, and the gap over Europe and Africa](docs/screenshots/m8/map-clouds-desktop.png)
 
 ![The busiest cell: its six-hour counts, the week before, types and addresses](docs/screenshots/m8/map-military-card-desktop.png)
 
@@ -404,3 +437,15 @@ in CI from structure-only fixtures.
 Apache 2.0. Data from each source stays under that source's own terms, which
 the Sources page shows for every source. Bundled assets and their licences
 are listed in [assets/ASSETS.md](assets/ASSETS.md).
+
+Satellite imagery: GOES-R series data from NOAA, and Himawari-9 data from
+the Japan Meteorological Agency, both through the NOAA Open Data
+Dissemination Program. Tesserae averages and recodes them: what it shows is
+not the original data, and is not endorsed by NOAA or JMA.
+
+Two libraries read the imagery files. [h5wasm](https://github.com/usnistgov/h5wasm)
+reads GOES's HDF5 files; it is software developed at the National Institute
+of Standards and Technology (NIST), used unmodified, with its notice kept
+whole in the package, and built on the HDF5 library of The HDF Group.
+[seek-bzip](https://github.com/cscott/seek-bzip) (MIT; C. Scott Ananian,
+Eli Skeggs and Kevin Kwok) decompresses Himawari's segments.

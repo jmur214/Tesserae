@@ -16,6 +16,7 @@ import { VulnCache, vulnRoutes } from './vulns';
 import { CountryRangeCache, mapRoutes } from './map';
 import { geoRoutes } from './geo';
 import { GEO, findingDetail, fusionRoutes } from './fusion';
+import { ImageryService, imageryRoutes } from './imagery';
 
 export function briefRoutes(
   app: FastifyInstance,
@@ -34,9 +35,11 @@ export function briefRoutes(
   const investigate = { repos, sources, gateway, threats, vulns, infra: new InfraCache(repos), sanctions: new SanctionsCache(repos), guard, reader, now };
   investigateRoutes(app, investigate);
   const ranges = new CountryRangeCache(repos);
-  mapRoutes(app, { repos, infra: investigate.infra, ranges, ruleContext, reader, now, offline: config.offline });
+  const imagery = new ImageryService(repos, sources);
+  mapRoutes(app, { repos, infra: investigate.infra, ranges, ruleContext, reader, now, offline: config.offline, clouds: (r) => imagery.mapLayer(r) });
   geoRoutes(app, { repos, infra: investigate.infra, sanctions: investigate.sanctions, threats, ranges, ruleContext, now });
   fusionRoutes(app, { ruleContext, now });
+  imageryRoutes(app, { service: imagery, reader: () => reader() });
   const itemOf = (r: StoreReader, t: Date, id: string) =>
     id.startsWith('finding:') || id.startsWith('replay:')
       ? findingDetail({ r, watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO }, id)

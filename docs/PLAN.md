@@ -1530,7 +1530,8 @@ environment's network reaches today, then what fusion gains most:
    You asked (2026-12-17) for imagery as current as free sources allow,
    working without a receiver, and on a desktop install also from your own
    RTL-SDR. Measured that day: GOES-East, GOES-West and Himawari-9 full-disk
-   images every 10 minutes on AWS (about 360 MB each for GOES), and
+   images every 10 minutes on AWS (24 MB for one infrared band; 368 MB for
+   all sixteen), and
    Sentinel-2 true-colour tiles (about 4 MB, cloud-optimised, so a crop
    reads only its part) are reachable; NASA's daily global imagery (GIBS)
    and the Sentinel-2 search service are not yet allowed. Meteosat, for
@@ -1811,6 +1812,151 @@ and the rule "Military aircraft gathering", version 1.**
   listen. It cannot see what flies silent, and much of what matters does.
   Its anchor is a signal to look at; a finding needs reported conflict
   beside it.
+
+**Imagery: design (2026-12-17)**
+
+What the data is, measured before building:
+
+- **Three geostationary satellites on AWS, anonymous and reachable now.**
+  GOES-East (GOES-19, 75.2° W) and GOES-West (GOES-18, 137.2° W) on
+  `noaa-goes19` and `noaa-goes18`; Himawari-9 (140.7° E) on
+  `noaa-himawari9`. Each scans the whole disk it sees every 10 minutes.
+- **One band: clean infrared, 10.3 µm (GOES band 13) and 10.4 µm
+  (Himawari band 13).** It shows cloud by night as by day, colder meaning
+  higher, and it is the band the three satellites share. Each full disk
+  is 24 MB at 2 km: one NetCDF-4 file for GOES (5,424 square, brightness
+  temperature as 12-bit counts with a scale and offset), ten bzip2
+  segments in JMA's Himawari Standard Data format for Himawari (5,500
+  square, counts calibrated to radiance, then by Planck's law and JMA's
+  correction to brightness temperature). True colour is not fetched
+  continuously: the GOES red band alone is 425 MB a scan.
+- **How fresh.** The GOES file for a scan starting at 17:50 UTC was on AWS
+  at 18:00:21, about 25 seconds after the scan ended; Himawari's last
+  segment for 17:50 arrived at 18:04:39. A scan takes about 9.5 minutes,
+  north to south, so each image has a time range, not one time.
+- **Reading them here.** The GOES file decodes with h5wasm (HDF5 built
+  for WebAssembly) in 0.4 s; jsfive read the pixels but not the
+  attributes, which GOES stores densely. Himawari's segments decode with
+  seek-bzip in 5.6 s for all ten. Both run in Node, with no native code.
+- **Checked independently.** pyproj (PROJ 9.8) reproduces the GOES
+  product guide's worked example exactly (x −0.024052, y 0.095340 rad:
+  33.846162° N, 84.690932° W); Tesserae's own projection code is tested
+  against it and against pyproj for Himawari's grid. The GOES file states
+  its own minimum and maximum brightness temperature (186.9 K and
+  330.4 K for 17:50 UTC), which the decoder must reproduce. Himawari's
+  navigation correction block was zero in the file read.
+- **Space is not cloud.** Himawari's scan reaches past the Earth's edge,
+  and those pixels read 70 to 170 K, colder than any cloud. They are
+  removed by geometry: a pixel is kept only if its line of sight meets the
+  Earth.
+- **Coverage.** Within 80° of looking straight down, the three together
+  see the equator from about 69° E eastward to about 4° W, and less of it
+  further north and south. Europe, Africa, the Middle East and Central
+  Asia are not covered: that needs Meteosat (0° and
+  45.5° E), for which EUMETSAT's hourly images are free under CC BY 4.0
+  and need your Data Store key and three hosts allowed.
+
+**What is stored.** One image per scan per satellite: brightness
+temperature in 8 bits, 170 to 340 K in steps of 0.67 K (0 means no data),
+averaged 2 by 2 to 4 km, as a greyscale PNG (2.7 MB) whose text chunk
+carries the satellite, band, scan start and end, the source file names,
+the navigation (scan angle of the first pixel and the step, the
+satellite's longitude and height, the Earth's radii, and which axis
+sweeps) and counts of pixels kept and clamped. The PNG opens in any viewer
+and is the whole record. Bundled samples are reduced again to 8 km (about
+0.8 MB each).
+
+**How often, and how much.** Every 30 minutes by default: about 1.2 GB a
+day downloaded per satellite, 3.5 GB for all three; every 10 minutes is a
+setting and triples that. The newest 12 images of each are kept (6 hours,
+for a loop), about 100 MB; older images are deleted and their runs stay in
+the ledger.
+
+**What the app shows.**
+
+1. **Imagery screen, "Earth now".** One disc per satellite, the newest
+   scan, grey with cold cloud white, coastlines and a graticule drawn over
+   it in the satellite's own view; its scan time and age above it; the
+   temperature under the pointer (for example "−52 °C at the cloud top"),
+   with the 0.67 K step stated. A loop of the held scans.
+2. **Map layer, "Clouds now (infrared)".** One mosaic of the three,
+   built by the server on a 0.1° latitude and longitude grid: each point
+   takes the satellite that sees it most directly, within 80° of straight
+   down. The browser draws it in the map's projection. Where each
+   satellite's part begins is marked with its scan time, and the gap over
+   Europe, Africa and the Middle East is labelled as a gap, not left blank.
+3. **At a finding's place.** The infrared at the place at the finding's
+   time, from the AWS archives (GOES from 2017, Himawari-9 from 2022),
+   and, where thermal satellites saw no fire, whether cold cloud stood over
+   the place when they passed: a reason absence was not evidence. The
+   replays with fires (Bandar Abbas, Toropets) are in the Meteosat gap, so
+   this waits for Meteosat.
+4. **Sentinel-2 latest look.** For a place: the newest scenes over its
+   10 km by 10 km tile, with ESA's cloud cover for each, and a true-colour
+   crop read by range requests from the cloud-optimised file (about 4 MB a
+   tile, of which a crop reads a fraction). Before and after for a
+   finding's place. The search service is not yet allowed, so scenes are
+   listed from the bucket's folders.
+
+**Honesty, specifically.**
+
+- Brightness temperature is what the satellite measures, not the air
+  temperature. Cold means high cloud top, usually; thin cirrus reads
+  warmer than its height.
+- Cloud appears shifted away from the satellite by its height times the
+  tangent of the viewing angle: a 10 km cloud top seen at 60° is drawn
+  about 17 km from where it is. Shown wherever a place is read.
+- Each image says which satellite, which scan, and that it was reduced
+  (averaged 2 by 2 and coded in 0.67 K steps), with the credit each
+  provider asks for: NOAA for GOES, NOAA and JMA for Himawari, marked as
+  modified, with no claim of endorsement.
+
+**From your own receiver (desktop).** SatDump, or any decoder you run,
+saves images from Meteor-M passes (LRPT, 137 MHz, an RTL-SDR and a V
+dipole are enough) into a folder. Tesserae reads that folder: the image,
+the satellite, the pass time, and SatDump's projection where it writes
+one. It never drives the radio. The pass planner already predicts the
+passes.
+
+**Order.** (1) the three geostationary sources, decoders and samples;
+(2) the Imagery screen and the map layer; (3) Sentinel-2 latest look;
+(4) ask for the GIBS, Sentinel-2 search and EUMETSAT hosts, with the
+refused requests as evidence, then Meteosat with your key in the
+environment settings, then the receiver folder; (5) cloud at a finding's
+place, with the Bandar Abbas and Toropets replays.
+
+**Built, part 4 (2026-12-17): geostationary infrared, the Imagery screen
+and the cloud layer.** Steps (1) and (2).
+
+- Sources `goes-west-ir`, `goes-east-ir` and `himawari-ir`, fetched every
+  30 minutes. An endpoint can now keep the bodies of only its newest
+  fetches (`keepBodies`: 12 here); older bodies are deleted from the raw
+  store unless something else refers to them, and their runs stay in the
+  ledger.
+- Checked against independent readers written in Python from the format
+  documents: GOES-East's stored codes are the same for all 5,764,197
+  pixels; for Himawari, the same 2,381,244 pixels cleared and 5,787,288
+  stored, 24 codes one step apart and none further. Over 18,328 places
+  both Himawari and GOES-West see within 60°, Himawari minus GOES-West is
+  0.06 K at the median (−0.21 K mean, the scans 3 minutes apart in places).
+  GOES's own statistics agree within one count; the navigation agrees
+  with pyproj.
+- The server makes the mosaic (1.5 s) when it starts and when a newer scan
+  arrives. It covers 71.7% of the Earth's surface; an independent Monte
+  Carlo estimate gave 71.8%.
+- The Imagery screen as designed, with two changes: the circle at 80° from
+  straight down is drawn instead of a graticule, since it marks where the
+  map stops using that satellite; and the loop fills only while collecting,
+  since the samples hold one scan each. Readings under the pointer are
+  checked in the browser tests against the same stored image decoded in
+  Node, which checks the browser's own image decoding.
+- The map layer as designed. The browser inverts Equal Earth row by row
+  (tested against d3 to 10⁻⁹ degrees), draws the whole map at twice its
+  size, and redraws the part in view at the screen's resolution when
+  zoomed. Cloud is one slate ink, stronger as it gets colder; where no
+  satellite sees is dotted and labelled, distinct from the hatch of
+  disputed areas.
+- Next: (3), then (4).
 
 ### M9 · What's mine, analyst summary, public demo
 

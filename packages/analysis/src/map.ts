@@ -250,6 +250,25 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'clouds',
+    title: 'Clouds now (infrared)',
+    domain: 'geo',
+    kind: 'image',
+    glyph: 'fill',
+    // A picture under every mark: on when asked for.
+    defaultOn: false,
+    mark: 'Cloud as the weather satellites held see it in infrared: the colder the top, the stronger the shade. Dotted where none of them sees.',
+    scale: 'A stronger shade is colder, which usually means a higher cloud top.',
+    method: [
+      'The newest infrared scan (near 10.4 µm) from each geostationary satellite held: GOES-West and GOES-East (NOAA) and Himawari (JMA, via NOAA), each a full disc scanned in about 10 minutes, fetched every half hour from NOAA’s open buckets on AWS.',
+      'Each scan is read from the provider’s own file: GOES’s NetCDF, checked against the statistics the file states, and JMA’s Himawari format, calibrated with the coefficients each segment carries. Pixels whose line of sight misses the Earth are cleared. Stored averaged 2 by 2 (4 km below the satellite) and coded in steps of 0.67 K.',
+      'Laid on a 0.1° latitude and longitude grid (about 11 km at the equator): each point takes the pixel of the satellite that sees it most directly, within 80° of straight down. The grid is coarser than the images on the Imagery screen.',
+      'What is measured is brightness temperature, not cloud: cold usually means a high cloud top. A cold, clear surface, such as snow or a desert at night, can read like low cloud, and thin high cloud reads warmer than its height.',
+      'Cloud is drawn shifted away from the satellite by its height times the tangent of the viewing angle: a 10 km top seen at 60° appears about 17 km from where it is.',
+      'Europe, Africa, the Middle East and Central Asia are seen by none of these satellites: they need Meteosat, which is planned. Not raised in the brief.',
+    ],
+  },
+  {
     id: 'sea-hazards',
     title: 'Firing, operations and attacks at sea',
     domain: 'geo',
@@ -359,6 +378,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     'military-live': ['adsb-mil'],
     spoofing: ['adsb-history'],
     rfi: ['sentinel1-rfi'],
+    clouds: ['goes-west-ir', 'goes-east-ir', 'himawari-ir'],
     launches: ['launch-library'],
     'launch-hazards': ['faa-tfr', 'nga-warnings'],
     'sea-hazards': ['nga-warnings'],
@@ -424,6 +444,8 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   hotspots: (ctx) => hotspots(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   rfi: (ctx) => rfi(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  // Made by the server, which holds the images: here only when there is no server to make it.
+  clouds: () => empty('clouds', [], 'The cloud picture is made by the server from the images it holds.', [], 'not-held'),
   'gnss-live': (ctx) => gnssLive(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   military: (ctx) => militaryDay(ctx.r, (iso2) => ctx.countryName(iso2), (lat, lon) => ctx.countryAt(lat, lon)),
@@ -854,9 +876,9 @@ function hazards(ctx: MapContext, older: boolean): Built {
 export function mapLayer(ctx: MapContext, id: ApiMapLayerId): ApiMapLayer {
   try {
     const b = BUILDERS[id](ctx);
-    return { ...b, areas: b.areas ?? [], cells: b.cells ?? [], coverage: b.coverage ?? null, coverageLabel: b.coverage ? (b.coverageLabel ?? null) : null };
+    return { ...b, areas: b.areas ?? [], cells: b.cells ?? [], coverage: b.coverage ?? null, coverageLabel: b.coverage ? (b.coverageLabel ?? null) : null, image: b.image ?? null };
   } catch (e) {
-    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [], cells: [], coverage: null, coverageLabel: null };
+    return { ...empty(id, [], 'This layer could not be built.', [`${(e as Error).message}`], 'failed'), areas: [], cells: [], coverage: null, coverageLabel: null, image: null };
   }
 }
 

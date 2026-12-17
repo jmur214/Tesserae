@@ -2,6 +2,7 @@
  * Shapes the server sends and the web app reads. One definition for both,
  * so a field cannot mean one thing on one side and another on the other.
  */
+import type { GeoNavigation } from './geostationary';
 import type { Recognised } from './ids';
 import type { Domain, EvidenceKind, Mode, Precision, Redistribution, Severity, SourceStatus } from './schema';
 
@@ -1279,7 +1280,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'military' | 'military-live' | 'rfi' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'military' | 'military-live' | 'rfi' | 'clouds' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1289,10 +1290,11 @@ export interface ApiMapLayerInfo {
   /**
    * Points are placed by coordinates; areas are drawn as the shapes their
    * source gives or writes; countries are shaded whole; cells are the
-   * equal-area grid cells a share was counted in, shaded by it. Only one
-   * country layer is shown at a time.
+   * equal-area grid cells a share was counted in, shaded by it; an image is
+   * a picture on a latitude and longitude grid, drawn under everything else.
+   * Only one country layer is shown at a time.
    */
-  kind: 'points' | 'areas' | 'countries' | 'cells';
+  kind: 'points' | 'areas' | 'countries' | 'cells' | 'image';
   /** Areas are told apart by their outline: solid, dashed or dotted. */
   glyph: 'circle' | 'ring' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'target' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
@@ -1435,7 +1437,34 @@ export interface ApiMapLayer {
   coverageLabel: string | null;
   /** The shade steps of a count or share, for the legend; label words a step that is not a plain count. */
   steps: { step: number; from: number; to: number | null; label?: string }[] | null;
+  /** An image layer's picture. */
+  image: ApiMapImage | null;
   notes: string[];
+}
+
+/**
+ * A picture laid on the map: codes on a latitude and longitude grid, which
+ * the browser shades and reprojects. Only infrared brightness temperature
+ * for now.
+ */
+export interface ApiMapImage {
+  url: string;
+  /** Centre of the first pixel, and the step, degrees; rows run south. */
+  lon0: number;
+  lat0: number;
+  step: number;
+  width: number;
+  height: number;
+  /** 0 is no data; 1 to `codes` run from minK to maxK in equal steps of stepK. */
+  coding: { minK: number; maxK: number; codes: number; stepK: number };
+  /** Each satellite's part: what it is, where it sits, when it scanned, and its navigation, for bestView. */
+  parts: { sourceId: string; satellite: string; position: string; subsatelliteLon: number; scanStart: string; scanEnd: string; mode: ApiMode; nav: GeoNavigation }[];
+  /** No point is taken from further than this from straight below a satellite, degrees. */
+  maxZenith: number;
+  /** The share of the Earth's surface with data, 0 to 1. */
+  coverage: number;
+  /** What blank means, in words. */
+  gap: string;
 }
 
 /** An area sampled for recent GNSS interference. */
@@ -1687,5 +1716,81 @@ export interface ApiReplay {
 
 export interface ApiReplays {
   replays: ApiReplay[];
+  notes: string[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Imagery                                                             */
+/* ------------------------------------------------------------------ */
+
+/** One stored scan: a greyscale PNG of 8-bit brightness-temperature codes. */
+export interface ApiImageryFrame {
+  /** The stored body's SHA-256: the image never changes under it. */
+  id: string;
+  url: string;
+  scanStart: string;
+  scanEnd: string;
+  mode: ApiMode;
+}
+
+export interface ApiImageryStats {
+  minK: number;
+  maxK: number;
+  meanK: number;
+  pixels: number;
+}
+
+/** The newest image from one geostationary satellite, with the scans held for a loop. */
+export interface ApiImagerySatellite {
+  sourceId: string;
+  /** Where it is parked: GOES-East, GOES-West, Himawari. */
+  position: string;
+  satellite: string;
+  provider: string;
+  band: number;
+  wavelengthUm: number;
+  /** Pixel size below the satellite, km, as stored. */
+  km: number;
+  /** The satellite's own longitude. */
+  subsatelliteLon: number;
+  nav: GeoNavigation;
+  /** 0 is no data; 1 to `codes` run from minK to maxK in equal steps. */
+  coding: { minK: number; maxK: number; codes: number; stepK: number };
+  basis: ApiBasis;
+  latest: ApiImageryFrame;
+  /** Every scan held, oldest first; the newest is `latest`. */
+  frames: ApiImageryFrame[];
+  /** The 2 km pixels on the Earth in the newest scan. */
+  earth: ApiImageryStats;
+  credit: string;
+  notes: string[];
+}
+
+/**
+ * The held satellites' newest scans on one latitude and longitude grid:
+ * each point takes the satellite that sees it most directly, within
+ * `maxZenith` degrees of straight down (bestView in @tesserae/core).
+ */
+export interface ApiImageryMosaic {
+  url: string;
+  /** Centre of the first pixel, and the step, degrees; rows run south. */
+  lon0: number;
+  lat0: number;
+  step: number;
+  width: number;
+  height: number;
+  maxZenith: number;
+  /** The satellites used, in the order bestView is given them: sourceId values of `satellites`. */
+  from: string[];
+}
+
+export interface ApiImagery {
+  satellites: ApiImagerySatellite[];
+  /** Imagery sources with nothing held, and why. */
+  missing: { sourceId: string; name: string; reason: string }[];
+  mosaic: ApiImageryMosaic | null;
+  /** Where no satellite held here sees, in words. */
+  gap: string;
+  /** How to read the images: what the temperature means, its limits. */
   notes: string[];
 }

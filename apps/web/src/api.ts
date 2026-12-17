@@ -24,6 +24,7 @@ import type {
   ApiReplays,
   ApiGnssArea,
   ApiGnssAreas,
+  ApiImagery,
   ApiItem,
   ApiLaunches,
   ApiMapLayer,
@@ -163,6 +164,8 @@ export const useNews = () => useQuery({ queryKey: ['threats', 'news'], queryFn: 
 export const useInternetHealth = () => useQuery({ queryKey: ['internet-health'], queryFn: () => get<ApiInternetHealth>('/api/internet-health'), refetchInterval: BRIEF_REFRESH });
 export const useFindings = () => useQuery({ queryKey: ['fusion', 'findings'], queryFn: () => get<ApiFindings>('/api/findings'), refetchInterval: BRIEF_REFRESH });
 export const useReplays = () => useQuery({ queryKey: ['fusion', 'replays'], queryFn: () => get<ApiReplays>('/api/replays'), staleTime: Infinity });
+/** New scans are fetched every half hour; asking every five minutes finds each soon after. */
+export const useImagery = () => useQuery({ queryKey: ['imagery'], queryFn: () => get<ApiImagery>('/api/imagery'), refetchInterval: BRIEF_REFRESH });
 export const useGeo = () => useQuery({ queryKey: ['geo'], queryFn: () => get<ApiGeoOverview>('/api/geo'), refetchInterval: BRIEF_REFRESH });
 export const useCountry = (iso2: string | null) =>
   useQuery({

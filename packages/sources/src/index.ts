@@ -20,4 +20,8 @@ export type { RfiDay, RfiMeasurement, RfiProduct, RfiRegion } from './catalog/se
 export { PASS_HOURS, RFI_REDUCTION, S1_BUCKET, cornersOf, dayToRead, footprintNear, listProducts, passHours, passOf, productOf, readDay, readRfiDay, readRfiReport, startHourOf } from './catalog/sentinel1-rfi';
 export type { GdacsRecord } from './catalog/gdacs';
 export type { GdeltEvent, GdeltFile } from './catalog/gdelt';
+export type { IrGrid, IrMeta, IrRecord, IrStats } from './catalog/geo-ir';
+export { IR_KEEP_IMAGES, IR_REDUCTION, IR_TEXT_KEY, checkAgainstStated, clearOffEarth, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid, statsOf } from './catalog/geo-ir';
+export { decodePng, encodeGreyPng, readPngHeader } from './formats/png';
+export type { Png } from './formats/png';
 export { unzip } from './formats';
