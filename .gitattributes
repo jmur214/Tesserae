@@ -2,5 +2,6 @@
 # Captured samples are byte-exact: no line-ending conversion, ever.
 packages/sources/samples/** -text
 packages/sources/test/fixtures/** -text
+assets/receiver-sample/** -text
 *.gz binary
 *.zip binary
