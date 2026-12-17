@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "adsb-mil",
+  "endpoint": "now",
+  "url": "https://api.adsb.lol/v2/mil",
+  "capturedAt": "2026-12-17T15:39:58.568Z",
+  "serverDate": "2026-12-17T15:39:58.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "now.json",
+  "storedEncoding": "identity",
+  "sha256": "3649ee21f459d180cf93897c876d30749e120252fb5a22d67ecdedb193034deb",
+  "bytes": 178576,
+  "truncation": null,
+  "dataTime": "2026-12-17T15:39:58.003Z"
+}

@@ -1676,6 +1676,60 @@ second, independent kind of evidence near it.
   first brief does not wait about 5 s for it. A day held in a new store is
   known by what it holds, so it is not placed again.
 
+**Military and government aircraft: design (2026-12-17)**
+
+What the data is, measured before building:
+
+- adsb.lol's database flags an aircraft as military by its 24-bit ICAO
+  address (`dbFlags` bit 1), from its maintainers' own lists. The flag is
+  theirs: a flag, not a verdict. Some military aircraft are not flagged,
+  and some flown for an air force by contractors are.
+- **Two sources, one identity.** The live list (`/v2/mil`, about 420
+  aircraft) says what is heard now; the daily archive, already read for
+  GNSS, says where every flagged aircraft flew over a whole UTC day. Both
+  name an aircraft by its address. The state of registry is read from the
+  address's ICAO block (Annex 10, Volume III; 205 blocks, the smallest that
+  holds it), never from a callsign, a registration or a name. A callsign is
+  what the crew set: shown as broadcast, never used to identify.
+- **Left out:** any aircraft whose owner joined the FAA's LADD or PIA
+  programme (`dbFlags` 8 or 4), even when flagged military, and traffic
+  known only by a non-ICAO address (the archive's `~`), which cannot be
+  flagged. No aircraft that is not flagged military is kept by address.
+- **Kept from the archive:** each flagged aircraft's address, registration,
+  type and the database's description of it, and its visits: the H3 cells
+  of resolution 3 (about 120 km across) it was airborne in, with the
+  seconds it entered and left each, placed at most once a minute by any
+  kind of position. Multilateration counts: many military aircraft carry
+  no ADS-B accuracy at all. A visit ends when the aircraft lands or goes
+  unheard for 10 minutes, so it is never counted in hours it spent on the
+  ground: the first reduction let a trainer's day of sorties from one base
+  run as one visit from 01:24 to 23:13 UTC. Airborne trace points are at
+  most about 35 s apart in 99 of 100. Beside them, every aircraft heard airborne,
+  counted per cell and six-hour block, so a change in coverage can be told
+  from a change in what flies.
+- **A count is a floor.** Many military aircraft fly with transponders
+  silent, or where no volunteer receiver hears them.
+
+**The rule "Military aircraft gathering", version 1.**
+
+- Anchor (signals): on the 2 newest UTC days held, a cell and six-hour
+  block where at least 8 flagged aircraft were heard, and at least 3 times
+  the most heard in that cell and block on any of the 7 days before, grouped
+  where cells touch in the same block. Not judged without 7 days before.
+- **Coverage, not aircraft:** when the other aircraft heard in the cell
+  rose too (more than 1.5 times their median over the 7 days before, and by
+  more than 10), a new receiver is the likelier cause: counted as a change
+  of coverage, not a gathering.
+- Supports, both published: a news surge within 150 km of the gathering's
+  centre, from 6 hours before its first aircraft, by the explosion rule's
+  test; and an event UCDP places within 150 km on the day or the day
+  before, unless fighting there is routine (more than one day in ten of
+  the 30 before). 150 km: cells are about 120 km across, and aircraft on
+  watch orbit away from what they watch.
+- A finding reads "Military aircraft gathering, Poland": the place by
+  country, the aircraft by count, type and state of registry; never a
+  mission or a purpose.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

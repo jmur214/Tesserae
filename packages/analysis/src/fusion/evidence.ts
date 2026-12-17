@@ -11,6 +11,7 @@ import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
 import { destination as destinationOf, km, type Place } from './geo';
 import { clustersOf, HotspotHistory, type Cluster } from './hotspots';
+import { MilitaryHistory, type GatheringRule, type MilitaryDayRecord, type MilitaryGroup } from './military';
 import { RadarHistory, type RadarGroup } from './radar';
 
 interface Base {
@@ -61,6 +62,11 @@ export interface RadarItem extends Base {
   group: RadarGroup;
 }
 
+export interface MilitaryItem extends Base {
+  type: 'military';
+  group: MilitaryGroup;
+}
+
 export interface WarningItem extends Base {
   type: 'gnss-warning';
   warningId: string;
@@ -109,7 +115,7 @@ export interface NewsItem {
   url: string | null;
 }
 
-export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem;
+export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem;
 
 export interface Span {
   from: string;
@@ -132,6 +138,8 @@ export interface FusionData {
   hotspots?: HotspotHistory | null;
   /** Radar interference held: its days, and what the passes on the days examined heard, cell by cell. */
   radar?: { days: string[]; fresh: number; recurring: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
+  /** Military-flagged aircraft held: their days, and what the cell-blocks with enough of them on the days examined were judged. */
+  military?: { days: string[]; judged: number; usual: number; coverage: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -276,6 +284,37 @@ export function radarItems(h: RadarHistory, kind: EvidenceKind = 'signals'): { i
     }),
   );
   return { items, fresh: got.fresh, recurring: got.recurring, unknown: got.unknown };
+}
+
+/** The gathering rule examines this many of the newest days held: a night's activity runs across midnight UTC. */
+export const GATHERING_EXAMINE_DAYS = 2;
+/** What makes a cell and block a gathering: see GATHERING_RULE in correlate.ts, which states it. */
+export const GATHERING: GatheringRule = { min: 8, factor: 3, daysBefore: 7, coverageFactor: 1.5, coverageSlack: 10 };
+
+const BLOCK_START = ['00:00', '06:00', '12:00', '18:00'];
+
+export function militaryItems(h: MilitaryHistory, kind: EvidenceKind = 'signals'): { items: MilitaryItem[]; judged: number; usual: number; coverage: number; unknown: number } {
+  const from = h.days.at(-GATHERING_EXAMINE_DAYS) ?? h.days[0]!;
+  const got = h.gatherings(from, GATHERING);
+  const items = got.groups.map((g): MilitaryItem => {
+    const first = g.aircraft.reduce((t, a) => Math.min(t, a.from), Infinity);
+    const last = g.aircraft.reduce((t, a) => Math.max(t, a.to), 0);
+    const day0 = Date.parse(`${g.day}T00:00:00Z`);
+    return {
+      type: 'military',
+      id: `military:${g.day}:${g.block}:${g.cells[0]}`,
+      subjectId: null,
+      sourceId: h.sourceId,
+      kind,
+      time: new Date(day0 + first * 1000).toISOString(),
+      endTime: new Date(day0 + last * 1000).toISOString(),
+      place: g.centre,
+      label: `${g.count} military-flagged aircraft heard in ${g.cells.length === 1 ? 'one cell' : `${g.cells.length} touching cells`} of about 120 km between ${BLOCK_START[g.block]} and ${g.block === 3 ? '24:00' : BLOCK_START[g.block + 1]} UTC, at least ${GATHERING.factor} times the most there in the same hours of the ${GATHERING.daysBefore} days before`,
+      url: null,
+      group: g,
+    };
+  });
+  return { items, judged: got.judged, usual: got.usual, coverage: got.coverage, unknown: got.unknown };
 }
 
 /** Fallbacks for a reader that cannot query by place: filter what it holds. */
@@ -528,6 +567,20 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     radar = { days: h.days, fresh: got.fresh, recurring: got.recurring, unknown: got.unknown, region: h.region ? { lat: h.region.lat, lon: h.region.lon, km: h.region.km } : null };
   }
 
+  // Military-flagged aircraft: cells and blocks where more gathered than on any of the days before start the gathering rule.
+  let military = null as FusionData['military'];
+  const milDays = (r.days?.('adsb-history', 'day') ?? []) as MilitaryDayRecord[];
+  if (milDays.length) {
+    const h = new MilitaryHistory('adsb-history', milDays);
+    if (h.days.length) {
+      base('adsb-history');
+      const got = militaryItems(h, r.source('adsb-history')?.evidenceKind ?? 'signals');
+      items.push(...got.items);
+      const region = h.region;
+      military = { days: h.days, judged: got.judged, usual: got.usual, coverage: got.coverage, unknown: got.unknown, region };
+    }
+  }
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -538,6 +591,7 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     outageSpan,
     hotspots,
     radar,
+    military,
     seismicSpan,
     conflictSpan,
     measuredDays,

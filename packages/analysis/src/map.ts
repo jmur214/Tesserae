@@ -16,6 +16,7 @@ import type { BuiltLayer } from './map-built';
 import { gnss } from './map-gnss';
 import { gnssLive } from './map-gnss-live';
 import { hotspots } from './map-hotspots';
+import { militaryDay, militaryLive } from './map-military';
 import { RFI_MIN_HEARD, RFI_MIN_PASSES, RFI_WINDOW_DAYS, rfi } from './map-rfi';
 import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
@@ -199,6 +200,38 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'military',
+    title: 'Military aircraft, by day',
+    domain: 'geo',
+    kind: 'cells',
+    glyph: 'hex',
+    defaultOn: false,
+    mark: 'A cell of about 120 km where aircraft adsb.lol’s database flags as military were heard over one UTC day, shaded by how many: in grey, as a count of what flies, not a measure of anything wrong.',
+    scale: 'Darker means more different aircraft.',
+    method: [
+      'Tesserae reads one UTC day of adsb.lol’s open archive, every aircraft its volunteer receivers heard, and keeps those its database flags as military by their 24-bit ICAO address, with where each flew: placed at most once a minute on H3 cells of resolution 3 (about 120 km across), by any kind of position.',
+      'Each cell shows how many different flagged aircraft were heard there, in each six-hour block, and on each of the days before held; their types and registrations from the database; and their states of registry, read from the block of addresses ICAO allots each state. Callsigns are not kept.',
+      'Aircraft whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) are left out, even when flagged. The flag is the database’s: a flag, not a verdict. Many military aircraft fly unheard, so a count is a floor; a faint tint marks where any aircraft were heard, and blank is no data.',
+      'A cell and block with at least 8 flagged aircraft and three times the most there on any of the 7 days before starts the fusion rule “Military aircraft gathering”. A day behind at best. Not raised in the brief on its own.',
+    ],
+  },
+  {
+    id: 'military-live',
+    title: 'Military aircraft now',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'ring',
+    defaultOn: false,
+    mark: 'An aircraft adsb.lol’s database flags as military, where it was heard in the latest list: a flag, not a verdict.',
+    scale: null,
+    method: [
+      'adsb.lol’s live list of aircraft its database flags as military (/v2/mil), read every half hour while collecting: one request, 48 a day of the 500 the API allows without a key, beside the sampled GNSS areas.',
+      'Each aircraft is known by its 24-bit ICAO address. Its state of registry is read from the block of addresses ICAO allots each state; its registration and type come from adsb.lol’s database. The callsign is shown as broadcast and never used to identify it.',
+      'A position heard in the last minute is drawn as it is; an older one, up to half an hour, as last heard, with its age. Positions from multilateration or ground radar are drawn, and say so.',
+      'Aircraft whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) are left out, even when flagged military. Only aircraft heard by adsb.lol’s volunteer receivers, with their transponders on: many military aircraft broadcast no position, or nothing. Not raised in the brief.',
+    ],
+  },
+  {
     id: 'rfi',
     title: 'Radar interference, from Sentinel-1',
     domain: 'geo',
@@ -322,6 +355,8 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     hotspots: ['firms'],
     gnss: ['adsb-history'],
     'gnss-live': ['adsb-live'],
+    military: ['adsb-history'],
+    'military-live': ['adsb-mil'],
     spoofing: ['adsb-history'],
     rfi: ['sentinel1-rfi'],
     launches: ['launch-library'],
@@ -391,6 +426,8 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   rfi: (ctx) => rfi(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   'gnss-live': (ctx) => gnssLive(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  military: (ctx) => militaryDay(ctx.r, (iso2) => ctx.countryName(iso2), (lat, lon) => ctx.countryAt(lat, lon)),
+  'military-live': (ctx) => militaryLive(ctx.r, (iso2) => ctx.countryName(iso2), (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');

@@ -151,8 +151,13 @@
 .radio1 { fill: color-mix(in oklab, var(--data-radio) 42%, var(--map-land)); stroke: color-mix(in oklab, var(--data-radio) 42%, var(--map-land)); }
 .radio2 { fill: var(--data-radio); stroke: var(--data-radio); }
 
+/* Military aircraft counted per cell: neutral grey in three steps, darker than the coverage tint, so presence never reads as an anomaly hue. */
+.mil1 { fill: color-mix(in oklab, var(--map-mark) 26%, var(--map-land)); stroke: color-mix(in oklab, var(--map-mark) 26%, var(--map-land)); }
+.mil2 { fill: color-mix(in oklab, var(--map-mark) 52%, var(--map-land)); stroke: color-mix(in oklab, var(--map-mark) 52%, var(--map-land)); }
+.mil3 { fill: color-mix(in oklab, var(--map-mark) 85%, var(--map-land)); stroke: color-mix(in oklab, var(--map-mark) 85%, var(--map-land)); }
+
 /* In the legend the swatch keeps a plain edge. */
-.stepSwatch.cell1, .stepSwatch.cell2, .stepSwatch.heat1, .stepSwatch.heat2, .stepSwatch.radio1, .stepSwatch.radio2 { stroke: var(--map-border); stroke-width: 1; }
+.stepSwatch.cell1, .stepSwatch.cell2, .stepSwatch.heat1, .stepSwatch.heat2, .stepSwatch.radio1, .stepSwatch.radio2, .stepSwatch.mil1, .stepSwatch.mil2, .stepSwatch.mil3 { stroke: var(--map-border); stroke-width: 1; }
 
 .cell:hover {
   stroke: var(--text);

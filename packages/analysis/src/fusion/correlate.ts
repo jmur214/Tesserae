@@ -8,9 +8,9 @@
  */
 import type { ApiBasis, ApiCorroboration, ApiFinding, ApiFindings, ApiFusionExamined, ApiFusionPiece, ApiFusionRule, EvidenceKind } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
-import { notEarthquake, regionName } from '@tesserae/sources';
+import { notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
 import { date, list, plural } from '../text';
-import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type NewsItem, type OutageItem, type RadarItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
+import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
 import { km, outside, type Place } from './geo';
 import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
 
@@ -86,6 +86,19 @@ export const RADAR_RULE = {
   conflict: { withinKm: 50, days: 30, minDays: 7, maxShare: 0.1 },
 };
 
+export const GATHERING_RULE = {
+  id: 'military-gathering',
+  version: 1,
+  title: 'Military aircraft gathering',
+  examineDays: GATHERING_EXAMINE_DAYS,
+  gathering: GATHERING,
+  /** From the gathering's centre: its cells are about 120 km across, and aircraft on watch orbit away from what they watch. */
+  newsKm: 150,
+  /** The window opens a block before the first aircraft: aircraft are sent after something begins. */
+  newsLeadHours: 6,
+  conflict: { withinKm: 150, days: 30, minDays: 7, maxShare: 0.1 },
+};
+
 const N = EXPLOSION_RULE.news;
 const RT = EXPLOSION_RULE.routine;
 const HS = EXPLOSION_RULE.hotspots;
@@ -96,6 +109,9 @@ const FS = FIRE_RULE.seismic;
 const FC = FIRE_RULE.conflict;
 const R = RADAR_RULE;
 const RC = RADAR_RULE.conflict;
+const G = GATHERING_RULE;
+const GG = GATHERING_RULE.gathering;
+const GC = GATHERING_RULE.conflict;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -209,6 +225,30 @@ export const FUSION_RULES: ApiFusionRule[] = [
       `News counts only as a surge, as for explosions, within ${R.newsKm} km of the cells’ centre: cells are about 45 km across, and a strong transmitter is heard through the antenna’s side lobes from beyond the strip. The window opens ${R.newsLeadHours} hours before the pass.`,
       `UCDP’s events count unless fighting within ${RC.withinKm} km is routine: on more than one day in ten of the ${RC.days} days before. UCDP publishes a month or more after, so recent passes are judged on news alone.`,
       'It never says what transmitted. Air-defence, coastal and weather radars and radio links all use frequencies near 5.4 GHz. Only ESA’s flag is used: its power values have no stated scale for comparing products.',
+    ],
+  },
+  {
+    id: G.id,
+    version: G.version,
+    title: G.title,
+    anchor: `At least ${GG.min} different aircraft flagged as military heard in an H3 cell of about 120 km in one six-hour block of the UTC day, and at least ${GG.factor} times the most heard in that cell and block on any of the ${GG.daysBefore} days before (signals). Touching cells are one gathering.`,
+    supports: [
+      {
+        kind: 'published',
+        text: `A surge of news-coded conflict within ${G.newsKm} km of the gathering’s centre in the ${N.hours} hours from ${G.newsLeadHours} hours before the first aircraft: at least ${N.min} events, and ${N.factor} times the most in any 24 hours of the ${N.daysBefore} days before.`,
+      },
+      {
+        kind: 'published',
+        text: `An event of deadly organised violence that UCDP places exactly, within ${GC.withinKm} km, dated to the UTC day of the gathering or the day before, where UCDP placed events within ${GC.withinKm} km on no more than ${GC.maxShare * 100}% of the ${GC.days} days before.`,
+      },
+    ],
+    says: 'The pieces are consistent with military aircraft sent where conflict was reported. They do not say what the aircraft were doing.',
+    method: [
+      'Starts from adsb.lol’s daily archive, read whole: every aircraft heard that day, each known by its 24-bit ICAO address. Aircraft the archive’s database flags as military are kept by address with where they flew, placed at most once a minute on H3 cells of resolution 3 (about 120 km across). Aircraft whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) are left out, even when flagged.',
+      `Only what is unusual for a place and time of day is examined: on the ${G.examineDays} newest UTC days held, the cells and six-hour blocks with at least ${GG.min} different flagged aircraft and at least ${GG.factor} times the most in the same cell and block on any of the ${GG.daysBefore} days before (or ${GG.min}, where there were none), grouped where they touch. With any of those days not held, it is not judged.`,
+      `A new receiver can make a place look busier: where other aircraft heard in the cell and block were more than ${GG.coverageFactor} times their median on the days before, and more than ${GG.coverageSlack} above it, the change is put down to coverage and starts nothing.`,
+      'Many military aircraft fly unheard, with no position broadcast or none at all, and the flag is the database’s, kept by its maintainers: a count is a floor, not the number flying. The callsign is never used.',
+      `News counts only as a surge, as for explosions, within ${G.newsKm} km of the gathering’s centre, from ${G.newsLeadHours} hours before its first aircraft. UCDP’s events count unless fighting within ${GC.withinKm} km is routine.`,
     ],
   },
 ];
@@ -964,6 +1004,102 @@ function radar(a: RadarItem, data: FusionData): Outcome {
 }
 
 /* ------------------------------------------------------------------ */
+/* Military aircraft gathering                                         */
+/* ------------------------------------------------------------------ */
+
+const BLOCK_HOURS = ['00:00', '06:00', '12:00', '18:00', '24:00'];
+
+/** "F16 (4), KC135 and 2 more types": the database's ICAO type designators, most heard first. */
+function typesText(types: (string | null)[]): string {
+  const by = new Map<string, number>();
+  let none = 0;
+  for (const t of types) {
+    if (!t) none++;
+    else by.set(t, (by.get(t) ?? 0) + 1);
+  }
+  const top = [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const shown = top.slice(0, 4).map(([t, k]) => (k > 1 ? `${t} (${k})` : t));
+  if (top.length > 4) shown.push(`${plural(top.length - 4, 'more type')}`);
+  if (none) shown.push(`${n(none)} with no type in the database`);
+  return list(shown);
+}
+
+function gathering(a: MilitaryItem, data: FusionData): Outcome {
+  const g = a.group;
+  const T = Date.parse(a.time);
+  const D = g.day;
+  const supports: Piece[] = [];
+  const reasons: Reason[] = [];
+  const rel = (s: string) => `the ${s} from ${G.newsLeadHours} hours before the first aircraft`;
+
+  // News: a surge, judged against the days before.
+  const surge = newsSurge(data, a.place!, a.time, { leadHours: G.newsLeadHours, withinKm: G.newsKm, rel });
+  if (surge.piece) supports.push(surge.piece);
+  if (surge.reason) reasons.push(surge.reason);
+
+  // Researched conflict, unless fighting near it is routine.
+  const cs = data.conflictSpan;
+  const conflict = data.items.filter((x): x is ConflictItem => x.type === 'conflict-event' && !!x.place);
+  const near = conflict
+    .filter((x) => x.dayEnd >= addDay(D, -1) && x.dayStart <= D)
+    .map((x) => ({ x, d: km(a.place!, x.place!) }))
+    .filter((v) => v.d <= GC.withinKm);
+  if (!cs) reasons.push(why('No researched conflict from UCDP is held.'));
+  else if (cs.to.slice(0, 10) < D) reasons.push(why(`UCDP’s events are held only to ${dayText(cs.to.slice(0, 10))}, before the day of the gathering: UCDP publishes a month or more after.`, 'UCDP’s events are not yet held for the days round it.'));
+  else if (!near.length) reasons.push(why(`No event UCDP places within ${GC.withinKm} km on the day of the gathering or the day before.`, 'No researched conflict near it.'));
+  else {
+    const end = addDay(D, -1);
+    const start = addDay(end, -GC.days);
+    const heldFrom = cs.from.slice(0, 10) > start ? cs.from.slice(0, 10) : start;
+    const covered = Math.max(0, Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${heldFrom}T00:00:00Z`)) / DAY));
+    if (covered < GC.minDays) {
+      reasons.push(why(`UCDP placed an event within ${GC.withinKm} km, but whether fighting is routine there is unknown: UCDP’s events are held only from ${dayText(cs.from.slice(0, 10))}.`, 'Whether fighting is routine near it is unknown: too little of UCDP’s events is held before it.'));
+    } else {
+      const days = new Set(conflict.filter((y) => y.dayStart >= heldFrom && y.dayStart < end && km(a.place!, y.place!) <= GC.withinKm).map((y) => y.dayStart)).size;
+      if (days / covered > GC.maxShare) {
+        reasons.push(why(`Fighting within ${GC.withinKm} km is routine: UCDP placed events there on ${days} of the ${covered} days before.`, 'Fighting near it is routine.'));
+      } else {
+        for (const { x, d } of near.sort((p, q) => p.d - q.d).slice(0, 5)) {
+          supports.push({
+            role: 'support',
+            kind: x.kind,
+            label: x.label,
+            detail: 'Researched by UCDP from news and other reports, placed at an exact place and dated to the day. Fighting near military aircraft gathering is consistent with aircraft sent to it, not proof of it.',
+            subjectId: x.subjectId,
+            url: x.url,
+            sourceId: x.sourceId,
+            time: x.time,
+            distanceKm: round(d),
+            offsetSeconds: Math.round((Date.parse(x.time) - T) / 1000),
+            timing: `Dated ${x.dayStart === x.dayEnd ? dayText(x.dayStart) : `${dayText(x.dayStart)} to ${dayText(x.dayEnd)}`}: UCDP dates events to the day, not the hour`,
+            baseRate: `UCDP placed events within ${GC.withinKm} km on ${plural(days, 'day')} of the ${covered} days before.`,
+            location: x.place,
+            examples: [],
+          });
+        }
+      }
+    }
+  }
+
+  const states = new Map<string, number>();
+  for (const x of g.aircraft) {
+    const iso2 = stateOfAddress(x.hex);
+    const name = iso2 ? (data.countryName(iso2) ?? iso2) : 'an address in no ICAO block';
+    states.set(name, (states.get(name) ?? 0) + 1);
+  }
+  const byState = [...states].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]));
+  const mostBefore = Math.max(...g.perCell.map((c) => c.before));
+  const hours = `${BLOCK_HOURS[g.block]} to ${BLOCK_HOURS[g.block + 1]} UTC`;
+  return {
+    supports,
+    reasons,
+    anchorBaseRate: `In ${hours}, on the ${GG.daysBefore} days before (${dayText(g.daysBefore[0]!)} to ${dayText(g.daysBefore.at(-1)!)}), at most ${plural(mostBefore, 'flagged aircraft', 'flagged aircraft')} ${mostBefore === 1 ? 'was' : 'were'} heard in any one of its cells. Other aircraft heard there stayed near their usual number, so the change is not a change of coverage.`,
+    anchorTiming: `Heard from ${when(a.time)} to ${when(a.endTime!)}, in the block ${hours} of ${dayText(D)}. Many military aircraft fly unheard: the count is a floor.`,
+    anchorDetail: `${plural(g.count, 'aircraft', 'aircraft')} adsb.lol’s database flags as military, each known by its ICAO address, in ${g.cells.length === 1 ? 'one H3 cell' : `${n(g.cells.length)} touching H3 cells`} of resolution 3 (${list([...g.cells.slice(0, 3), ...(g.cells.length > 3 ? [`${n(g.cells.length - 3)} more`] : [])])}). Types, from the database: ${typesText(g.aircraft.map((x) => x.type))}. Registered, by address block, in ${list(byState.slice(0, 4).map(([s, k]) => `${s} ${k}`))}${byState.length > 4 ? ` and ${plural(byState.length - 4, 'more state')}` : ''}.`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Running the rules                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -1018,6 +1154,13 @@ const RUNS: RuleRun[] = [
     anchors: (d) => d.items.filter((x) => x.type === 'radar'),
     evaluate: (a, d) => radar(a as RadarItem, d),
     headline: (a, d) => `New radar interference, ${countryAt(a.place!, d) ?? 'over water'}`,
+    dateBy: 'anchor',
+  },
+  {
+    rule: FUSION_RULES[5]!,
+    anchors: (d) => d.items.filter((x) => x.type === 'military'),
+    evaluate: (a, d) => gathering(a as MilitaryItem, d),
+    headline: (a, d) => `Military aircraft gathering, ${countryAt(a.place!, d) ?? 'over water'}`,
     dateBy: 'anchor',
   },
 ];
@@ -1106,7 +1249,7 @@ function placeOf(a: Evidence, data: FusionData): string | null {
     return c ? `${c}, ${at}` : at;
   }
   if (a.type === 'gnss-warning') return a.regions.length ? list(a.regions.slice(0, 2).map(regionName)) : null;
-  if (a.type === 'radar') {
+  if (a.type === 'radar' || a.type === 'military') {
     // To 0.1°: the centre of cells about 45 km across, not a transmitter's place.
     const c = countryAt(a.place!, data);
     return c ? `${c}, ${latLon1(a.place!)}` : latLon1(a.place!);
@@ -1135,6 +1278,15 @@ function dataNotes(data: FusionData): string[] {
     const where = rd.region ? `, only the products within ${rd.region.km} km of one place` : '';
     notes.push(
       `Radar interference is held for ${days}${where}. On the ${plural(Math.min(R.examineDays, rd.days.length), 'newest day', 'newest days')}, passes heard interference in ${plural(rd.fresh, 'cell')} where it was new, ${n(rd.recurring)} where it had been heard before, and ${n(rd.unknown)} measured on fewer than ${R.quiet.minPasses} passes before, too few to say (a cell counted once for each pass).`,
+    );
+  }
+  const ml = data.military;
+  if (!ml) notes.push('No day of military-flagged aircraft is held, so no gathering of military aircraft can be found.');
+  else {
+    const days = `${plural(ml.days.length, 'day')} (${dayText(ml.days[0]!)} to ${dayText(ml.days.at(-1)!)})`;
+    const where = ml.region ? `, only the cells within ${ml.region.km} km of one place` : '';
+    notes.push(
+      `Military-flagged aircraft are held for ${days}${where}. On the ${plural(Math.min(G.examineDays, ml.days.length), 'newest day', 'newest days')}, ${GG.min} or more were heard in a cell within one six-hour block ${plural(ml.judged, 'time')}: ${n(ml.usual)} usual for the place and hours, ${n(ml.coverage)} put down to a change of coverage, ${n(ml.unknown)} not judged for want of the ${GG.daysBefore} days before, and ${n(ml.judged - ml.usual - ml.coverage - ml.unknown)} unusual.`,
     );
   }
   if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');

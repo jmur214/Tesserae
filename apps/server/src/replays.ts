@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { HotspotReducer, REPO_ROOT, S1_BUCKET, SOURCES, parseGdeltRows, readDay, readRfiDay, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type RfiDay } from '@tesserae/sources';
+import { HotspotReducer, MILITARY_RULE, REPO_ROOT, S1_BUCKET, SOURCES, checkMilitary, fetchContext, militaryNear, parseGdeltRows, readDay, readRfiDay, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type RfiDay } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -65,6 +65,25 @@ interface RadarInput {
   km: number;
 }
 
+/**
+ * adsb.lol's daily archive near the place: each UTC day read whole (3 to
+ * 4 GB, streamed and never stored), reduced as the store reduces it, then
+ * only the military aircraft in cells whose centre lies within the
+ * distance kept. The SHA-256 of every part read is kept.
+ */
+interface AircraftInput {
+  /** The days kept, gzip JSON. */
+  file: string;
+  /** Each day's release, parts and counts. */
+  index: string;
+  /** UTC days, inclusive. */
+  from: string;
+  to: string;
+  lat: number;
+  lon: number;
+  km: number;
+}
+
 interface NewsInput {
   file: string;
   index: string;
@@ -90,6 +109,7 @@ export interface ReplaySpec {
   inputs: FileInput[];
   archives?: ArchiveInput[];
   radar?: RadarInput;
+  aircraft?: AircraftInput;
   news: NewsInput | null;
 }
 
@@ -272,6 +292,41 @@ async function captureRadar(dir: string, r: RadarInput, gateway: EgressGateway, 
   ];
 }
 
+/** Read the archive's days whole and keep the military aircraft near the place, with the index of parts read. */
+async function captureAircraft(dir: string, a: AircraftInput, gateway: EgressGateway, log: (s: string) => void): Promise<Captured[]> {
+  const source = need('adsb-history');
+  const endpoint = source.endpoints.find((e) => e.name === 'day')!;
+  const days: MilitaryRegionDay[] = [];
+  const counts: { day: string; release: string; aircraft: number; flagged: number; privacy: number; cells: number; kept: number; parts: InterferenceDay['parts'] }[] = [];
+  for (let d = a.from; d <= a.to; d = nextDay(d)) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const got = await endpoint.assemble!({ ...fetchContext(gateway, source, new Date()), pastDay: d });
+        const whole = source.parse('day', got.body, { obtainedAt: new Date(), lastModified: null }).records[0] as InterferenceDay;
+        const near = militaryNear(whole, { lat: a.lat, lon: a.lon, km: a.km });
+        days.push(near);
+        const m = whole.military!;
+        counts.push({ day: d, release: whole.release, aircraft: whole.counts.aircraft, flagged: m.counts.flagged, privacy: m.counts.privacy, cells: near.military.cells.length, kept: near.military.aircraft.length, parts: whole.parts });
+        log(`  ✓ ${d}: ${near.military.aircraft.length} of ${m.aircraft.length} military-flagged aircraft heard within ${a.km} km, in ${near.military.cells.length} cells`);
+        break;
+      } catch (e) {
+        if (attempt >= 3) throw new Error(`${d}: ${(e as Error).message}`, { cause: e });
+        log(`  … ${d}: ${(e as Error).message}; trying again`);
+      }
+    }
+  }
+  const body = gzipSync(Buffer.from(JSON.stringify(days)));
+  const index = Buffer.from(`{"within":${JSON.stringify({ lat: a.lat, lon: a.lon, km: a.km })},"days":[\n${counts.map((c) => JSON.stringify(c)).join(',\n')}\n]}\n`);
+  writeFileSync(join(dir, a.file), body);
+  writeFileSync(join(dir, a.index), index);
+  const at = new Date().toISOString();
+  const url = days[0]?.parts[0]?.url.replace(/[^/]+$/, '') ?? 'https://github.com/adsblol/';
+  return [
+    { file: a.file, url, bytes: body.length, sha256: sha256(body), obtainedAt: at },
+    { file: a.index, url, bytes: index.length, sha256: sha256(index), obtainedAt: at },
+  ];
+}
+
 /** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
 export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
   const spec = readSpec(id);
@@ -303,6 +358,7 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
     log(`  ✓ ${a.file}: ${kept} of ${rows} rows kept from ${(res.body.length / 1e6).toFixed(1)} MB`);
   }
   if (spec.radar) captured.push(...(await captureRadar(dir, spec.radar, gateway, log)));
+  if (spec.aircraft) captured.push(...(await captureAircraft(dir, spec.aircraft, gateway, log)));
   const news = spec.news;
   if (news) {
     const files: NewsFile[] = [];
@@ -429,6 +485,30 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     });
   }
 
+  let aircraftDays: MilitaryRegionDay[] = [];
+  const ar = spec.aircraft;
+  if (ar) {
+    const s = need('adsb-history');
+    const got = cap.files.find((f) => f.file === ar.file);
+    aircraftDays = JSON.parse(gunzipSync(checked(ar.file)).toString('utf8')) as MilitaryRegionDay[];
+    for (const d of aircraftDays) {
+      if (d.military.rule.version !== MILITARY_RULE.version) throw new Error(`${id}/${ar.file}: ${d.day} was reduced by military aircraft rule ${d.military.rule.version}, this reader is rule ${MILITARY_RULE.version}`);
+      if (!d.military.region) throw new Error(`${id}/${ar.file}: ${d.day} does not say what place it was limited to`);
+      checkMilitary(d.military);
+    }
+    const index = JSON.parse(checked(ar.index).toString('utf8')) as { days: { flagged: number; privacy: number; parts: unknown[] }[] };
+    sources.set(s.manifest.id, info(s, aircraftDays.length ? `${aircraftDays.at(-1)!.day}T00:00:00.000Z` : null, got?.obtainedAt ?? cap.capturedAt));
+    const kept = aircraftDays.reduce((x, d) => x + d.military.aircraft.length, 0);
+    const flagged = index.days.reduce((x, d) => x + d.flagged - d.privacy, 0);
+    const parts = index.days.reduce((x, d) => x + d.parts.length, 0);
+    provenance.push({
+      sourceId: s.manifest.id,
+      sourceName: s.manifest.name,
+      text: `${n(aircraftDays.length)} UTC days, ${aircraftDays[0]!.day} to ${aircraftDays.at(-1)!.day}, each read whole from adsb.lol’s archive and reduced as the store reduces it: ${n(kept)} sightings of military-flagged aircraft in cells within ${ar.km} km are kept, of ${n(flagged)} over the whole days, with every aircraft heard there counted per cell. The SHA-256 of each of the ${n(parts)} archive parts read is listed beside them`,
+      url: 'https://github.com/adsblol/globe_history_2025',
+    });
+  }
+
   let tally: { time: string; count: number }[] = [];
   const news = spec.news;
   if (news) {
@@ -458,6 +538,7 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
   if (tally.length) reader.setTally('gdelt-events', 'conflict', tally);
   for (const d of dayInputs) reader.setDays(d.sourceId, d.endpoint, d.days, { mode: 'sample', obtainedAt: cap.capturedAt });
   if (radarDays.length) reader.setDays('sentinel1-rfi', 'reports', radarDays, { mode: 'sample', obtainedAt: cap.capturedAt });
+  if (aircraftDays.length) reader.setDays('adsb-history', 'day', aircraftDays, { mode: 'sample', obtainedAt: cap.capturedAt });
   return { reader, provenance };
 }
 

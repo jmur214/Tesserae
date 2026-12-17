@@ -1279,7 +1279,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'rfi' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'military' | 'military-live' | 'rfi' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
@@ -1294,7 +1294,7 @@ export interface ApiMapLayerInfo {
    */
   kind: 'points' | 'areas' | 'countries' | 'cells';
   /** Areas are told apart by their outline: solid, dashed or dotted. */
-  glyph: 'circle' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'target' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  glyph: 'circle' | 'ring' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'target' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
   /** What one mark means. */
   mark: string;

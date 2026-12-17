@@ -101,6 +101,7 @@ describe('findings from the bundled samples', () => {
       ['strong-earthquake', 11, 0],
       ['fire', 19_739, 0],
       ['radar', 405, 0],
+      ['military-gathering', 0, 0],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
     // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
@@ -116,7 +117,7 @@ describe('findings from the bundled samples', () => {
       'Radar interference is held for 31 days (15 Nov 2026 to 15 Dec 2026). On the 3 newest days, passes heard interference in 691 cells where it was new, 1,862 where it had been heard before, and 147 measured on fewer than 4 passes before, too few to say (a cell counted once for each pass).',
     );
     expect(JSON.stringify(radar)).not.toMatch(/patriot|s-300|s-400|missile|air.?defen[cs]e|jammer/i);
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1']);
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
   });
 

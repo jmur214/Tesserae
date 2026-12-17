@@ -18,7 +18,7 @@ test.describe('fusion', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 corroborated finding');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 20,215 items examined by 5 rules');
+    await expect(findings).toContainText('From 20,215 items examined by 6 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');

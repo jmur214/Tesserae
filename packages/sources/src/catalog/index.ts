@@ -24,6 +24,7 @@ import { faaTfr } from './faa-tfr';
 import { ucdpCandidate } from './ucdp';
 import { adsbHistory } from './adsb-history';
 import { adsbLive } from './adsb-live';
+import { adsbMil } from './adsb-mil';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -81,6 +82,7 @@ export const SOURCES: DefinedSource[] = [
   adsbHistory,
   adsbLive,
   sentinel1Rfi,
+  adsbMil,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -96,6 +98,7 @@ export {
   sentinel1Rfi,
   adsbHistory,
   adsbLive,
+  adsbMil,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -194,8 +197,11 @@ export { RADIO_TARGETS, RADIO_IDS, CREWED_STATIONS, RTL_SDR_RANGE } from './radi
 export { OWNER_COUNTRIES, OWNER_NAMES, OWNER_CODES_SOURCE, OWNER_UNDEFINED, sharedOwner } from './satcat-codes';
 export type { ScaleEffect, ScaleEffectArea } from './noaa-scale-effects';
 export { SCALE_EFFECTS, SCALE_EFFECTS_SOURCE, SCALE_TITLES, SCALE_MEASURE, scaleEffect } from './noaa-scale-effects';
-export type { InterferenceCounts, InterferenceDay, SpoofPlace, SpoofingDay, TraceFile } from './adsb-history';
-export { DayReducer, INTERFERENCE_RULE, newestDay, readTrace } from './adsb-history';
+export type { InterferenceCounts, InterferenceDay, MilitaryAircraft, MilitaryDay, MilitaryRegionDay, SpoofPlace, SpoofingDay, TraceFile } from './adsb-history';
+export { DayReducer, INTERFERENCE_RULE, MILITARY_RULE, checkMilitary, militaryNear, newestDay, readTrace } from './adsb-history';
+export { ICAO_BLOCKS, ICAO_BLOCKS_SOURCE, stateOfAddress } from './icao-blocks';
+export type { MilNow, MilSnapshot } from './adsb-mil';
+export { MIL_EVERY_SECONDS, MIL_POSITION_FRESH_SECONDS, readMilList } from './adsb-mil';
 export type { AreaRun, LiveAircraft, LiveSnapshot, SampledRun } from './adsb-live';
 export { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, pointUrl, reduceRun, requestsPerDay } from './adsb-live';
 export { OFAC_COUNTRY, UK_COUNTRY } from './sanction-countries';

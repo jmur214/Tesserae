@@ -107,6 +107,12 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
       const d = [0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('');
       return <path className={className} d={`${d}Z`} />;
     }
+    case 'ring': {
+      // An open circle: one aircraft, where it was heard.
+      const R = r * 1.05;
+      const ring = (q: number) => `M${x - q},${y}a${q},${q} 0 1,0 ${q * 2},0a${q},${q} 0 1,0 ${-q * 2},0Z`;
+      return <path className={className} fillRule="evenodd" d={`${ring(R)}${ring(R * 0.55)}`} />;
+    }
     case 'target': {
       // A ring around a dot: a finding linking more than one kind of evidence.
       const ring = (R: number) => `M${x - R},${y}a${R},${R} 0 1,0 ${R * 2},0a${R},${R} 0 1,0 ${-R * 2},0Z`;
@@ -117,8 +123,8 @@ export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['g
   }
 }
 
-/** Cell layers that measure heat or radio interference from orbit get their own hues; the rest share the data hue. */
-const CELL_HUE: Record<string, string> = { hotspots: 'heat', rfi: 'radio' };
+/** Cell layers that measure heat or radio interference from orbit get their own hues, military aircraft a neutral grey (a count of what flies, not of anything wrong); the rest share the data hue. */
+const CELL_HUE: Record<string, string> = { hotspots: 'heat', rfi: 'radio', military: 'mil' };
 /** The class for a cell layer's shade step. */
 export const cellShade = (layer: string | undefined, step: number) => s[`${(layer && CELL_HUE[layer]) ?? 'cell'}${step}`];
 

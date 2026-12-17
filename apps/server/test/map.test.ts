@@ -95,7 +95,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'rfi', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'military', 'military-live', 'rfi', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -306,6 +306,27 @@ describe('map layers', () => {
     expect((await put([])).json<ApiGnssAreas>()).toMatchObject({ chosen: true, areas: [], requestsPerDay: 0 });
     const reset = await app.inject({ method: 'DELETE', url: '/api/gnss-areas' });
     expect(reset.json<ApiGnssAreas>()).toMatchObject({ chosen: false, requestsPerDay: 192 });
+    expect(contacted).toEqual([]);
+  });
+
+  it('draws military-flagged aircraft from the live list, each by its address, with the state its address block gives', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'military-live')).toMatchObject({ kind: 'points', glyph: 'ring', defaultOn: false, sources: [{ id: 'adsb-mil', name: 'Military aircraft now' }] });
+    const m = await layer('military-live');
+    expect(m.state).toBe('shown');
+    // 317 rows with a position heard in the last minute, 13 more from lastPosition under half an hour old; 87 with none.
+    expect(m.summary).toBe('List of 15:39 UTC, 17 Dec 2026: 330 military-flagged aircraft with a recent position, most often TEX2 (54), T38 (41) and EC45 (25).');
+    expect(m.points).toHaveLength(330);
+    expect(m.notes.join(' ')).toContain('87 aircraft in the list had no position in the last half hour and are counted, not drawn. 14 marks are a position over a minute old, shown as last heard.');
+    const c17 = m.points.find((p) => p.id === 'mil-06a248')!;
+    expect(c17).toMatchObject({ lat: 43.803, lon: 11.439, label: 'C17 · A7-MAA', placed: 'point', severity: null });
+    const fact = (label: string) => c17.facts.find((f) => f.label === label)?.value;
+    expect(fact('Address')).toMatch(/^06A248: the 24-bit ICAO address/);
+    expect(fact('Registered in')).toBe('Qatar, from the ICAO block the address falls in');
+    expect(fact('Callsign')).toBe('LHOB247, as broadcast: set by the crew, not an identity');
+    expect(fact('Position from')).toMatch(/^multilateration/);
+    expect(fact('Place')).toBe('43.803° N, 11.439° E, over Italy');
+    // Nothing is fetched to draw it.
     expect(contacted).toEqual([]);
   });
 
