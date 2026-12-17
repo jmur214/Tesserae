@@ -15,7 +15,7 @@ import { TimeText } from '../../components/TimeText';
 import { Link, setParam, useLocation } from '../../router';
 import p from '../Page.module.css';
 import { GnssAreas } from './GnssAreas';
-import { GlyphIcon, WorldMap, type BasemapGeo, type DrawnLayer, type Selection } from './WorldMap';
+import { GlyphIcon, WorldMap, cellShade, type BasemapGeo, type DrawnLayer, type Selection } from './WorldMap';
 import s from './Map.module.css';
 
 const PLACED_LABEL: Record<ApiMapPoint['placed'], string> = {
@@ -227,13 +227,13 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
   );
 }
 
-function Steps({ steps, cells }: { steps: NonNullable<ApiMapLayer['steps']>; cells: boolean }) {
+function Steps({ steps, cells, layer }: { steps: NonNullable<ApiMapLayer['steps']>; cells: boolean; layer: string }) {
   return (
     <div className={`${s.steps} ${cells ? s.stepsWorded : ''}`} aria-label="Shade steps">
       {steps.map((x) => (
         <span key={x.step}>
           <svg width="34" height="10" aria-hidden>
-            <rect x="0.5" y="0.5" width="33" height="9" rx="2" className={`${s.stepSwatch} ${s[cells ? `cell${x.step}` : `step${x.step}`]}`} />
+            <rect x="0.5" y="0.5" width="33" height="9" rx="2" className={`${s.stepSwatch} ${cells ? cellShade(layer, x.step) : s[`step${x.step}`]}`} />
           </svg>
           {x.label ?? (x.to === null ? `${x.from}+` : x.from === x.to ? `${x.from}` : `${x.from}–${x.to}`)}
         </span>
@@ -272,7 +272,7 @@ function LayerRow({
       <div className={s.layerRow}>
         <label htmlFor={id}>
           <input id={id} type={info.kind === 'countries' ? 'radio' : 'checkbox'} name={info.kind === 'countries' ? 'country-layer' : undefined} checked={on} onChange={(e) => onToggle(e.target.checked)} onClick={() => info.kind === 'countries' && on && onToggle(false)} />
-          <GlyphIcon glyph={info.glyph} />
+          <GlyphIcon glyph={info.glyph} layer={info.id} />
           <span>{info.title}</span>
         </label>
         {count && <span className={s.count}>{count}</span>}
@@ -295,7 +295,7 @@ function LayerRow({
             {info.mark}
             {info.scale ? ` ${info.scale}` : ''}
           </p>
-          {layer?.steps && <Steps steps={layer.steps} cells={info.kind === 'cells'} />}
+          {layer?.steps && <Steps steps={layer.steps} cells={info.kind === 'cells'} layer={info.id} />}
           {info.id === 'gnss-live' && <GnssAreas />}
           {layer?.state === 'not-held' &&
             layer.notes.map((n, i) => (
@@ -373,7 +373,7 @@ function ListView({ drawn, countryLayer, countries, onSelect }: { drawn: DrawnLa
                     {c.label}
                   </button>
                   <span className={s.listMeta}>
-                    <GlyphIcon glyph="hex" step={c.step} />
+                    <GlyphIcon glyph="hex" step={c.step} layer={l.info.id} />
                     {c.detail}
                   </span>
                 </li>
@@ -610,7 +610,7 @@ export default function MapPage() {
                   <span>{l.info.title}:</span>
                   {steps.map((x) => (
                     <span key={x.step} className={s.legendItem}>
-                      <GlyphIcon glyph="hex" step={x.step} /> {x.label}
+                      <GlyphIcon glyph="hex" step={x.step} layer={l.info.id} /> {x.label}
                     </span>
                   ))}
                   {l.coverage && (

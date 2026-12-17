@@ -1,0 +1,46 @@
+{
+ "id": "control-punjab-2025",
+ "title": "Crop burning near Ferozepur, Punjab",
+ "summary": "A control. Farmers in Punjab burn rice stubble each October and November, and VIIRS sees dozens of small fires a day near Ferozepur, by the border with Pakistan, where the news is often coded as conflict. Crop fires with no surge of news, no researched conflict and no seismic event near them should make no finding.",
+ "reference": {
+  "label": "FIRMS yearly file for India, NOAA-20",
+  "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2025/viirs-jpss1_2025_India.csv"
+ },
+ "time": "2025-11-10T00:00:00.000Z",
+ "place": "Ferozepur, Punjab, India",
+ "control": true,
+ "expected": null,
+ "rule": "fire",
+ "inputs": [
+  {
+   "sourceId": "emsc",
+   "endpoint": "recent",
+   "file": "emsc-events.json",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=1000&starttime=2025-10-09T00:00:00&endtime=2025-11-12T00:00:00&lat=30.92&lon=74.61&maxradius=0.5",
+   "covers": "EMSC seismic events within 0.5° (about 55 km), 9 Oct to 11 Nov 2025"
+  }
+ ],
+ "archives": [
+  {
+   "sourceId": "firms",
+   "endpoint": "hotspots",
+   "file": "firms-near.csv.gz",
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2025/viirs-jpss1_2025_India.csv",
+   "from": "2025-09-09",
+   "to": "2025-11-10",
+   "lat": 30.92,
+   "lon": 74.61,
+   "km": 50,
+   "covers": "NOAA-20 VIIRS hotspots within 50 km, 9 Sep to 10 Nov 2025, from FIRMS’s yearly file for India"
+  }
+ ],
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2025-10-31T00:00:00.000Z",
+  "to": "2025-11-11T12:00:00.000Z",
+  "lat": 30.92,
+  "lon": 74.61,
+  "km": 50
+ }
+}

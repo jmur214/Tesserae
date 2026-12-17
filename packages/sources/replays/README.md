@@ -8,6 +8,9 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
 | Folder | What | Rule | Expected |
 |---|---|---|---|
 | `beirut-2020` | The Beirut port explosion, 4 August 2020 | explosion | a finding counting a seismic signature and published reporting |
+| `bandar-abbas-2025` | The explosion and fire at Shahid Rajaee port, Bandar Abbas, 26 April 2025 | fire | a finding counting imagery and published reporting |
+| `toropets-2024` | The explosions and fire at the Toropets arsenal, 18 September 2024 | fire | a finding counting imagery, published reporting and a seismic signature |
+| `control-punjab-2025` | Crop burning near Ferozepur, Punjab, 8 to 10 November 2025 | fire | no finding: the fires are new to their fields, and nothing of another kind is near them |
 | `control-sparks-2026` | A seismic event USGS typed as an explosion near Sparks, Nevada, 14 December 2026, with nothing unusual reported | explosion | no finding |
 | `control-vanuatu-2026` | A magnitude 6.3 earthquake at sea off Vanuatu, 8 October 2026, with a GDACS orange alert computed from it | strong-earthquake | no finding: the alert is not an independent kind |
 
@@ -23,6 +26,13 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   that could not be read, with why. A surge is judged against those
   whole-file counts, so a gap in GDELT's files reads as a gap, not as a
   quiet place.
+- Thermal hotspots likewise: FIRMS publishes its archive as one file per
+  satellite, country and year (99 MB for Russia in 2024), so only the rows
+  within the stated distance and days are kept, in `firms-near.csv.gz`, and
+  `capture.json` records the whole file's size, rows and SHA-256. The
+  yearly file holds every day, so a day with no row kept is a day held with
+  no hotspot near the place, not a missing day. NOAA-21's yearly files are
+  not published (404), so the replays read NOAA-20's.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
 
@@ -43,5 +53,8 @@ replay is about 770 files and takes about 15 minutes.
 ## Licences
 
 USGS data is in the public domain. GDACS and GDELT allow reuse with
-attribution. The rows kept here are GDELT's machine coding of news reports,
+attribution. FIRMS data is NASA open data, used with the acknowledgement
+LANCE asks for. EMSC's events are CC BY 4.0, credited to EMSC; its terms
+forbid mirroring the catalogue, so a replay keeps only the events within
+0.5° of its place over about five weeks. The rows kept here are GDELT's machine coding of news reports,
 each with the report's link, not the reports themselves.

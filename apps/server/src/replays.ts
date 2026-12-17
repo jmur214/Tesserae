@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { REPO_ROOT, SOURCES, parseGdeltRows, unzip, type DefinedSource, type EgressGateway, type GdeltEvent } from '@tesserae/sources';
+import { HotspotReducer, REPO_ROOT, SOURCES, parseGdeltRows, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -22,6 +22,27 @@ interface FileInput {
   file: string;
   url: string;
   /** What the query covers, in words, for the provenance list. */
+  covers: string;
+}
+
+/**
+ * A file too large to keep (a year of hotspots for a country), reduced to
+ * the rows within a distance of the place and a span of days. The whole
+ * file's size, SHA-256 and row count are kept, so anyone can fetch it again
+ * and check the rows kept.
+ */
+interface ArchiveInput {
+  sourceId: string;
+  endpoint: string;
+  /** The rows kept, gzip. */
+  file: string;
+  url: string;
+  /** UTC days, inclusive. */
+  from: string;
+  to: string;
+  lat: number;
+  lon: number;
+  km: number;
   covers: string;
 }
 
@@ -48,6 +69,7 @@ export interface ReplaySpec {
   rule: string;
   /** Kept from the capture for the reader: when each file-based input's data runs to. */
   inputs: FileInput[];
+  archives?: ArchiveInput[];
   news: NewsInput | null;
 }
 
@@ -57,6 +79,8 @@ interface Captured {
   bytes: number;
   sha256: string;
   obtainedAt: string;
+  /** For a reduced archive: the whole file read, and how many of its rows were kept. */
+  whole?: { bytes: number; sha256: string; lastModified: string | null; rows: number; kept: number };
 }
 
 interface NewsFile {
@@ -130,6 +154,28 @@ async function newsFile(gateway: EgressGateway, news: NewsInput, t: number): Pro
   }
 }
 
+/** The header and the rows of a CSV archive within the archive input's days and distance. */
+export function reduceArchive(whole: Uint8Array, a: Pick<ArchiveInput, 'from' | 'to' | 'lat' | 'lon' | 'km'>): { body: Uint8Array; rows: number; kept: number } {
+  const lines = new TextDecoder().decode(whole).split('\n');
+  const head = (lines[0] ?? '').trim();
+  const cols = head.split(',');
+  const [iLat, iLon, iDate] = ['latitude', 'longitude', 'acq_date'].map((c) => cols.indexOf(c)) as [number, number, number];
+  if (iLat < 0 || iLon < 0 || iDate < 0) throw new Error('not a FIRMS archive: no latitude, longitude or acq_date column');
+  const out = [head];
+  let rows = 0;
+  for (let k = 1; k < lines.length; k++) {
+    const line = lines[k]!.trim();
+    if (!line) continue;
+    rows++;
+    const f = line.split(',');
+    const day = f[iDate] ?? '';
+    if (day < a.from || day > a.to) continue;
+    if (km({ lat: a.lat, lon: a.lon }, { lat: Number(f[iLat]), lon: Number(f[iLon]) }) > a.km) continue;
+    out.push(line);
+  }
+  return { body: gzipSync(Buffer.from(out.join('\n') + '\n')), rows, kept: out.length - 1 };
+}
+
 /** Write the kept rows and the per-file index; returns their capture entries. */
 function writeNews(dir: string, news: NewsInput, files: NewsFile[], kept: string[]): Captured[] {
   const rows = gzipSync(Buffer.from(kept.join('\n') + '\n'));
@@ -174,10 +220,27 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
   const captured: Captured[] = [];
   for (const input of spec.inputs) {
     const res = await gateway.fetch(input.sourceId, input.url);
-    if (res.status !== 200) throw new Error(`${input.url}: HTTP ${res.status}`);
+    // An FDSN query with no events answers 204 and no body.
+    if (res.status !== 200 && res.status !== 204) throw new Error(`${input.url}: HTTP ${res.status}`);
     writeFileSync(join(dir, input.file), res.body);
     captured.push({ file: input.file, url: input.url, bytes: res.body.length, sha256: sha256(res.body), obtainedAt: res.obtainedAt });
     log(`  ✓ ${input.file}: ${res.body.length} bytes`);
+  }
+  for (const a of spec.archives ?? []) {
+    const res = await gateway.fetch(a.sourceId, a.url);
+    if (res.status !== 200) throw new Error(`${a.url}: HTTP ${res.status}`);
+    const { body, rows, kept } = reduceArchive(res.body, a);
+    writeFileSync(join(dir, a.file), body);
+    const lm = res.headers['last-modified'];
+    captured.push({
+      file: a.file,
+      url: a.url,
+      bytes: body.length,
+      sha256: sha256(body),
+      obtainedAt: res.obtainedAt,
+      whole: { bytes: res.body.length, sha256: sha256(res.body), lastModified: lm ? new Date(lm).toISOString() : null, rows, kept },
+    });
+    log(`  ✓ ${a.file}: ${kept} of ${rows} rows kept from ${(res.body.length / 1e6).toFixed(1)} MB`);
   }
   const news = spec.news;
   if (news) {
@@ -255,6 +318,36 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     provenance.push({ sourceId: s.manifest.id, sourceName: s.manifest.name, text: `${n(parsed.records.length)} ${parsed.records.length === 1 ? 'record' : 'records'}: ${input.covers}`, url: input.url });
   }
 
+  const dayInputs: { sourceId: string; endpoint: string; days: HotspotDay[] }[] = [];
+  for (const a of spec.archives ?? []) {
+    const s = need(a.sourceId);
+    const got = cap.files.find((f) => f.file === a.file);
+    const whole = got?.whole;
+    if (!whole) throw new Error(`${id}/${a.file} has no record of the whole file it was reduced from`);
+    const csvText = gunzipSync(checked(a.file)).toString('utf8');
+    const reducer = new HotspotReducer();
+    reducer.add(csvText, { url: a.url, bytes: whole.bytes, sha256: whole.sha256, lastModified: whole.lastModified });
+    const found = reducer.result();
+    if (!found.length) throw new Error(`${id}/${a.file} holds no hotspot of nominal or high confidence`);
+    // The reducer counted the rows kept here; the file it records is the whole one.
+    for (const f of found[0]!.files) f.rows = whole.rows;
+    // The yearly file holds every day of the year: a day with no hotspot near the place is held, and empty.
+    const days: HotspotDay[] = [];
+    for (let d = a.from; d <= a.to; d = new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) {
+      days.push(found.find((x) => x.day === d) ?? { day: d, reduction: found[0]!.reduction, files: found[0]!.files, detections: 0, bySatellite: {}, complete: d < a.to, cells: [] });
+    }
+    dayInputs.push({ sourceId: s.manifest.id, endpoint: a.endpoint, days });
+    const newest = days.flatMap((d) => d.files.map((f) => f.to)).filter((t): t is string => !!t).sort().at(-1) ?? null;
+    sources.set(s.manifest.id, info(s, newest, got?.obtainedAt ?? cap.capturedAt));
+    const detections = days.reduce((x, d) => x + d.detections, 0);
+    provenance.push({
+      sourceId: s.manifest.id,
+      sourceName: s.manifest.name,
+      text: `${n(detections)} hotspots of nominal or high confidence, on ${n(found.length)} of the ${n(days.length)} days: ${a.covers}. Kept here: ${n(whole.kept)} of the file’s ${n(whole.rows)} rows (${(whole.bytes / 1e6).toFixed(1)} MB, SHA-256 ${whole.sha256.slice(0, 12)}…)`,
+      url: a.url,
+    });
+  }
+
   let tally: { time: string; count: number }[] = [];
   const news = spec.news;
   if (news) {
@@ -282,6 +375,7 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     reader.setEndpoint(p.sourceId, p.endpoint, { records: p.records, mode: 'sample', dataTime: p.dataTime, obtainedAt: cap.capturedAt, stale: false, ...(p.covers ? { covers: p.covers } : {}) });
   }
   if (tally.length) reader.setTally('gdelt-events', 'conflict', tally);
+  for (const d of dayInputs) reader.setDays(d.sourceId, d.endpoint, d.days, { mode: 'sample', obtainedAt: cap.capturedAt });
   return { reader, provenance };
 }
 

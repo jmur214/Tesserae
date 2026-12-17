@@ -341,6 +341,16 @@ export class FusedStore {
       .all({ sourceId, from, to, type: type ?? null, ...box }) as EventRow[];
   }
 
+  /** Events of one source in a time range as bare points, for counting near many places at once. */
+  eventPoints(sourceId: string, opts: { from: string; to: string; type?: string }): { time: string; lat: number; lon: number }[] {
+    return this.db
+      .prepare(
+        `SELECT time, lat, lon FROM events WHERE source_id = @sourceId AND time >= @from AND time < @to
+           AND (@type IS NULL OR type = @type) AND lat IS NOT NULL AND lon IS NOT NULL`,
+      )
+      .all({ sourceId, from: opts.from, to: opts.to, type: opts.type ?? null }) as { time: string; lat: number; lon: number }[];
+  }
+
   /** How many events one source holds in a time range, and the first and last of their times. */
   eventStats(sourceId: string, opts: { from?: string; to?: string; type?: string } = {}): { count: number; first: string | null; last: string | null } {
     return this.db

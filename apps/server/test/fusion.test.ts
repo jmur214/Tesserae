@@ -87,10 +87,14 @@ describe('findings from the bundled samples', () => {
       ['gnss-warning', 1, 1],
       ['explosion', 59, 0],
       ['strong-earthquake', 11, 0],
+      ['fire', 19_739, 0],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
+    // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
+    expect(out.examined[3]!.reasons).toEqual([{ text: 'Whether hotspots recur here is unknown: fewer than 30 of the 60 days before are held.', count: 19_739 }]);
     expect(out.notes.join(' ')).toMatch(/one 15-minute file only/);
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v1', 'strong-earthquake v1']);
+    expect(out.notes.join(' ')).toMatch(/Thermal hotspots are held for 2 days \(15 Dec 2026 to 16 Dec 2026\)/);
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
   });
 
@@ -121,6 +125,9 @@ describe('replays of documented events and controls', () => {
     expect(out.notes).toEqual([]);
     expect(out.replays.map((r) => [r.id, r.passed])).toEqual([
       ['beirut-2020', true],
+      ['toropets-2024', true],
+      ['bandar-abbas-2025', true],
+      ['control-punjab-2025', true],
       ['control-vanuatu-2026', true],
       ['control-sparks-2026', true],
     ]);
@@ -141,7 +148,24 @@ describe('replays of documented events and controls', () => {
 
     const sparks = out.replays.find((r) => r.id === 'control-sparks-2026')!;
     expect(sparks.findings).toEqual([]);
-    expect(sparks.examined[0]!.without[0]!.reasons).toEqual(['No news surge: 3 news-coded conflict events within 25 km in the 24 hours after, against at most 3 in any 24 hours of the 7 days before.']);
+    expect(sparks.examined[0]!.without[0]!.reasons).toEqual(['No news surge: 3 news-coded conflict events within 25 km in the 24 hours after, against at most 3 in any 24 hours of the 7 days before.', 'No thermal hotspot data is held.']);
+
+    const toropets = out.replays.find((r) => r.id === 'toropets-2024')!;
+    expect(toropets.findings.map((x) => [x.headline, x.kinds])).toEqual([['New fire, Russia', ['imagery', 'published', 'signatures']]]);
+    const fire = toropets.findings[0]!;
+    expect(fire.pieces[0]!.label).toBe('147 thermal hotspots in 26 places of about 1 km, at 56.51° N, 31.70° E');
+    expect(fire.pieces[0]!.baseRate).toBe('Hotspots within 3 km on 0 of the 60 days before. None within 3 km the day before.');
+    expect(fire.pieces.filter((p) => p.kind === 'signatures')).toHaveLength(3);
+    expect(toropets.provenance.map((p) => p.sourceId).sort()).toEqual(['emsc', 'firms', 'gdelt-events']);
+
+    const bandar = out.replays.find((r) => r.id === 'bandar-abbas-2025')!;
+    expect(bandar.findings.map((x) => [x.headline, x.kinds])).toEqual([['New fire, Iran', ['imagery', 'published']]]);
+    expect(bandar.findings[0]!.pieces.find((p) => p.kind === 'published')!.label).toBe('70 news-coded conflict events within 25 km in the 24 hours from 12 hours before the first hotspot');
+
+    // Stubble fires every day, near a border whose news is often coded as conflict: none is new, and none has company.
+    const punjab = out.replays.find((r) => r.id === 'control-punjab-2025')!;
+    expect(punjab.findings).toEqual([]);
+    expect(punjab.examined.find((e) => e.rule === 'fire')!.anchors).toBeGreaterThan(0);
 
     const vanuatu = out.replays.find((r) => r.id === 'control-vanuatu-2026')!;
     expect(vanuatu.examined.flatMap((e) => e.reasons.map((x) => x.text))).toContain('Its GDACS alert is computed from the same seismic reading, so it is shown and not counted.');

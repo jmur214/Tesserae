@@ -76,6 +76,14 @@ export interface Endpoint {
   /** Fetch less often than the source's cadence, for heavy endpoints. */
   fetchEverySeconds?: number;
   /**
+   * The records are one per UTC day (each with a `day`, YYYY-MM-DD) and are
+   * kept for `keepDays` days back from the newest, not replaced by the next
+   * fetch. A day is replaced only by a fetch that holds at least as much of
+   * it, as `size` measures: the files called "24h" hold two days, the older
+   * whole and the newer still filling.
+   */
+  byDay?: { keepDays: number; size(record: unknown): number };
+  /**
    * For a sample made of several requests (for example one file per
    * advisory). Fetches through the gateway and says what it fetched.
    */

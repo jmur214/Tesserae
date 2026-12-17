@@ -1355,8 +1355,11 @@ What the data held allows, and the guards of 3.6 made concrete:
   conflict events within 25 km in the 24 hours after the anchor must be at
   least 20 and three times the most in any 24 hours of the 7 days before.
   Thermal hotspots count only where the place had hotspots on at most one
-  day in ten of the 60 days before, so farmland burning corroborates
-  nothing. An anchor that recurs is routine and starts nothing: an
+  day in ten of the 60 days before, so a gas flare or a plant that shows hot
+  most days corroborates nothing. (This does not exclude farmland burning,
+  as first written here: each field burns once a season, so crop fires are
+  new to their place. What keeps them out is the second kind; see part 2.)
+  An anchor that recurs is routine and starts nothing: an
   explosion-typed seismic event where such events came on more than one day
   in ten of the 30 days before is blasting at a mine. Where the data before
   is missing (the bundled samples hold one 15-minute news file), the base
@@ -1369,13 +1372,13 @@ What the data held allows, and the guards of 3.6 made concrete:
   places, as signals. News-coded events are now kept 9 days, not 3, so the
   7 days before a surge are held.
 
-Rule set, version 1:
+Rule set (version 1; the explosion rule is version 2 from part 2):
 
 | Rule | Anchor | Supports |
 |---|---|---|
 | GNSS warning measured | A navigational warning of GNSS interference (published) | Cells where over 10% of at least 10 aircraft reported poor accuracy, and spoofing places, on a day the warning was in force: inside its area or within 25 km of the edge, within a circle's radius and 25 km, or within 150 km of a point it gives with no radius (signals) |
-| Explosion | A seismic event its catalogue types as an explosion, not routine (signatures) | A news surge within 25 km in the 24 hours after (published); thermal hotspots within 5 km from 1 hour before to 36 hours after (imagery) |
-| Fire | A cluster of thermal hotspots where hotspots are rare (imagery) | A news surge within 25 km (published); researched conflict within 10 km, the same day or the next (published); a seismic event within 30 km in the 36 hours before (signatures) |
+| Explosion | A seismic event its catalogue types as an explosion, not routine (signatures) | A news surge within 25 km in the 24 hours after (published); thermal hotspots within 5 km from 12 hours before to 36 hours after, where hotspots are rare (imagery) |
+| New fire | A cluster of 3 or more hotspots on one UTC day, none within 3 km the day before, and hotspots within 3 km on at most one day in ten of the 60 days before (imagery) | A news surge within 25 km in the 24 hours from 12 hours before the first hotspot (published); an event UCDP places exactly within 10 km, dated the day of the first hotspot or the next (published); an EMSC seismic event within 30 km from 36 hours before to 12 hours after, where such events are rare (signatures) |
 | Strong earthquake | Magnitude 6 or more, or a PAGER alert (signatures) | An internet outage in a country within 300 km in the 12 hours after, where outages are not routine (network); the GDACS alert, shown and not counted |
 
 Replays and controls, from captured data and kept as test fixtures and as a
@@ -1384,11 +1387,11 @@ Replays and controls, from captured data and kept as test fixtures and as a
 | | Case | Rule | Expected |
 |---|---|---|---|
 | Replay | Beirut port explosion, 4 Aug 2020 | Explosion | Signatures and published |
-| Replay | Shahid Rajaee port explosion, Bandar Abbas, 26 Apr 2025 | Fire | Imagery and published |
-| Replay | Toropets arsenal fire, 18 Sep 2024 | Fire | Imagery and published |
+| Replay | Shahid Rajaee port explosion, Bandar Abbas, 26 Apr 2025 | New fire | Imagery and published |
+| Replay | Toropets arsenal fire, 18 Sep 2024 | New fire | Imagery, published and signatures |
 | Control | A strong earthquake with a GDACS alert and nothing else | Strong earthquake | None: the alert is derived |
 | Control | An explosion-typed event near a city with its usual news | Explosion | None: routine, no surge |
-| Control | Crop burning in Punjab with news nearby | Fire | None: hotspots are routine there |
+| Control | Crop burning near Ferozepur, Punjab, 8 to 10 Nov 2025 | New fire | None: new fires, with nothing of another kind |
 
 The bundled data also holds a current case: HYDROPAC 627/26 warns of GNSS
 interference near Fujairah, and the 15 Dec 2026 archive day measures it in
@@ -1430,6 +1433,56 @@ the fire rule and its replays and control.
   carries the rest. NGA's warning API with all statuses returns 503 and the
   broadcast lists hold no history, so the GNSS rule cannot be replayed on
   past warnings; its current case and the unit tests are its test.
+
+**Progress (2026-12-17): part 2 done. M6 is complete.**
+
+- Two sources: NASA FIRMS thermal hotspots (NOAA-20 and NOAA-21 VIIRS,
+  global 24-hour files, reduced to places of 0.01° per UTC day and kept 62
+  days, one record per day) and EMSC's seismic catalogue (the last 12 hours
+  each fetch). Both have real samples: two days of hotspots, 109,320 on
+  15 Dec 2026 in 60,358 places, and 192 EMSC events.
+- The rule "New fire", version 1: clusters of 3 or more hotspots on the
+  3 newest days, examined only on a fire's first day, judged new against
+  the 60 days before (30 must be held), supported by a news surge whose
+  window opens 12 hours before the first hotspot, by UCDP events placed
+  exactly within 10 km, and by EMSC events within 30 km where those are
+  rare. The explosion rule, now version 2, counts hotspots within 5 km from
+  12 hours before to 36 hours after where hotspots are rare, and judges
+  routine blasting from USGS's catalogue alone. Findings are cached by the
+  data version: a day of the world is about 10,000 clusters.
+- Why 12 hours: NOAA-20 and NOAA-21 cross a place about 50 minutes apart,
+  twice a day, so a fire may have begun up to 12 hours before it was first
+  seen. Why 3 km: Bandar Abbas's refinery flares, about 5 km from the port,
+  show on 56 of 60 days; the port itself had hotspots within 3 km on 2.
+- Replays (yearly FIRMS files per country, only rows within 50 km kept,
+  NOAA-20 because NOAA-21's yearly files are not published):
+  - Bandar Abbas, 26 Apr 2025: corroborated (2 kinds). 6 hotspots first
+    seen 22:56 UTC (NOAA-20's pass at 08:50 UTC, about 20 minutes after
+    the blast, recorded only the refinery flare 5 km north); 70 news-coded events
+    within 25 km in the 24 hours from 12 hours before, against at most 1.
+  - Toropets, 18 Sep 2024: well corroborated (3 kinds). 147 hotspots in 26
+    places first seen 01:14 UTC; 52 news-coded events against none; three
+    EMSC events typed suspected explosion (GFZ, ML 3.6 to 3.7) at 00:56,
+    01:23 and 01:29 UTC, 0 to 6 km away, with none within 30 km in the 30
+    days before.
+  - Ferozepur, 8 to 10 Nov 2025 (control): no finding. Of 11 clusters, one
+    continued a fire of the day before and ten had nothing of another kind
+    near them: at most 4 news-coded events within 25 km in a day, no
+    seismic event and no UCDP event held.
+  - A separate Python script over the raw yearly files and the kept news
+    rows gave the same clusters, first times, rarity counts and news counts.
+- The map gains a thermal hotspot layer: the newest whole UTC day counted
+  in H3 cells of resolution 3, in its own violet so it never reads as GNSS
+  interference, off at first.
+- Learned: crop burning is not routine at the scale of a fire. Each field
+  burns once a season, so around Ferozepur 9 of the 11 clusters of 8 to
+  10 Nov 2025 were new to their place (one continued, one was routine). The place test excludes flares and industry;
+  what keeps crop fires from being findings is the second kind. NOAA-20's
+  file for Lebanon holds no hotspot within 5 km of Beirut port from 3 to
+  6 Aug 2020: the fires were out between passes, so the explosion rule
+  would have gained no imagery there. EMSC's FDSN service answers 204 with
+  no body when nothing matches, and its JSON event types are ISF codes that
+  its QuakeML can contradict.
 
 ### M7 · Watch, alert, cases, export: complete
 

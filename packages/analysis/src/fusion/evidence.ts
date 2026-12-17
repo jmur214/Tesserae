@@ -5,11 +5,12 @@
  * where a rule asks, not loaded whole.
  */
 import type { ApiBasis, EvidenceKind } from '@tesserae/core';
-import { EXPLOSION_TYPES, type InterferenceDay, type SampledRun, type TextShape } from '@tesserae/sources';
+import { EXPLOSION_TYPES, type HotspotDay, type InterferenceDay, type SampledRun, type TextShape } from '@tesserae/sources';
 import { cellToLatLng } from 'h3-js';
 import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
 import { destination as destinationOf, km, type Place } from './geo';
+import { clustersOf, HotspotHistory, type Cluster } from './hotspots';
 
 interface Base {
   /** Stable: the stored event's ID, or one made for a measurement. */
@@ -29,10 +30,28 @@ interface Base {
 export interface SeismicItem extends Base {
   type: 'seismic';
   magnitude: number | null;
-  /** USGS's word: earthquake, explosion, quarry blast… */
+  /** USGS's word (earthquake, explosion, quarry blast…), or EMSC's ISF code (ke, se…). */
   eventType: string;
+  /** The type in words, for EMSC's codes. */
+  typeText?: string;
   pagerAlert: string | null;
   placeName: string | null;
+}
+
+/** A cluster of thermal hotspots on one UTC day. */
+export interface HotspotItem extends Base {
+  type: 'hotspot';
+  cluster: Cluster;
+}
+
+/** An event of deadly organised violence UCDP placed and dated exactly. */
+export interface ConflictItem extends Base {
+  type: 'conflict-event';
+  /** The UTC days it ran, inclusive. */
+  dayStart: string;
+  dayEnd: string;
+  wherePrec: number;
+  datePrec: number;
 }
 
 export interface WarningItem extends Base {
@@ -83,7 +102,7 @@ export interface NewsItem {
   url: string | null;
 }
 
-export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem;
+export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem;
 
 export interface Span {
   from: string;
@@ -102,6 +121,14 @@ export interface FusionData {
   explosionSpan: Span | null;
   /** The span internet outage data covers. */
   outageSpan: Span | null;
+  /** Thermal hotspots held per UTC day. */
+  hotspots?: HotspotHistory | null;
+  /** The span EMSC's catalogue covers, for a seismic base rate. */
+  seismicSpan?: Span | null;
+  /** The span UCDP's researched conflict covers. */
+  conflictSpan?: Span | null;
+  /** Every news-coded conflict event with a place in a time range, as points: for rules that count news near many places. */
+  newsPoints?(from: string, to: string): { time: string; lat: number; lon: number }[];
   /** Days of aircraft measurements held, and live sampling runs. */
   measuredDays: string[];
   liveRuns: Span[];
@@ -202,11 +229,19 @@ function liveCells(run: SampledRun, sourceId: string, kind: EvidenceKind): CellI
   return out;
 }
 
+/** "27.12° N, 56.07° E": to the 0.01° hotspots are held at. */
+const latLonText = (p: Place) => `${Math.abs(p.lat).toFixed(2)}° ${p.lat < 0 ? 'S' : 'N'}, ${Math.abs(p.lon).toFixed(2)}° ${p.lon < 0 ? 'W' : 'E'}`;
+
+/** The fire rule examines clusters of at least this many hotspots, on this many of the newest days held. */
+export const FIRE_MIN_DETECTIONS = 3;
+export const FIRE_EXAMINE_DAYS = 3;
+
 /** Fallbacks for a reader that cannot query by place: filter what it holds. */
-function newsFrom(r: IntelReader): Pick<FusionData, 'news' | 'newsHeld' | 'newsSpan'> {
+function newsFrom(r: IntelReader): Pick<FusionData, 'news' | 'newsHeld' | 'newsSpan' | 'newsPoints'> {
   if (r.eventsNear && r.eventStats) {
     const stats = r.eventStats('gdelt-events', { type: 'conflict' });
     return {
+      newsPoints: r.eventPoints ? (from, to) => r.eventPoints!('gdelt-events', { from, to, type: 'conflict' }) : undefined,
       news: (p, withinKm, from, to) =>
         r.eventsNear!<Body>('gdelt-events', { lat: p.lat, lon: p.lon, km: withinKm, from, to, type: 'conflict' })
           .filter((e) => e.location && km(p, e.location) <= withinKm)
@@ -218,6 +253,7 @@ function newsFrom(r: IntelReader): Pick<FusionData, 'news' | 'newsHeld' | 'newsS
   const all = r.events<Body>('gdelt-events', { type: 'conflict' }).filter((e) => e.location);
   const times = all.map((e) => e.time).sort();
   return {
+    newsPoints: (from, to) => all.filter((e) => e.time >= from && e.time < to).map((e) => ({ time: e.time, lat: e.location!.lat, lon: e.location!.lon })),
     news: (p, withinKm, from, to) => all.filter((e) => e.time >= from && e.time < to && km(p, e.location!) <= withinKm).map(newsItem),
     newsHeld: (from, to) => all.filter((e) => e.time >= from && e.time < to).length,
     newsSpan: times.length ? { from: times[0]!, to: times.at(-1)! } : null,
@@ -262,6 +298,17 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     const s = seismic(e);
     if (s) items.push(s);
   }
+  // EMSC's catalogue: a second seismic source, read by the fire rule.
+  const emsc = r.events<Body>('emsc', { type: 'seismic' });
+  if (emsc.length) base('emsc');
+  for (const e of emsc) {
+    const s = seismic(e);
+    if (s) items.push({ ...s, eventType: str(e.body.eventType) ?? '', typeText: str(e.body.eventTypeText) ?? undefined });
+  }
+  const emscState = r.endpoint('emsc', 'recent');
+  const emscTimes = emsc.map((e) => e.time).sort();
+  const seismicSpan = emscState?.covers ?? (emscTimes.length && emscState?.dataTime ? { from: emscTimes[0]!, to: emscState.dataTime } : null);
+
   const expl = r.endpoint('usgs-earthquakes', 'explosions-month');
   const explosionSpan = expl?.covers ?? (expl?.dataTime ? { from: addDays(expl.dataTime, -30), to: expl.dataTime } : null);
 
@@ -363,6 +410,71 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     });
   }
 
+  // Researched conflict: UCDP's events placed at an exact place on an exact day.
+  const ucdp = r.events<Body>('ucdp-candidate', { type: 'organised-violence' });
+  let conflictSpan = null as Span | null;
+  if (ucdp.length) {
+    base('ucdp-candidate');
+    for (const e of ucdp) {
+      const wherePrec = numOf(e.body.wherePrec) ?? 9;
+      const datePrec = numOf(e.body.datePrec) ?? 9;
+      if (!e.location || wherePrec !== 1 || datePrec !== 1) continue;
+      items.push({
+        type: 'conflict-event',
+        id: e.id,
+        subjectId: e.id,
+        sourceId: e.sourceId,
+        kind: e.evidenceKind,
+        time: e.time,
+        endTime: e.endTime,
+        place: e.location,
+        label: e.title,
+        url: null,
+        dayStart: e.time.slice(0, 10),
+        dayEnd: (e.endTime ?? e.time).slice(0, 10),
+        wherePrec,
+        datePrec,
+      });
+    }
+    const days = ucdp.map((e) => (e.endTime ?? e.time).slice(0, 10)).sort();
+    const st = r.endpoint('ucdp-candidate', 'candidate');
+    conflictSpan = { from: `${ucdp.map((e) => e.time.slice(0, 10)).sort()[0]!}T00:00:00.000Z`, to: st?.dataTime ?? `${days.at(-1)!}T00:00:00.000Z` };
+  }
+
+  // Thermal hotspots: clusters on the newest days held start the fire rule.
+  let hotspots = null as HotspotHistory | null;
+  const hotDays = r.days?.<HotspotDay>('firms', 'hotspots') ?? [];
+  if (hotDays.length) {
+    base('firms');
+    hotspots = new HotspotHistory('firms', hotDays);
+    const kind = r.source('firms')?.evidenceKind ?? 'imagery';
+    const ids = new Set<string>();
+    for (const day of hotspots.days.slice(-FIRE_EXAMINE_DAYS)) {
+      const rec = hotspots.record(day);
+      if (!rec) continue;
+      for (const c of clustersOf(rec, FIRE_MIN_DETECTIONS)) {
+        // Two clusters can round to one centre (one round another): the ID stays unique.
+        const base = `hotspot:${day}:${c.centre.lat.toFixed(2)},${c.centre.lon.toFixed(2)}`;
+        let id = base;
+        for (let k = 2; ids.has(id); k++) id = `${base}:${k}`;
+        ids.add(id);
+        items.push({
+          type: 'hotspot',
+          id,
+          subjectId: null,
+          sourceId: 'firms',
+          kind,
+          time: c.first,
+          endTime: c.last,
+          place: c.centre,
+          label: `${c.detections.toLocaleString('en-GB')} thermal hotspots in ${c.cells.length === 1 ? 'one place' : `${c.cells.length.toLocaleString('en-GB')} places`} of about 1 km, at ${latLonText(c.centre)}`,
+          url: null,
+          cluster: c,
+        });
+      }
+    }
+  }
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -371,6 +483,9 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     ...news,
     explosionSpan,
     outageSpan,
+    hotspots,
+    seismicSpan,
+    conflictSpan,
     measuredDays,
     liveRuns,
     countriesNear: countriesNearBy(geo),

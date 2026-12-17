@@ -1,0 +1,40 @@
+{
+ "capturedAt": "2026-12-17T02:54:18.354Z",
+ "files": [
+  {
+   "file": "emsc-events.json",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=1000&starttime=2024-08-17T00:00:00&endtime=2024-09-21T00:00:00&lat=56.5&lon=31.7208&maxradius=0.5",
+   "bytes": 1672,
+   "sha256": "7245f906e1f1860bd335f51110fc9ea632ae9f4f16d1e9ca48b71844deedf443",
+   "obtainedAt": "2026-12-17T02:35:47.694Z"
+  },
+  {
+   "file": "firms-near.csv.gz",
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2024/viirs-jpss1_2024_Russian_Federation.csv",
+   "bytes": 3486,
+   "sha256": "33c2ae8370a92307153aebc855b2b517221a565a48c2cfdefef397c29eeb3973",
+   "obtainedAt": "2026-12-17T02:35:52.489Z",
+   "whole": {
+    "bytes": 98970786,
+    "sha256": "db72ed0c4bce4cce06082a66dd9481a12dc7acf774d1d7181d73913b816f4bc3",
+    "lastModified": "2025-06-24T20:26:20.000Z",
+    "rows": 1220058,
+    "kept": 208
+   }
+  },
+  {
+   "file": "gdelt-near.tsv.gz",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 8307,
+   "sha256": "600d80d423f1569abaaf092bfa78c6ff83ae3f9df400e577c92209fd9b755942",
+   "obtainedAt": "2026-12-17T02:54:18.354Z"
+  },
+  {
+   "file": "gdelt-files.json",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 287396,
+   "sha256": "caeeedc728d98ee8aa075691a4513d3201f4ccd8d615d3e186abe3c0237ead5e",
+   "obtainedAt": "2026-12-17T02:54:18.354Z"
+  }
+ ]
+}

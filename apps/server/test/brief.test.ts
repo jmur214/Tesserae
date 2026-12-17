@@ -161,7 +161,8 @@ describe('since you last looked', () => {
     } finally {
       await t.close();
     }
-  });
+    // Loads every bundled sample afresh.
+  }, 30_000);
 });
 
 describe('next 48 hours', () => {
@@ -304,5 +305,5 @@ describe('security of the page and of writes', () => {
     } finally {
       await t.close();
     }
-  });
+  }, 30_000);
 });

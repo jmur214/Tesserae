@@ -83,7 +83,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'gnss', 'gnss-live', 'spoofing', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -91,6 +91,19 @@ describe('map layers', () => {
     expect(info.layers.find((l) => l.id === 'c2')!.sources.map((s) => s.id)).toEqual(['c2intel-feeds', 'ip-country']);
     expect(info.basemap.notes.join(' ')).toMatch(/de facto/);
     expect((await app.inject('/api/map/layers/nope')).statusCode).toBe(404);
+  });
+
+  it('counts the newest whole day of thermal hotspots in H3 cells, and says the newer day is not yet whole', async () => {
+    const h = await layer('hotspots');
+    expect(h.state).toBe('shown');
+    expect(h.bases.map((b) => [b.sourceId, b.mode])).toEqual([['firms', 'sample']]);
+    expect(h.summary).toBe('15 Dec 2026, UTC day: 109,320 thermal hotspots in 60,358 places of about 1 km, in 2,906 cells; 450 with 50 or more.');
+    expect(h.cells.reduce((n, c) => n + Number(/^[\d,]+/.exec(c.facts[0]!.value)![0].replace(/,/g, '')), 0)).toBe(109_320);
+    expect(h.cells[0]!.step).toBe(2);
+    expect(h.cells.at(-1)!.step).toBe(1);
+    expect(h.steps!.map((x) => x.label)).toEqual(['1 to 49 hotspots', '50 or more']);
+    expect(h.notes.join(' ')).toMatch(/16 Dec 2026 is held too, but is not yet whole/);
+    expect(h.notes.join(' ')).toMatch(/blank is nothing seen, not nothing burning/);
   });
 
   it('places command-and-control addresses by estimated country, from stored lists only', async () => {

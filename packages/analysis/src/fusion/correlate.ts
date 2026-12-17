@@ -10,8 +10,9 @@ import type { ApiBasis, ApiCorroboration, ApiFinding, ApiFindings, ApiFusionExam
 import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
 import { notEarthquake, regionName } from '@tesserae/sources';
 import { date, list, plural } from '../text';
-import { isExplosion, MEASURED, type AlertItem, type CellItem, type Evidence, type FusionData, type NewsItem, type OutageItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
+import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, isExplosion, MEASURED, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type NewsItem, type OutageItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
 import { km, outside, type Place } from './geo';
+import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -32,12 +33,30 @@ export const GNSS_RULE = {
 
 export const EXPLOSION_RULE = {
   id: 'explosion',
-  version: 1,
+  /** 2: thermal hotspots counted, from 12 hours before; only USGS's catalogue judges routine blasting. */
+  version: 2,
   title: 'Explosion',
   /** Explosion-typed events within this distance on more than this share of the days before are routine blasting. */
   routine: { withinKm: 10, days: 30, minDays: 7, maxShare: 0.1 },
   news: { withinKm: 25, hours: 24, daysBefore: 7, factor: 3, min: 20 },
-  hotspots: { withinKm: 5, fromHours: -1, toHours: 36 },
+  /** A fire may come before the blast, and the satellites pass about every 12 hours. */
+  hotspots: { withinKm: 5, fromHours: -12, toHours: 36 },
+};
+
+export const FIRE_RULE = {
+  id: 'fire',
+  version: 1,
+  title: 'New fire',
+  minDetections: FIRE_MIN_DETECTIONS,
+  examineDays: FIRE_EXAMINE_DAYS,
+  /** Hotspots this near on the day before: a fire already burning. */
+  continuesKm: 3,
+  /** Hotspots this near on more than this share of the days held before: a flare, a plant, a volcano. */
+  routine: { withinKm: 3, days: 60, minDays: 30, maxShare: 0.1 },
+  /** The news window opens this long before the first hotspot: the satellites pass about every 12 hours. */
+  newsLeadHours: 12,
+  conflict: { withinKm: 10, days: 30 },
+  seismic: { withinKm: 30, beforeHours: 36, afterHours: 12, days: 30, minDays: 7, maxShare: 0.1 },
 };
 
 export const QUAKE_RULE = {
@@ -52,7 +71,12 @@ export const QUAKE_RULE = {
 
 const N = EXPLOSION_RULE.news;
 const RT = EXPLOSION_RULE.routine;
+const HS = EXPLOSION_RULE.hotspots;
 const O = QUAKE_RULE.outage;
+const F = FIRE_RULE;
+const FR = FIRE_RULE.routine;
+const FS = FIRE_RULE.seismic;
+const FC = FIRE_RULE.conflict;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -85,7 +109,7 @@ export const FUSION_RULES: ApiFusionRule[] = [
       },
       {
         kind: 'imagery',
-        text: `Thermal hotspots within ${EXPLOSION_RULE.hotspots.withinKm} km, from ${-EXPLOSION_RULE.hotspots.fromHours} hour before to ${EXPLOSION_RULE.hotspots.toHours} hours after.`,
+        text: `Thermal hotspots within ${HS.withinKm} km, from ${-HS.fromHours} hours before to ${HS.toHours} hours after, at a place where hotspots within ${FR.withinKm} km did not come on more than ${FR.maxShare * 100}% of the ${FR.days} days before.`,
       },
     ],
     says: 'The pieces are consistent with one explosion at this place.',
@@ -93,6 +117,7 @@ export const FUSION_RULES: ApiFusionRule[] = [
       'Starts from each seismic event USGS types as an explosion. Most are blasting at a few mines and quarries, recorded day after day, so an explosion at a place where they came on more than one day in ten of the 30 days before is routine and starts nothing. With fewer than 7 days of the catalogue held before it, whether it recurs is unknown, and it starts nothing either.',
       `News is always being coded somewhere, so it counts only as a surge: the news-coded conflict events GDELT places within ${N.withinKm} km in the ${N.hours} hours after must be at least ${N.min} and ${N.factor} times the most in any 24 hours of the ${N.daysBefore} days before. With any of those days missing or thin in the news held, the base rate is unknown and news does not count.`,
       'GDELT codes news by machine: a surge says the place was in the news for conflict, not what happened there.',
+      `Hotspots are looked for from ${-HS.fromHours} hours before, as a fire may come first and the satellites pass about every 12 hours. A gas flare or a plant that shows hot on many days corroborates nothing; with fewer than ${FR.minDays} of the ${FR.days} days before held, whether hotspots recur there is unknown and they do not count.`,
     ],
   },
   {
@@ -111,6 +136,35 @@ export const FUSION_RULES: ApiFusionRule[] = [
       'Starts from strong earthquakes and looks for internet outages in the countries round them.',
       'GDACS’s earthquake alert is computed from the same seismic reading and the population near it, so it is shown and not counted: without this guard every strong earthquake would look corroborated by its own alert.',
       'An outage is one country-wide signal from IODA or Cloudflare. A country where outages are routine corroborates nothing.',
+    ],
+  },
+  {
+    id: FIRE_RULE.id,
+    version: FIRE_RULE.version,
+    title: FIRE_RULE.title,
+    anchor: `A cluster of at least ${F.minDetections} thermal hotspots on one UTC day, where there were none within ${F.continuesKm} km the day before, and hotspots within ${FR.withinKm} km did not come on more than ${FR.maxShare * 100}% of the ${FR.days} days before (imagery).`,
+    supports: [
+      {
+        kind: 'published',
+        text: `A surge of news-coded conflict within ${N.withinKm} km in the ${N.hours} hours from ${F.newsLeadHours} hours before the first hotspot: at least ${N.min} events, and ${N.factor} times the most in any 24 hours of the ${N.daysBefore} days before.`,
+      },
+      {
+        kind: 'published',
+        text: `An event of deadly organised violence that UCDP places exactly, within ${FC.withinKm} km, dated to the UTC day of the first hotspot or the day after, or the day before when the first hotspot came in the first ${F.newsLeadHours} hours of its day.`,
+      },
+      {
+        kind: 'signatures',
+        text: `A seismic event in EMSC’s catalogue within ${FS.withinKm} km, from ${FS.beforeHours} hours before the first hotspot to ${FS.afterHours} hours after, where EMSC’s events within ${FS.withinKm} km did not come on more than ${FS.maxShare * 100}% of the ${FS.days} days before.`,
+      },
+    ],
+    says: 'The pieces are consistent with one event at this place: a fire new to it, seen from orbit, and reported or recorded by other means.',
+    method: [
+      `Starts from each cluster of at least ${F.minDetections} hotspots in places of 0.01° that touch, on the ${F.examineDays} newest UTC days held. A hotspot is a pixel of about 375 m that NASA’s FIRMS finds hotter than its surroundings: a fire, a gas flare, a volcano or a furnace, not always a fire. Only hotspots of nominal or high confidence are kept.`,
+      `A cluster with hotspots within ${F.continuesKm} km the day before continues a fire already burning, so only its first day is examined. A place with hotspots within ${FR.withinKm} km on more than one day in ten of the ${FR.days} days before is routine: gas flares and industry recur. With fewer than ${FR.minDays} of those days held, whether hotspots recur there is unknown, and it starts nothing.`,
+      'Crop burning is not routine at this scale, as each field burns once a season, so thousands of new fires pass the place test in the burning seasons. What keeps them from being findings is the second kind: a field burning is not news-coded conflict, fighting or a seismic event.',
+      `News counts only as a surge, as for explosions. Its window opens ${F.newsLeadHours} hours before the first hotspot: the satellites pass about every 12 hours, so a fire may have begun that long before it was seen.`,
+      'UCDP’s events are researched and dated to the day, so they count without a base rate; how often UCDP recorded fighting near the place is shown with each.',
+      'The VIIRS satellites cross in the early afternoon and after midnight, local time. A fire that starts and ends between passes is not seen, and cloud and thick smoke hide fires.',
     ],
   },
 ];
@@ -140,6 +194,7 @@ interface Outcome {
   stop?: Reason;
   anchorBaseRate?: string | null;
   anchorTiming?: string | null;
+  anchorDetail?: string | null;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -245,10 +300,20 @@ function gnss(a: WarningItem, data: FusionData): Outcome {
 /* News surge                                                          */
 /* ------------------------------------------------------------------ */
 
-function newsSurge(data: FusionData, p: Place, t: string): { piece: Piece | null; reason: Reason | null } {
+/** Where the 24-hour window sits: from the anchor, or opening some hours before it. */
+interface SurgeWindow {
+  leadHours: number;
+  /** "the 24 hours after", given the span held ("24 hours", "5 hours held"). */
+  rel(span24: string): string;
+}
+const AFTER: SurgeWindow = { leadHours: 0, rel: (s) => `the ${s} after` };
+
+function newsSurge(data: FusionData, p: Place, t: string, w: SurgeWindow = AFTER): { piece: Piece | null; reason: Reason | null } {
   const span = data.newsSpan;
   if (!span) return { piece: null, reason: why('No news-coded events are held.') };
-  const T = Date.parse(t);
+  const anchorTime = t;
+  const T = Date.parse(t) - w.leadHours * HOUR;
+  t = iso(T);
   const firstWindow = T - N.daysBefore * DAY;
   // Files come every 15 minutes: the first held may start a few minutes after a window opens.
   if (Date.parse(span.from) > firstWindow + 20 * 60_000) {
@@ -273,15 +338,15 @@ function newsSurge(data: FusionData, p: Place, t: string): { piece: Piece | null
     return {
       piece: null,
       reason: why(
-        `No news surge: ${n(after.length)} news-coded conflict events within ${N.withinKm} km in the ${span24} after, against at most ${n(most)} in any 24 hours of the ${N.daysBefore} days before.`,
+        `No news surge: ${n(after.length)} news-coded conflict events within ${N.withinKm} km in ${w.rel(span24)}, against at most ${n(most)} in any 24 hours of the ${N.daysBefore} days before.`,
         'No news surge: news-coded conflict near it stayed at its usual level.',
       ),
     };
   }
-  return { piece: surgePiece(after, p, t, span24, baseRate), reason: null };
+  return { piece: surgePiece(after, p, anchorTime, w.rel(span24), baseRate), reason: null };
 }
 
-function surgePiece(after: NewsItem[], p: Place, t: string, span24: string, baseRate: string): Piece {
+function surgePiece(after: NewsItem[], p: Place, t: string, rel: string, baseRate: string): Piece {
   const places = new Map<string, { count: number; place: Place; name: string | null }>();
   for (const e of after) {
     const k = `${e.place.lat.toFixed(3)},${e.place.lon.toFixed(3)}`;
@@ -303,7 +368,7 @@ function surgePiece(after: NewsItem[], p: Place, t: string, span24: string, base
   return {
     role: 'support',
     kind: 'published',
-    label: `${n(after.length)} news-coded conflict events within ${N.withinKm} km in the ${span24} after`,
+    label: `${n(after.length)} news-coded conflict events within ${N.withinKm} km in ${rel}`,
     detail: `Reported, not verified: GDELT codes events from news by machine, and one story told many times counts many times. Placed most at ${top
       .slice(0, 3)
       .map((x) => `${x.name ?? `${x.place.lat.toFixed(2)}, ${x.place.lon.toFixed(2)}`} (${n(x.count)})`)
@@ -314,7 +379,7 @@ function surgePiece(after: NewsItem[], p: Place, t: string, span24: string, base
     time: after[0]!.time,
     distanceKm: round(km(p, lead.place)),
     offsetSeconds: Math.round((Date.parse(after[0]!.time) - Date.parse(t)) / 1000),
-    timing: `In the ${span24} after; the first ${when(after[0]!.time)}`,
+    timing: `In ${rel}; the first ${when(after[0]!.time)}`,
     baseRate,
     location: lead.place,
     examples,
@@ -335,7 +400,7 @@ function explosion(a: SeismicItem, data: FusionData): Outcome {
   const covered = Math.floor((T - start) / DAY);
   const days = new Set(
     data.items
-      .filter((x): x is SeismicItem => x.type === 'seismic' && x.id !== a.id && notEarthquake(x.eventType) && !!x.place)
+      .filter((x): x is SeismicItem => x.type === 'seismic' && x.sourceId === a.sourceId && x.id !== a.id && notEarthquake(x.eventType) && !!x.place)
       .filter((x) => Date.parse(x.time) >= start && Date.parse(x.time) < T && km(a.place!, x.place!) <= RT.withinKm)
       .map((x) => utcDay(x.time)),
   );
@@ -356,7 +421,297 @@ function explosion(a: SeismicItem, data: FusionData): Outcome {
   const surge = newsSurge(data, a.place!, a.time);
   if (surge.piece) supports.push(surge.piece);
   if (surge.reason) reasons.push(surge.reason);
+  const hot = hotspotsNear(data, a.place!, a.time);
+  if (hot.piece) supports.push(hot.piece);
+  if (hot.reason) reasons.push(hot.reason);
   return { supports, reasons, anchorBaseRate: baseRate };
+}
+
+/** How often hotspots came near some places on the days held before a day: a flare or a plant shows hot on many. */
+/** "2 of the 60 days before", or "2 of the 45 days held of the 60 before" when some are missing. */
+const ofDaysBefore = (hit: number, held: number) => (held === FR.days ? `${hit} of the ${FR.days} days before` : `${hit} of the ${held} days held of the ${FR.days} before`);
+
+function hotspotRarity(h: HotspotHistory, places: Place[], day: string): { held: number; hit: number; routine: boolean; known: boolean; text: string } {
+  const r = h.daysNear(places, FR.withinKm, addDay(day, -FR.days), day);
+  const held = r.held.length;
+  const hit = r.hit.length;
+  return {
+    held,
+    hit,
+    known: held >= FR.minDays,
+    routine: held >= FR.minDays && hit / held > FR.maxShare,
+    text: `Hotspots within ${FR.withinKm} km on ${ofDaysBefore(hit, held)}.`,
+  };
+}
+
+/** Thermal hotspots near an explosion: imagery, when the place does not show hot most days. */
+function hotspotsNear(data: FusionData, p: Place, t: string): { piece: Piece | null; reason: Reason | null } {
+  const h = data.hotspots;
+  if (!h) return { piece: null, reason: why('No thermal hotspot data is held.') };
+  const T = Date.parse(t);
+  const from = iso(T + HS.fromHours * HOUR);
+  const to = iso(T + HS.toHours * HOUR);
+  const wanted: string[] = [];
+  for (let d = dayOf(from); d <= dayOf(to); d = addDay(d, 1)) wanted.push(d);
+  const held = wanted.filter((d) => h.has(d));
+  if (!held.length) return { piece: null, reason: why(`No thermal hotspot data is held for ${list(wanted.map((d) => date(`${d}T00:00:00Z`)))}.`, 'No thermal hotspot data is held for the days round it.') };
+  const near = h.near(p, HS.withinKm, from, to);
+  const window = `from ${-HS.fromHours} hours before to ${HS.toHours} hours after`;
+  if (!near.length) {
+    const part = held.length < wanted.length ? ` (of those days, only ${list(held.map((d) => date(`${d}T00:00:00Z`)))} ${held.length === 1 ? 'is' : 'are'} held)` : '';
+    return { piece: null, reason: why(`No thermal hotspot within ${HS.withinKm} km ${window}${part}.`, 'No thermal hotspot near it in time.') };
+  }
+  const r = hotspotRarity(h, near.map((x) => cellPlace(x.cell)), dayOf(from));
+  if (!r.known) {
+    return {
+      piece: null,
+      reason: why(
+        `Hotspots came within ${HS.withinKm} km, but whether they recur there is unknown: ${r.held} of the ${FR.days} days before are held, and ${FR.minDays} are needed.`,
+        `Whether hotspots recur near it is unknown: fewer than ${FR.minDays} of the ${FR.days} days before are held.`,
+      ),
+    };
+  }
+  if (r.routine) {
+    return {
+      piece: null,
+      reason: why(
+        `Hotspots within ${HS.withinKm} km are routine: hotspots came within ${FR.withinKm} km of them on ${ofDaysBefore(r.hit, r.held)}, as a gas flare or a plant does.`,
+        'Hotspots near it are routine, as a gas flare or a plant is.',
+      ),
+    };
+  }
+  const detections = near.reduce((x, c) => x + c.cell[2], 0);
+  const nearest = near.reduce((x, c) => (c.distanceKm < x.distanceKm ? c : x));
+  const days = [...new Set(near.map((x) => x.day))];
+  return {
+    piece: {
+      role: 'support',
+      kind: 'imagery',
+      label: `${plural(detections, 'thermal hotspot')} within ${HS.withinKm} km, ${window}`,
+      detail: `In ${plural(near.length, 'place')} of 0.01°, on ${list(days.map((d) => date(`${d}T00:00:00Z`)))}; the nearest ${n(round(nearest.distanceKm * 10) / 10)} km away. A hotspot is a pixel hotter than its surroundings: a fire, a flare or another heat source.`,
+      subjectId: null,
+      url: null,
+      sourceId: h.sourceId,
+      time: near[0]!.time,
+      distanceKm: round(nearest.distanceKm),
+      offsetSeconds: Math.round((Date.parse(near[0]!.time) - T) / 1000),
+      timing: `First seen ${when(near[0]!.time)}: the satellites pass about every 12 hours, so the heat may have begun before`,
+      baseRate: r.text,
+      location: cellPlace(nearest.cell),
+      examples: [],
+    },
+    reason: null,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* New fire                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Points in buckets of one degree, to count those near many places quickly. */
+class PointIndex {
+  private readonly buckets = new Map<number, { t: number; lat: number; lon: number }[]>();
+  constructor(points: { time: string; lat: number; lon: number }[]) {
+    for (const q of points) {
+      const k = PointIndex.key(Math.floor(q.lat), Math.floor(q.lon));
+      let b = this.buckets.get(k);
+      if (!b) this.buckets.set(k, (b = []));
+      b.push({ t: Date.parse(q.time), lat: q.lat, lon: q.lon });
+    }
+  }
+  private static key(lat: number, lon: number) {
+    return (lat + 90) * 400 + ((lon + 540) % 360);
+  }
+  /** How many lie within a distance in [from, to), counting no further than `enough`. */
+  count(p: Place, withinKm: number, from: number, to: number, enough: number): number {
+    const dLat = Math.ceil(withinKm / 111);
+    const dLon = Math.min(180, Math.ceil(withinKm / (111 * Math.max(0.05, Math.cos(((Math.min(89, Math.abs(p.lat) + dLat)) * Math.PI) / 180)))));
+    const la = Math.floor(p.lat);
+    const lo = Math.floor(p.lon);
+    let c = 0;
+    for (let i = la - dLat; i <= la + dLat; i++) {
+      for (let j = lo - dLon; j <= lo + dLon; j++) {
+        for (const q of this.buckets.get(PointIndex.key(i, j)) ?? []) {
+          if (q.t < from || q.t >= to || km(p, q) > withinKm) continue;
+          if (++c >= enough) return c;
+        }
+      }
+    }
+    return c;
+  }
+}
+
+/** What the fire rule compares every cluster with, read once for all of them. */
+interface FireIndex {
+  news: PointIndex | null;
+  conflict: ConflictItem[];
+  seismic: SeismicItem[];
+}
+const fireIndexes = new WeakMap<FusionData, FireIndex>();
+
+function fireIndex(data: FusionData): FireIndex {
+  const had = fireIndexes.get(data);
+  if (had) return had;
+  const times = data.items.filter((x) => x.type === 'hotspot').map((x) => Date.parse(x.time));
+  let news: PointIndex | null = null;
+  if (times.length && data.newsSpan && data.newsPoints) {
+    const from = Math.min(...times) - F.newsLeadHours * HOUR;
+    const to = Math.max(...times) - F.newsLeadHours * HOUR + N.hours * HOUR;
+    news = new PointIndex(data.newsPoints(iso(from), iso(to)));
+  }
+  const ix: FireIndex = {
+    news,
+    conflict: data.items.filter((x): x is ConflictItem => x.type === 'conflict-event' && !!x.place),
+    seismic: data.items.filter((x): x is SeismicItem => x.type === 'seismic' && x.sourceId === 'emsc' && !!x.place),
+  };
+  fireIndexes.set(data, ix);
+  return ix;
+}
+
+const nearestKm = (places: Place[], q: Place) => places.reduce((m, p) => Math.min(m, km(p, q)), Infinity);
+const dayText = (d: string) => date(`${d}T00:00:00Z`);
+
+function fire(a: HotspotItem, data: FusionData): Outcome {
+  const h = data.hotspots!;
+  const c = a.cluster;
+  const D = c.day;
+  const T = Date.parse(a.time);
+  const before = h.heldBetween(addDay(D, -FR.days), D).length;
+  if (before < FR.minDays) {
+    return {
+      supports: [],
+      reasons: [],
+      stop: why(`Whether hotspots recur here is unknown: ${before} of the ${FR.days} days before are held, and ${FR.minDays} are needed.`, `Whether hotspots recur here is unknown: fewer than ${FR.minDays} of the ${FR.days} days before are held.`),
+    };
+  }
+  const prev = addDay(D, -1);
+  if (!h.has(prev)) return { supports: [], reasons: [], stop: why(`Whether it continues a fire is unknown: hotspots for ${dayText(prev)}, the day before, are not held.`, 'Whether it continues a fire is unknown: the day before is not held.') };
+  const places = c.cells.map(cellPlace);
+  if (h.daysNear(places, F.continuesKm, prev, D).hit.length) {
+    return {
+      supports: [],
+      reasons: [],
+      stop: why(`Continues hotspots seen within ${F.continuesKm} km on ${dayText(prev)}: a fire already burning, or heat that recurs.`, `Continues hotspots seen within ${F.continuesKm} km the day before.`),
+    };
+  }
+
+  // Before the base rate, which reads every day held: is anything of another kind near it at all?
+  const ix = fireIndex(data);
+  const newsFrom = T - F.newsLeadHours * HOUR;
+  const newsCount = ix.news ? ix.news.count(a.place!, N.withinKm, newsFrom, newsFrom + N.hours * HOUR, N.min) : N.min;
+  const confFrom = dayOf(T - F.newsLeadHours * HOUR);
+  const confTo = addDay(D, 1);
+  const conflict = ix.conflict
+    .filter((x) => x.dayEnd >= confFrom && x.dayStart <= confTo)
+    .map((x) => ({ x, d: km(a.place!, x.place!) <= FC.withinKm + c.spanKm ? nearestKm(places, x.place!) : Infinity }))
+    .filter((v) => v.d <= FC.withinKm);
+  const seisFrom = T - FS.beforeHours * HOUR;
+  const seisTo = T + FS.afterHours * HOUR;
+  const seismic = ix.seismic
+    .filter((x) => Date.parse(x.time) >= seisFrom && Date.parse(x.time) <= seisTo)
+    .map((x) => ({ x, d: km(a.place!, x.place!) <= FS.withinKm + c.spanKm ? nearestKm(places, x.place!) : Infinity }))
+    .filter((v) => v.d <= FS.withinKm);
+  if (newsCount < N.min && !conflict.length && !seismic.length) {
+    const looked = [
+      data.newsSpan ? `fewer than ${N.min} news-coded conflict events within ${N.withinKm} km` : 'no news-coded events are held',
+      data.conflictSpan ? `no event UCDP places within ${FC.withinKm} km` : 'no UCDP events are held',
+      data.seismicSpan ? `no seismic event within ${FS.withinKm} km` : 'no seismic catalogue from EMSC is held',
+    ];
+    return { supports: [], reasons: [why(`Nothing of another kind near it in time: ${list(looked)}.`, 'Nothing of another kind near it in time.')] };
+  }
+
+  const rarity = hotspotRarity(h, places, D);
+  if (rarity.routine) {
+    return {
+      supports: [],
+      reasons: [],
+      stop: why(
+        `Routine: hotspots within ${FR.withinKm} km on ${ofDaysBefore(rarity.hit, rarity.held)}, as a gas flare or a plant shows.`,
+        `Routine: hotspots recur within ${FR.withinKm} km, as at a gas flare or a plant.`,
+      ),
+      anchorBaseRate: rarity.text,
+    };
+  }
+
+  const supports: Piece[] = [];
+  const reasons: Reason[] = [];
+  const surge = newsSurge(data, a.place!, a.time, { leadHours: F.newsLeadHours, rel: (s) => `the ${s} from ${F.newsLeadHours} hours before the first hotspot` });
+  if (surge.piece) supports.push(surge.piece);
+  if (surge.reason) reasons.push(surge.reason);
+
+  const cs = data.conflictSpan;
+  if (conflict.length) {
+    for (const { x, d } of conflict.sort((p, q) => p.d - q.d).slice(0, 5)) {
+      const start = Date.parse(`${addDay(D, -FC.days)}T00:00:00Z`);
+      const prior = new Set(ix.conflict.filter((y) => y.id !== x.id && Date.parse(y.time) >= start && y.dayStart < confFrom && km(a.place!, y.place!) <= FC.withinKm).map((y) => y.dayStart)).size;
+      const heldFrom = cs ? Math.max(start, Date.parse(cs.from)) : start;
+      const covered = Math.max(0, Math.round((Date.parse(`${confFrom}T00:00:00Z`) - heldFrom) / DAY));
+      supports.push({
+        role: 'support',
+        kind: x.kind,
+        label: x.label,
+        detail: 'Researched by UCDP from news and other reports, placed at an exact place and dated to the day. Fighting near a fire is consistent with it, not proof of what set it.',
+        subjectId: x.subjectId,
+        url: x.url,
+        sourceId: x.sourceId,
+        time: x.time,
+        distanceKm: round(d),
+        offsetSeconds: Math.round((Date.parse(x.time) - T) / 1000),
+        timing: `Dated ${x.dayStart === x.dayEnd ? dayText(x.dayStart) : `${dayText(x.dayStart)} to ${dayText(x.dayEnd)}`}: UCDP dates events to the day, not the hour`,
+        baseRate: `Shown, not used to judge: UCDP placed events within ${FC.withinKm} km on ${plural(prior, 'day')} of the ${covered} days held before.`,
+        location: x.place,
+        examples: [],
+      });
+    }
+  } else if (!cs) reasons.push(why('No researched conflict from UCDP is held.'));
+  else if (cs.to.slice(0, 10) < confTo) reasons.push(why(`UCDP’s events are held only to ${dayText(cs.to.slice(0, 10))}, before the days round it: UCDP publishes a month or more after.`, 'UCDP’s events are not yet held for the days round it.'));
+  else reasons.push(why(`No event UCDP places exactly within ${FC.withinKm} km on the days round it.`, 'No researched conflict near it.'));
+
+  const ss = data.seismicSpan;
+  if (!ss) reasons.push(why('No seismic catalogue from EMSC is held.'));
+  else if (seismic.length) {
+    if (Date.parse(ss.from) > seisFrom - FS.minDays * DAY) {
+      reasons.push(why(`A seismic event came within ${FS.withinKm} km, but whether such events are routine there is unknown: EMSC’s catalogue is held only from ${when(ss.from)}.`, 'Whether seismic events are routine near it is unknown: too little of EMSC’s catalogue is held.'));
+    } else {
+      const start = Math.max(seisFrom - FS.days * DAY, Date.parse(ss.from));
+      const covered = Math.floor((seisFrom - start) / DAY);
+      const near = (x: SeismicItem) => km(a.place!, x.place!) <= FS.withinKm + c.spanKm && nearestKm(places, x.place!) <= FS.withinKm;
+      const days = new Set(ix.seismic.filter((x) => Date.parse(x.time) >= start && Date.parse(x.time) < seisFrom && near(x)).map((x) => utcDay(x.time))).size;
+      const baseRate = `EMSC’s events within ${FS.withinKm} km on ${plural(days, 'day')} of the ${covered} days before.`;
+      if (days / covered > FS.maxShare) {
+        reasons.push(why(`Seismic events within ${FS.withinKm} km are routine: EMSC recorded them on ${days} of the ${covered} days before.`, 'Seismic events near it are routine.'));
+      } else {
+        for (const { x, d } of seismic.sort((p, q) => p.x.time.localeCompare(q.x.time)).slice(0, 5)) {
+          supports.push({
+            role: 'support',
+            kind: x.kind,
+            label: x.label,
+            detail: `EMSC types it: ${x.typeText ?? x.eventType}${x.typeText ? ` (ISF code “${x.eventType}”)` : ''}. A seismic reading says something shook the ground, not what.`,
+            subjectId: x.subjectId,
+            url: x.url,
+            sourceId: x.sourceId,
+            time: x.time,
+            distanceKm: round(d),
+            offsetSeconds: Math.round((Date.parse(x.time) - T) / 1000),
+            timing: null,
+            baseRate,
+            location: x.place,
+            examples: [],
+          });
+        }
+      }
+    }
+  } else if (ss.to < iso(seisTo) && ss.to < iso(T)) reasons.push(why(`EMSC’s catalogue is held only to ${when(ss.to)}, before the first hotspot.`, 'EMSC’s catalogue is not held for the hours round it.'));
+  else reasons.push(why(`No seismic event within ${FS.withinKm} km from ${FS.beforeHours} hours before the first hotspot to ${FS.afterHours} hours after.`, 'No seismic event near it.'));
+
+  const frp = c.frpMw;
+  return {
+    supports,
+    reasons,
+    anchorBaseRate: `${rarity.text} None within ${F.continuesKm} km the day before.`,
+    anchorTiming: `First seen ${when(c.first)}${c.last !== c.first ? `, last ${when(c.last)}` : ''}. The satellites pass about every 12 hours: it may have begun up to 12 hours before it was first seen`,
+    anchorDetail: `Fire radiative power summed over the detections: ${frp < 1 ? 'under 1' : n(round(frp))} MW. ${c.cells.length > 1 ? `Its places reach ${n(Math.max(1, round(c.spanKm)))} km from the centre. ` : ''}A hotspot is a pixel hotter than its surroundings: a fire, a flare or another heat source.`,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -474,19 +829,35 @@ const RUNS: RuleRun[] = [
   },
   {
     rule: FUSION_RULES[1]!,
-    anchors: (d) => d.items.filter((x) => x.type === 'seismic' && isExplosion(x.eventType) && !!x.place),
+    anchors: (d) => d.items.filter((x) => x.type === 'seismic' && x.sourceId === 'usgs-earthquakes' && isExplosion(x.eventType) && !!x.place),
     evaluate: (a, d) => explosion(a as SeismicItem, d),
     headline: (a) => `Explosion${(a as SeismicItem).placeName ? `, ${(a as SeismicItem).placeName}` : ''}`,
     dateBy: 'anchor',
   },
   {
     rule: FUSION_RULES[2]!,
-    anchors: (d) => d.items.filter((x) => x.type === 'seismic' && isStrong(x) && !!x.place),
+    anchors: (d) => d.items.filter((x) => x.type === 'seismic' && x.sourceId === 'usgs-earthquakes' && isStrong(x) && !!x.place),
     evaluate: (a, d) => quake(a as SeismicItem, d),
     headline: (a) => `Earthquake${(a as SeismicItem).placeName ? `, ${(a as SeismicItem).placeName}` : ''}, and internet outages`,
     dateBy: 'anchor',
   },
+  {
+    rule: FUSION_RULES[3]!,
+    anchors: (d) => (d.hotspots ? d.items.filter((x) => x.type === 'hotspot') : []),
+    evaluate: (a, d) => fire(a as HotspotItem, d),
+    headline: (a, d) => {
+      const c = countryAt(a.place!, d);
+      return `New fire${c ? `, ${c}` : ''}`;
+    },
+    dateBy: 'anchor',
+  },
 ];
+
+/** The country whose land holds a place, by name. */
+function countryAt(p: Place, data: FusionData): string | null {
+  const iso2 = data.countriesNear(p, 0)[0];
+  return iso2 ? (data.countryName(iso2) ?? iso2) : null;
+}
 
 export const corroborationLabel = (count: number): { corroboration: ApiCorroboration; label: string } =>
   count >= 3 ? { corroboration: 'well-corroborated', label: `Well corroborated (${count} kinds)` } : { corroboration: 'corroborated', label: 'Corroborated (2 kinds)' };
@@ -522,7 +893,7 @@ export function correlate(data: FusionData, opts: { rules?: string[] } = {}): Ap
         none([out.stop]);
         continue;
       }
-      const pieces = [anchorPiece(a, { baseRate: out.anchorBaseRate, timing: out.anchorTiming }), ...out.supports].map((p) => finish(p, a.kind, data));
+      const pieces = [anchorPiece(a, { baseRate: out.anchorBaseRate, timing: out.anchorTiming, detail: out.anchorDetail }), ...out.supports].map((p) => finish(p, a.kind, data));
       const kinds = [a.kind, ...new Set(pieces.filter((p) => p.role === 'support' && p.counted).map((p) => p.kind))].filter((k, i, all) => all.indexOf(k) === i);
       if (kinds.length < 2) {
         none(out.reasons);
@@ -538,7 +909,7 @@ export function correlate(data: FusionData, opts: { rules?: string[] } = {}): Ap
         says: run.rule.says,
         time: run.dateBy === 'support' ? supportTimes.at(-1)! : a.time,
         location: a.place!,
-        place: placeOf(a),
+        place: placeOf(a, data),
         rule: { id: run.rule.id, version: run.rule.version, title: run.rule.title },
         pieces,
         notes: out.reasons.map((r) => r.text),
@@ -557,8 +928,14 @@ export function correlate(data: FusionData, opts: { rules?: string[] } = {}): Ap
   return { findings, examined, notes: dataNotes(data), rules: FUSION_RULES, bases: [...data.bases.values()] };
 }
 
-function placeOf(a: Evidence): string | null {
+function placeOf(a: Evidence, data: FusionData): string | null {
   if (a.type === 'seismic') return a.placeName;
+  if (a.type === 'hotspot') {
+    const p = a.place!;
+    const at = `${Math.abs(p.lat).toFixed(2)}° ${p.lat < 0 ? 'S' : 'N'}, ${Math.abs(p.lon).toFixed(2)}° ${p.lon < 0 ? 'W' : 'E'}`;
+    const c = countryAt(p, data);
+    return c ? `${c}, ${at}` : at;
+  }
   if (a.type === 'gnss-warning') return a.regions.length ? list(a.regions.slice(0, 2).map(regionName)) : null;
   return null;
 }
@@ -572,7 +949,12 @@ function dataNotes(data: FusionData): string[] {
     const held = span.from === span.to ? `from one 15-minute file only (${when(span.from)})` : `only from ${when(span.from)} to ${when(span.to)}`;
     notes.push(`News surges cannot be judged yet: each is judged against the ${N.daysBefore} days before it, and news-coded events are held ${held}.`);
   }
-  notes.push('No thermal hotspot data is held, so explosions are judged without it.');
+  const h = data.hotspots;
+  if (!h) notes.push('No thermal hotspot data is held, so no new fire can be found and explosions are judged without it.');
+  else if (h.days.length < FR.minDays + 1) {
+    notes.push(`Thermal hotspots are held for ${plural(h.days.length, 'day')} (${dayText(h.days[0]!)} to ${dayText(h.days.at(-1)!)}). Whether a fire is new to its place is judged against the ${FR.days} days before it, and at least ${FR.minDays} must be held, so no new fire can be found yet.`);
+  }
+  if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');
   if (!data.outageSpan) notes.push('No internet outage data is held, so strong earthquakes have nothing of another kind to compare with. IODA’s data is kept on this machine only once collected.');
   if (data.measuredDays.length || data.liveRuns.length) {
     notes.push(`Aircraft measurements held: ${plural(data.measuredDays.length, 'archive day')}${data.liveRuns.length ? ` and ${plural(data.liveRuns.length, 'live sampling run')}` : ''}. Interference is compared with warnings only on those days.`);

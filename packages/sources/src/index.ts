@@ -12,6 +12,10 @@ export type { SwpcRecord, ScaleDay, KpPoint, Alert, SolarWindPoint, MagPoint, Fl
 export type { LaunchRecord } from './catalog/launch-library';
 export type { QuakeRecord } from './catalog/usgs';
 export { EXPLOSION_TYPES, notEarthquake, quakeTitle } from './catalog/usgs';
+export type { EmscRecord } from './catalog/emsc';
+export { emscTitle, emscTypeText, flinnName } from './catalog/emsc';
+export type { HotspotCell, HotspotDay, HotspotFile } from './catalog/firms';
+export { FIRMS_FILES, HOTSPOT_REDUCTION, HotspotReducer, hotspotBody, readHotspotBody } from './catalog/firms';
 export type { GdacsRecord } from './catalog/gdacs';
 export type { GdeltEvent, GdeltFile } from './catalog/gdelt';
 export { unzip } from './formats';

@@ -1,0 +1,4993 @@
+{"type":"FeatureCollection","metadata":{"count":192},"features":[{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -116.2290,
+      31.9590,
+      -13.6
+    ]
+  },
+  "id": "20261217_0000028",
+  "properties": {
+    "source_id": "2105465",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:06:24.405014Z",
+    "time": "2026-12-17T02:02:58.04Z",
+    "flynn_region": "BAJA CALIFORNIA, MEXICO",
+    "lat": 31.9590,
+    "lon": -116.2290,
+    "depth": 13.6,
+    "evtype": "ke",
+    "auth": "SCSN",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261217_0000028"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -155.3672,
+      19.1468,
+      -28.0
+    ]
+  },
+  "id": "20261217_0000027",
+  "properties": {
+    "source_id": "2105464",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:03:26.985585Z",
+    "time": "2026-12-17T01:59:56.18Z",
+    "flynn_region": "ISLAND OF HAWAII, HAWAII",
+    "lat": 19.1468,
+    "lon": -155.3672,
+    "depth": 28.0,
+    "evtype": "ke",
+    "auth": "HV",
+    "mag": 2.3,
+    "magtype": "md",
+    "unid": "20261217_0000027"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1632,
+      39.2107,
+      -5.7
+    ]
+  },
+  "id": "20261217_0000031",
+  "properties": {
+    "source_id": "2105478",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:09:02.624151Z",
+    "time": "2026-12-17T01:50:49.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2107,
+    "lon": 28.1632,
+    "depth": 5.7,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261217_0000031"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1548,
+      39.2322,
+      -6.3
+    ]
+  },
+  "id": "20261217_0000030",
+  "properties": {
+    "source_id": "2105458",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:27.795134Z",
+    "time": "2026-12-17T01:48:44.31Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2322,
+    "lon": 28.1548,
+    "depth": 6.3,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.7,
+    "magtype": "ml",
+    "unid": "20261217_0000030"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -67.0400,
+      -22.9400,
+      -274.9
+    ]
+  },
+  "id": "20261217_0000024",
+  "properties": {
+    "source_id": "2105452",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:50:30.985442Z",
+    "time": "2026-12-17T01:40:50.0Z",
+    "flynn_region": "JUJUY, ARGENTINA",
+    "lat": -22.9400,
+    "lon": -67.0400,
+    "depth": 274.9,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261217_0000024"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -70.4000,
+      -28.6300,
+      -85.1
+    ]
+  },
+  "id": "20261217_0000023",
+  "properties": {
+    "source_id": "2105446",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:45:14.063807Z",
+    "time": "2026-12-17T01:38:40.0Z",
+    "flynn_region": "ATACAMA, CHILE",
+    "lat": -28.6300,
+    "lon": -70.4000,
+    "depth": 85.1,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.1,
+    "magtype": "ml",
+    "unid": "20261217_0000023"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      116.8300,
+      -8.4400,
+      -10.0
+    ]
+  },
+  "id": "20261217_0000021",
+  "properties": {
+    "source_id": "2105442",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:42:21.881561Z",
+    "time": "2026-12-17T01:37:51.0Z",
+    "flynn_region": "LOMBOK REGION, INDONESIA",
+    "lat": -8.4400,
+    "lon": 116.8300,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261217_0000021"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1342,
+      39.2192,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000029",
+  "properties": {
+    "source_id": "2105467",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:05:25.586603Z",
+    "time": "2026-12-17T01:30:27.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2192,
+    "lon": 28.1342,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261217_0000029"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      41.5713,
+      37.9208,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000019",
+  "properties": {
+    "source_id": "2105439",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:45:06.686862Z",
+    "time": "2026-12-17T01:27:25.27Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 37.9208,
+    "lon": 41.5713,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.2,
+    "magtype": "ml",
+    "unid": "20261217_0000019"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      43.4310,
+      40.5245,
+      -8.9
+    ]
+  },
+  "id": "20261217_0000022",
+  "properties": {
+    "source_id": "2105436",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:43:22.733775Z",
+    "time": "2026-12-17T01:26:21.37Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 40.5245,
+    "lon": 43.4310,
+    "depth": 8.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261217_0000022"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1562,
+      39.2287,
+      -5.5
+    ]
+  },
+  "id": "20261217_0000020",
+  "properties": {
+    "source_id": "2105440",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:42:30.547144Z",
+    "time": "2026-12-17T01:23:39.11Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2287,
+    "lon": 28.1562,
+    "depth": 5.5,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261217_0000020"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1540,
+      39.2332,
+      -5.3
+    ]
+  },
+  "id": "20261217_0000018",
+  "properties": {
+    "source_id": "2105429",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:37:21.19532Z",
+    "time": "2026-12-17T01:21:50.95Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2332,
+    "lon": 28.1540,
+    "depth": 5.3,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261217_0000018"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -67.2500,
+      -24.0000,
+      -175.7
+    ]
+  },
+  "id": "20261217_0000016",
+  "properties": {
+    "source_id": "2105430",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:32:04.042769Z",
+    "time": "2026-12-17T01:20:04.0Z",
+    "flynn_region": "SALTA, ARGENTINA",
+    "lat": -24.0000,
+    "lon": -67.2500,
+    "depth": 175.7,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.1,
+    "magtype": "ml",
+    "unid": "20261217_0000016"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      44.4005,
+      39.8487,
+      -7.9
+    ]
+  },
+  "id": "20261217_0000026",
+  "properties": {
+    "source_id": "2105454",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:51:17.581173Z",
+    "time": "2026-12-17T01:18:03.0Z",
+    "flynn_region": "TURKEY-IRAN BORDER REGION",
+    "lat": 39.8487,
+    "lon": 44.4005,
+    "depth": 7.9,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261217_0000026"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      43.7370,
+      39.8483,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000025",
+  "properties": {
+    "source_id": "2105426",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:50:48.498283Z",
+    "time": "2026-12-17T01:13:58.34Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 39.8483,
+    "lon": 43.7370,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261217_0000025"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      7.4617,
+      45.8090,
+      -1.9
+    ]
+  },
+  "id": "20261217_0000015",
+  "properties": {
+    "source_id": "2105425",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:20:19.57198Z",
+    "time": "2026-12-17T01:13:48.827555Z",
+    "flynn_region": "NORTHERN ITALY",
+    "lat": 45.8090,
+    "lon": 7.4617,
+    "depth": 1.9,
+    "evtype": "ke",
+    "auth": "ETHZ",
+    "mag": 1.3,
+    "magtype": "ml",
+    "unid": "20261217_0000015"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      129.1000,
+      -7.3500,
+      -157.0
+    ]
+  },
+  "id": "20261217_0000012",
+  "properties": {
+    "source_id": "2105420",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:14:21.139735Z",
+    "time": "2026-12-17T01:09:32.0Z",
+    "flynn_region": "KEPULAUAN BABAR, INDONESIA",
+    "lat": -7.3500,
+    "lon": 129.1000,
+    "depth": 157.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 4.2,
+    "magtype": "m",
+    "unid": "20261217_0000012"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.5718,
+      37.7863,
+      -11.9
+    ]
+  },
+  "id": "20261217_0000014",
+  "properties": {
+    "source_id": "2105424",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:48:12.316536Z",
+    "time": "2026-12-17T01:08:58.09Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.7863,
+    "lon": 36.5718,
+    "depth": 11.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.2,
+    "magtype": "ml",
+    "unid": "20261217_0000014"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      35.3997,
+      37.7023,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000013",
+  "properties": {
+    "source_id": "2105421",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:49:35.010864Z",
+    "time": "2026-12-17T01:06:49.72Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.7023,
+    "lon": 35.3997,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.9,
+    "magtype": "ml",
+    "unid": "20261217_0000013"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.6300,
+      -22.0400,
+      -91.7
+    ]
+  },
+  "id": "20261217_0000011",
+  "properties": {
+    "source_id": "2105419",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:13:52.172815Z",
+    "time": "2026-12-17T01:06:05.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -22.0400,
+    "lon": -68.6300,
+    "depth": 91.7,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261217_0000011"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1520,
+      39.2463,
+      -4.8
+    ]
+  },
+  "id": "20261217_0000017",
+  "properties": {
+    "source_id": "2105432",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:35:18.751651Z",
+    "time": "2026-12-17T01:00:46.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2463,
+    "lon": 28.1520,
+    "depth": 4.8,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261217_0000017"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.0860,
+      37.7378,
+      -10.5
+    ]
+  },
+  "id": "20261217_0000010",
+  "properties": {
+    "source_id": "2105414",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:12:28.097861Z",
+    "time": "2026-12-17T00:57:25.28Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.7378,
+    "lon": 36.0860,
+    "depth": 10.5,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.9,
+    "magtype": "ml",
+    "unid": "20261217_0000010"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      35.9445,
+      40.8263,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000009",
+  "properties": {
+    "source_id": "2105410",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:00:32.980653Z",
+    "time": "2026-12-17T00:50:07.71Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 40.8263,
+    "lon": 35.9445,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261217_0000009"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8453,
+      39.2088,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000008",
+  "properties": {
+    "source_id": "2105413",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:59:09.835293Z",
+    "time": "2026-12-17T00:49:25.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2088,
+    "lon": 27.8453,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261217_0000008"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8867,
+      39.2112,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000006",
+  "properties": {
+    "source_id": "2105408",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:51:15.70865Z",
+    "time": "2026-12-17T00:44:23.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2112,
+    "lon": 27.8867,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261217_0000006"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      39.3103,
+      39.5277,
+      -15.2
+    ]
+  },
+  "id": "20261217_0000007",
+  "properties": {
+    "source_id": "2105407",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:52:35.918268Z",
+    "time": "2026-12-17T00:43:47.11Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 39.5277,
+    "lon": 39.3103,
+    "depth": 15.2,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.4,
+    "magtype": "ml",
+    "unid": "20261217_0000007"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -66.6900,
+      -22.5800,
+      -276.5
+    ]
+  },
+  "id": "20261217_0000005",
+  "properties": {
+    "source_id": "2105403",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:44:06.190929Z",
+    "time": "2026-12-17T00:24:51.0Z",
+    "flynn_region": "JUJUY, ARGENTINA",
+    "lat": -22.5800,
+    "lon": -66.6900,
+    "depth": 276.5,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.1,
+    "magtype": "ml",
+    "unid": "20261217_0000005"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      7.2360,
+      48.0810,
+      -13.4
+    ]
+  },
+  "id": "20261217_0000002",
+  "properties": {
+    "source_id": "2105390",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:00:21.649112Z",
+    "time": "2026-12-17T00:19:34.25Z",
+    "flynn_region": "FRANCE-GERMANY BORDER REGION",
+    "lat": 48.0810,
+    "lon": 7.2360,
+    "depth": 13.4,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.9,
+    "magtype": "ml",
+    "unid": "20261217_0000002"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -155.3768,
+      19.0217,
+      -29.1
+    ]
+  },
+  "id": "20261217_0000001",
+  "properties": {
+    "source_id": "2105388",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:12:02.761544Z",
+    "time": "2026-12-17T00:08:22.57Z",
+    "flynn_region": "ISLAND OF HAWAII, HAWAII",
+    "lat": 19.0217,
+    "lon": -155.3768,
+    "depth": 29.1,
+    "evtype": "ke",
+    "auth": "HV",
+    "mag": 2.4,
+    "magtype": "md",
+    "unid": "20261217_0000001"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8477,
+      39.2158,
+      -7.0
+    ]
+  },
+  "id": "20261217_0000004",
+  "properties": {
+    "source_id": "2105402",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:42:30.486393Z",
+    "time": "2026-12-17T00:07:59.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2158,
+    "lon": 27.8477,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261217_0000004"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -70.0000,
+      -20.8100,
+      -81.4
+    ]
+  },
+  "id": "20261217_0000003",
+  "properties": {
+    "source_id": "2105392",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:31:05.830828Z",
+    "time": "2026-12-17T00:00:29.0Z",
+    "flynn_region": "TARAPACA, CHILE",
+    "lat": -20.8100,
+    "lon": -70.0000,
+    "depth": 81.4,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261217_0000003"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8770,
+      39.2443,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000328",
+  "properties": {
+    "source_id": "2105399",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:38:21.908845Z",
+    "time": "2026-12-16T23:41:41.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2443,
+    "lon": 27.8770,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261216_0000328"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.3168,
+      37.6358,
+      -14.2
+    ]
+  },
+  "id": "20261216_0000330",
+  "properties": {
+    "source_id": "2105401",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:40:57.626902Z",
+    "time": "2026-12-16T23:41:38.0Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.6358,
+    "lon": 36.3168,
+    "depth": 14.2,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261216_0000330"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.6048,
+      35.6730,
+      -23.0
+    ]
+  },
+  "id": "20261216_0000329",
+  "properties": {
+    "source_id": "2105384",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:40:23.312049Z",
+    "time": "2026-12-16T23:41:28.02Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.6730,
+    "lon": 26.6048,
+    "depth": 23.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.4,
+    "magtype": "ml",
+    "unid": "20261216_0000329"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8376,
+      39.2054,
+      -11.6
+    ]
+  },
+  "id": "20261216_0000327",
+  "properties": {
+    "source_id": "2105383",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:37:58.444676Z",
+    "time": "2026-12-16T23:38:02.02Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2054,
+    "lon": 27.8376,
+    "depth": 11.6,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000327"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      164.0000,
+      59.3500,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000325",
+  "properties": {
+    "source_id": "2105379",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:26:59.269835Z",
+    "time": "2026-12-16T23:36:59.6Z",
+    "flynn_region": "KAMCHATKA PENINSULA, RUSSIA",
+    "lat": 59.3500,
+    "lon": 164.0000,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "GSRAS",
+    "mag": 4.9,
+    "magtype": "mb",
+    "unid": "20261216_0000325"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      117.9600,
+      -6.8800,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000323",
+  "properties": {
+    "source_id": "2105374",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:35:21.021497Z",
+    "time": "2026-12-16T23:28:18.0Z",
+    "flynn_region": "BALI SEA",
+    "lat": -6.8800,
+    "lon": 117.9600,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.9,
+    "magtype": "m",
+    "unid": "20261216_0000323"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8623,
+      39.2287,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000321",
+  "properties": {
+    "source_id": "2105370",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:37:13.892092Z",
+    "time": "2026-12-16T23:18:55.69Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2287,
+    "lon": 27.8623,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000321"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8617,
+      39.2307,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000319",
+  "properties": {
+    "source_id": "2105367",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:34:28.329044Z",
+    "time": "2026-12-16T23:16:24.71Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2307,
+    "lon": 27.8617,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261216_0000319"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.7880,
+      39.2238,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000315",
+  "properties": {
+    "source_id": "2105362",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:32:14.528799Z",
+    "time": "2026-12-16T23:10:26.87Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2238,
+    "lon": 27.7880,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 3.5,
+    "magtype": "ml",
+    "unid": "20261216_0000315"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -75.2700,
+      -10.1800,
+      -145.0
+    ]
+  },
+  "id": "20261216_0000314",
+  "properties": {
+    "source_id": "2105361",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:15:01.926921Z",
+    "time": "2026-12-16T23:05:48.0Z",
+    "flynn_region": "CENTRAL PERU",
+    "lat": -10.1800,
+    "lon": -75.2700,
+    "depth": 145.0,
+    "evtype": "ke",
+    "auth": "LIM",
+    "mag": 4.0,
+    "magtype": "m",
+    "unid": "20261216_0000314"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.8700,
+      -21.2300,
+      -125.4
+    ]
+  },
+  "id": "20261216_0000313",
+  "properties": {
+    "source_id": "2105360",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:11:34.374133Z",
+    "time": "2026-12-16T23:03:31.0Z",
+    "flynn_region": "TARAPACA, CHILE",
+    "lat": -21.2300,
+    "lon": -68.8700,
+    "depth": 125.4,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000313"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      31.6968,
+      40.8278,
+      -11.9
+    ]
+  },
+  "id": "20261216_0000316",
+  "properties": {
+    "source_id": "2105363",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:07:05.943937Z",
+    "time": "2026-12-16T23:02:08.37Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 40.8278,
+    "lon": 31.6968,
+    "depth": 11.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.2,
+    "magtype": "ml",
+    "unid": "20261216_0000316"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      21.4929,
+      35.2771,
+      -45.0
+    ]
+  },
+  "id": "20261216_0000322",
+  "properties": {
+    "source_id": "2105372",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:31:12.715245Z",
+    "time": "2026-12-16T23:01:56.50608Z",
+    "flynn_region": "CENTRAL MEDITERRANEAN SEA",
+    "lat": 35.2771,
+    "lon": 21.4929,
+    "depth": 45.0,
+    "evtype": "ke",
+    "auth": "NOA",
+    "mag": 2.7,
+    "magtype": "ml",
+    "unid": "20261216_0000322"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.3800,
+      -31.1920,
+      -103.0
+    ]
+  },
+  "id": "20261216_0000320",
+  "properties": {
+    "source_id": "2105368",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:29:03.669945Z",
+    "time": "2026-12-16T23:00:29.0Z",
+    "flynn_region": "SAN JUAN, ARGENTINA",
+    "lat": -31.1920,
+    "lon": -68.3800,
+    "depth": 103.0,
+    "evtype": "ke",
+    "auth": "NSNA",
+    "mag": 2.5,
+    "magtype": "m",
+    "unid": "20261216_0000320"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -120.5297,
+      49.3743,
+      0.4
+    ]
+  },
+  "id": "20261216_0000318",
+  "properties": {
+    "source_id": "2105366",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:26:06.281817Z",
+    "time": "2026-12-16T22:57:06.81Z",
+    "flynn_region": "BRITISH COLUMBIA, CANADA",
+    "lat": 49.3743,
+    "lon": -120.5297,
+    "depth": -0.4,
+    "evtype": "se",
+    "auth": "UW",
+    "mag": 2.2,
+    "magtype": "ml",
+    "unid": "20261216_0000318"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      29.2127,
+      36.9290,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000312",
+  "properties": {
+    "source_id": "2105358",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:05:59.519109Z",
+    "time": "2026-12-16T22:53:05.16Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 36.9290,
+    "lon": 29.2127,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.2,
+    "magtype": "ml",
+    "unid": "20261216_0000312"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -0.2148,
+      44.6551,
+      -5.0
+    ]
+  },
+  "id": "20261216_0000311",
+  "properties": {
+    "source_id": "2105356",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:56:10.271059Z",
+    "time": "2026-12-16T22:52:23.831175Z",
+    "flynn_region": "FRANCE",
+    "lat": 44.6551,
+    "lon": -0.2148,
+    "depth": 5.0,
+    "evtype": "ke",
+    "auth": "ReNaSS",
+    "mag": 2.4,
+    "magtype": "ml",
+    "unid": "20261216_0000311"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -69.6400,
+      -19.1700,
+      -78.8
+    ]
+  },
+  "id": "20261216_0000308",
+  "properties": {
+    "source_id": "2105348",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:37:00.448956Z",
+    "time": "2026-12-16T22:30:48.0Z",
+    "flynn_region": "TARAPACA, CHILE",
+    "lat": -19.1700,
+    "lon": -69.6400,
+    "depth": 78.8,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261216_0000308"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -120.8967,
+      44.2668,
+      1.4
+    ]
+  },
+  "id": "20261216_0000324",
+  "properties": {
+    "source_id": "2105381",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T23:49:07.390278Z",
+    "time": "2026-12-16T22:25:42.93Z",
+    "flynn_region": "OREGON",
+    "lat": 44.2668,
+    "lon": -120.8967,
+    "depth": -1.4,
+    "evtype": "se",
+    "auth": "UW",
+    "mag": 2.6,
+    "magtype": "ml",
+    "unid": "20261216_0000324"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -88.0470,
+      12.1610,
+      -28.0
+    ]
+  },
+  "id": "20261216_0000309",
+  "properties": {
+    "source_id": "2105352",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:43:17.847391Z",
+    "time": "2026-12-16T22:24:43.0Z",
+    "flynn_region": "NEAR COAST OF NICARAGUA",
+    "lat": 12.1610,
+    "lon": -88.0470,
+    "depth": 28.0,
+    "evtype": "ke",
+    "auth": "INET",
+    "mag": 2.6,
+    "magtype": "m",
+    "unid": "20261216_0000309"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -117.1096,
+      38.7033,
+      -15.9
+    ]
+  },
+  "id": "20261216_0000306",
+  "properties": {
+    "source_id": "2105340",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:25:40.939737Z",
+    "time": "2026-12-16T22:23:03.761Z",
+    "flynn_region": "NEVADA",
+    "lat": 38.7033,
+    "lon": -117.1096,
+    "depth": 15.9,
+    "evtype": "ke",
+    "auth": "NN",
+    "mag": 2.0,
+    "magtype": "ml",
+    "unid": "20261216_0000306"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -3.6668,
+      36.5344,
+      -1.0
+    ]
+  },
+  "id": "20261216_0000310",
+  "properties": {
+    "source_id": "2105353",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:46:39.079513Z",
+    "time": "2026-12-16T22:20:11.18Z",
+    "flynn_region": "STRAIT OF GIBRALTAR",
+    "lat": 36.5344,
+    "lon": -3.6668,
+    "depth": 1.0,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 2.2,
+    "magtype": "ml",
+    "unid": "20261216_0000310"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -76.2300,
+      -5.8000,
+      -11.0
+    ]
+  },
+  "id": "20261216_0000307",
+  "properties": {
+    "source_id": "2105342",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:28:56.489476Z",
+    "time": "2026-12-16T22:18:27.0Z",
+    "flynn_region": "NORTHERN PERU",
+    "lat": -5.8000,
+    "lon": -76.2300,
+    "depth": 11.0,
+    "evtype": "ke",
+    "auth": "LIM",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261216_0000307"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -150.9044,
+      62.3246,
+      -63.0
+    ]
+  },
+  "id": "20261216_0000304",
+  "properties": {
+    "source_id": "2105337",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:10:02.49191Z",
+    "time": "2026-12-16T22:13:47.231Z",
+    "flynn_region": "CENTRAL ALASKA",
+    "lat": 62.3246,
+    "lon": -150.9044,
+    "depth": 63.0,
+    "evtype": "ke",
+    "auth": "NEIC",
+    "mag": 3.3,
+    "magtype": "ml",
+    "unid": "20261216_0000304"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      167.2010,
+      -45.4581,
+      -90.9
+    ]
+  },
+  "id": "20261216_0000299",
+  "properties": {
+    "source_id": "2105332",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:07:09.05751Z",
+    "time": "2026-12-16T22:04:09.709873Z",
+    "flynn_region": "SOUTH ISLAND OF NEW ZEALAND",
+    "lat": -45.4581,
+    "lon": 167.2010,
+    "depth": 90.9,
+    "evtype": "ke",
+    "auth": "GNS",
+    "mag": 3.2,
+    "magtype": "m",
+    "unid": "20261216_0000299"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      120.1000,
+      17.2100,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000303",
+  "properties": {
+    "source_id": "2105336",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:14:36.224055Z",
+    "time": "2026-12-16T22:02:45.0Z",
+    "flynn_region": "LUZON, PHILIPPINES",
+    "lat": 17.2100,
+    "lon": 120.1000,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "PIVS",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261216_0000303"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.9300,
+      -22.0800,
+      -104.0
+    ]
+  },
+  "id": "20261216_0000295",
+  "properties": {
+    "source_id": "2105327",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:53:54.646709Z",
+    "time": "2026-12-16T21:49:04.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -22.0800,
+    "lon": -68.9300,
+    "depth": 104.0,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261216_0000295"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -116.2580,
+      31.7300,
+      -20.1
+    ]
+  },
+  "id": "20261216_0000331",
+  "properties": {
+    "source_id": "2105469",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.41145Z",
+    "time": "2026-12-16T21:46:52.0Z",
+    "flynn_region": "BAJA CALIFORNIA, MEXICO",
+    "lat": 31.7300,
+    "lon": -116.2580,
+    "depth": 20.1,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.0,
+    "magtype": "m",
+    "unid": "20261216_0000331"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      23.7300,
+      42.4200,
+      -13.0
+    ]
+  },
+  "id": "20261216_0000296",
+  "properties": {
+    "source_id": "2105324",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:56:02.457552Z",
+    "time": "2026-12-16T21:43:04.78Z",
+    "flynn_region": "BULGARIA",
+    "lat": 42.4200,
+    "lon": 23.7300,
+    "depth": 13.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.1,
+    "magtype": "m",
+    "unid": "20261216_0000296"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      178.2050,
+      51.9520,
+      -170.1
+    ]
+  },
+  "id": "20261216_0000297",
+  "properties": {
+    "source_id": "2105331",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:25:42.210405Z",
+    "time": "2026-12-16T21:41:54.114907Z",
+    "flynn_region": "RAT ISLANDS, ALEUTIAN ISLANDS",
+    "lat": 51.9520,
+    "lon": 178.2050,
+    "depth": 170.1,
+    "evtype": "ke",
+    "auth": "AK",
+    "mag": 4.0,
+    "magtype": "ml",
+    "unid": "20261216_0000297"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      130.5000,
+      32.4000,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000293",
+  "properties": {
+    "source_id": "2105321",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:42:09.660786Z",
+    "time": "2026-12-16T21:36:30.0Z",
+    "flynn_region": "KYUSHU, JAPAN",
+    "lat": 32.4000,
+    "lon": 130.5000,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "JMA",
+    "mag": 3.2,
+    "magtype": "m",
+    "unid": "20261216_0000293"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.5919,
+      35.4689,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000298",
+  "properties": {
+    "source_id": "2105323",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:12:02.703962Z",
+    "time": "2026-12-16T21:36:00.53Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.4689,
+    "lon": 26.5919,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 3.2,
+    "magtype": "ml",
+    "unid": "20261216_0000298"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.8400,
+      -21.5400,
+      -95.3
+    ]
+  },
+  "id": "20261216_0000292",
+  "properties": {
+    "source_id": "2105318",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:38:33.977348Z",
+    "time": "2026-12-16T21:34:14.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -21.5400,
+    "lon": -68.8400,
+    "depth": 95.3,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.5,
+    "magtype": "ml",
+    "unid": "20261216_0000292"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -66.4870,
+      19.1033,
+      -20.0
+    ]
+  },
+  "id": "20261216_0000302",
+  "properties": {
+    "source_id": "2105335",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:11:58.72092Z",
+    "time": "2026-12-16T21:33:25.93Z",
+    "flynn_region": "PUERTO RICO REGION",
+    "lat": 19.1033,
+    "lon": -66.4870,
+    "depth": 20.0,
+    "evtype": "ke",
+    "auth": "PR",
+    "mag": 3.1,
+    "magtype": "md",
+    "unid": "20261216_0000302"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8490,
+      39.2087,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000301",
+  "properties": {
+    "source_id": "2105334",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:08:24.13132Z",
+    "time": "2026-12-16T21:31:14.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2087,
+    "lon": 27.8490,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261216_0000301"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      29.3202,
+      37.3585,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000291",
+  "properties": {
+    "source_id": "2105317",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:41:34.347918Z",
+    "time": "2026-12-16T21:28:30.43Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 37.3585,
+    "lon": 29.3202,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000291"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -118.0354,
+      33.5313,
+      -14.9
+    ]
+  },
+  "id": "20261216_0000287",
+  "properties": {
+    "source_id": "2105315",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T01:35:17.323286Z",
+    "time": "2026-12-16T21:28:02.571Z",
+    "flynn_region": "GULF OF SANTA CATALINA, CALIF.",
+    "lat": 33.5313,
+    "lon": -118.0354,
+    "depth": 14.9,
+    "evtype": "ke",
+    "auth": "NEIC",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000287"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.8220,
+      35.7406,
+      -1.8
+    ]
+  },
+  "id": "20261216_0000290",
+  "properties": {
+    "source_id": "2105316",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:36:21.354847Z",
+    "time": "2026-12-16T21:25:15.0Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.7406,
+    "lon": 26.8220,
+    "depth": 1.8,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.6,
+    "magtype": "ml",
+    "unid": "20261216_0000290"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8257,
+      39.2027,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000286",
+  "properties": {
+    "source_id": "2105310",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:29:08.950082Z",
+    "time": "2026-12-16T21:18:52.09Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2027,
+    "lon": 27.8257,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261216_0000286"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -114.0760,
+      30.4230,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000332",
+  "properties": {
+    "source_id": "2105470",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.433361Z",
+    "time": "2026-12-16T21:18:13.0Z",
+    "flynn_region": "GULF OF CALIFORNIA",
+    "lat": 30.4230,
+    "lon": -114.0760,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261216_0000332"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.5462,
+      35.4269,
+      -1.9
+    ]
+  },
+  "id": "20261216_0000294",
+  "properties": {
+    "source_id": "2105301",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:32:01.751396Z",
+    "time": "2026-12-16T21:16:05.84Z",
+    "flynn_region": "DODECANESE ISLANDS, GREECE",
+    "lat": 35.4269,
+    "lon": 27.5462,
+    "depth": 1.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.3,
+    "magtype": "ml",
+    "unid": "20261216_0000294"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -117.8792,
+      36.9934,
+      -12.5
+    ]
+  },
+  "id": "20261216_0000282",
+  "properties": {
+    "source_id": "2105300",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:02:33.235243Z",
+    "time": "2026-12-16T21:15:35.953Z",
+    "flynn_region": "CENTRAL CALIFORNIA",
+    "lat": 36.9934,
+    "lon": -117.8792,
+    "depth": 12.5,
+    "evtype": "ke",
+    "auth": "NN",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261216_0000282"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      178.2100,
+      52.3500,
+      -160.0
+    ]
+  },
+  "id": "20261216_0000284",
+  "properties": {
+    "source_id": "2105298",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:05:08.736219Z",
+    "time": "2026-12-16T21:13:03.7Z",
+    "flynn_region": "RAT ISLANDS, ALEUTIAN ISLANDS",
+    "lat": 52.3500,
+    "lon": 178.2100,
+    "depth": 160.0,
+    "evtype": "ke",
+    "auth": "GSRAS",
+    "mag": 5.7,
+    "magtype": "mw",
+    "unid": "20261216_0000284"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.5281,
+      35.3622,
+      -23.0
+    ]
+  },
+  "id": "20261216_0000288",
+  "properties": {
+    "source_id": "2105293",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:39:28.752461Z",
+    "time": "2026-12-16T21:07:51.95Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.3622,
+    "lon": 26.5281,
+    "depth": 23.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 3.4,
+    "magtype": "ml",
+    "unid": "20261216_0000288"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      163.9544,
+      59.5079,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000326",
+  "properties": {
+    "source_id": "2105387",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T00:06:35.893144Z",
+    "time": "2026-12-16T21:05:28.205Z",
+    "flynn_region": "KAMCHATKA PENINSULA, RUSSIA",
+    "lat": 59.5079,
+    "lon": 163.9544,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "NEIC",
+    "mag": 4.6,
+    "magtype": "mb",
+    "unid": "20261216_0000326"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.5200,
+      -21.7700,
+      -123.4
+    ]
+  },
+  "id": "20261216_0000277",
+  "properties": {
+    "source_id": "2105289",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:10:27.617204Z",
+    "time": "2026-12-16T21:04:24.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -21.7700,
+    "lon": -68.5200,
+    "depth": 123.4,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.7,
+    "magtype": "ml",
+    "unid": "20261216_0000277"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -66.1658,
+      18.5267,
+      -104.9
+    ]
+  },
+  "id": "20261216_0000283",
+  "properties": {
+    "source_id": "2105302",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:20:17.892844Z",
+    "time": "2026-12-16T21:00:57.76Z",
+    "flynn_region": "PUERTO RICO REGION",
+    "lat": 18.5267,
+    "lon": -66.1658,
+    "depth": 104.9,
+    "evtype": "ke",
+    "auth": "PR",
+    "mag": 3.4,
+    "magtype": "md",
+    "unid": "20261216_0000283"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      34.3990,
+      40.8510,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000289",
+  "properties": {
+    "source_id": "2105286",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:34:06.607251Z",
+    "time": "2026-12-16T21:00:34.69Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 40.8510,
+    "lon": 34.3990,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000289"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      30.9838,
+      38.3618,
+      -12.8
+    ]
+  },
+  "id": "20261216_0000278",
+  "properties": {
+    "source_id": "2105284",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:11:35.526491Z",
+    "time": "2026-12-16T20:59:08.26Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 38.3618,
+    "lon": 30.9838,
+    "depth": 12.8,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000278"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -80.3015,
+      7.5190,
+      -13.0
+    ]
+  },
+  "id": "20261216_0000275",
+  "properties": {
+    "source_id": "2105281",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:57:17.191797Z",
+    "time": "2026-12-16T20:49:41.0Z",
+    "flynn_region": "PANAMA",
+    "lat": 7.5190,
+    "lon": -80.3015,
+    "depth": 13.0,
+    "evtype": "ke",
+    "auth": "IGC",
+    "mag": 3.3,
+    "magtype": "m",
+    "unid": "20261216_0000275"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      163.9000,
+      59.5300,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000279",
+  "properties": {
+    "source_id": "2105282",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:31:46.116336Z",
+    "time": "2026-12-16T20:49:28.0Z",
+    "flynn_region": "KAMCHATKA PENINSULA, RUSSIA",
+    "lat": 59.5300,
+    "lon": 163.9000,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "GSRAS",
+    "mag": 4.9,
+    "magtype": "mb",
+    "unid": "20261216_0000279"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      120.6300,
+      -8.2500,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000274",
+  "properties": {
+    "source_id": "2105280",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:56:29.878399Z",
+    "time": "2026-12-16T20:48:51.0Z",
+    "flynn_region": "FLORES REGION, INDONESIA",
+    "lat": -8.2500,
+    "lon": 120.6300,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.2,
+    "magtype": "m",
+    "unid": "20261216_0000274"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -99.7720,
+      17.2930,
+      -53.3
+    ]
+  },
+  "id": "20261216_0000333",
+  "properties": {
+    "source_id": "2105471",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.445113Z",
+    "time": "2026-12-16T20:43:40.0Z",
+    "flynn_region": "GUERRERO, MEXICO",
+    "lat": 17.2930,
+    "lon": -99.7720,
+    "depth": 53.3,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.3,
+    "magtype": "m",
+    "unid": "20261216_0000333"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -137.8207,
+      58.3621,
+      -5.0
+    ]
+  },
+  "id": "20261216_0000300",
+  "properties": {
+    "source_id": "2105333",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:07:56.907936Z",
+    "time": "2026-12-16T20:39:58.0Z",
+    "flynn_region": "SOUTHEASTERN ALASKA",
+    "lat": 58.3621,
+    "lon": -137.8207,
+    "depth": 5.0,
+    "evtype": "ke",
+    "auth": "CN",
+    "mag": 2.5,
+    "magtype": "m",
+    "unid": "20261216_0000300"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -67.7400,
+      -24.1100,
+      -215.9
+    ]
+  },
+  "id": "20261216_0000272",
+  "properties": {
+    "source_id": "2105276",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:46:23.656936Z",
+    "time": "2026-12-16T20:39:36.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -24.1100,
+    "lon": -67.7400,
+    "depth": 215.9,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.9,
+    "magtype": "ml",
+    "unid": "20261216_0000272"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.7157,
+      35.6819,
+      -1.0
+    ]
+  },
+  "id": "20261216_0000280",
+  "properties": {
+    "source_id": "2105275",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:14:01.121775Z",
+    "time": "2026-12-16T20:33:52.37Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.6819,
+    "lon": 26.7157,
+    "depth": 1.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000280"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.5077,
+      35.5092,
+      -23.0
+    ]
+  },
+  "id": "20261216_0000281",
+  "properties": {
+    "source_id": "2105274",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:15:54.974641Z",
+    "time": "2026-12-16T20:32:43.02Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.5092,
+    "lon": 26.5077,
+    "depth": 23.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000281"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -66.9700,
+      -24.0600,
+      -192.9
+    ]
+  },
+  "id": "20261216_0000271",
+  "properties": {
+    "source_id": "2105273",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:39:26.03376Z",
+    "time": "2026-12-16T20:32:12.0Z",
+    "flynn_region": "SALTA, ARGENTINA",
+    "lat": -24.0600,
+    "lon": -66.9700,
+    "depth": 192.9,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261216_0000271"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -87.3155,
+      10.9757,
+      -217.0
+    ]
+  },
+  "id": "20261216_0000269",
+  "properties": {
+    "source_id": "2105271",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:36:08.740603Z",
+    "time": "2026-12-16T20:30:50.0Z",
+    "flynn_region": "OFF COAST OF COSTA RICA",
+    "lat": 10.9757,
+    "lon": -87.3155,
+    "depth": 217.0,
+    "evtype": "ke",
+    "auth": "UNA",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261216_0000269"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.0972,
+      37.6484,
+      -12.6
+    ]
+  },
+  "id": "20261216_0000268",
+  "properties": {
+    "source_id": "2105270",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:57:52.639203Z",
+    "time": "2026-12-16T20:28:56.21Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 37.6484,
+    "lon": 27.0972,
+    "depth": 12.6,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000268"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -69.5500,
+      -22.6300,
+      -57.7
+    ]
+  },
+  "id": "20261216_0000266",
+  "properties": {
+    "source_id": "2105268",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:32:23.484778Z",
+    "time": "2026-12-16T20:24:52.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -22.6300,
+    "lon": -69.5500,
+    "depth": 57.7,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.3,
+    "magtype": "ml",
+    "unid": "20261216_0000266"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      123.4100,
+      -0.3900,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000265",
+  "properties": {
+    "source_id": "2105267",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:28:32.090481Z",
+    "time": "2026-12-16T20:20:11.0Z",
+    "flynn_region": "SULAWESI, INDONESIA",
+    "lat": -0.3900,
+    "lon": 123.4100,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 2.9,
+    "magtype": "m",
+    "unid": "20261216_0000265"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -1.0153,
+      40.3019,
+      0.0
+    ]
+  },
+  "id": "20261216_0000267",
+  "properties": {
+    "source_id": "2105269",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:32:28.534136Z",
+    "time": "2026-12-16T20:13:22.71Z",
+    "flynn_region": "SPAIN",
+    "lat": 40.3019,
+    "lon": -1.0153,
+    "depth": 0.0,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000267"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -84.8073,
+      7.8518,
+      -38.0
+    ]
+  },
+  "id": "20261216_0000260",
+  "properties": {
+    "source_id": "2105260",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:15:07.640776Z",
+    "time": "2026-12-16T20:05:58.0Z",
+    "flynn_region": "OFF COAST OF COSTA RICA",
+    "lat": 7.8518,
+    "lon": -84.8073,
+    "depth": 38.0,
+    "evtype": "ke",
+    "auth": "UNA",
+    "mag": 3.1,
+    "magtype": "m",
+    "unid": "20261216_0000260"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.0183,
+      38.7586,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000270",
+  "properties": {
+    "source_id": "2105272",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:48:26.090996Z",
+    "time": "2026-12-16T20:05:25.17Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.7586,
+    "lon": 38.0183,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 0.9,
+    "magtype": "ml",
+    "unid": "20261216_0000270"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      26.6800,
+      35.3600,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000257",
+  "properties": {
+    "source_id": "2105256",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:06:19.214119Z",
+    "time": "2026-12-16T20:03:01.8Z",
+    "flynn_region": "CRETE, GREECE",
+    "lat": 35.3600,
+    "lon": 26.6800,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "THE",
+    "mag": 3.8,
+    "magtype": "ml",
+    "unid": "20261216_0000257"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -92.2360,
+      15.6300,
+      -192.3
+    ]
+  },
+  "id": "20261216_0000334",
+  "properties": {
+    "source_id": "2105472",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.453098Z",
+    "time": "2026-12-16T19:58:50.0Z",
+    "flynn_region": "CHIAPAS, MEXICO",
+    "lat": 15.6300,
+    "lon": -92.2360,
+    "depth": 192.3,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261216_0000334"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.7703,
+      38.2693,
+      -9.5
+    ]
+  },
+  "id": "20261216_0000263",
+  "properties": {
+    "source_id": "2105264",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:21:28.708013Z",
+    "time": "2026-12-16T19:54:52.0Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.2693,
+    "lon": 38.7703,
+    "depth": 9.5,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 0.9,
+    "magtype": "ml",
+    "unid": "20261216_0000263"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      120.2900,
+      -7.8300,
+      -14.0
+    ]
+  },
+  "id": "20261216_0000256",
+  "properties": {
+    "source_id": "2105255",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:00:19.581472Z",
+    "time": "2026-12-16T19:52:33.0Z",
+    "flynn_region": "FLORES SEA",
+    "lat": -7.8300,
+    "lon": 120.2900,
+    "depth": 14.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.1,
+    "magtype": "m",
+    "unid": "20261216_0000256"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.2869,
+      38.4115,
+      -11.9
+    ]
+  },
+  "id": "20261216_0000261",
+  "properties": {
+    "source_id": "2105262",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:32:59.553881Z",
+    "time": "2026-12-16T19:50:45.32Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 38.4115,
+    "lon": 36.2869,
+    "depth": 11.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.3,
+    "magtype": "ml",
+    "unid": "20261216_0000261"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.7867,
+      38.2780,
+      -7.5
+    ]
+  },
+  "id": "20261216_0000262",
+  "properties": {
+    "source_id": "2105259",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:21:01.494363Z",
+    "time": "2026-12-16T19:49:43.55Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.2780,
+    "lon": 38.7867,
+    "depth": 7.5,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261216_0000262"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.2412,
+      38.1617,
+      -6.9
+    ]
+  },
+  "id": "20261216_0000258",
+  "properties": {
+    "source_id": "2105257",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:17:30.998397Z",
+    "time": "2026-12-16T19:40:15.33Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 38.1617,
+    "lon": 36.2412,
+    "depth": 6.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.0,
+    "magtype": "ml",
+    "unid": "20261216_0000258"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -176.4090,
+      50.9670,
+      -10.3
+    ]
+  },
+  "id": "20261216_0000285",
+  "properties": {
+    "source_id": "2105305",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:58:25.869038Z",
+    "time": "2026-12-16T19:28:12.964123Z",
+    "flynn_region": "ANDREANOF ISLANDS, ALEUTIAN IS.",
+    "lat": 50.9670,
+    "lon": -176.4090,
+    "depth": 10.3,
+    "evtype": "ke",
+    "auth": "AK",
+    "mag": 4.1,
+    "magtype": "ml",
+    "unid": "20261216_0000285"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -70.3000,
+      -32.4200,
+      -104.8
+    ]
+  },
+  "id": "20261216_0000249",
+  "properties": {
+    "source_id": "2105244",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:28:20.58135Z",
+    "time": "2026-12-16T19:23:33.0Z",
+    "flynn_region": "VALPARAISO, CHILE",
+    "lat": -32.4200,
+    "lon": -70.3000,
+    "depth": 104.8,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261216_0000249"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      34.3785,
+      40.8617,
+      -6.2
+    ]
+  },
+  "id": "20261216_0000254",
+  "properties": {
+    "source_id": "2105250",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:02:34.657564Z",
+    "time": "2026-12-16T19:23:02.47Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 40.8617,
+    "lon": 34.3785,
+    "depth": 6.2,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000254"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.6122,
+      38.0908,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000252",
+  "properties": {
+    "source_id": "2105248",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:00:21.417969Z",
+    "time": "2026-12-16T19:20:01.26Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 38.0908,
+    "lon": 36.6122,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.3,
+    "magtype": "ml",
+    "unid": "20261216_0000252"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      8.4000,
+      48.3600,
+      -3.0
+    ]
+  },
+  "id": "20261216_0000246",
+  "properties": {
+    "source_id": "2105241",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:16:40.556311Z",
+    "time": "2026-12-16T19:10:24.73Z",
+    "flynn_region": "FRANCE-GERMANY BORDER REGION",
+    "lat": 48.3600,
+    "lon": 8.4000,
+    "depth": 3.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.9,
+    "magtype": "ml",
+    "unid": "20261216_0000246"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8383,
+      39.2152,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000255",
+  "properties": {
+    "source_id": "2105251",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:45:39.368085Z",
+    "time": "2026-12-16T19:09:46.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2152,
+    "lon": 27.8383,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261216_0000255"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.0292,
+      38.5525,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000250",
+  "properties": {
+    "source_id": "2105246",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:56:45.452296Z",
+    "time": "2026-12-16T19:09:37.99Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.5525,
+    "lon": 38.0292,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000250"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -71.3600,
+      -29.9200,
+      -43.2
+    ]
+  },
+  "id": "20261216_0000248",
+  "properties": {
+    "source_id": "2105243",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:16:06.04954Z",
+    "time": "2026-12-16T19:07:05.0Z",
+    "flynn_region": "OFFSHORE COQUIMBO, CHILE",
+    "lat": -29.9200,
+    "lon": -71.3600,
+    "depth": 43.2,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 2.7,
+    "magtype": "ml",
+    "unid": "20261216_0000248"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      37.0718,
+      37.3107,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000251",
+  "properties": {
+    "source_id": "2105247",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:35:56.87381Z",
+    "time": "2026-12-16T19:04:38.0Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.3107,
+    "lon": 37.0718,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 0.9,
+    "magtype": "ml",
+    "unid": "20261216_0000251"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.2347,
+      37.8767,
+      -7.1
+    ]
+  },
+  "id": "20261216_0000253",
+  "properties": {
+    "source_id": "2105249",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:40:26.177198Z",
+    "time": "2026-12-16T19:01:36.0Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.8767,
+    "lon": 36.2347,
+    "depth": 7.1,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261216_0000253"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -99.2510,
+      16.0910,
+      -17.9
+    ]
+  },
+  "id": "20261216_0000335",
+  "properties": {
+    "source_id": "2105473",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.46384Z",
+    "time": "2026-12-16T18:59:49.0Z",
+    "flynn_region": "OFFSHORE GUERRERO, MEXICO",
+    "lat": 16.0910,
+    "lon": -99.2510,
+    "depth": 17.9,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.9,
+    "magtype": "m",
+    "unid": "20261216_0000335"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -150.3850,
+      63.1850,
+      -114.0
+    ]
+  },
+  "id": "20261216_0000240",
+  "properties": {
+    "source_id": "2105228",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:51:34.694567Z",
+    "time": "2026-12-16T18:47:56.016686Z",
+    "flynn_region": "CENTRAL ALASKA",
+    "lat": 63.1850,
+    "lon": -150.3850,
+    "depth": 114.0,
+    "evtype": "ke",
+    "auth": "AK",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261216_0000240"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -99.8270,
+      16.0310,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000336",
+  "properties": {
+    "source_id": "2105474",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.475333Z",
+    "time": "2026-12-16T18:47:14.0Z",
+    "flynn_region": "OFFSHORE GUERRERO, MEXICO",
+    "lat": 16.0310,
+    "lon": -99.8270,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.5,
+    "magtype": "m",
+    "unid": "20261216_0000336"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1790,
+      39.1620,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000242",
+  "properties": {
+    "source_id": "2105234",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:04:26.903509Z",
+    "time": "2026-12-16T18:46:06.17Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.1620,
+    "lon": 28.1790,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.4,
+    "magtype": "ml",
+    "unid": "20261216_0000242"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      120.1700,
+      -1.0900,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000241",
+  "properties": {
+    "source_id": "2105232",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:56:26.057843Z",
+    "time": "2026-12-16T18:45:20.0Z",
+    "flynn_region": "SULAWESI, INDONESIA",
+    "lat": -1.0900,
+    "lon": 120.1700,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 2.6,
+    "magtype": "m",
+    "unid": "20261216_0000241"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.0193,
+      37.9373,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000245",
+  "properties": {
+    "source_id": "2105240",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:43:54.9481Z",
+    "time": "2026-12-16T18:43:08.31Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 37.9373,
+    "lon": 38.0193,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.4,
+    "magtype": "ml",
+    "unid": "20261216_0000245"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.0233,
+      37.9442,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000247",
+  "properties": {
+    "source_id": "2105242",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:24:32.954218Z",
+    "time": "2026-12-16T18:41:55.62Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 37.9442,
+    "lon": 38.0233,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000247"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -81.5223,
+      7.7087,
+      -9.0
+    ]
+  },
+  "id": "20261216_0000235",
+  "properties": {
+    "source_id": "2105224",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:43:13.113914Z",
+    "time": "2026-12-16T18:37:24.0Z",
+    "flynn_region": "PANAMA",
+    "lat": 7.7087,
+    "lon": -81.5223,
+    "depth": 9.0,
+    "evtype": "ke",
+    "auth": "IGC",
+    "mag": 3.4,
+    "magtype": "m",
+    "unid": "20261216_0000235"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -66.6200,
+      -26.0600,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000234",
+  "properties": {
+    "source_id": "2105223",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:43:08.022288Z",
+    "time": "2026-12-16T18:36:46.0Z",
+    "flynn_region": "SALTA, ARGENTINA",
+    "lat": -26.0600,
+    "lon": -66.6200,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "NSNA",
+    "mag": 3.2,
+    "magtype": "m",
+    "unid": "20261216_0000234"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      34.3950,
+      40.8560,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000244",
+  "properties": {
+    "source_id": "2105239",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:19:54.888699Z",
+    "time": "2026-12-16T18:33:59.44Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 40.8560,
+    "lon": 34.3950,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000244"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.9583,
+      39.2217,
+      -6.5
+    ]
+  },
+  "id": "20261216_0000243",
+  "properties": {
+    "source_id": "2105237",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:06:53.500248Z",
+    "time": "2026-12-16T18:33:31.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2217,
+    "lon": 28.9583,
+    "depth": 6.5,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.1,
+    "magtype": "ml",
+    "unid": "20261216_0000243"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      120.8400,
+      -8.1800,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000231",
+  "properties": {
+    "source_id": "2105221",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:42:23.687959Z",
+    "time": "2026-12-16T18:33:27.0Z",
+    "flynn_region": "FLORES REGION, INDONESIA",
+    "lat": -8.1800,
+    "lon": 120.8400,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.0,
+    "magtype": "m",
+    "unid": "20261216_0000231"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -66.9847,
+      18.1758,
+      -23.3
+    ]
+  },
+  "id": "20261216_0000233",
+  "properties": {
+    "source_id": "2105222",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:42:35.085793Z",
+    "time": "2026-12-16T18:30:36.36Z",
+    "flynn_region": "PUERTO RICO",
+    "lat": 18.1758,
+    "lon": -66.9847,
+    "depth": 23.3,
+    "evtype": "ke",
+    "auth": "PR",
+    "mag": 2.4,
+    "magtype": "md",
+    "unid": "20261216_0000233"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.8150,
+      38.2590,
+      -5.4
+    ]
+  },
+  "id": "20261216_0000229",
+  "properties": {
+    "source_id": "2105215",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:39:02.44757Z",
+    "time": "2026-12-16T18:28:20.36Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.2590,
+    "lon": 38.8150,
+    "depth": 5.4,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.3,
+    "magtype": "ml",
+    "unid": "20261216_0000229"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -153.4511,
+      59.7919,
+      -126.8
+    ]
+  },
+  "id": "20261216_0000237",
+  "properties": {
+    "source_id": "2105210",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:45:08.405058Z",
+    "time": "2026-12-16T18:27:34.596Z",
+    "flynn_region": "SOUTHERN ALASKA",
+    "lat": 59.7919,
+    "lon": -153.4511,
+    "depth": 126.8,
+    "evtype": "ke",
+    "auth": "NEIC",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261216_0000237"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.8103,
+      38.2575,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000230",
+  "properties": {
+    "source_id": "2105217",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:49:02.211676Z",
+    "time": "2026-12-16T18:26:16.93Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.2575,
+    "lon": 38.8103,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.9,
+    "magtype": "ml",
+    "unid": "20261216_0000230"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -71.4000,
+      -31.5400,
+      -47.1
+    ]
+  },
+  "id": "20261216_0000228",
+  "properties": {
+    "source_id": "2105213",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:32:45.018642Z",
+    "time": "2026-12-16T18:24:26.0Z",
+    "flynn_region": "COQUIMBO, CHILE",
+    "lat": -31.5400,
+    "lon": -71.4000,
+    "depth": 47.1,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.4,
+    "magtype": "ml",
+    "unid": "20261216_0000228"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      32.3197,
+      39.0372,
+      -14.3
+    ]
+  },
+  "id": "20261216_0000238",
+  "properties": {
+    "source_id": "2105212",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:46:47.662769Z",
+    "time": "2026-12-16T18:20:49.84Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 39.0372,
+    "lon": 32.3197,
+    "depth": 14.3,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000238"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -155.2145,
+      19.3095,
+      -1.9
+    ]
+  },
+  "id": "20261216_0000226",
+  "properties": {
+    "source_id": "2105208",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T19:59:59.411562Z",
+    "time": "2026-12-16T18:16:11.78Z",
+    "flynn_region": "ISLAND OF HAWAII, HAWAII",
+    "lat": 19.3095,
+    "lon": -155.2145,
+    "depth": 1.9,
+    "evtype": "ke",
+    "auth": "HV",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000226"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      35.8138,
+      37.7635,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000236",
+  "properties": {
+    "source_id": "2105225",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:43:35.908237Z",
+    "time": "2026-12-16T18:16:06.0Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.7635,
+    "lon": 35.8138,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.4,
+    "magtype": "ml",
+    "unid": "20261216_0000236"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.7580,
+      -31.2770,
+      -101.0
+    ]
+  },
+  "id": "20261216_0000305",
+  "properties": {
+    "source_id": "2105338",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T22:21:59.443089Z",
+    "time": "2026-12-16T18:04:50.0Z",
+    "flynn_region": "SAN JUAN, ARGENTINA",
+    "lat": -31.2770,
+    "lon": -68.7580,
+    "depth": 101.0,
+    "evtype": "ke",
+    "auth": "NSNA",
+    "mag": 2.5,
+    "magtype": "m",
+    "unid": "20261216_0000305"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      35.7970,
+      37.7577,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000232",
+  "properties": {
+    "source_id": "2105202",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:42:39.201081Z",
+    "time": "2026-12-16T18:03:22.37Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 37.7577,
+    "lon": 35.7970,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261216_0000232"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      34.7003,
+      40.2322,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000239",
+  "properties": {
+    "source_id": "2105226",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:47:44.375997Z",
+    "time": "2026-12-16T18:01:52.0Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 40.2322,
+    "lon": 34.7003,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.0,
+    "magtype": "ml",
+    "unid": "20261216_0000239"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      0.0026,
+      35.4901,
+      -1.0
+    ]
+  },
+  "id": "20261216_0000227",
+  "properties": {
+    "source_id": "2105211",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:30:03.927694Z",
+    "time": "2026-12-16T18:00:48.54Z",
+    "flynn_region": "NORTHERN ALGERIA",
+    "lat": 35.4901,
+    "lon": 0.0026,
+    "depth": 1.0,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 3.1,
+    "magtype": "mb",
+    "unid": "20261216_0000227"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -3.5694,
+      37.1115,
+      -7.3
+    ]
+  },
+  "id": "20261216_0000223",
+  "properties": {
+    "source_id": "2105204",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:12:32.593449Z",
+    "time": "2026-12-16T17:55:47.44Z",
+    "flynn_region": "SPAIN",
+    "lat": 37.1115,
+    "lon": -3.5694,
+    "depth": 7.3,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000223"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -80.5182,
+      7.4562,
+      -9.0
+    ]
+  },
+  "id": "20261216_0000221",
+  "properties": {
+    "source_id": "2105197",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:15:22.359737Z",
+    "time": "2026-12-16T17:54:27.0Z",
+    "flynn_region": "PANAMA",
+    "lat": 7.4562,
+    "lon": -80.5182,
+    "depth": 9.0,
+    "evtype": "ke",
+    "auth": "IGC",
+    "mag": 3.6,
+    "magtype": "m",
+    "unid": "20261216_0000221"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      102.0100,
+      -5.0100,
+      -21.0
+    ]
+  },
+  "id": "20261216_0000219",
+  "properties": {
+    "source_id": "2105195",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:49:26.821503Z",
+    "time": "2026-12-16T17:37:48.0Z",
+    "flynn_region": "SOUTHERN SUMATRA, INDONESIA",
+    "lat": -5.0100,
+    "lon": 102.0100,
+    "depth": 21.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.7,
+    "magtype": "m",
+    "unid": "20261216_0000219"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -95.4300,
+      17.2940,
+      -109.5
+    ]
+  },
+  "id": "20261216_0000337",
+  "properties": {
+    "source_id": "2105475",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.483871Z",
+    "time": "2026-12-16T17:34:17.0Z",
+    "flynn_region": "OAXACA, MEXICO",
+    "lat": 17.2940,
+    "lon": -95.4300,
+    "depth": 109.5,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.8,
+    "magtype": "m",
+    "unid": "20261216_0000337"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      29.4082,
+      37.9758,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000224",
+  "properties": {
+    "source_id": "2105205",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:15:52.71994Z",
+    "time": "2026-12-16T17:32:10.0Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 37.9758,
+    "lon": 29.4082,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 0.9,
+    "magtype": "ml",
+    "unid": "20261216_0000224"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      154.8300,
+      48.4000,
+      -60.0
+    ]
+  },
+  "id": "20261216_0000220",
+  "properties": {
+    "source_id": "2105191",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:32:55.086008Z",
+    "time": "2026-12-16T17:27:25.2Z",
+    "flynn_region": "KURIL ISLANDS",
+    "lat": 48.4000,
+    "lon": 154.8300,
+    "depth": 60.0,
+    "evtype": "ke",
+    "auth": "GSRAS",
+    "mag": 4.8,
+    "magtype": "mb",
+    "unid": "20261216_0000220"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      22.1956,
+      38.2411,
+      -53.7
+    ]
+  },
+  "id": "20261216_0000222",
+  "properties": {
+    "source_id": "2105192",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:24:28.619923Z",
+    "time": "2026-12-16T17:26:01.21Z",
+    "flynn_region": "GREECE",
+    "lat": 38.2411,
+    "lon": 22.1956,
+    "depth": 53.7,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261216_0000222"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      44.1772,
+      38.1511,
+      -35.0
+    ]
+  },
+  "id": "20261216_0000218",
+  "properties": {
+    "source_id": "2105190",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:46:00.202509Z",
+    "time": "2026-12-16T17:23:48.19Z",
+    "flynn_region": "TURKEY-IRAN BORDER REGION",
+    "lat": 38.1511,
+    "lon": 44.1772,
+    "depth": 35.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.1,
+    "magtype": "ml",
+    "unid": "20261216_0000218"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -99.5870,
+      16.7070,
+      -3.3
+    ]
+  },
+  "id": "20261216_0000338",
+  "properties": {
+    "source_id": "2105476",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-17T02:08:07.493084Z",
+    "time": "2026-12-16T17:22:15.0Z",
+    "flynn_region": "GUERRERO, MEXICO",
+    "lat": 16.7070,
+    "lon": -99.5870,
+    "depth": 3.3,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 3.4,
+    "magtype": "m",
+    "unid": "20261216_0000338"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      36.4282,
+      36.6322,
+      -4.9
+    ]
+  },
+  "id": "20261216_0000217",
+  "properties": {
+    "source_id": "2105189",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:34:04.870226Z",
+    "time": "2026-12-16T17:22:05.45Z",
+    "flynn_region": "TURKEY-SYRIA BORDER REGION",
+    "lat": 36.6322,
+    "lon": 36.4282,
+    "depth": 4.9,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261216_0000217"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -16.1398,
+      28.1051,
+      -11.2
+    ]
+  },
+  "id": "20261216_0000225",
+  "properties": {
+    "source_id": "2105206",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T18:29:23.703292Z",
+    "time": "2026-12-16T17:21:27.11Z",
+    "flynn_region": "CANARY ISLANDS, SPAIN REGION",
+    "lat": 28.1051,
+    "lon": -16.1398,
+    "depth": 11.2,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 1.9,
+    "magtype": "ml",
+    "unid": "20261216_0000225"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.7882,
+      38.2783,
+      -8.6
+    ]
+  },
+  "id": "20261216_0000215",
+  "properties": {
+    "source_id": "2105184",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:25:39.412142Z",
+    "time": "2026-12-16T17:14:20.51Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.2783,
+    "lon": 38.7882,
+    "depth": 8.6,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000215"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      126.4900,
+      1.3000,
+      -13.0
+    ]
+  },
+  "id": "20261216_0000214",
+  "properties": {
+    "source_id": "2105183",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:21:25.649128Z",
+    "time": "2026-12-16T17:14:17.0Z",
+    "flynn_region": "MOLUCCA SEA",
+    "lat": 1.3000,
+    "lon": 126.4900,
+    "depth": 13.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.0,
+    "magtype": "m",
+    "unid": "20261216_0000214"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      31.6288,
+      40.8347,
+      -11.5
+    ]
+  },
+  "id": "20261216_0000216",
+  "properties": {
+    "source_id": "2105186",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:31:39.80078Z",
+    "time": "2026-12-16T17:11:15.44Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 40.8347,
+    "lon": 31.6288,
+    "depth": 11.5,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000216"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      120.2900,
+      -8.0600,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000212",
+  "properties": {
+    "source_id": "2105178",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:07:30.175052Z",
+    "time": "2026-12-16T16:59:29.0Z",
+    "flynn_region": "FLORES REGION, INDONESIA",
+    "lat": -8.0600,
+    "lon": 120.2900,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.1,
+    "magtype": "m",
+    "unid": "20261216_0000212"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      25.6865,
+      36.6673,
+      -11.3
+    ]
+  },
+  "id": "20261216_0000213",
+  "properties": {
+    "source_id": "2105181",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:19:17.868505Z",
+    "time": "2026-12-16T16:59:20.64Z",
+    "flynn_region": "DODECANESE ISLANDS, GREECE",
+    "lat": 36.6673,
+    "lon": 25.6865,
+    "depth": 11.3,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000213"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      166.7980,
+      -45.6620,
+      -64.0
+    ]
+  },
+  "id": "20261216_0000209",
+  "properties": {
+    "source_id": "2105173",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:56:11.936396Z",
+    "time": "2026-12-16T16:49:27.936447Z",
+    "flynn_region": "OFF W. COAST OF S. ISLAND, N.Z.",
+    "lat": -45.6620,
+    "lon": 166.7980,
+    "depth": 64.0,
+    "evtype": "ke",
+    "auth": "GNS",
+    "mag": 3.1,
+    "magtype": "ml",
+    "unid": "20261216_0000209"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      8.0871,
+      47.6217,
+      -0.6
+    ]
+  },
+  "id": "20261216_0000207",
+  "properties": {
+    "source_id": "2105171",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:48:52.172939Z",
+    "time": "2026-12-16T16:42:43.492651Z",
+    "flynn_region": "GERMANY",
+    "lat": 47.6217,
+    "lon": 8.0871,
+    "depth": 0.6,
+    "evtype": "ke",
+    "auth": "ETHZ",
+    "mag": 1.2,
+    "magtype": "ml",
+    "unid": "20261216_0000207"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -82.2698,
+      9.0003,
+      -15.0
+    ]
+  },
+  "id": "20261216_0000206",
+  "properties": {
+    "source_id": "2105169",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:57:31.601949Z",
+    "time": "2026-12-16T16:39:14.0Z",
+    "flynn_region": "PANAMA-COSTA RICA BORDER REGION",
+    "lat": 9.0003,
+    "lon": -82.2698,
+    "depth": 15.0,
+    "evtype": "ke",
+    "auth": "IGC",
+    "mag": 3.5,
+    "magtype": "m",
+    "unid": "20261216_0000206"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -93.7790,
+      14.8640,
+      -16.3
+    ]
+  },
+  "id": "20261216_0000211",
+  "properties": {
+    "source_id": "2105175",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:57:28.54346Z",
+    "time": "2026-12-16T16:37:25.0Z",
+    "flynn_region": "OFFSHORE CHIAPAS, MEXICO",
+    "lat": 14.8640,
+    "lon": -93.7790,
+    "depth": 16.3,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 4.0,
+    "magtype": "m",
+    "unid": "20261216_0000211"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -3.5934,
+      37.0942,
+      0.0
+    ]
+  },
+  "id": "20261216_0000208",
+  "properties": {
+    "source_id": "2105172",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T17:15:01.498817Z",
+    "time": "2026-12-16T16:31:58.62Z",
+    "flynn_region": "SPAIN",
+    "lat": 37.0942,
+    "lon": -3.5934,
+    "depth": 0.0,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 2.0,
+    "magtype": "ml",
+    "unid": "20261216_0000208"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1888,
+      39.1557,
+      -7.8
+    ]
+  },
+  "id": "20261216_0000205",
+  "properties": {
+    "source_id": "2105167",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:32:42.994862Z",
+    "time": "2026-12-16T16:20:07.45Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.1557,
+    "lon": 28.1888,
+    "depth": 7.8,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.0,
+    "magtype": "ml",
+    "unid": "20261216_0000205"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      117.8000,
+      -8.6500,
+      -143.0
+    ]
+  },
+  "id": "20261216_0000204",
+  "properties": {
+    "source_id": "2105166",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:28:24.351215Z",
+    "time": "2026-12-16T16:17:50.0Z",
+    "flynn_region": "SUMBAWA REGION, INDONESIA",
+    "lat": -8.6500,
+    "lon": 117.8000,
+    "depth": 143.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 2.6,
+    "magtype": "m",
+    "unid": "20261216_0000204"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      14.5027,
+      37.8627,
+      -9.6
+    ]
+  },
+  "id": "20261216_0000203",
+  "properties": {
+    "source_id": "2105163",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:16:55.142525Z",
+    "time": "2026-12-16T16:05:21.17Z",
+    "flynn_region": "SICILY, ITALY",
+    "lat": 37.8627,
+    "lon": 14.5027,
+    "depth": 9.6,
+    "evtype": "ke",
+    "auth": "INGV",
+    "mag": 2.3,
+    "magtype": "ml",
+    "unid": "20261216_0000203"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -67.4100,
+      -24.1200,
+      -238.1
+    ]
+  },
+  "id": "20261216_0000201",
+  "properties": {
+    "source_id": "2105160",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:02:14.190976Z",
+    "time": "2026-12-16T15:54:24.0Z",
+    "flynn_region": "SALTA, ARGENTINA",
+    "lat": -24.1200,
+    "lon": -67.4100,
+    "depth": 238.1,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261216_0000201"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      44.3026,
+      38.2200,
+      -9.4
+    ]
+  },
+  "id": "20261216_0000199",
+  "properties": {
+    "source_id": "2105158",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:05:36.8685Z",
+    "time": "2026-12-16T15:50:56.39Z",
+    "flynn_region": "TURKEY-IRAN BORDER REGION",
+    "lat": 38.2200,
+    "lon": 44.3026,
+    "depth": 9.4,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.8,
+    "magtype": "ml",
+    "unid": "20261216_0000199"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      130.5600,
+      -6.8600,
+      -95.0
+    ]
+  },
+  "id": "20261216_0000198",
+  "properties": {
+    "source_id": "2105157",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:56:24.305459Z",
+    "time": "2026-12-16T15:49:26.0Z",
+    "flynn_region": "BANDA SEA",
+    "lat": -6.8600,
+    "lon": 130.5600,
+    "depth": 95.0,
+    "evtype": "ke",
+    "auth": "BMKG",
+    "mag": 3.7,
+    "magtype": "m",
+    "unid": "20261216_0000198"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      7.4536,
+      45.8034,
+      -10.0
+    ]
+  },
+  "id": "20261216_0000197",
+  "properties": {
+    "source_id": "2105155",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:53:46.08943Z",
+    "time": "2026-12-16T15:48:25.006671Z",
+    "flynn_region": "NORTHERN ITALY",
+    "lat": 45.8034,
+    "lon": 7.4536,
+    "depth": 10.0,
+    "evtype": "ke",
+    "auth": "ETHZ",
+    "mag": 1.4,
+    "magtype": "ml",
+    "unid": "20261216_0000197"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.6280,
+      37.8582,
+      -7.4
+    ]
+  },
+  "id": "20261216_0000200",
+  "properties": {
+    "source_id": "2105159",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:58:26.653098Z",
+    "time": "2026-12-16T15:41:46.0Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 37.8582,
+    "lon": 38.6280,
+    "depth": 7.4,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 0.8,
+    "magtype": "ml",
+    "unid": "20261216_0000200"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -92.4440,
+      14.5680,
+      -48.0
+    ]
+  },
+  "id": "20261216_0000195",
+  "properties": {
+    "source_id": "2105153",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:50:17.327446Z",
+    "time": "2026-12-16T15:40:49.0Z",
+    "flynn_region": "OFFSHORE CHIAPAS, MEXICO",
+    "lat": 14.5680,
+    "lon": -92.4440,
+    "depth": 48.0,
+    "evtype": "ke",
+    "auth": "INET",
+    "mag": 4.3,
+    "magtype": "m",
+    "unid": "20261216_0000195"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      32.9535,
+      38.5162,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000193",
+  "properties": {
+    "source_id": "2105152",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:36:46.625715Z",
+    "time": "2026-12-16T15:26:14.0Z",
+    "flynn_region": "CENTRAL TURKEY",
+    "lat": 38.5162,
+    "lon": 32.9535,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000193"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -24.6920,
+      37.4910,
+      -5.0
+    ]
+  },
+  "id": "20261216_0000191",
+  "properties": {
+    "source_id": "2105150",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:35:59.626405Z",
+    "time": "2026-12-16T15:26:06.1Z",
+    "flynn_region": "AZORES ISLANDS REGION",
+    "lat": 37.4910,
+    "lon": -24.6920,
+    "depth": 5.0,
+    "evtype": "ke",
+    "auth": "PDA",
+    "mag": 2.1,
+    "magtype": "ml",
+    "unid": "20261216_0000191"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -89.0210,
+      12.8670,
+      -40.0
+    ]
+  },
+  "id": "20261216_0000194",
+  "properties": {
+    "source_id": "2105148",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:43:07.23008Z",
+    "time": "2026-12-16T15:25:50.0Z",
+    "flynn_region": "OFFSHORE EL SALVADOR",
+    "lat": 12.8670,
+    "lon": -89.0210,
+    "depth": 40.0,
+    "evtype": "ke",
+    "auth": "INET",
+    "mag": 3.5,
+    "magtype": "m",
+    "unid": "20261216_0000194"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      20.8791,
+      37.9747,
+      -18.1
+    ]
+  },
+  "id": "20261216_0000202",
+  "properties": {
+    "source_id": "2105161",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:30:39.319166Z",
+    "time": "2026-12-16T15:24:13.73Z",
+    "flynn_region": "IONIAN SEA",
+    "lat": 37.9747,
+    "lon": 20.8791,
+    "depth": 18.1,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.7,
+    "magtype": "ml",
+    "unid": "20261216_0000202"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.9762,
+      37.1557,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000190",
+  "properties": {
+    "source_id": "2105149",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:56:22.230578Z",
+    "time": "2026-12-16T15:19:49.85Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 37.1557,
+    "lon": 28.9762,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261216_0000190"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -69.2200,
+      -22.9600,
+      -98.9
+    ]
+  },
+  "id": "20261216_0000185",
+  "properties": {
+    "source_id": "2105143",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:23:49.929572Z",
+    "time": "2026-12-16T15:17:23.0Z",
+    "flynn_region": "ANTOFAGASTA, CHILE",
+    "lat": -22.9600,
+    "lon": -69.2200,
+    "depth": 98.9,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.9,
+    "magtype": "ml",
+    "unid": "20261216_0000185"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -80.5358,
+      7.4745,
+      -8.0
+    ]
+  },
+  "id": "20261216_0000196",
+  "properties": {
+    "source_id": "2105154",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:43:09.152977Z",
+    "time": "2026-12-16T15:14:44.0Z",
+    "flynn_region": "PANAMA",
+    "lat": 7.4745,
+    "lon": -80.5358,
+    "depth": 8.0,
+    "evtype": "ke",
+    "auth": "IGC",
+    "mag": 2.6,
+    "magtype": "m",
+    "unid": "20261216_0000196"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -94.1410,
+      14.8340,
+      -15.3
+    ]
+  },
+  "id": "20261216_0000192",
+  "properties": {
+    "source_id": "2105151",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:36:10.015955Z",
+    "time": "2026-12-16T15:11:52.0Z",
+    "flynn_region": "OFF COAST OF CHIAPAS, MEXICO",
+    "lat": 14.8340,
+    "lon": -94.1410,
+    "depth": 15.3,
+    "evtype": "ke",
+    "auth": "UNM",
+    "mag": 4.1,
+    "magtype": "m",
+    "unid": "20261216_0000192"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      39.3043,
+      38.4488,
+      -1.7
+    ]
+  },
+  "id": "20261216_0000189",
+  "properties": {
+    "source_id": "2105139",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:35:15.715893Z",
+    "time": "2026-12-16T15:02:53.48Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.4488,
+    "lon": 39.3043,
+    "depth": 1.7,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.8,
+    "magtype": "ml",
+    "unid": "20261216_0000189"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -70.6400,
+      -35.2200,
+      -11.9
+    ]
+  },
+  "id": "20261216_0000180",
+  "properties": {
+    "source_id": "2105137",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:04:48.013232Z",
+    "time": "2026-12-16T14:58:38.0Z",
+    "flynn_region": "MAULE, CHILE",
+    "lat": -35.2200,
+    "lon": -70.6400,
+    "depth": 11.9,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.2,
+    "magtype": "ml",
+    "unid": "20261216_0000180"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      27.8435,
+      39.2235,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000182",
+  "properties": {
+    "source_id": "2105140",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:51:53.978954Z",
+    "time": "2026-12-16T14:51:23.85Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.2235,
+    "lon": 27.8435,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000182"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1955,
+      39.1877,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000174",
+  "properties": {
+    "source_id": "2105131",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:51:49.41644Z",
+    "time": "2026-12-16T14:42:05.71Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.1877,
+    "lon": 28.1955,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.0,
+    "magtype": "ml",
+    "unid": "20261216_0000174"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -70.3880,
+      -31.7560,
+      -127.0
+    ]
+  },
+  "id": "20261216_0000276",
+  "properties": {
+    "source_id": "2105285",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T21:08:21.450995Z",
+    "time": "2026-12-16T14:41:34.0Z",
+    "flynn_region": "SAN JUAN, ARGENTINA",
+    "lat": -31.7560,
+    "lon": -70.3880,
+    "depth": 127.0,
+    "evtype": "ke",
+    "auth": "NSNA",
+    "mag": 2.5,
+    "magtype": "m",
+    "unid": "20261216_0000276"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -132.4428,
+      52.8295,
+      -19.2
+    ]
+  },
+  "id": "20261216_0000259",
+  "properties": {
+    "source_id": "2105258",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T20:08:01.709175Z",
+    "time": "2026-12-16T14:39:30.0Z",
+    "flynn_region": "HAIDA GWAII REGION",
+    "lat": 52.8295,
+    "lon": -132.4428,
+    "depth": 19.2,
+    "evtype": "ke",
+    "auth": "CN",
+    "mag": 2.9,
+    "magtype": "m",
+    "unid": "20261216_0000259"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      41.1213,
+      39.8045,
+      -27.6
+    ]
+  },
+  "id": "20261216_0000176",
+  "properties": {
+    "source_id": "2105133",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:02:37.513604Z",
+    "time": "2026-12-16T14:39:21.6Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 39.8045,
+    "lon": 41.1213,
+    "depth": 27.6,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.5,
+    "magtype": "ml",
+    "unid": "20261216_0000176"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      9.5441,
+      46.9204,
+      -11.7
+    ]
+  },
+  "id": "20261216_0000172",
+  "properties": {
+    "source_id": "2105130",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:45:10.411334Z",
+    "time": "2026-12-16T14:38:57.56778Z",
+    "flynn_region": "SWITZERLAND",
+    "lat": 46.9204,
+    "lon": 9.5441,
+    "depth": 11.7,
+    "evtype": "ke",
+    "auth": "ETHZ",
+    "mag": 1.3,
+    "magtype": "ml",
+    "unid": "20261216_0000172"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      42.2803,
+      39.7268,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000175",
+  "properties": {
+    "source_id": "2105132",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:52:53.834171Z",
+    "time": "2026-12-16T14:36:52.0Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 39.7268,
+    "lon": 42.2803,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.2,
+    "magtype": "ml",
+    "unid": "20261216_0000175"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      28.1873,
+      39.1928,
+      -7.0
+    ]
+  },
+  "id": "20261216_0000170",
+  "properties": {
+    "source_id": "2105127",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:17:09.486738Z",
+    "time": "2026-12-16T14:36:39.35Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 39.1928,
+    "lon": 28.1873,
+    "depth": 7.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 4.0,
+    "magtype": "mw",
+    "unid": "20261216_0000170"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -2.3498,
+      37.4370,
+      -8.1
+    ]
+  },
+  "id": "20261216_0000184",
+  "properties": {
+    "source_id": "2105142",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T15:17:37.662062Z",
+    "time": "2026-12-16T14:24:06.55Z",
+    "flynn_region": "SPAIN",
+    "lat": 37.4370,
+    "lon": -2.3498,
+    "depth": 8.1,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 2.1,
+    "magtype": "ml",
+    "unid": "20261216_0000184"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      24.7400,
+      39.2600,
+      -12.0
+    ]
+  },
+  "id": "20261216_0000167",
+  "properties": {
+    "source_id": "2105123",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T16:43:51.778808Z",
+    "time": "2026-12-16T14:20:50.5Z",
+    "flynn_region": "AEGEAN SEA",
+    "lat": 39.2600,
+    "lon": 24.7400,
+    "depth": 12.0,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 2.5,
+    "magtype": "ml",
+    "unid": "20261216_0000167"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      31.6867,
+      40.8218,
+      -11.7
+    ]
+  },
+  "id": "20261216_0000169",
+  "properties": {
+    "source_id": "2105126",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:39:20.356494Z",
+    "time": "2026-12-16T14:20:11.39Z",
+    "flynn_region": "WESTERN TURKEY",
+    "lat": 40.8218,
+    "lon": 31.6867,
+    "depth": 11.7,
+    "evtype": "ke",
+    "auth": "EMSC",
+    "mag": 1.7,
+    "magtype": "ml",
+    "unid": "20261216_0000169"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      38.7980,
+      38.2745,
+      -9.7
+    ]
+  },
+  "id": "20261216_0000168",
+  "properties": {
+    "source_id": "2105125",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:33:17.921411Z",
+    "time": "2026-12-16T14:18:17.0Z",
+    "flynn_region": "EASTERN TURKEY",
+    "lat": 38.2745,
+    "lon": 38.7980,
+    "depth": 9.7,
+    "evtype": "ke",
+    "auth": "AFAD",
+    "mag": 1.2,
+    "magtype": "ml",
+    "unid": "20261216_0000168"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -0.9120,
+      38.1709,
+      0.0
+    ]
+  },
+  "id": "20261216_0000178",
+  "properties": {
+    "source_id": "2105135",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:59:05.937827Z",
+    "time": "2026-12-16T14:12:28.7Z",
+    "flynn_region": "SPAIN",
+    "lat": 38.1709,
+    "lon": -0.9120,
+    "depth": 0.0,
+    "evtype": "ke",
+    "auth": "IGN",
+    "mag": 1.6,
+    "magtype": "ml",
+    "unid": "20261216_0000178"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -68.8600,
+      -21.2000,
+      -120.7
+    ]
+  },
+  "id": "20261216_0000165",
+  "properties": {
+    "source_id": "2105121",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:16:36.973057Z",
+    "time": "2026-12-16T14:11:17.0Z",
+    "flynn_region": "TARAPACA, CHILE",
+    "lat": -21.2000,
+    "lon": -68.8600,
+    "depth": 120.7,
+    "evtype": "ke",
+    "auth": "CSN",
+    "mag": 3.0,
+    "magtype": "ml",
+    "unid": "20261216_0000165"
+  }
+},{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      175.8688,
+      -40.8701,
+      -16.3
+    ]
+  },
+  "id": "20261216_0000164",
+  "properties": {
+    "source_id": "2105119",
+    "source_catalog": "EMSC-RTS",
+    "lastupdate": "2026-12-16T14:14:09.991666Z",
+    "time": "2026-12-16T14:11:16.715774Z",
+    "flynn_region": "NORTH ISLAND OF NEW ZEALAND",
+    "lat": -40.8701,
+    "lon": 175.8688,
+    "depth": 16.3,
+    "evtype": "ke",
+    "auth": "GNS",
+    "mag": 3.0,
+    "magtype": "m",
+    "unid": "20261216_0000164"
+  }
+}]}

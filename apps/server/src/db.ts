@@ -159,6 +159,22 @@ const INTEL_MIGRATIONS: string[] = [
   CREATE INDEX journal_by_time ON journal (at DESC);
   CREATE INDEX journal_by_subject ON journal (subject_id);
   `,
+  `
+  -- v3 (M6): endpoints kept one record per UTC day, for as many days as the
+  -- endpoint asks (thermal hotspots: the 60 days a base rate needs). A day is
+  -- replaced only by a fetch that holds at least as much of it.
+  CREATE TABLE endpoint_days (
+    source_id     TEXT NOT NULL,
+    endpoint      TEXT NOT NULL,
+    day           TEXT NOT NULL,
+    mode          TEXT NOT NULL CHECK (mode IN ('live', 'sample')),
+    run_id        INTEGER NOT NULL REFERENCES runs (id),
+    obtained_at   TEXT NOT NULL,
+    size          INTEGER NOT NULL,
+    record_json   TEXT NOT NULL,
+    PRIMARY KEY (source_id, endpoint, day)
+  );
+  `,
 ];
 
 const USER_MIGRATIONS: string[] = [

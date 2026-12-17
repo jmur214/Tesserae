@@ -3,7 +3,7 @@
  * runs through the same rules as the stored data, from the same parsers.
  */
 import type { Domain, EvidenceKind } from '@tesserae/core';
-import type { Claim, EndpointState, IntelReader, JournalEntry, SourceInfo, StoredEvent } from '../reader';
+import type { Claim, DayRecord, EndpointState, IntelReader, JournalEntry, SourceInfo, StoredEvent } from '../reader';
 
 export interface MemoryEvent {
   id: string;
@@ -17,11 +17,15 @@ export interface MemoryEvent {
   body: unknown;
 }
 
+/** Each set of day records held in memory, numbered: a cache key for what is derived from them. */
+let daySets = 0;
+
 export class MemoryReader implements IntelReader {
   private readonly byId: Map<string, SourceInfo>;
   private readonly stored: StoredEvent<unknown>[] = [];
   private readonly states = new Map<string, EndpointState<unknown>>();
   private readonly tallies = new Map<string, { time: string; count: number }[]>();
+  private readonly dayRecords = new Map<string, DayRecord<unknown>[]>();
 
   constructor(sources: SourceInfo[]) {
     this.byId = new Map(sources.map((s) => [s.id, s]));
@@ -44,6 +48,18 @@ export class MemoryReader implements IntelReader {
     return this;
   }
 
+  /** Records kept one per UTC day, each with a `day`. */
+  setDays<R extends { day: string }>(sourceId: string, endpoint: string, records: R[], meta: { mode: 'live' | 'sample'; obtainedAt: string }): this {
+    const set = ++daySets;
+    const rows = [...records].sort((a, b) => a.day.localeCompare(b.day)).map((r): DayRecord<unknown> => ({ day: r.day, mode: meta.mode, obtainedAt: meta.obtainedAt, version: `memory:${set}`, record: () => r }));
+    this.dayRecords.set(`${sourceId}/${endpoint}`, rows);
+    return this;
+  }
+
+  days<R>(sourceId: string, endpoint: string): DayRecord<R>[] {
+    return (this.dayRecords.get(`${sourceId}/${endpoint}`) ?? []) as DayRecord<R>[];
+  }
+
   /**
    * For a replay that keeps only the records near a place: how many the
    * whole files held, per file time. Counts and spans then come from it.
@@ -60,6 +76,12 @@ export class MemoryReader implements IntelReader {
       .filter((e) => e.time >= opts.from && e.time < opts.to && e.location)
       .filter((e) => Math.abs(e.location!.lat - opts.lat) <= dLat && Math.abs(((e.location!.lon - opts.lon + 540) % 360) - 180) <= dLon)
       .reverse();
+  }
+
+  eventPoints(sourceId: string, opts: { from: string; to: string; type?: string }): { time: string; lat: number; lon: number }[] {
+    return this.events(sourceId, { type: opts.type })
+      .filter((e) => e.time >= opts.from && e.time < opts.to && e.location)
+      .map((e) => ({ time: e.time, lat: e.location!.lat, lon: e.location!.lon }));
   }
 
   eventStats(sourceId: string, opts: { from?: string; to?: string; type?: string } = {}): { count: number; first: string | null; last: string | null } {

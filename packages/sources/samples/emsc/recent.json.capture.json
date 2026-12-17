@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "emsc",
+  "endpoint": "recent",
+  "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=1000&starttime=2026-12-16T14:10:51",
+  "capturedAt": "2026-12-17T02:10:52.302Z",
+  "serverDate": "2026-12-17T02:10:52.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "recent.json",
+  "storedEncoding": "identity",
+  "sha256": "48533437caacda108cbf920af69bed08c83731750edf183581fb37c726a6ce72",
+  "bytes": 104344,
+  "truncation": null,
+  "dataTime": "2026-12-17T02:10:02.491Z"
+}

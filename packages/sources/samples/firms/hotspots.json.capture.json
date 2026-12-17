@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "firms",
+  "endpoint": "hotspots",
+  "url": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/",
+  "capturedAt": "2026-12-17T02:10:57.889Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/gzip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "hotspots.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "9cd972aa7652d4ef43e5f19357b1457d905e6fc406d59a9983c39b169d9e2e31",
+  "bytes": 746329,
+  "truncation": null,
+  "dataTime": "2026-12-16T23:37:00.000Z",
+  "notes": "Reduced by Tesserae (reduction 1) from J1_VIIRS_C2_Global_24h.csv (125,656 rows) and J2_VIIRS_C2_Global_24h.csv (128,599 rows): 2026-12-15, 109,320 detections in 60,358 places; 2026-12-16, 107,326 detections in 58,735 places, not yet whole. The files themselves are not stored; their SHA-256 are in the reduction."
+}

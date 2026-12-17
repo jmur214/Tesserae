@@ -1,0 +1,50 @@
+{
+ "id": "toropets-2024",
+ "title": "Toropets arsenal fire and explosions",
+ "summary": "On the night of 17 to 18 September 2024 Ukrainian drones struck the 107th Arsenal at Toropets, in Russia’s Tver region, setting off fires and a series of explosions. The largest, at 03:56 local time (00:56 UTC), was recorded by seismometers across the region. Russia reported 13 injured and no deaths.",
+ "reference": {
+  "label": "Wikipedia: Toropets depot explosions",
+  "url": "https://en.wikipedia.org/wiki/Toropets_depot_explosions"
+ },
+ "time": "2024-09-18T00:56:27.000Z",
+ "place": "Toropets, Tver region, Russia",
+ "control": false,
+ "expected": [
+  "imagery",
+  "published",
+  "signatures"
+ ],
+ "rule": "fire",
+ "inputs": [
+  {
+   "sourceId": "emsc",
+   "endpoint": "recent",
+   "file": "emsc-events.json",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=1000&starttime=2024-08-17T00:00:00&endtime=2024-09-21T00:00:00&lat=56.5&lon=31.7208&maxradius=0.5",
+   "covers": "EMSC seismic events within 0.5° (about 55 km), 17 Aug to 20 Sep 2024"
+  }
+ ],
+ "archives": [
+  {
+   "sourceId": "firms",
+   "endpoint": "hotspots",
+   "file": "firms-near.csv.gz",
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2024/viirs-jpss1_2024_Russian_Federation.csv",
+   "from": "2024-07-19",
+   "to": "2024-09-20",
+   "lat": 56.5,
+   "lon": 31.7208,
+   "km": 50,
+   "covers": "NOAA-20 VIIRS hotspots within 50 km, 19 Jul to 20 Sep 2024, from FIRMS’s yearly file for Russia"
+  }
+ ],
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2024-09-10T00:00:00.000Z",
+  "to": "2024-09-21T12:00:00.000Z",
+  "lat": 56.5,
+  "lon": 31.7208,
+  "km": 50
+ }
+}

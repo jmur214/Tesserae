@@ -2,7 +2,7 @@
  * The analysis package's view of the stores. Built once per request, so
  * every panel in one response sees the same state.
  */
-import type { Claim, EndpointState, IntelReader, JournalEntry, SourceInfo, StoredEvent } from '@tesserae/analysis';
+import type { Claim, DayRecord, EndpointState, IntelReader, JournalEntry, SourceInfo, StoredEvent } from '@tesserae/analysis';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
 import type { EventRow } from './fused';
 import type { Repos } from './repos';
@@ -10,6 +10,10 @@ import { describeSource } from './status';
 
 /** Parsed endpoint records are large (the satellite catalogue is 70,000 rows): keep the latest parse of each. */
 const recordCache = new Map<string, { runId: number; records: unknown[] }>();
+
+/** Day records read recently: a few, since each can be megabytes (a day of hotspots worldwide). */
+const dayCache = new Map<string, { runId: number; record: unknown }>();
+const DAY_CACHE = 8;
 
 export class StoreReader implements IntelReader {
   private infos: Map<string, SourceInfo> | null = null;
@@ -80,6 +84,31 @@ export class StoreReader implements IntelReader {
     };
   }
 
+  days<R>(sourceId: string, endpoint: string): DayRecord<R>[] {
+    const intel = this.repos.intel;
+    return intel.dayRows(sourceId, endpoint).map((row) => ({
+      day: row.day,
+      mode: row.mode,
+      obtainedAt: row.obtained_at,
+      version: `${intel.instance}/${row.run_id}`,
+      record: () => {
+        const key = `${intel.instance}/${sourceId}/${endpoint}/${row.day}`;
+        const hit = dayCache.get(key);
+        if (hit && hit.runId === row.run_id) return hit.record as R;
+        const record = intel.dayRecord<R>(sourceId, endpoint, row.day);
+        if (record === null) throw new Error(`${key} is no longer held`);
+        dayCache.delete(key);
+        dayCache.set(key, { runId: row.run_id, record });
+        while (dayCache.size > DAY_CACHE) dayCache.delete(dayCache.keys().next().value!);
+        return record;
+      },
+    }));
+  }
+
+  cacheKey(): string {
+    return `${this.repos.intel.instance}|${this.repos.intel.dataVersion()}`;
+  }
+
   claims<T>(sourceId: string): Claim<T>[] {
     return this.repos.fused.claimsBySource(sourceId).map((c) => ({
       entityId: c.entity_id,
@@ -116,6 +145,10 @@ export class StoreReader implements IntelReader {
 
   eventStats(sourceId: string, opts: { from?: string; to?: string; type?: string } = {}): { count: number; first: string | null; last: string | null } {
     return this.repos.fused.eventStats(sourceId, opts);
+  }
+
+  eventPoints(sourceId: string, opts: { from: string; to: string; type?: string }): { time: string; lat: number; lon: number }[] {
+    return this.repos.fused.eventPoints(sourceId, opts);
   }
 
   private toEvent<T>(e: EventRow): StoredEvent<T> {

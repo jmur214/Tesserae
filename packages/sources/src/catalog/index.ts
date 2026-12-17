@@ -30,6 +30,8 @@ import { satnogsDb, satnogsNetwork } from './satnogs';
 import { socrates } from './socrates';
 import { swpc } from './swpc';
 import { usgsEarthquakes } from './usgs';
+import { emsc } from './emsc';
+import { firms } from './firms';
 
 /** Every registered source, in the order the Sources page lists them. */
 export const SOURCES: DefinedSource[] = [
@@ -64,6 +66,8 @@ export const SOURCES: DefinedSource[] = [
   swpc,
   launchLibrary,
   usgsEarthquakes,
+  emsc,
+  firms,
   gdacs,
   gdeltEvents,
   ucdpCandidate,
@@ -85,6 +89,8 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  emsc,
+  firms,
   adsbHistory,
   adsbLive,
   ucdpCandidate,

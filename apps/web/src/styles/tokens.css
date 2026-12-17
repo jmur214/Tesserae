@@ -75,6 +75,8 @@
   /* One data hue for charts (validated against both surfaces); a lighter step for unfinished periods. */
   --data: #0f7c9c;
   --data-soft: color-mix(in oklab, var(--data) 38%, var(--surface));
+  /* A second map hue, for heat seen from orbit, so hotspots never read as GNSS cells (validated against --data, the severities and the mark grey). */
+  --data-heat: #7b4fc4;
 
   /* The map: quiet land and water, so only marks and shading carry meaning. */
   --map-water: #e8edf0;
@@ -132,6 +134,7 @@
 
   --data: #3fa3c6;
   --data-soft: color-mix(in oklab, var(--data) 40%, var(--surface));
+  --data-heat: #8f74e0;
 
   --map-water: #0e1215;
   --map-land: #20252b;

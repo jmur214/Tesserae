@@ -13,6 +13,7 @@
  *   verify-live [source ...]     fetch live, parse and check; stores nothing
  *   check                        parse and check every stored sample
  *   shapes                       write shape fixtures from local-only samples
+ *   replay <id|all>                     run a fusion replay from its captured files, offline, and print what it found;
  *   replay-capture <id|all> [--refill]  fetch the files a fusion replay reads (packages/sources/replays);
  *                                with --refill, only the news files a capture could not read
  */
@@ -50,7 +51,8 @@ import { loadDotEnv } from './config';
 import { memoryStores } from './db';
 import { createGateway } from './gateway';
 import { StoreReader } from './reader';
-import { captureReplay, refillReplay, replayIds } from './replays';
+import { GEO } from './fusion';
+import { captureReplay, refillReplay, replayIds, runReplay } from './replays';
 import { reposFor } from './repos';
 
 loadDotEnv();
@@ -417,7 +419,28 @@ async function cmdReplayCapture() {
   }
 }
 
+/** Run one fusion replay, or all, from the files captured for it: nothing is fetched. */
+function cmdReplay() {
+  const target = args[0];
+  if (!target) throw new Error('usage: replay <id|all>');
+  for (const id of target === 'all' ? replayIds() : [target]) {
+    const r = runReplay(id, GEO);
+    console.log(`${id}: ${r.passed ? 'passed' : 'FAILED'} (${r.control ? 'control: expects no finding' : `expects ${(r.expected ?? []).join(' and ')}`})`);
+    for (const f of r.findings) {
+      console.log(`  finding ${f.headline} · ${f.label} · ${f.time}${f.place ? ` · ${f.place}` : ''}`);
+      for (const p of f.pieces) console.log(`    ${p.role} ${p.kind}${p.counted ? '' : ' (not counted)'}: ${p.label}${p.distanceKm !== null ? ` · ${p.distanceKm} km` : ''}${p.baseRate ? ` · ${p.baseRate}` : ''}`);
+      for (const n of f.notes) console.log(`    note: ${n}`);
+    }
+    for (const e of r.examined) {
+      console.log(`  ${e.rule}: ${e.anchors} examined, ${e.findings} findings`);
+      for (const x of e.reasons) console.log(`    ${x.count} × ${x.text}`);
+      for (const w of e.without.slice(0, 8)) console.log(`    · ${w.time} ${w.label}: ${w.reasons.join(' | ')}`);
+    }
+  }
+}
+
 const commands: Record<string, () => unknown> = {
+  replay: cmdReplay,
   list: cmdList,
   samples: cmdSamples,
   capture: cmdCapture,

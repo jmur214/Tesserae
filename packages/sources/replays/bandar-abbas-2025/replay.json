@@ -1,0 +1,49 @@
+{
+ "id": "bandar-abbas-2025",
+ "title": "Shahid Rajaee port explosion and fire",
+ "summary": "A fire in a container yard at Shahid Rajaee, Iran’s largest container port, led to a huge explosion at about noon local time (08:30 UTC) on 26 April 2025, and burned for two days. Iran’s judiciary counted 57 dead and more than 1,000 injured. USGS typed no seismic event there as an explosion, so this is a case for the fire rule.",
+ "reference": {
+  "label": "Wikipedia: Port of Shahid Rajaee explosion",
+  "url": "https://en.wikipedia.org/wiki/Port_of_Shahid_Rajaee_explosion"
+ },
+ "time": "2025-04-26T08:30:00.000Z",
+ "place": "Shahid Rajaee port, Bandar Abbas, Iran",
+ "control": false,
+ "expected": [
+  "imagery",
+  "published"
+ ],
+ "rule": "fire",
+ "inputs": [
+  {
+   "sourceId": "emsc",
+   "endpoint": "recent",
+   "file": "emsc-events.json",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=1000&starttime=2025-03-25T00:00:00&endtime=2025-04-29T00:00:00&lat=27.1242&lon=56.0675&maxradius=0.5",
+   "covers": "EMSC seismic events within 0.5° (about 55 km), 25 Mar to 28 Apr 2025"
+  }
+ ],
+ "archives": [
+  {
+   "sourceId": "firms",
+   "endpoint": "hotspots",
+   "file": "firms-near.csv.gz",
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2025/viirs-jpss1_2025_Iran.csv",
+   "from": "2025-02-24",
+   "to": "2025-04-28",
+   "lat": 27.1242,
+   "lon": 56.0675,
+   "km": 50,
+   "covers": "NOAA-20 VIIRS hotspots within 50 km, 24 Feb to 28 Apr 2025, from FIRMS’s yearly file for Iran"
+  }
+ ],
+ "news": {
+  "file": "gdelt-near.tsv.gz",
+  "index": "gdelt-files.json",
+  "from": "2025-04-19T00:00:00.000Z",
+  "to": "2025-04-29T12:00:00.000Z",
+  "lat": 27.1242,
+  "lon": 56.0675,
+  "km": 50
+ }
+}

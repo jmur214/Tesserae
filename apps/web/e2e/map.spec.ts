@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
 import { screenshotter, watch } from './support';
 
 const shot = screenshotter('m5');
+const shot6 = screenshotter('m6');
 
 test.describe('map', () => {
   test('layers, marks, the list view and the selected card', async ({ page, baseURL }, info) => {
@@ -100,6 +101,32 @@ test.describe('map', () => {
     await expect(tfr).toContainText('the surface to FL180');
     await expect(tfr).toContainText('Shape from the source’s own map service');
     expect(await tfr.getByRole('link', { name: /At the source/ }).getAttribute('href')).toBe('https://tfr.faa.gov/tfr3/?page=detail_6_3494');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('thermal hotspots are off at first, count the newest whole day, and say what a hotspot is not', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const toggle = layers.getByLabel('Thermal hotspots');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(layers).toContainText('15 Dec 2026, UTC day: 109,320 thermal hotspots in 60,358 places of about 1 km, in 2,906 cells; 450 with 50 or more.');
+    await expect(layers).toContainText('1 to 49 hotspots');
+    await expect(page.getByText('227 marks, 36 areas and 3,988 shaded cells from 8 layers.')).toBeVisible();
+    await shot6(page, 'map-hotspots', info.project.name);
+
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'Thermal hotspots' });
+    const first = list.getByRole('button').first();
+    const name = (await first.textContent())!;
+    await first.click();
+    const card = page.getByRole('region', { name: /^Selected: / });
+    await expect(card).toContainText('Fire radiative power');
+    await expect(card).toContainText('of nominal or high confidence');
+    expect(name).toMatch(/^[\d,]+ thermal hotspots, centre (in|over)/);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

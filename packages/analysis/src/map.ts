@@ -15,6 +15,7 @@ import { airspace, launchHazards, seaHazards } from './map-areas';
 import type { BuiltLayer } from './map-built';
 import { gnss } from './map-gnss';
 import { gnssLive } from './map-gnss-live';
+import { hotspots } from './map-hotspots';
 import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
@@ -125,6 +126,23 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
       'GDELT reads world news every 15 minutes and codes each reported event by machine. The map keeps material conflict (CAMEO classes 15 to 20: shows of force, reduced relations, coercion, assault, fighting, mass violence) from the 24 hours before the newest file held.',
       'Events GDELT places at the same coordinates are drawn as one mark. GDELT places some only at a country (drawn as a ring at the country’s centre) or a region (hollow): those marks are not locations.',
       'This is what was reported, not what happened. One incident reported many times can appear as several events, a place named in a story is not always where the event was, and nothing is verified. It is never raised in the brief.',
+    ],
+  },
+  {
+    id: 'hotspots',
+    title: 'Thermal hotspots',
+    domain: 'geo',
+    kind: 'cells',
+    glyph: 'hex',
+    // A day of the world's hotspots covers much of Africa and South America in their burning seasons.
+    defaultOn: false,
+    mark: 'A cell where NASA’s FIRMS reports thermal hotspots over the newest whole UTC day held: heat seen from orbit, a fire, a flare or a furnace.',
+    scale: 'Stronger means 50 hotspots or more in the cell.',
+    method: [
+      'FIRMS publishes, within about three hours of each pass, every pixel of about 375 m that the VIIRS instruments on NOAA-20 and NOAA-21 saw hotter than its surroundings. Tesserae reads both satellites’ global files, keeps hotspots of nominal or high confidence, and stores them as places of 0.01° per UTC day for 62 days.',
+      'Each satellite crosses a place about twice a day, in the early afternoon and after midnight, local time, so a day is two looks, not a watch. A fire that starts and ends between passes is not seen, and cloud and thick smoke hide fires: blank is nothing seen, not nothing burning.',
+      'Most hotspots are farm and forest fires, and some are gas flares, volcanoes and industry that show hot day after day. The fusion rule “New fire” finds the ones new to their place and looks for other kinds of evidence; this layer only counts.',
+      'Counted in H3 cells of about 12,400 km² (resolution 3). Not raised in the brief.',
     ],
   },
   {
@@ -276,12 +294,13 @@ export const MAP_LAYER_IDS = LAYERS.map((l) => l.id);
 
 export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
   const ids: Record<ApiMapLayerId, string[]> = {
-    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda'],
+    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'firms', 'emsc', 'ucdp-candidate'],
     quakes: ['usgs-earthquakes'],
     hazards: ['gdacs'],
     'hazards-year': ['gdacs'],
     violence: ['ucdp-candidate'],
     conflict: ['gdelt-events'],
+    hotspots: ['firms'],
     gnss: ['adsb-history'],
     'gnss-live': ['adsb-live'],
     spoofing: ['adsb-history'],
@@ -348,6 +367,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   'sea-hazards': (ctx) => seaHazards(ctx.r),
   violence: (ctx) => violence(ctx.r),
   gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  hotspots: (ctx) => hotspots(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   'gnss-live': (ctx) => gnssLive(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),

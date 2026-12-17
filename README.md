@@ -23,16 +23,16 @@ one person, running on their own machine.
 
 Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
 intelligence), M3 (space), M4 (threat landscape, investigate and pivot) and
-M5 (geopolitics and the map) are complete. M5 brought the Map screen, four
+M5 (geopolitics and the map) and M6 (fusion) are complete. M5 brought the Map screen, four
 sanctions lists, navigational and airspace warnings, researched conflict
 events, GNSS interference and spoofing from aircraft, live sampling of areas
 you choose for recent interference, and the Geo screen with a page for every
-country. M6 (fusion) is under way: its first part, findings from three rules
-tested on a documented explosion and two controls, is done; thermal hotspots,
-the fire rule and its replays wait on two sites being allowed. Then M8, and
-only then M7 and M9.
+country. M6 brought fusion: four written, versioned rules that link
+independent kinds of evidence, thermal hotspots from NASA FIRMS and seismic
+events from EMSC as inputs, each rule tested on captured history and on
+controls. Next is M8, and only then M7 and M9.
 
-**The Brief** answers the main questions from 51 sources across cyber,
+**The Brief** answers the main questions from 53 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -188,13 +188,17 @@ for a country are listed quietly, apart from those with something to say.
 **The Fusion screen** shows where two or more independent kinds of evidence
 agree, by written, versioned rules: a navigational warning of GNSS
 interference and aircraft measuring it, a seismic event typed as an
-explosion and a surge of news-coded conflict nearby, a strong earthquake and
-an internet outage close by. A finding lists every piece with its distance,
+explosion and a surge of news-coded conflict or thermal hotspots nearby, a
+fire new to its place seen from orbit with news, researched conflict or a
+seismic event beside it, and a strong earthquake with an internet outage
+close by. A finding lists every piece with its distance,
 its time from the first, and what it was judged against, and says the
 pieces are consistent, never that one caused another. Kinds are counted
 once: GDACS computes its earthquake alert from the seismic reading, so the
 alert is shown and not counted. News counts only as a surge against the
-week before, and an explosion where blasting recurs counts as routine. For
+week before, an explosion where blasting recurs counts as routine, and so
+does heat at a place that shows hot on more than one day in ten, such as a
+gas flare. For
 every item that made no finding, the screen says why. The bundled samples
 hold one finding: NGA's HYDROPAC 627/26 off Fujairah, measured by aircraft
 102 to 137 km away on 15 December 2026.
@@ -203,13 +207,24 @@ The rules are tested on captured history, shown on the same screen and
 marked as history: the Beirut port explosion of 4 August 2020 yields a
 finding from USGS's explosion-typed reading and 725 news-coded events within
 25 km in the next 24 hours, against at most 41 in any day of the week
-before. Two controls yield none: a seismic event USGS typed as an explosion
-near Sparks, Nevada, with no surge of news after it, and a magnitude 6.3 earthquake off Vanuatu whose only other evidence is its
-own GDACS alert.
+before. The fire at Shahid Rajaee port, Bandar Abbas, on 26 April 2025
+yields a new fire with 70 news-coded events nearby against at most one a day
+before; the Toropets arsenal on 18 September 2024 yields 147 hotspots, 52
+news-coded events against none, and three seismic events EMSC typed as
+suspected explosions, 0 to 6 km away: well corroborated, 3 kinds. Three
+controls yield none: a seismic event USGS typed as an explosion near Sparks,
+Nevada, with no surge of news after it; a magnitude 6.3 earthquake off
+Vanuatu whose only other evidence is its own GDACS alert; and crop burning
+near Ferozepur, Punjab, whose fires are new to their fields but have nothing
+of another kind beside them.
 
 ![The Fusion screen, offline, from stored samples and captured replays](docs/screenshots/m6/fusion-desktop.png)
 
 ![A finding's pieces, each with its distance, timing and base rate](docs/screenshots/m6/fusion-finding-desktop.png)
+
+![The Toropets fire replayed: hotspots, news and three seismic readings](docs/screenshots/m6/fusion-fire-replay-desktop.png)
+
+![Thermal hotspots on the map, in their own hue beside GNSS interference](docs/screenshots/m6/map-hotspots-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
 time and a hash of the raw response, with your notes. Cyber objects export as

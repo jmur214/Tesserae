@@ -54,7 +54,11 @@ export interface StateRow {
   records: number;
 }
 
+let stores = 0;
+
 export class IntelStore {
+  /** Tells one database from another in a cache key: two stores can share a data version. */
+  readonly instance = ++stores;
   constructor(readonly db: DB) {}
 
   storeRaw(body: Uint8Array, contentType: string | null, at: string): string {
@@ -135,6 +139,48 @@ export class IntelStore {
       | { records_json: string }
       | undefined;
     return row ? (JSON.parse(row.records_json) as R[]) : null;
+  }
+
+  /**
+   * Keep an endpoint's records one per UTC day. A day already held is
+   * replaced only when the new record is at least as large; days older than
+   * `keepDays` before the newest held are dropped.
+   */
+  setDays(s: { sourceId: string; endpoint: string; mode: StoredMode; runId: number; obtainedAt: string; keepDays: number; records: { day: string; size: number; record: unknown }[] }): { stored: number; dropped: number } {
+    let stored = 0;
+    let dropped = 0;
+    this.db.transaction(() => {
+      const held = this.db.prepare('SELECT size FROM endpoint_days WHERE source_id = ? AND endpoint = ? AND day = ?');
+      const put = this.db.prepare(
+        `INSERT INTO endpoint_days (source_id, endpoint, day, mode, run_id, obtained_at, size, record_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (source_id, endpoint, day) DO UPDATE SET mode = excluded.mode, run_id = excluded.run_id,
+           obtained_at = excluded.obtained_at, size = excluded.size, record_json = excluded.record_json`,
+      );
+      for (const r of s.records) {
+        const before = held.get(s.sourceId, s.endpoint, r.day) as { size: number } | undefined;
+        if (before && before.size > r.size) continue;
+        put.run(s.sourceId, s.endpoint, r.day, s.mode, s.runId, s.obtainedAt, r.size, JSON.stringify(r.record));
+        stored++;
+      }
+      const newest = (this.db.prepare('SELECT MAX(day) AS d FROM endpoint_days WHERE source_id = ? AND endpoint = ?').get(s.sourceId, s.endpoint) as { d: string | null }).d;
+      if (newest) {
+        const cutoff = new Date(Date.parse(`${newest}T00:00:00Z`) - s.keepDays * 86_400_000).toISOString().slice(0, 10);
+        dropped = this.db.prepare('DELETE FROM endpoint_days WHERE source_id = ? AND endpoint = ? AND day <= ?').run(s.sourceId, s.endpoint, cutoff).changes;
+      }
+    })();
+    return { stored, dropped };
+  }
+
+  /** The days an endpoint holds, oldest first, without their records. */
+  dayRows(sourceId: string, endpoint: string): { day: string; mode: StoredMode; run_id: number; obtained_at: string; size: number }[] {
+    return this.db
+      .prepare('SELECT day, mode, run_id, obtained_at, size FROM endpoint_days WHERE source_id = ? AND endpoint = ? ORDER BY day')
+      .all(sourceId, endpoint) as { day: string; mode: StoredMode; run_id: number; obtained_at: string; size: number }[];
+  }
+
+  dayRecord<R = unknown>(sourceId: string, endpoint: string, day: string): R | null {
+    const row = this.db.prepare('SELECT record_json FROM endpoint_days WHERE source_id = ? AND endpoint = ? AND day = ?').get(sourceId, endpoint, day) as { record_json: string } | undefined;
+    return row ? (JSON.parse(row.record_json) as R) : null;
   }
 
   /** Changes whenever anything is stored: a cache key for derived views. */

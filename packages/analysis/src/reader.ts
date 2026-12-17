@@ -30,6 +30,17 @@ export interface EndpointState<R> {
   covers?: { from: string; to: string };
 }
 
+/** One record of an endpoint kept one per UTC day (see Endpoint.byDay), oldest first. */
+export interface DayRecord<R> {
+  day: string;
+  mode: 'live' | 'sample';
+  obtainedAt: string;
+  /** Changes whenever the record does, and differs between stores: what is derived from a record is cached by it. */
+  version: string;
+  /** Read on demand: a day's record can be large. */
+  record(): R;
+}
+
 export interface Claim<T> {
   entityId: string;
   label: string;
@@ -85,6 +96,12 @@ export interface IntelReader {
    * large to load whole; callers filter what `events` returns otherwise.
    */
   eventsNear?<T>(sourceId: string, opts: { lat: number; lon: number; km: number; from: string; to: string; type?: string }): StoredEvent<T>[];
+  /** Events of one source in a time range as bare points (time and place): for counting many places at once. Optional. */
+  eventPoints?(sourceId: string, opts: { from: string; to: string; type?: string }): { time: string; lat: number; lon: number }[];
+  /** The records an endpoint keeps one per UTC day, oldest first. Optional: empty where none are kept. */
+  days?<R>(sourceId: string, endpoint: string): DayRecord<R>[];
+  /** Changes whenever the data held changes: lets a heavy derived view be computed once per change. Optional. */
+  cacheKey?(): string;
   /** How many events one source holds in a time range, and the first and last of their times. Optional, as `eventsNear`. */
   eventStats?(sourceId: string, opts?: { from?: string; to?: string; type?: string }): { count: number; first: string | null; last: string | null };
   /** IDs of events and entities that link to `id`, with the stating source. */

@@ -9,8 +9,15 @@ import { fusionData, type GeoLookup } from './evidence';
 /** Without the basemap no country is near anything: the strong-earthquake rule then finds no outage to compare. */
 const NO_GEO: GeoLookup = { countryIsoAt: () => null, countryName: () => null };
 
+/** The last result, kept while the data it was made from is unchanged: hotspots make tens of thousands of anchors. */
+let last: { key: string; geo: GeoLookup | undefined; out: ApiFindings } | null = null;
+
 export function findings(ctx: Pick<RuleContext, 'r' | 'geo'>): ApiFindings {
-  return correlate(fusionData(ctx.r, ctx.geo ?? NO_GEO));
+  const key = ctx.r.cacheKey?.();
+  if (key && last && last.key === key && last.geo === ctx.geo) return last.out;
+  const out = correlate(fusionData(ctx.r, ctx.geo ?? NO_GEO));
+  if (key) last = { key, geo: ctx.geo, out };
+  return out;
 }
 
 /** Two kinds raise a finding as elevated; three or more as high. */
@@ -25,7 +32,7 @@ export const fusionRule: Rule = {
     ...FUSION_RULES.map((r) => `${r.title} (version ${r.version}): ${r.anchor} ${r.says}`),
     'The Fusion page lists each rule with its distances, windows and base rates, what every item examined made or why it made nothing, and the replays of past events and controls that test the rules.',
   ],
-  sources: ['nga-warnings', 'adsb-history', 'adsb-live', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda'],
+  sources: ['nga-warnings', 'adsb-history', 'adsb-live', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'cloudflare-radar', 'firms', 'emsc', 'ucdp-candidate'],
   run(ctx) {
     return findings(ctx).findings.map(
       (f): ApiAttention =>

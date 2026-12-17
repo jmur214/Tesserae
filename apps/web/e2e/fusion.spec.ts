@@ -17,7 +17,7 @@ test.describe('fusion', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 corroborated finding');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 71 items examined by 3 rules');
+    await expect(findings).toContainText('From 19,810 items examined by 4 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');
@@ -26,13 +26,25 @@ test.describe('fusion', () => {
     const examined = page.getByRole('region', { name: 'What was examined' });
     await expect(examined).toContainText('59 items examined, 0 findings');
     await expect(examined).toContainText('No internet outage data is held.');
+    // Two days of hotspots are bundled: every cluster is examined, and none can be judged new.
+    await expect(examined).toContainText('19,739 items examined, 0 findings');
+    await expect(examined).toContainText('Whether hotspots recur here is unknown: fewer than 30 of the 60 days before are held.');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected')).toHaveCount(3);
+    await expect(replays.getByText('As expected')).toHaveCount(6);
     await expect(replays.getByText('Not as expected')).toHaveCount(0);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
     await shot(page, 'fusion-replays', info.project.name);
+
+    // A fire replayed from history: imagery, news and seismic readings at the Toropets arsenal.
+    const toropets = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Toropets/ }) });
+    await toropets.getByRole('button', { name: /Well corroborated \(3 kinds\)/ }).click();
+    const fire = page.getByRole('dialog');
+    await expect(fire).toContainText('Finding, replayed from history');
+    await expect(fire).toContainText('thermal hotspots');
+    await shot(page, 'fusion-fire-replay', info.project.name);
+    await page.keyboard.press('Escape');
 
     await findings.getByRole('button', { name: 'Open the finding' }).click();
     const panel = page.getByRole('dialog');

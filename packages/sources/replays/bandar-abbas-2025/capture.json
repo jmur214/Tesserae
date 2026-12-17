@@ -1,0 +1,40 @@
+{
+ "capturedAt": "2026-12-17T02:35:45.967Z",
+ "files": [
+  {
+   "file": "emsc-events.json",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=1000&starttime=2025-03-25T00:00:00&endtime=2025-04-29T00:00:00&lat=27.1242&lon=56.0675&maxradius=0.5",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "obtainedAt": "2026-12-17T02:18:53.862Z"
+  },
+  {
+   "file": "firms-near.csv.gz",
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-jpss1/2025/viirs-jpss1_2025_Iran.csv",
+   "bytes": 10945,
+   "sha256": "56879d0f77b868a0ff704796f9e3dd7063430c725e7ddcf962122c5a3b9fb3a7",
+   "obtainedAt": "2026-12-17T02:18:55.081Z",
+   "whole": {
+    "bytes": 17646266,
+    "sha256": "9270efb016d31b0baddec11326ae9efcb0720ca84beced525afb9ff4007b52a5",
+    "lastModified": "2026-10-10T13:26:51.000Z",
+    "rows": 220086,
+    "kept": 587
+   }
+  },
+  {
+   "file": "gdelt-near.tsv.gz",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 9013,
+   "sha256": "cc164a348951267b69256e6ca4c5829da7a39de8c0bf89132276c7c7b06c2bcc",
+   "obtainedAt": "2026-12-17T02:35:45.966Z"
+  },
+  {
+   "file": "gdelt-files.json",
+   "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/",
+   "bytes": 262186,
+   "sha256": "bd27dda66b457598b5f944a6ab5c939687d2c206f03734d3b9cb29035ea37f44",
+   "obtainedAt": "2026-12-17T02:35:45.966Z"
+  }
+ ]
+}

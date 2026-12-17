@@ -143,8 +143,12 @@
 .cell1 { fill: color-mix(in oklab, var(--data) 42%, var(--map-land)); stroke: color-mix(in oklab, var(--data) 42%, var(--map-land)); }
 .cell2 { fill: var(--data); stroke: var(--data); }
 
+/* Heat seen from orbit, in its own hue: thermal hotspots on with GNSS cells must not read as one layer. */
+.heat1 { fill: color-mix(in oklab, var(--data-heat) 42%, var(--map-land)); stroke: color-mix(in oklab, var(--data-heat) 42%, var(--map-land)); }
+.heat2 { fill: var(--data-heat); stroke: var(--data-heat); }
+
 /* In the legend the swatch keeps a plain edge. */
-.stepSwatch.cell1, .stepSwatch.cell2 { stroke: var(--map-border); stroke-width: 1; }
+.stepSwatch.cell1, .stepSwatch.cell2, .stepSwatch.heat1, .stepSwatch.heat2 { stroke: var(--map-border); stroke-width: 1; }
 
 .cell:hover {
   stroke: var(--text);

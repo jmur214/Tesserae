@@ -86,6 +86,18 @@ function storeResponse(
   });
   if (keep) {
     stores.intel.setState({ sourceId: id, endpoint: endpoint.name, mode: got.mode, runId, dataTime: result.dataTime, obtainedAt: got.obtainedAt, records: result.records });
+    if (endpoint.byDay) {
+      const by = endpoint.byDay;
+      stores.intel.setDays({
+        sourceId: id,
+        endpoint: endpoint.name,
+        mode: got.mode,
+        runId,
+        obtainedAt: got.obtainedAt,
+        keepDays: by.keepDays,
+        records: result.records.map((r) => ({ day: (r as { day: string }).day, size: by.size(r), record: r })),
+      });
+    }
     if (source.normalise) {
       try {
         const normalised = source.normalise(endpoint.name, result.records, { obtainedAt, dataTime: result.dataTime });
