@@ -74,3 +74,34 @@ export const UK_COUNTRY: Readonly<Record<string, string>> = {
   'United Arab Emirates': 'AE', 'United Kingdom': 'GB', 'United States': 'US', 'Uzbekistan': 'UZ', 'Vanuatu': 'VU', 'Venezuela': 'VE',
   'Vietnam': 'VN', 'Yemen': 'YE', 'Zimbabwe': 'ZW',
 };
+
+/**
+ * The UN writes its own official short names (the M49 names: "Iran (Islamic
+ * Republic of)", "Türkiye"). Every name in the list of 17 December 2026 is
+ * here, with the UN's names for other states that its lists have named or
+ * may name. "former Soviet Union" is left out on purpose: no state answers
+ * to it today.
+ */
+export const UN_COUNTRY: Readonly<Record<string, string>> = {
+  'Afghanistan': 'AF', 'Albania': 'AL', 'Algeria': 'DZ', 'Angola': 'AO', 'Armenia': 'AM', 'Australia': 'AU', 'Austria': 'AT', 'Azerbaijan': 'AZ',
+  'Bahrain': 'BH', 'Bangladesh': 'BD', 'Belarus': 'BY', 'Belgium': 'BE', 'Benin': 'BJ', 'Bolivia (Plurinational State of)': 'BO',
+  'Bosnia and Herzegovina': 'BA', 'British Virgin Islands': 'VG', 'Bulgaria': 'BG', 'Burkina Faso': 'BF', 'Burundi': 'BI', 'Cambodia': 'KH',
+  'Cameroon': 'CM', 'Canada': 'CA', 'Central African Republic': 'CF', 'Chad': 'TD', 'China': 'CN',
+  'China, Hong Kong Special Administrative Region': 'HK', 'China, Macao Special Administrative Region': 'MO', 'Colombia': 'CO', 'Comoros': 'KM',
+  'Congo': 'CG', 'Côte d’Ivoire': 'CI', "Côte d'Ivoire": 'CI', 'Cuba': 'CU', 'Cyprus': 'CY', 'Czechia': 'CZ',
+  "Democratic People's Republic of Korea": 'KP', 'Democratic Republic of the Congo': 'CD', 'Denmark': 'DK', 'Djibouti': 'DJ', 'Egypt': 'EG',
+  'Eritrea': 'ER', 'Ethiopia': 'ET', 'France': 'FR', 'Gabon': 'GA', 'Gambia': 'GM', 'Georgia': 'GE', 'Germany': 'DE', 'Ghana': 'GH',
+  'Greece': 'GR', 'Guinea': 'GN', 'Guinea-Bissau': 'GW', 'Haiti': 'HT', 'India': 'IN', 'Indonesia': 'ID', 'Iran (Islamic Republic of)': 'IR',
+  'Iraq': 'IQ', 'Ireland': 'IE', 'Israel': 'IL', 'Italy': 'IT', 'Japan': 'JP', 'Jordan': 'JO', 'Kazakhstan': 'KZ', 'Kenya': 'KE', 'Kuwait': 'KW',
+  'Kyrgyzstan': 'KG', "Lao People's Democratic Republic": 'LA', 'Lebanon': 'LB', 'Liberia': 'LR', 'Libya': 'LY', 'Liechtenstein': 'LI',
+  'Malaysia': 'MY', 'Maldives': 'MV', 'Mali': 'ML', 'Malta': 'MT', 'Marshall Islands': 'MH', 'Mauritania': 'MR', 'Mongolia': 'MN', 'Morocco': 'MA',
+  'Mozambique': 'MZ', 'Myanmar': 'MM', 'Netherlands': 'NL', 'Netherlands (Kingdom of the)': 'NL', 'Niger': 'NE', 'Nigeria': 'NG', 'Norway': 'NO',
+  'Oman': 'OM', 'Pakistan': 'PK', 'Panama': 'PA', 'Philippines': 'PH', 'Qatar': 'QA', 'Republic of Korea': 'KR', 'Republic of Moldova': 'MD',
+  'Russian Federation': 'RU', 'Rwanda': 'RW', 'Saudi Arabia': 'SA', 'Senegal': 'SN', 'Serbia': 'RS', 'Sierra Leone': 'SL', 'Singapore': 'SG',
+  'Somalia': 'SO', 'South Africa': 'ZA', 'South Sudan': 'SS', 'Spain': 'ES', 'Sri Lanka': 'LK', 'State of Palestine': 'PS', 'Sudan': 'SD',
+  'Sweden': 'SE', 'Switzerland': 'CH', 'Syrian Arab Republic': 'SY', 'Tajikistan': 'TJ', 'Thailand': 'TH', 'Togo': 'TG',
+  'Trinidad and Tobago': 'TT', 'Tunisia': 'TN', 'Türkiye': 'TR', 'Turkey': 'TR', 'Turkmenistan': 'TM', 'Uganda': 'UG', 'Ukraine': 'UA',
+  'United Arab Emirates': 'AE', 'United Kingdom of Great Britain and Northern Ireland': 'GB', 'United Republic of Tanzania': 'TZ',
+  'United States of America': 'US', 'Uzbekistan': 'UZ', 'Venezuela (Bolivarian Republic of)': 'VE', 'Viet Nam': 'VN', 'Yemen': 'YE',
+  'Zambia': 'ZM', 'Zimbabwe': 'ZW',
+};

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Constructed by hand for tests: every entry is invented. Not UN data. See README.md. -->
+<CONSOLIDATED_LIST xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://scsanctions.un.org/sc-sanctions.xsd" dateGenerated="2026-01-02T00:00:03.694Z">
+  <INDIVIDUALS>
+    <INDIVIDUAL>
+      <DATAID>1000001</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>EXAMPLE</FIRST_NAME>
+      <SECOND_NAME>PERSON</SECOND_NAME>
+      <THIRD_NAME>ONE</THIRD_NAME>
+      <UN_LIST_TYPE>GB</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>XXi.001</REFERENCE_NUMBER>
+      <LISTED_ON>2001-10-06-04:00</LISTED_ON>
+      <NAME_ORIGINAL_SCRIPT>ПРИМЕР</NAME_ORIGINAL_SCRIPT>
+      <COMMENTS1>Invented remark that holds personal details and must never be stored.</COMMENTS1>
+      <DESIGNATION>
+        <VALUE>Invented title</VALUE>
+      </DESIGNATION>
+      <NATIONALITY>
+        <VALUE>Iran (Islamic Republic of)</VALUE>
+        <VALUE>former Soviet Union</VALUE>
+        <VALUE>na</VALUE>
+      </NATIONALITY>
+      <LIST_TYPE>
+        <VALUE>UN List</VALUE>
+      </LIST_TYPE>
+      <LAST_DAY_UPDATED>
+        <VALUE>2010-05-01</VALUE>
+        <VALUE>2019-03-04</VALUE>
+        <VALUE>2015-07-08</VALUE>
+      </LAST_DAY_UPDATED>
+      <INDIVIDUAL_ALIAS>
+        <QUALITY>Good</QUALITY>
+        <ALIAS_NAME>Example Alias</ALIAS_NAME>
+      </INDIVIDUAL_ALIAS>
+      <INDIVIDUAL_ALIAS>
+        <QUALITY />
+        <ALIAS_NAME />
+      </INDIVIDUAL_ALIAS>
+      <INDIVIDUAL_ADDRESS>
+        <STREET>1 Invented Street</STREET>
+        <CITY>Invented City</CITY>
+        <COUNTRY>Türkiye</COUNTRY>
+      </INDIVIDUAL_ADDRESS>
+      <INDIVIDUAL_DATE_OF_BIRTH>
+        <TYPE_OF_DATE>EXACT</TYPE_OF_DATE>
+        <DATE>1900-01-01</DATE>
+      </INDIVIDUAL_DATE_OF_BIRTH>
+      <INDIVIDUAL_PLACE_OF_BIRTH>
+        <CITY>Invented Birthplace</CITY>
+        <COUNTRY>Yemen</COUNTRY>
+      </INDIVIDUAL_PLACE_OF_BIRTH>
+      <INDIVIDUAL_DOCUMENT>
+        <TYPE_OF_DOCUMENT>Passport</TYPE_OF_DOCUMENT>
+        <NUMBER>X0000000</NUMBER>
+        <ISSUING_COUNTRY>Yemen</ISSUING_COUNTRY>
+      </INDIVIDUAL_DOCUMENT>
+      <GENDER>Male</GENDER>
+      <SORT_KEY />
+      <SORT_KEY_LAST_MOD />
+    </INDIVIDUAL>
+  </INDIVIDUALS>
+  <ENTITIES>
+    <ENTITY>
+      <DATAID>1000003</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>EXAMPLE SHIPPING COMPANY</FIRST_NAME>
+      <UN_LIST_TYPE>DPRK</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>XXe.001 </REFERENCE_NUMBER>
+      <LISTED_ON>2017-12-22</LISTED_ON>
+      <COMMENTS1>Invented operator of invented vessels. International Maritime Organization (IMO) Number: 7654321. Telephone 5550123.</COMMENTS1>
+      <LIST_TYPE>
+        <VALUE>UN List</VALUE>
+      </LIST_TYPE>
+      <ENTITY_ALIAS>
+        <QUALITY>a.k.a.</QUALITY>
+        <ALIAS_NAME>Example Maritime Ltd</ALIAS_NAME>
+      </ENTITY_ALIAS>
+      <ENTITY_ALIAS>
+        <QUALITY>f.k.a.</QUALITY>
+        <ALIAS_NAME>EXAMPLE SHIPPING COMPANY</ALIAS_NAME>
+      </ENTITY_ALIAS>
+      <ENTITY_ADDRESS>
+        <STREET>Invented Street, PO Box 1</STREET>
+        <CITY>Pyongyang</CITY>
+        <COUNTRY>Democratic People's Republic of Korea</COUNTRY>
+      </ENTITY_ADDRESS>
+      <ENTITY_ADDRESS>
+        <CITY>Hong Kong</CITY>
+        <COUNTRY>China, Hong Kong Special Administrative Region</COUNTRY>
+      </ENTITY_ADDRESS>
+      <SORT_KEY />
+      <SORT_KEY_LAST_MOD />
+    </ENTITY>
+    <ENTITY>
+      <DATAID>1000004</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>EXAMPLE TANKER</FIRST_NAME>
+      <UN_LIST_TYPE>Libya</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>XXe.002</REFERENCE_NUMBER>
+      <LISTED_ON>2025-12-30</LISTED_ON>
+      <COMMENTS1>IMO: 1234567 
+Invented listing paragraph. Flag State: Cameroon. As of an invented date, the vessel was at an invented anchorage.</COMMENTS1>
+      <LIST_TYPE>
+        <VALUE>UN List</VALUE>
+      </LIST_TYPE>
+      <ENTITY_ALIAS>
+        <QUALITY />
+        <ALIAS_NAME />
+      </ENTITY_ALIAS>
+      <ENTITY_ADDRESS>
+        <COUNTRY />
+      </ENTITY_ADDRESS>
+      <SORT_KEY />
+      <SORT_KEY_LAST_MOD />
+    </ENTITY>
+    <ENTITY>
+      <DATAID>1000005</DATAID>
+      <VERSIONNUM>1</VERSIONNUM>
+      <FIRST_NAME>EXAMPLE TANKER TWO</FIRST_NAME>
+      <UN_LIST_TYPE>Libya</UN_LIST_TYPE>
+      <REFERENCE_NUMBER>XXe.003</REFERENCE_NUMBER>
+      <LISTED_ON>2025-12-30</LISTED_ON>
+      <COMMENTS1>IMO: 1234568
+Flag State: Unknown.</COMMENTS1>
+      <LIST_TYPE>
+        <VALUE>UN List</VALUE>
+      </LIST_TYPE>
+      <SORT_KEY />
+      <SORT_KEY_LAST_MOD />
+    </ENTITY>
+  </ENTITIES>
+</CONSOLIDATED_LIST>

@@ -1,9 +1,10 @@
 /**
  * Sanctions lists from the primary publishers: OFAC's SDN list (United
- * States), the UK Sanctions List (FCDO) and the EU's consolidated financial
- * sanctions list. Each listing is identified by the list's own ID, never by
- * name: two lists' entries are linked only where an official identifier says
- * so (a UN reference number, an IMO ship number), and are never merged.
+ * States), the UK Sanctions List (FCDO), the EU's consolidated financial
+ * sanctions list and the UN Security Council Consolidated List. Each listing
+ * is identified by the list's own ID, never by name: two lists' entries are
+ * linked only where an official identifier says so (a UN reference number,
+ * an IMO ship number), and are never merged.
  *
  * What is kept is deliberately narrow. A listing's names, programme, dates,
  * the countries the list gives, and the identifiers that let other data join
@@ -13,7 +14,9 @@
  *
  * The bundled samples keep entities, ships and aircraft only. The UK's Open
  * Government Licence does not cover personal data, and the same rule is
- * applied to every list, so no individual's record is redistributed.
+ * applied to every list, so no individual's record is redistributed. The UN
+ * list is not bundled at all: its terms allow personal, non-commercial use
+ * only, so it is fetched for a local copy and never redistributed.
  */
 import { XMLParser } from 'fast-xml-parser';
 import { entityId, isValidImo, latest } from '@tesserae/core';
@@ -21,9 +24,9 @@ import { defineSource } from '../framework/define';
 import { note } from '../framework/normalise';
 import type { EntityClaim, Subset } from '../framework/types';
 import { collect, text } from '../formats';
-import { OFAC_COUNTRY, UK_COUNTRY } from './sanction-countries';
+import { OFAC_COUNTRY, UK_COUNTRY, UN_COUNTRY } from './sanction-countries';
 
-export type SanctionList = 'ofac' | 'uk' | 'eu';
+export type SanctionList = 'ofac' | 'uk' | 'eu' | 'un';
 export type SanctionSubject = 'individual' | 'entity' | 'vessel' | 'aircraft';
 
 /** How a listing names a country: where it is, whose national it is, or whose flag a ship flies. */
@@ -39,17 +42,17 @@ export interface SanctionPlace {
 
 export interface SanctionRecord {
   list: SanctionList;
-  /** The list's own ID: OFAC's uid, the UK's Unique ID, the EU reference number. */
+  /** The list's own ID: OFAC's uid, the UK's Unique ID, the EU reference number, the UN reference in the UN's form. */
   listId: string;
   subject: SanctionSubject;
   name: string;
   /** Other names as the list gives them, in its order, without the primary name. */
   aliases: string[];
-  /** OFAC programme tags, the UK regime, or the EU programme code. */
+  /** OFAC programme tags, the UK regime, the EU programme code, or the UN sanctions list (its committee's regime). */
   programmes: string[];
-  /** When the listing was made, as the list dates it (UK, EU). OFAC's list gives no date. */
+  /** When the listing was made, as the list dates it (UK, EU, UN). OFAC's list gives no date. */
   designated: string | null;
-  /** When the list last changed the entry (UK), or the date of its latest legal act (EU). */
+  /** When the list last changed the entry (UK, UN), or the date of its latest legal act (EU). */
   updated: string | null;
   /** Countries as the list writes them: addresses, nationalities, flags. */
   countries: string[];
@@ -57,7 +60,7 @@ export interface SanctionRecord {
   countryCodes: string[];
   /** Each country the listing names, with how it names it. Addresses of individuals are never kept. */
   places: SanctionPlace[];
-  /** The UN reference the list says the entry implements, in the UN's own form (QDe.123). */
+  /** The UN reference the list says the entry implements, in the UN's own form (QDe.123). Null on the UN's own entries, whose listId is that reference. */
   unRef: string | null;
   /** IMO ship numbers, seven digits, as stated on a ship's entry. */
   imo: string[];
@@ -81,10 +84,11 @@ export const SANCTION_LIST_NAME: Record<SanctionList, string> = {
   ofac: 'OFAC SDN list',
   uk: 'UK Sanctions List',
   eu: 'EU financial sanctions list',
+  un: 'UN Security Council Consolidated List',
 };
 
-/** listing:ofac:36, listing:uk:RUS3811, listing:eu:EU.21976 */
-export function listingId(list: SanctionList | 'un', id: string): string {
+/** listing:ofac:36, listing:uk:RUS3811, listing:eu:EU.21976, listing:un:QDe.004 */
+export function listingId(list: SanctionList, id: string): string {
   return entityId('listing', `${list}:${id}`);
 }
 
@@ -476,7 +480,117 @@ export function euSubset(body: Uint8Array): Subset | null {
 }
 
 /* ------------------------------------------------------------------ */
-/* Normalising: one shape for all three lists                          */
+/* UN                                                                  */
+/* ------------------------------------------------------------------ */
+
+const UN_ARRAYS = new Set(['INDIVIDUAL', 'ENTITY', 'INDIVIDUAL_ALIAS', 'ENTITY_ALIAS', 'ENTITY_ADDRESS', 'NATIONALITY', 'LAST_DAY_UPDATED', 'VALUE']);
+
+const unParser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+  textNodeName: '#text',
+  parseTagValue: false,
+  trimValues: true,
+  isArray: (name) => UN_ARRAYS.has(name),
+});
+
+/** The UN dates by day; a few dates carry a zone suffix (2001-10-06-04:00), which is dropped. */
+const unDay = (v: string | null): string | null => v?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? null;
+
+/** <NATIONALITY><VALUE>…</VALUE></NATIONALITY>: the values, once each. */
+const unValues = (v: unknown): string[] => uniq(arr(v).flatMap((n) => (Array.isArray(n.VALUE) ? n.VALUE : [n.VALUE]).map(txt)));
+
+/**
+ * The UN's list types, written out as the committees name their regimes.
+ * The list abbreviates them, and "GB" is Guinea-Bissau, not Great Britain.
+ * A type not here is kept as the list writes it.
+ */
+const UN_REGIME: Readonly<Record<string, string>> = {
+  'Al-Qaida': 'ISIL (Da’esh) and Al-Qaida',
+  CAR: 'Central African Republic',
+  DPRK: 'DPRK',
+  DRC: 'Democratic Republic of the Congo',
+  GB: 'Guinea-Bissau',
+  Haiti: 'Haiti',
+  Iran: 'Iran',
+  Iraq: 'Iraq',
+  Libya: 'Libya',
+  Somalia: 'Somalia',
+  SouthSudan: 'South Sudan',
+  Sudan: 'Sudan',
+  Taliban: 'Taliban',
+  Yemen: 'Yemen',
+};
+
+/** What the UN writes where it has no value. */
+const UN_NONE = /^(na|n\/a|unknown|none)$/i;
+
+/**
+ * A ship's IMO number as the UN writes it on a ship's entry ("IMO: nnnnnnn").
+ * Companies' numbers are written "IMO number: nnnnnnn", "International
+ * Maritime Organization (IMO) Number: nnnnnnn" or "IMO nnnnnnn".
+ */
+const UN_SHIP_IMO = /\bIMO:\s*(\d{7})(?!\d)/g;
+/** Any IMO number a remark states, in any of those forms. Other seven-digit numbers in a remark are not IMO numbers. */
+const UN_ANY_IMO = /\bIMO\b[^\d.;]{0,30}?(\d{7})(?!\d)/g;
+const UN_FLAG = /\bFlag State:\s*([^.\n]+)/;
+
+export function parseUn(body: Uint8Array) {
+  const root = (unParser.parse(text(body)) as Node).CONSOLIDATED_LIST as Node | undefined;
+  const generated = txt(root?.['@_dateGenerated']);
+  const entries: ['individual' | 'entity', Node][] = [
+    ...arr((root?.INDIVIDUALS as Node | undefined)?.INDIVIDUAL).map((e) => ['individual', e] as ['individual', Node]),
+    ...arr((root?.ENTITIES as Node | undefined)?.ENTITY).map((e) => ['entity', e] as ['entity', Node]),
+  ];
+  const c = collect(entries, ([kind, e]): SanctionRecord | null => {
+    // A few references carry a trailing space ("KPe.056 "): the UN's form is trimmed.
+    const ref = canonicalUnRef(txt(e.REFERENCE_NUMBER));
+    const name = [e.FIRST_NAME, e.SECOND_NAME, e.THIRD_NAME, e.FOURTH_NAME].map(txt).filter(Boolean).join(' ') || null;
+    if (!ref || !name) return null;
+    const personal = kind === 'individual';
+    const aliases = uniq([...arr(personal ? e.INDIVIDUAL_ALIAS : e.ENTITY_ALIAS).map((a) => txt(a.ALIAS_NAME)), txt(e.NAME_ORIGINAL_SCRIPT)]).filter((a) => a !== name);
+    // An individual's comments hold personal details: they are never read.
+    const remark = personal ? null : txt(e.COMMENTS1);
+    const shipImo = uniq([...(remark ?? '').matchAll(UN_SHIP_IMO)].map((m) => m[1])).filter(isValidImo);
+    const flag = shipImo.length ? (UN_FLAG.exec(remark ?? '')?.[1]?.trim() ?? null) : null;
+    const nationalities = personal ? unValues(e.NATIONALITY).filter((n) => !UN_NONE.test(n)) : [];
+    const addresses = personal ? [] : uniq(arr(e.ENTITY_ADDRESS).map((a) => txt(a.COUNTRY))).filter((n) => !UN_NONE.test(n));
+    const flags = flag && !UN_NONE.test(flag) ? [flag] : [];
+    const placed = places(UN_COUNTRY, [
+      ['nationality', nationalities],
+      ['address', addresses],
+      ['flag', flags],
+    ]);
+    return {
+      list: 'un',
+      listId: ref,
+      subject: personal ? 'individual' : shipImo.length ? 'vessel' : 'entity',
+      name,
+      aliases,
+      programmes: uniq([txt(e.UN_LIST_TYPE)].map((t) => (t ? (UN_REGIME[t] ?? t) : null))),
+      designated: unDay(txt(e.LISTED_ON)),
+      updated: unValues(e.LAST_DAY_UPDATED).map(unDay).filter((d): d is string => !!d).sort().at(-1) ?? null,
+      countries: uniq([...nationalities, ...addresses, ...flags]),
+      countryCodes: [],
+      places: placed,
+      unRef: null,
+      imo: shipImo,
+      companyImo: uniq([...(remark ?? '').matchAll(UN_ANY_IMO)].map((m) => m[1])).filter((n) => !shipImo.includes(n)),
+      wallets: [],
+      websites: [],
+      measures: null,
+      origin: null,
+      legalAct: null,
+      reason: remark,
+    };
+  });
+  const t = generated && !Number.isNaN(Date.parse(generated)) ? new Date(generated).toISOString() : null;
+  const newest = latest(c.records.map((r) => dayStart(r.designated)));
+  return { ...c, dataTime: t, newest };
+}
+
+/* ------------------------------------------------------------------ */
+/* Normalising: one shape for every list                               */
 /* ------------------------------------------------------------------ */
 
 const SUBJECT_WORD: Record<SanctionSubject, string> = { individual: 'a person', entity: 'an entity', vessel: 'a ship', aircraft: 'an aircraft' };
@@ -685,6 +799,63 @@ export const euSanctions = defineSource<SanctionRecord>({
   ],
   parse(_endpoint, body) {
     return parseEu(body);
+  },
+  normalise(_endpoint, records, ctx) {
+    return normaliseListings(records, ctx.dataTime);
+  },
+  compare(_subject, before, after) {
+    return compareListing(before, after);
+  },
+});
+
+export const unSanctions = defineSource<SanctionRecord>({
+  manifest: {
+    id: 'un-sanctions',
+    name: 'UN Security Council Consolidated List',
+    provider: 'United Nations Security Council',
+    homepage: 'https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list',
+    description:
+      'Every individual and entity the Security Council’s sanctions committees list, with the regime, the date of listing and of each amendment, and the reference number the UK and EU lists cite when they implement a UN listing.',
+    domains: ['geo'],
+    evidenceKind: 'published',
+    milestone: 'M5',
+    status: 'live',
+    hosts: ['scsanctions.un.org', 'unsolprodfiles.blob.core.windows.net'],
+    auth: { kind: 'none', env: [] },
+    cadence: { updatesEverySeconds: 86_400, fetchEverySeconds: 6 * 3_600, staleAfterSeconds: 14 * 86_400 },
+    licence: {
+      name: 'United Nations terms of use',
+      url: 'https://www.un.org/en/about-us/terms-of-use',
+      attribution: 'Sanctions data: United Nations Security Council Consolidated List.',
+      redistribution: 'local-only',
+      note: 'The terms allow downloading for personal, non-commercial use, without any right to redistribute. Copies stay on your machine; no sample is bundled.',
+    },
+    storageClass: 'reference',
+    defaults: { order: 'Individuals, then entities, each by internal ID.', pagination: 'None: the whole list in one file (about 2 MB).' },
+    traps: [
+      'The URL redirects to a signed address on Azure Blob Storage that expires within the hour. Only the stable URL is stored.',
+      'Some reference numbers carry a trailing space ("KPe.056 "). Tesserae trims them, so the UK and EU lists’ references join.',
+      'A few dates carry a zone suffix ("2001-10-06-04:00"). The list dates by day, and the suffix is dropped.',
+      'The regime is an abbreviated list type ("GB" is Guinea-Bissau, not Great Britain; "Al-Qaida" is the ISIL (Da’esh) and Al-Qaida list). Tesserae writes it out.',
+      'Ships have no subject type of their own: they are entities whose remarks give "IMO: nnnnnnn" and a flag state. Companies’ IMO numbers are written "IMO number:", and are never joined to a ship.',
+      'Removals from the list are not yet noticed by Tesserae.',
+      NO_PERSONAL,
+    ],
+  },
+  endpoints: [
+    {
+      name: 'list',
+      description: 'The whole consolidated list in XML.',
+      url: 'https://scsanctions.un.org/resources/xml/en/consolidated.xml',
+      format: 'xml',
+      sample: 'consolidated.xml',
+      minRecords: 500,
+      constructedShape:
+        'its individuals’ entries hold dates of birth and document numbers, which shaping would keep. The fixture is written by hand in the same structure, with invented entries.',
+    },
+  ],
+  parse(_endpoint, body) {
+    return parseUn(body);
   },
   normalise(_endpoint, records, ctx) {
     return normaliseListings(records, ctx.dataTime);

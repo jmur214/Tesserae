@@ -3,8 +3,10 @@
  * behaviour is tested in apps/server/test/sanctions.test.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { canonicalUnRef, imoNumbers, parseEu, parseOfac, parseUk, type SanctionRecord } from '../src/catalog/sanctions';
-import { loadSample } from '../src/framework/samples';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { canonicalUnRef, imoNumbers, normaliseListings, parseEu, parseOfac, parseUk, parseUn, type SanctionRecord } from '../src/catalog/sanctions';
+import { listSamples, loadSample, SHAPE_FIXTURES_DIR } from '../src/framework/samples';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -76,3 +78,101 @@ describe('the countries a listing names', () => {
   });
 });
 
+
+/*
+ * The UN list. Its terms allow personal, non-commercial use only, so nothing
+ * of it is committed: these cases run on a fixture written by hand with
+ * invented entries (fixtures/un-sanctions/README.md), and the checks on the
+ * real list run only where a local copy exists.
+ */
+describe('the UN list', () => {
+  const fixture = readFileSync(join(SHAPE_FIXTURES_DIR, 'un-sanctions', 'list.xml.shape'), 'utf8');
+  const r = parseUn(enc(fixture));
+  const byRef = new Map(r.records.map((x) => [x.listId, x]));
+
+  it('reads the list’s own time, trims references and writes out the regime', () => {
+    expect(r.rejected).toEqual([]);
+    expect(r.dataTime).toBe('2026-01-02T00:00:03.694Z');
+    expect([...byRef.keys()]).toEqual(['XXi.001', 'XXe.001', 'XXe.002', 'XXe.003']);
+    expect(byRef.get('XXi.001')).toMatchObject({
+      list: 'un',
+      subject: 'individual',
+      name: 'EXAMPLE PERSON ONE',
+      aliases: ['Example Alias', 'ПРИМЕР'],
+      // GB is Guinea-Bissau's regime, not Great Britain.
+      programmes: ['Guinea-Bissau'],
+      // A zone suffix on a day is dropped; the latest amendment is the one kept.
+      designated: '2001-10-06',
+      updated: '2019-03-04',
+      unRef: null,
+    });
+  });
+
+  it('keeps a person’s nationality only: no birth date, place of birth, document, address, title or remark', () => {
+    const person = byRef.get('XXi.001')!;
+    expect(person.places).toEqual([
+      { name: 'Iran (Islamic Republic of)', code: 'IR', role: 'nationality' },
+      { name: 'former Soviet Union', code: null, role: 'nationality' },
+    ]);
+    expect(person.reason).toBeNull();
+    expect(JSON.stringify(person)).not.toMatch(/1900|X0000000|Invented Street|Invented City|Birthplace|Türkiye|Yemen|personal details|Male|Invented title/);
+  });
+
+  it('tells a ship from a shipping company by how its IMO number is written', () => {
+    expect(byRef.get('XXe.001')).toMatchObject({
+      subject: 'entity',
+      // The name repeated as a former name is not an alias.
+      aliases: ['Example Maritime Ltd'],
+      imo: [],
+      // Only a number the remark calls an IMO number; a telephone number is not one.
+      companyImo: ['7654321'],
+      places: [
+        { name: "Democratic People's Republic of Korea", code: 'KP', role: 'address' },
+        { name: 'China, Hong Kong Special Administrative Region', code: 'HK', role: 'address' },
+      ],
+    });
+    expect(byRef.get('XXe.002')).toMatchObject({ subject: 'vessel', imo: ['1234567'], companyImo: [], places: [{ name: 'Cameroon', code: 'CM', role: 'flag' }] });
+    // "IMO:" with a number that fails the ship check digit is not taken for a ship.
+    expect(byRef.get('XXe.003')).toMatchObject({ subject: 'entity', imo: [], companyImo: ['1234568'], places: [] });
+  });
+
+  it('rejects an entry with no reference, and its own entries implement nothing', () => {
+    const bad = parseUn(enc(fixture.replace('<REFERENCE_NUMBER>XXe.002</REFERENCE_NUMBER>', '<REFERENCE_NUMBER> </REFERENCE_NUMBER>')));
+    expect(bad.records).toHaveLength(3);
+    expect(bad.rejected).toHaveLength(1);
+    const n = normaliseListings(r.records, r.dataTime);
+    expect(n.entities.map((e) => e.id)).toEqual(['listing:un:XXi.001', 'listing:un:XXe.001', 'listing:un:XXe.002', 'listing:un:XXe.003']);
+    expect(n.links.filter((l) => l.relation === 'implements')).toEqual([]);
+    expect(n.links).toContainEqual({ from: 'listing:un:XXe.002', relation: 'names-vessel', to: 'vessel:imo:1234567' });
+  });
+
+  const local = listSamples('un-sanctions').find((x) => x.scope === 'local');
+  describe.skipIf(!local)('on the local copy of the real list', () => {
+    const un = local ? parseUn(loadSample('un-sanctions', 'list')!.body) : { records: [], rejected: [] };
+    const refs = new Set(un.records.map((x) => x.listId));
+
+    it('parses every entry and keeps nothing personal beyond a nationality', () => {
+      expect(un.rejected).toEqual([]);
+      expect(refs.size).toBe(un.records.length);
+      const people = un.records.filter((x) => x.subject === 'individual');
+      expect(people.filter((x) => x.reason || x.places.some((p) => p.role !== 'nationality'))).toEqual([]);
+    });
+
+    it('places every country it names, but the former Soviet Union', () => {
+      const unplaced = [...new Set(un.records.flatMap((x) => x.places.filter((p) => !p.code).map((p) => p.name)))];
+      expect(unplaced.filter((n) => n !== 'former Soviet Union')).toEqual([]);
+    });
+
+    it('holds the UN listing that the UK and EU entries say they implement', () => {
+      // A listing removed since the bundled samples were captured is allowed for, up to 2%.
+      for (const id of ['uk-sanctions', 'eu-sanctions'] as const) {
+        const body = loadSample(id, 'list')!.body;
+        const recs = id === 'uk-sanctions' ? parseUk(body, null).records : parseEu(body).records;
+        const cited = recs.filter((x) => x.unRef);
+        const missing = cited.filter((x) => !refs.has(x.unRef!));
+        expect(cited.length).toBeGreaterThan(0);
+        expect(missing.length, `${id}: ${missing.map((x) => x.unRef).join(', ')}`).toBeLessThanOrEqual(Math.ceil(cited.length * 0.02));
+      }
+    });
+  });
+});

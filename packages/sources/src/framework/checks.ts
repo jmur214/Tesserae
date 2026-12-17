@@ -31,15 +31,6 @@ export function checkResult(endpoint: Endpoint, result: ParseResult, opts: Check
     failures.push({ check: 'empty', message: 'No records, and this endpoint is not expected to be empty.' });
   }
 
-  if (endpoint.minRecords && result.records.length > 0 && result.records.length < endpoint.minRecords) {
-    failures.push({
-      check: 'volume',
-      message:
-        `Only ${result.records.length} records; this list normally holds at least ${endpoint.minRecords.toLocaleString('en-GB')}. ` +
-        'A list this thin may have stopped updating while still serving a valid file.',
-    });
-  }
-
   if (endpoint.pageLimit && total >= endpoint.pageLimit) {
     failures.push({
       check: 'truncated',
@@ -58,7 +49,17 @@ export function checkResult(endpoint: Endpoint, result: ParseResult, opts: Check
     });
   }
 
+  // A shape fixture keeps a few records of each kind, so its volume says nothing about the list's.
   if (opts.shapeOnly) return failures;
+
+  if (endpoint.minRecords && result.records.length > 0 && result.records.length < endpoint.minRecords) {
+    failures.push({
+      check: 'volume',
+      message:
+        `Only ${result.records.length} records; this list normally holds at least ${endpoint.minRecords.toLocaleString('en-GB')}. ` +
+        'A list this thin may have stopped updating while still serving a valid file.',
+    });
+  }
 
   if (result.records.length > 0 && !result.dataTime && !endpoint.undated) {
     failures.push({ check: 'data-time', message: 'The response states no time of its own and none could be read from its records.' });

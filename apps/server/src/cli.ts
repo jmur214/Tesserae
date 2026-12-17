@@ -376,6 +376,10 @@ function cmdShapes() {
     for (const x of listSamples(s.manifest.id)) {
       if (x.scope !== 'local') continue;
       const endpoint = endpointOf(s, x.meta.endpoint);
+      if (endpoint.constructedShape) {
+        console.log(`  – ${s.manifest.id}/${endpoint.name}: not shaped from the sample: ${endpoint.constructedShape}`);
+        continue;
+      }
       const sample = loadSample(s.manifest.id, endpoint.name)!;
       let shaped: string;
       if (endpoint.format === 'json') shaped = JSON.stringify(shapeOfJson(JSON.parse(new TextDecoder().decode(sample.body))), null, 1);

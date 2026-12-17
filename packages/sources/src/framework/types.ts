@@ -51,6 +51,12 @@ export interface Endpoint {
   /** Not fetched by the scheduler: only by `capture`. */
   captureOnly?: boolean;
   /**
+   * Set when this endpoint's shape fixture is written by hand and must never
+   * be made from a local sample: says why. Shaping keeps dates and short
+   * codes, which in some lists are personal (dates of birth, document numbers).
+   */
+  constructedShape?: string;
+  /**
    * Takes about this long by design, because its requests are spaced out
    * (snapshots minutes apart). The scheduler runs it alongside other jobs
    * instead of holding them up.

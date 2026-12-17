@@ -7,27 +7,30 @@ import { countryHref } from './CountryFinder';
 import s from './Geo.module.css';
 
 const num = (n: number) => n.toLocaleString('en-GB');
-/** "OFAC SDN list" → "OFAC SDN", "UK Sanctions List" → "UK", the EU's → "EU": the lists are named in full above. */
-const shortName = (name: string) => name.replace(/^UK Sanctions List$/, 'UK').replace(/^EU financial sanctions list$/i, 'EU').replace(/ list$/i, '');
+/** "OFAC SDN list" → "OFAC SDN", "UK Sanctions List" → "UK", the EU's → "EU", the UN's → "UN": the lists are named in full above. */
+const shortName = (name: string) =>
+  name.replace(/^UK Sanctions List$/, 'UK').replace(/^EU financial sanctions list$/i, 'EU').replace(/^UN Security Council Consolidated List$/, 'UN').replace(/ list$/i, '');
 
 /** The sanctions lists held: what each holds, its newest listings, and the countries they name most. */
 export function SanctionsPanel({ panel, loading }: { panel: ApiSanctionsPanel | undefined; loading: boolean }) {
   const lists = panel?.lists ?? [];
-  const sample = lists.some((l) => l.sampleNote);
+  const subset = lists.some((l) => l.subset);
   return (
     <Panel
       title="Sanctions lists"
       subtitle="Who the lists name, by country: an entity’s address, a person’s nationality, a ship’s flag."
       state={loading ? 'loading' : lists.length ? 'ready' : 'empty'}
       emptyText={panel?.notes[0] ?? 'No sanctions list is held.'}
-      sample={sample ? 'Stored samples: each is a subset of its list, so the counts describe the subsets.' : undefined}
+      sample={subset ? 'Stored samples: the bundled ones are subsets of their lists, so their counts describe the subsets.' : undefined}
     >
       <ul className={s.lists}>
         {lists.map((l) => (
           <li key={l.sourceId} className={s.list}>
             <p className={s.listHead}>
               <span className={s.listName}>{l.name}</span>
-              <span className={s.listCount}>{num(l.entries)} listings held</span>
+              <span className={s.listCount}>
+                {num(l.entries)} listings held{l.placed < l.entries ? `, ${num(l.placed)} naming a country` : ''}
+              </span>
             </p>
             <p className={s.listBasis}>
               <Basis basis={l.basis} />

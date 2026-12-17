@@ -22,14 +22,14 @@ one person, running on their own machine.
 ## Status
 
 Milestones M0 (foundations), M1 (briefing v1), M2 (vulnerability
-intelligence), M3 (space) and M4 (threat landscape, investigate and pivot)
-are complete. M5 (geopolitics and the map) is in progress: the Map screen,
+intelligence), M3 (space), M4 (threat landscape, investigate and pivot) and
+M5 (geopolitics and the map) are complete. M5 brought the Map screen, four
 sanctions lists, navigational and airspace warnings, researched conflict
 events, GNSS interference and spoofing from aircraft, live sampling of areas
 you choose for recent interference, and the Geo screen with a page for every
-country are built. The UN sanctions list is still to add.
+country. M6 (fusion) is next, then M8, and only then M7 and M9.
 
-**The Brief** answers the main questions from 49 sources across cyber,
+**The Brief** answers the main questions from 51 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -90,12 +90,17 @@ never links, names are never resolved, and the one lookup service
 (RIPEstat) is asked only when you press its button, never while Local only
 is on.
 
-Investigate also reads three sanctions lists (OFAC's SDN list, the UK
-Sanctions List and the EU's financial sanctions list): a listing, a ship by
-its IMO number, a digital-currency address or a website a listing names.
-Lists are joined only where both state the same IMO number or UN reference,
-never by name. People's dates of birth, document numbers and addresses are
-not stored, and the bundled samples keep no individuals at all.
+Investigate also reads the sanctions lists (OFAC's SDN list, the UK
+Sanctions List, the EU's financial sanctions list and the UN Security
+Council Consolidated List): a listing, a ship by its IMO number, a
+digital-currency address or a website a listing names. Lists are joined only
+where both state the same IMO number or UN reference, never by name, so a UK
+or EU entry leads to the UN listing it implements. People's dates of birth,
+document numbers and addresses are not stored, and the bundled samples keep
+no individuals at all. The UN's terms allow personal, non-commercial use
+only, so its list is fetched into a copy on your machine (`pnpm capture
+un-sanctions`) and never bundled; without that copy, the app says it is not
+held.
 
 ![A pivot from a listed address in Investigate](docs/screenshots/m4/investigate-address-desktop.png)
 

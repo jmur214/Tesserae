@@ -39,7 +39,7 @@ import { countryOf, netText, type CountryIndex } from './map';
 import { gnssPercent, gnssShare, gnssStep } from './map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from './reader';
 import { outages as outageRule } from './rules/geo';
-import type { SanctionsIndex } from './sanctions';
+import { SANCTION_SOURCES, type SanctionsIndex } from './sanctions';
 import { DAY, ageSeconds, date, list, plural } from './text';
 import type { ThreatIndex } from './threat';
 
@@ -647,11 +647,15 @@ type SanctionRow = { rec: SanctionRecord; sourceId: string; named: boolean; flag
 /** The EU writes its own programme codes; the others write names. */
 const programmesOf = (rec: SanctionRecord) => (rec.list === 'eu' ? rec.programmes.map((p) => `EU programme ${p}`) : rec.programmes);
 
-/** What each bundled sample keeps, from its capture: counts of a sample describe the subset, not the list. */
+/** A stored sample that ships with Tesserae is a subset of its list; a local-only list's sample is the whole list, kept on this machine. */
+const isSubset = (b: ApiBasis) => b.mode === 'sample' && (SANCTION_SOURCES.find((x) => x.sourceId === b.sourceId)?.bundled ?? true);
+
+/** What each stored sample holds, from its capture: counts of a bundled sample describe the subset, not the list. */
 const SAMPLE_SUBSET: Record<string, string> = {
   'ofac-sdn': 'A stored subset with no individuals: every ship, every entity naming a digital-currency address or website, every cyber listing, and the 400 newest others.',
   'uk-sanctions': 'A stored subset with no individuals: every ship, every entity with a UN reference, and every entity designated or updated in the 90 days before the file’s date, so recent listings are in it by design.',
   'eu-sanctions': 'A stored subset with no persons: every entry with an IMO number or a UN reference, and every enterprise designated in the 90 days before the file’s date, so recent listings are in it by design.',
+  'un-sanctions': 'A copy of the whole list, kept on this machine only: the UN’s terms do not allow it to be redistributed, so none is bundled.',
 };
 
 const sanctions: FactDef<SanctionRow> = {
@@ -659,7 +663,7 @@ const sanctions: FactDef<SanctionRow> = {
   domain: 'geo',
   title: 'Sanctions listings',
   method:
-    'Listings on OFAC’s SDN list, the UK Sanctions List and the EU consolidated list that name the country: an entity’s address, a person’s nationality, or a ship’s flag. Counted by each list’s own country words, through a table per list; the EU gives its own codes. Individuals’ addresses are not kept, so they never place a person.',
+    'Listings on OFAC’s SDN list, the UK Sanctions List, the EU consolidated list and, where a copy is held on this machine, the UN Security Council list, that name the country: an entity’s address, a person’s nationality, or a ship’s flag. Counted by each list’s own country words, through a table per list; the EU gives its own codes. Individuals’ addresses are not kept, so they never place a person.',
   signal: null,
   prepare(ctx) {
     const idx = ctx.sanctions();
@@ -724,7 +728,7 @@ const sanctions: FactDef<SanctionRow> = {
               .map(([p, k]) => `${p} (${n(k)})`)
               .join(', ')}.`
           : null,
-        s.bases.some((b) => b.mode === 'sample') ? 'The stored samples are subsets of each list, chosen when they were captured and with no individuals: these are counts of the subsets, not of the lists.' : null,
+        s.bases.some(isSubset) ? 'The bundled samples are subsets of their lists, chosen when they were captured and with no individuals: their counts describe the subsets, not the lists.' : null,
       ].filter((x): x is string => !!x),
       link: null,
     };
@@ -928,6 +932,8 @@ export interface CountryRollup {
   slices: Map<ApiCountryFactId, Slice<unknown>>;
   disputed: CountryContext['disputed'];
   basemapAsOf: string;
+  /** Every entry each sanctions list holds, by source, whether or not it names a country. */
+  sanctionRecords: Map<string, SanctionRecord[]>;
 }
 
 /** Read every source once and index it by country. A source that throws is marked failed; the rest stand. */
@@ -950,9 +956,15 @@ export function buildCountryRollup(ctx: CountryContext): CountryRollup {
     }
   }
   const otherNames = new Map<string, string>();
-  for (const rec of slices.get('sanctions')?.state === 'held' ? ctx.sanctions().byId.values() : [])
+  const held = slices.get('sanctions')?.state === 'held';
+  for (const rec of held ? ctx.sanctions().byId.values() : [])
     for (const p of rec.places) if (p.code && !names.has(p.code) && !otherNames.has(p.code)) otherNames.set(p.code, p.name);
-  return { names, otherNames, slices, disputed: ctx.disputed, basemapAsOf: ctx.basemapAsOf };
+  const sanctionRecords = new Map<string, SanctionRecord[]>();
+  if (held) {
+    const sourceOf = new Map(ctx.sanctions().lists.map((l) => [l.list, l.sourceId]));
+    for (const rec of ctx.sanctions().byId.values()) push(sanctionRecords, sourceOf.get(rec.list) ?? rec.list, rec);
+  }
+  return { names, otherNames, slices, disputed: ctx.disputed, basemapAsOf: ctx.basemapAsOf, sanctionRecords };
 }
 
 function nameOf(roll: CountryRollup): Names {
@@ -1088,7 +1100,8 @@ function sanctionsPanel(roll: CountryRollup, names: Names): ApiSanctionsPanel {
   const all = new Map<string, { rec: SanctionRecord; sourceId: string }>();
   for (const rows of s.byIso.values()) for (const r of rows) all.set(listingId(r.rec.list, r.rec.listId), r);
   const lists = s.bases.map((b) => {
-    const recs = [...all.values()].filter((r) => r.sourceId === b.sourceId).map((r) => r.rec);
+    const placed = [...all.values()].filter((r) => r.sourceId === b.sourceId).length;
+    const recs = roll.sanctionRecords.get(b.sourceId) ?? [];
     const dated = b.dataTime && recs.some((r) => r.designated);
     const since = dated ? new Date(Date.parse(b.dataTime!) - 90 * DAY * 1000).toISOString().slice(0, 10) : null;
     const recent = since ? recs.filter((r) => r.designated && r.designated >= since).sort((a, c) => c.designated!.localeCompare(a.designated!) || a.name.localeCompare(c.name)) : [];
@@ -1096,8 +1109,10 @@ function sanctionsPanel(roll: CountryRollup, names: Names): ApiSanctionsPanel {
       sourceId: b.sourceId,
       name: b.sourceName,
       entries: recs.length,
+      placed,
       basis: b,
       sampleNote: b.mode === 'sample' ? (SAMPLE_SUBSET[b.sourceId] ?? 'A stored subset of the list.') : null,
+      subset: isSubset(b),
       recent: recent.slice(0, RECENT_SHOWN).map((r) => ({
         id: listingId(r.list, r.listId),
         label: r.name,
@@ -1125,6 +1140,7 @@ function sanctionsPanel(roll: CountryRollup, names: Names): ApiSanctionsPanel {
       'A listing can name several countries, so the counts overlap. Ships are counted by the flag the list gives; flags it calls false are not counted.',
       unplacedN ? `${plural(unplacedN, 'mention')} of a region, an unknown or a false flag ${unplacedN === 1 ? 'is' : 'are'} not placed: ${list([...s.unplaced.keys()].sort().map((k) => `“${k}”`))}.` : null,
       lists.some((l) => l.recentCount === null) ? 'OFAC’s list carries no listing dates, so it has no “recent” list here.' : null,
+      s.bases.some((b) => b.sourceId === 'un-sanctions') ? null : 'The UN Security Council list is not held. Its terms allow personal, non-commercial use only, so it is fetched only into a copy on your machine, and is used once that copy exists.',
     ].filter((x): x is string => !!x),
   };
 }

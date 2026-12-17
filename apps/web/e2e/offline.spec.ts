@@ -31,10 +31,11 @@ test.describe('offline', () => {
     await shot(page, 'brief-trends', info.project.name);
 
     await page.goto('/sources');
-    // A fresh clone: Radar needs a token, and IODA's captures may not be shared.
-    await expect(page.getByRole('heading', { name: '2 sources need attention' })).toBeVisible();
+    // A fresh clone: Radar needs a token, and the captures of IODA and the UN list may not be shared.
+    await expect(page.getByRole('heading', { name: '3 sources need attention' })).toBeVisible();
     await expect(page.getByText('Needs CLOUDFLARE_RADAR_TOKEN before it can be collected')).toBeVisible();
     await expect(page.getByText(/Its terms do not allow sharing captures.*pnpm capture ioda/)).toBeVisible();
+    await expect(page.getByText(/Its terms do not allow sharing captures.*pnpm capture un-sanctions/)).toBeVisible();
     await shot(page, 'sources', info.project.name);
 
     for (const path of ['/map', '/orbit', '/cyber', '/geo', '/space', '/cases', '/methods', '/investigate?q=CVE-2026-149694']) {

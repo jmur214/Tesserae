@@ -1542,11 +1542,16 @@ export interface ApiSanctionsPanel {
   lists: {
     sourceId: string;
     name: string;
+    /** Entries the list holds. */
     entries: number;
+    /** Of those, entries that name a country the tables place. */
+    placed: number;
     basis: ApiBasis;
-    /** Set when the entries held are a stored subset. */
+    /** Set when the entries held are a stored sample: what it holds. */
     sampleNote: string | null;
-    /** Listings dated in the 90 days before the list's own date, newest first (the UK and EU date listings; OFAC's list does not). */
+    /** A bundled sample: part of the list, with no individuals. A local-only list's sample is the whole list. */
+    subset: boolean;
+    /** Listings dated in the 90 days before the list's own date, newest first (the UK, EU and UN date listings; OFAC's list does not). */
     recent: { id: string; label: string; detail: string; time: string }[];
     recentCount: number | null;
   }[];

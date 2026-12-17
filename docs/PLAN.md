@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status: M0 to M4 complete; M5 in progress (part 1, the map, done)*
+*Plan v1 · 2026-12-11 · Status: M0 to M5 complete; M6 next, then M8, then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -970,10 +970,10 @@ parts 2 and 3 below use some of them):
   addresses of individuals are not stored, and the bundled samples hold
   entities, ships and aircraft only (the UK's licence does not cover
   personal data).
-- **The UN list waits**: its terms allow personal, non-commercial use only,
-  and its file sits behind a host this environment does not reach. The UK
-  and EU lists state the UN reference each entry implements, and those are
-  linked.
+- **The UN list waited** for its host and was added in part 9: its terms
+  allow personal, non-commercial use only, so it is held locally and never
+  bundled. Until then, the UK and EU lists' UN references were linked to
+  each other.
 
 **Progress (2026-12-16): part 3, navigational and airspace warnings**
 
@@ -1286,6 +1286,39 @@ archive is a day behind; this samples adsb.lol's live API.
   read, for building test fixtures. The fixture for this layer keeps airline
   flights only, with addresses replaced; its expected figures were worked out
   separately in Python and match the reduction cell for cell (113 cells).
+
+**Progress (2026-12-17): part 9, the UN list. M5 is complete.**
+
+- **`un-sanctions`, local-only.** The UN's terms allow downloading for
+  personal, non-commercial use, without a right to redistribute, so the list
+  is fetched into a copy on your machine and never bundled. Without that
+  copy the app says the UN list is not held and why. The first copy holds
+  1,008 entries (733 individuals, 275 entities) from 17 December 2026.
+- **A UN listing is identified by its own reference**, in the UN's form, so
+  the UK and EU entries that state it lead to it, and it leads back to them.
+  All 272 UK and 23 EU entries in the bundled samples that state a UN
+  reference resolve to a listing in the real list.
+- **Ships hide among entities.** The UN has no ship subject type. Two Libya
+  listings give "IMO: nnnnnnn" and a flag state; 16 DPRK shipping companies
+  give "IMO number:", which numbers the company. Only the first form, with a
+  valid check digit, makes a ship; a company's number is never joined to a
+  ship. One company number passes the ship check digit by chance, which is
+  why the check digit alone could not decide.
+- **"GB" is Guinea-Bissau.** The list abbreviates its regimes, and Tesserae
+  writes them out. A few references carry a trailing space and a few dates a
+  zone suffix; both are handled.
+- **Personal data**: an individual's remarks, dates and places of birth,
+  documents and addresses are never read. Only a person's nationality is
+  kept, as for the other lists.
+- **Tests without the real list.** Shaping a sample would keep dates and
+  short codes, which here are dates of birth and document numbers, so the
+  shape command refuses this source. Its fixture is written by hand with
+  invented entries in the real structure; a server test installs it as a
+  temporary local copy to check the joins against the real UK and EU
+  samples. Checks on the real list run only where a local copy exists.
+- **Found on the way:** the Geo screen's "listings held" counted only
+  listings that name a country, and its recent listings left out the rest.
+  It now gives both figures, and recent listings come from every entry.
 
 ### M6 · Fusion
 

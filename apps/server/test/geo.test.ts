@@ -229,7 +229,7 @@ describe('country pages', () => {
     expect(fact('UA', 'sanctions').figures.map((f) => f.value)).toEqual(['39 by address or nationality', '3 by address or nationality']);
     expect(fact('PS', 'sanctions').summary).toBe('16 listings on 2 lists name Palestine: 16 by address or nationality.');
     expect(fact('IL', 'sanctions').summary).toBe('5 listings on 2 lists name Israel: 5 by address or nationality.');
-    expect(fact('RU', 'sanctions').notes.join(' ')).toContain('counts of the subsets, not of the lists');
+    expect(fact('RU', 'sanctions').notes.join(' ')).toContain('their counts describe the subsets, not the lists');
     expect(fact('UA', 'sanctions').notes[0]).toBe('Programmes most named: UKRAINE-EO13685 (25), ELECTION-EO13848 (5), UKRAINE-EO13660 (4), RUSSIA-EO14024 (4).');
   });
 
