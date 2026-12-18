@@ -26,7 +26,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { defineSource } from '../framework/define';
 import { CookieJar, EgressError } from '../framework/egress';
 import type { AssembleContext, SecretKeeper } from '../framework/types';
-import { type IrRecord, imageOf, irEndpoint, parseIr } from './geo-ir';
+import { type IrMeta, type IrRecord, imageOf, irEndpoint, parseIr } from './geo-ir';
 import { readSeviriNative } from './seviri';
 
 export const EUMETSAT_TOKEN_URL = 'https://user.eumetsat.int/cas/oauth2.0/accessToken';
@@ -387,6 +387,31 @@ export async function tailorChannel(ctx: Ctx, productUrl: string, opts: { pollMs
 /* The two sources                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The hourly scans in the Data Store from `from` to `to` (an archive
+ * search; no sign-in), oldest first. For the repository, only those that
+ * may be shared.
+ */
+export async function hourlyScans(ctx: Pick<AssembleContext, 'fetchText' | 'now' | 'forRepository'>, collection: string, from: Date, to: Date): Promise<SeviriProduct[]> {
+  const q = new URLSearchParams({ format: 'json', pi: collection, dtstart: from.toISOString(), dtend: to.toISOString(), c: '100', si: '0' });
+  const products = productsOf(JSON.parse(await ctx.fetchText(`${SEARCH}?${q.toString()}`)));
+  return products.filter((p) => isHourly(p) && (!ctx.forRepository || mayShare(p, ctx.now))).sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** One hourly scan, cut to channel 9 by the Data Tailor (asked twice if it fails once), decoded and stored at 3 km. */
+export async function tailoredScan(ctx: Ctx, collection: string, p: SeviriProduct): Promise<{ body: Uint8Array; meta: IrMeta; url: string; grid: ReturnType<typeof readSeviriNative>; bytes: number; sha256: string; seconds: number }> {
+  if (!isHourly(p)) throw new Error(`the scan of ${p.slot} is not an hourly one: it is not fetched`);
+  const url = productUrl(collection, p.id);
+  // A job now and then fails on EUMETSAT's side and runs on a second asking.
+  const t = await tailorChannel(ctx, url).catch((e: unknown) => {
+    if (e instanceof TailorFailed) return tailorChannel(ctx, url);
+    throw e;
+  });
+  const grid = readSeviriNative(t.bytes, t.name);
+  if (grid.header.slot !== p.slot) throw new Error(`asked for the scan of ${p.slot}, the Data Tailor returned ${grid.header.slot}`);
+  return { ...imageOf(grid, 1), url, grid, bytes: t.bytes.length, sha256: createHash('sha256').update(t.bytes).digest('hex'), seconds: t.seconds };
+}
+
 const productUrl = (collection: string, id: string) => `${DOWNLOAD}/collections/${encodeURIComponent(collection)}/products/${encodeURIComponent(id)}`;
 
 /** Only an hourly scan more than an hour old may go into the repository: younger, it is held under a personal licence. */
@@ -449,21 +474,13 @@ function meteosatSource(o: { id: string; name: string; collection: string; where
         'The newest hourly full disk, cut by EUMETSAT’s Data Tailor to channel 9 alone (18 MB of 271), decoded and stored at 3 km as a greyscale PNG with its navigation.',
         async (ctx) => {
           const p = await newestHourly(ctx, o.collection);
-          const url = productUrl(o.collection, p.id);
-          // A job now and then fails on EUMETSAT's side and runs on a second asking.
-          const t = await tailorChannel(ctx, url).catch((e: unknown) => {
-            if (e instanceof TailorFailed) return tailorChannel(ctx, url);
-            throw e;
-          });
-          const g = readSeviriNative(t.bytes, t.name);
-          if (g.header.slot !== p.slot) throw new Error(`asked for the scan of ${p.slot}, the Data Tailor returned ${g.header.slot}`);
-          const r = imageOf(g, 1);
+          const { body, meta, url, grid: g, bytes, seconds } = await tailoredScan(ctx, o.collection, p);
           const extra = [
-            `Hourly scan ${p.id}, in the Data Store at ${p.updated}; cut by the Data Tailor to ${(t.bytes.length / 1e6).toFixed(1)} MB in ${t.seconds} s.`,
+            `Hourly scan ${p.id}, in the Data Store at ${p.updated}; cut by the Data Tailor to ${(bytes / 1e6).toFixed(1)} MB in ${seconds} s.`,
             g.lines.badLines ? `${g.lines.badLines} lines marked missing or corrupted were left out.` : '',
             `Grid centred on ${g.header.projectionLongitude}°.`,
           ];
-          return { ...r, url, extra: extra.filter(Boolean).join(' ') };
+          return { body, meta, url, extra: extra.filter(Boolean).join(' ') };
         },
         { sourceKm: 3, runsForSeconds: 180, bundleGuard: (m) => bundleGuard(m) },
       ),

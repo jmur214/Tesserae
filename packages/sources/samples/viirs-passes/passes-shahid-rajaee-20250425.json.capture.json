@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "viirs-passes",
+  "endpoint": "passes",
+  "url": "https://cmr.earthdata.nasa.gov/search/granules.json?short_name=VJ114IMG&version=002&point=56.0700%2C27.1200&temporal=2025-04-25T00%3A00%3A00.000Z%2C2025-04-27T00%3A00%3A00.000Z&sort_key=start_date&page_size=200&page_num=1",
+  "capturedAt": "2026-12-18T01:14:26.741Z",
+  "serverDate": "2026-12-18T01:14:26.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json;charset=utf-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "passes-shahid-rajaee-20250425.json",
+  "storedEncoding": "identity",
+  "sha256": "ddb381b70e1762275d5f34219a8ee137e6f30a401dd6e2bd0f2415a56abbb5e9",
+  "bytes": 24176,
+  "truncation": null,
+  "dataTime": "2025-04-26T23:00:00.000Z"
+}

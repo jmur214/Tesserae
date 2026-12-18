@@ -7,11 +7,11 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, gunzipSync } from 'node:zlib';
 import h5wasm from 'h5wasm/node';
 import { describe, expect, it } from 'vitest';
-import { type GeoNavigation, IR_STEP_K, kelvinOfCode, pixelToLatLon } from '@tesserae/core';
-import { checkAgainstStated, clearOffEarth, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid } from '../src/catalog/geo-ir';
+import { type GeoNavigation, IR_STEP_K, kelvinOfCode, latLonToPixel, pixelToLatLon, readPlace } from '@tesserae/core';
+import { checkAgainstStated, clearOffEarth, cropImage, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid } from '../src/catalog/geo-ir';
 import { decodePng, encodeGreyPng } from '../src/formats/png';
 
 const FIXTURE = join(__dirname, 'fixtures/himawari/HS_H09_20261217_1750_B13_FLDK_R20_S0110.DAT.bz2');
@@ -257,5 +257,54 @@ describe('PNG', () => {
     const bad = Uint8Array.from(good);
     bad[40] = bad[40]! ^ 0xff;
     expect(() => decodePng(bad)).toThrow('checksum');
+  });
+});
+
+const latLonPixelRow = (nav: GeoNavigation, p: { lat: number; lon: number }) => latLonToPixel(nav, p.lat, p.lon)!.row;
+
+describe('a piece cut around a place', () => {
+  // The bundled Meteosat-9 scan of 17 December 2026 22:00 UTC, and Shahid Rajaee port.
+  const body = gunzipSync(readFileSync(join(__dirname, '../samples/meteosat-iodc-ir/latest.png.gz')));
+  const port = { lat: 27.12, lon: 56.07 };
+
+  it('is an image of the same kind, read at the place exactly as the whole', () => {
+    const cut = cropImage(body, port.lat, port.lon, 20, '2026-12-17T22:09:30.000Z')!;
+    const whole = readIrImage(body);
+    const piece = readIrImage(cut.body);
+    expect(piece.meta.width).toBe(41);
+    expect(piece.meta.height).toBe(41);
+    expect(piece.meta.crop).toEqual({ centre: port, of: { width: whole.meta.width, height: whole.meta.height, col: expect.any(Number), row: expect.any(Number) }, sensedAt: '2026-12-17T22:09:30.000Z' });
+    expect(piece.meta.satellite).toBe('Meteosat-9');
+    expect(piece.meta.nav.sat).toEqual(whole.meta.nav.sat);
+    const a = readPlace(whole.meta.nav, whole.codes, port.lat, port.lon)!;
+    const b = readPlace(piece.meta.nav, piece.codes, port.lat, port.lon)!;
+    expect(b.pixel).toEqual({ col: 20, row: 20 });
+    expect(b.placeK).toBe(a.placeK);
+    expect(b.overK).toBe(a.overK);
+    expect(b.zenith).toBeCloseTo(a.zenith, 9);
+    // Every pixel of the piece is the whole image's pixel at the same place.
+    const { col, row } = piece.meta.crop!.of;
+    for (let i = 0; i < 41; i++) for (let j = 0; j < 41; j++) expect(piece.codes[i * 41 + j]).toBe(whole.codes[(row + i) * whole.meta.width + col + j]);
+    for (const [c, r] of [[0, 0], [40, 40], [7, 31]] as const) {
+      const p = pixelToLatLon(piece.meta.nav, c, r)!;
+      const q = pixelToLatLon(whole.meta.nav, col + c, row + r)!;
+      expect(p.lat).toBeCloseTo(q.lat, 9);
+      expect(p.lon).toBeCloseTo(q.lon, 9);
+    }
+  });
+
+  it('is cut short at the image’s edge, and not made where the satellite cannot see', () => {
+    const { meta } = readIrImage(body);
+    // The first row with a place on the Earth, in the middle column: near the north of the disk.
+    const mid = Math.round(meta.width / 2);
+    const r0 = Array.from({ length: 40 }, (_, r) => r).find((r) => pixelToLatLon(meta.nav, mid, r) !== null)!;
+    expect(r0).toBeLessThan(40);
+    const edge = pixelToLatLon(meta.nav, mid, r0)!;
+    const cut = cropImage(body, edge.lat, edge.lon, 40)!;
+    expect(cut.meta.nav.width).toBe(81);
+    expect(cut.meta.crop!.of.row).toBe(0);
+    expect(cut.meta.nav.height).toBe(Math.round(latLonPixelRow(meta.nav, edge)) + 41);
+    expect(cut.meta.crop!.sensedAt).toBeNull();
+    expect(cropImage(body, 40, -100, 20)).toBeNull();
   });
 });

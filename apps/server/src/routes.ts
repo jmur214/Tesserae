@@ -17,6 +17,7 @@ import { CountryRangeCache, mapRoutes } from './map';
 import { geoRoutes } from './geo';
 import { GEO, findingDetail, fusionRoutes } from './fusion';
 import { ImageryService, imageryRoutes } from './imagery';
+import { cloudRoutes } from './cloud';
 import { LookService, lookRoutes } from './look';
 import { ReceiverService, receiverRoutes } from './receiver';
 
@@ -44,6 +45,7 @@ export function briefRoutes(
   imageryRoutes(app, { service: imagery, reader: () => reader() });
   const looks = new LookService({ gateway, localOnly: () => repos.user.localOnly(), now });
   lookRoutes(app, { service: looks, learns: sources.find((s) => s.manifest.id === 'sentinel2-look')?.manifest.lookup?.learns ?? '' });
+  cloudRoutes(app);
   receiverRoutes(app, { service: new ReceiverService(config.receiverDir) });
   const itemOf = (r: StoreReader, t: Date, id: string) =>
     id.startsWith('finding:') || id.startsWith('replay:')

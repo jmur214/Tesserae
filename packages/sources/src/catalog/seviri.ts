@@ -263,6 +263,8 @@ export interface SeviriLines {
   badLines: number;
   /** Pixels in those lines that held a count. */
   flagged: number;
+  /** When each row (north up) was sensed, ms since 1970, as its line record states it; NaN where it states none. */
+  rowTimes: Float64Array;
 }
 
 /**
@@ -295,6 +297,7 @@ export function readSeviriNative(b: Uint8Array, name: string, channel: number = 
   // When the first and last lines were sensed: SEVIRI scans from south to north, so the northern lines come last.
   let first = Infinity;
   let last = -Infinity;
+  const rowTimes = new Float64Array(lines).fill(NaN);
   for (let i = 0; i < lines; i++) {
     const o = h.dataOffset + i * perLine + slot * record;
     const lineNo = dv.getUint32(o + 51);
@@ -308,6 +311,7 @@ export function readSeviriNative(b: Uint8Array, name: string, channel: number = 
       const t = CDS_EPOCH + days * 86_400_000 + dv.getUint32(o + 58);
       if (t < first) first = t;
       if (t > last) last = t;
+      rowTimes[lines - 1 - i] = t;
     }
     // North up and west left: the file's line i (from the south) is row lines-1-i, its column j (from the east) is column columns-1-j.
     const row = (lines - 1 - i) * columns + columns - 1;
@@ -358,6 +362,6 @@ export function readSeviriNative(b: Uint8Array, name: string, channel: number = 
     stated: null,
     flagged,
     header: h,
-    lines: { badLines, flagged },
+    lines: { badLines, flagged, rowTimes },
   };
 }

@@ -37,6 +37,7 @@ import { sentinel1Rfi } from './sentinel1-rfi';
 import { goesEastIr, goesWestIr, himawariIr } from './geo-ir';
 import { meteosatIodcIr, meteosatIr } from './eumetsat';
 import { sentinel2Look } from './sentinel2';
+import { viirsPasses } from './viirs-passes';
 
 /** Every registered source, in the order the Sources page lists them. */
 export const SOURCES: DefinedSource[] = [
@@ -92,6 +93,7 @@ export const SOURCES: DefinedSource[] = [
   meteosatIodcIr,
   himawariIr,
   sentinel2Look,
+  viirsPasses,
 ] as DefinedSource[];
 
 const byId = new Map(SOURCES.map((s) => [s.manifest.id, s]));
@@ -108,6 +110,7 @@ export {
   meteosatIodcIr,
   himawariIr,
   sentinel2Look,
+  viirsPasses,
   emsc,
   firms,
   sentinel1Rfi,

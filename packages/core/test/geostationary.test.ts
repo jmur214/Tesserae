@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
   type GeoNavigation,
+  CLOUD_READING,
   IR_STEP_K,
+  along,
+  bearing,
   bestView,
+  cloudKind,
   codeOfKelvin,
   kelvinOfCode,
   latLonToPixel,
   latLonToScan,
   parallaxKm,
   pixelToLatLon,
+  readPlace,
   scanToLatLon,
+  subsatellitePoint,
   viewZenith,
 } from '../src/geostationary';
 
@@ -129,5 +135,59 @@ describe('infrared coding', () => {
     expect(Math.abs(kelvinOfCode(codeOfKelvin(250.3))! - 250.3)).toBeLessThanOrEqual(IR_STEP_K / 2);
     expect(codeOfKelvin(100)).toBe(1);
     expect(codeOfKelvin(400)).toBe(255);
+  });
+});
+
+describe('cloud at a place', () => {
+  // A piece of GOES-East's grid, 41 pixels square, centred on a place it sees about 45° from straight down.
+  const place = { lat: 40, lon: -100 };
+  const at = latLonToScan(GOES, place.lat, place.lon)!;
+  const nav: GeoNavigation = { ...GOES, x0: at.x - 20 * GOES.dx, y0: at.y - 20 * GOES.dy, width: 41, height: 41 };
+  const field = (k: number) => new Uint8Array(41 * 41).fill(codeOfKelvin(k));
+  const set = (codes: Uint8Array, p: { lat: number; lon: number }, k: number) => {
+    const q = latLonToPixel(nav, p.lat, p.lon)!;
+    codes[Math.round(q.row) * 41 + Math.round(q.col)] = codeOfKelvin(k);
+  };
+  const away = bearing(subsatellitePoint(nav), place);
+
+  it('reads the place’s own pixel, and says how far cloud over it is drawn', () => {
+    const r = readPlace(nav, field(300), place.lat, place.lon)!;
+    expect(r.pixel).toEqual({ col: 20, row: 20 });
+    expect(r.placeK).toBeCloseTo(300, 0);
+    expect(r.overK).toBeCloseTo(300, 0);
+    expect(r.kind).toBe('warm');
+    expect(r.zenith).toBeGreaterThan(40);
+    expect(r.zenith).toBeLessThan(55);
+    expect(r.shift10Km).toBeCloseTo(10 * Math.tan((r.zenith * Math.PI) / 180), 6);
+    expect(r.overKm).toBeCloseTo(CLOUD_READING.topKm * Math.tan((r.zenith * Math.PI) / 180), 6);
+  });
+
+  it('finds cold cloud over the place where it is drawn, away from the satellite, and not on the near side', () => {
+    const beyond = field(300);
+    set(beyond, along(place.lat, place.lon, away, 8), 220);
+    const r = readPlace(nav, beyond, place.lat, place.lon)!;
+    expect(r.placeK).toBeCloseTo(300, 0);
+    expect(r.overK).toBeCloseTo(220, 0);
+    expect(r.kind).toBe('very-cold');
+    const near = field(300);
+    set(near, along(place.lat, place.lon, away + 180, 8), 220);
+    expect(readPlace(nav, near, place.lat, place.lon)!.overK).toBeCloseTo(300, 0);
+    // Further than a 12 km top would be drawn: not over the place.
+    const far = field(300);
+    set(far, along(place.lat, place.lon, away, 30), 220);
+    expect(readPlace(nav, far, place.lat, place.lon)!.overK).toBeCloseTo(300, 0);
+  });
+
+  it('says nothing where the image holds no data or does not reach the place', () => {
+    const r = readPlace(nav, new Uint8Array(41 * 41), place.lat, place.lon)!;
+    expect(r.placeK).toBeNull();
+    expect(r.kind).toBe('no-data');
+    expect(readPlace(nav, field(300), 45, -100)).toBeNull();
+    expect(readPlace(nav, field(300), 40, 100)).toBeNull();
+  });
+
+  it('puts readings into four bands, from cloud tops below −40 °C to above freezing', () => {
+    expect([220, 240, 260, 280, null].map(cloudKind)).toEqual(['very-cold', 'cold', 'cool', 'warm', 'no-data']);
+    expect(cloudKind(CLOUD_READING.coldK)).toBe('cool');
   });
 });

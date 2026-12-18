@@ -312,6 +312,46 @@ test.describe('imagery', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('cloud at a finding’s place: what stood over Shahid Rajaee each time NOAA-20 passed', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    await page.goto('/imagery');
+    const cloud = page.getByRole('region', { name: 'Cloud at a finding’s place' });
+    await expect(cloud.getByRole('link')).toHaveText(['Shahid Rajaee port, Bandar Abbas, Iran', 'Toropets, Tver region, Russia']);
+    await cloud.getByRole('link', { name: 'Shahid Rajaee port, Bandar Abbas, Iran' }).click();
+    await expect(page).toHaveURL(/\/imagery\/cloud\?replay=bandar-abbas-2025$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shahid Rajaee port, Bandar Abbas, Iran');
+    await expect(page.getByText(/^Sample/).first()).toBeVisible();
+    // The two-second check: the answer is the first thing under the heading.
+    const short = page.getByRole('region', { name: 'In short' });
+    await expect(short).toHaveText('NOAA-20 passed over the place twice in the 24 hours before the first hotspots and saw none there, but one 5.6 km away at 08:50 UTC. Over the place then: no cold cloud at 08:48 UTC; possibly cloud at 21:12 UTC.');
+    if (!phone) expect((await short.boundingBox())!.y).toBeLessThan(400);
+
+    const passes = page.getByRole('region', { name: 'Each pass, and what stood over the place' }).getByRole('listitem');
+    await expect(passes).toHaveCount(3);
+    await expect(passes.getByRole('heading', { level: 3 })).toHaveText(['26 April 2025, 08:48 to 08:54 UTC', '26 April 2025, 21:12 to 21:18 UTC', '26 April 2025, 22:54 to 23:00 UTC']);
+    await expect(passes.nth(0)).toContainText('No hotspot here');
+    await expect(passes.nth(0)).toContainText('saw no hotspot within 3 km, but one 5.6 km away at 08:50 UTC.');
+    await expect(passes.nth(0)).toContainText('13 °C over the place: no cold cloud.');
+    await expect(passes.nth(0)).toContainText('Meteosat-9 saw the place at 09:09:34 UTC, 19 min after the pass.');
+    await expect(passes.nth(1)).toContainText('−16 °C over the place: cloud is likely');
+    await expect(passes.nth(1)).toContainText('6 min before the pass');
+    await expect(passes.nth(2)).toContainText('First hotspots');
+    await expect(passes.nth(2)).toContainText('saw the finding’s first hotspots: 6 within 3 km');
+    const pictures = page.getByRole('img', { name: /^Infrared from Meteosat-9, the place ringed: / });
+    await expect(pictures).toHaveCount(3);
+    for (const img of await pictures.all()) await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(101);
+    await expect(passes.nth(0).locator('svg circle')).toHaveCount(2);
+    await expect(page.getByRole('region', { name: 'How this is read' })).toContainText('Contains modified EUMETSAT Meteosat data 2025');
+    await shot8(page, 'cloud-bandar-abbas', info.project.name);
+
+    await page.goto('/imagery/cloud?replay=beirut-2020');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No cloud readings are stored for that');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems.filter((x) => !/404/.test(x)), 'console errors').toEqual([]);
+  });
+
   test('from a replayed finding to its pictures; a live look is not asked offline', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/fusion');
@@ -320,6 +360,8 @@ test.describe('imagery', () => {
     await toropets.getByRole('button', { name: /Well corroborated \(3 kinds\)/ }).click();
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: 'From orbit' })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Cloud when the satellites passed' })).toBeVisible();
+    await expect(panel).toContainText('NOAA-20 passed over the place 4 times in the 24 hours before the first hotspots and saw none there. Over the place then: no cold cloud each time.');
     await panel.getByRole('link', { name: 'Sentinel-2 before and after' }).click();
     await expect(page).toHaveURL(/\/imagery\/place\?replay=toropets-2024$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Toropets, Tver region, Russia');

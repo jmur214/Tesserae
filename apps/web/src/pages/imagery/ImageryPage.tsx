@@ -8,7 +8,7 @@ import type { ApiImagery, ApiImageryFrame, ApiImagerySatellite } from '@tesserae
 import { MOSAIC_MAX_ZENITH, kelvinOfCode, parallaxKm, pixelToLatLon, viewZenith } from '@tesserae/core';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useBasemap, useImagery, useLooks, useReceiver } from '../../api';
+import { useBasemap, useImagery, useLooks, useReceiver, useStoredClouds } from '../../api';
 import { Basis } from '../../components/Basis';
 import { ModeBadge } from '../../components/ModeBadge';
 import { TimeText } from '../../components/TimeText';
@@ -17,7 +17,7 @@ import { outlinesPath, zenithRingPath } from '../../imagery/disc';
 import type { GeoJson } from '../../orbit/globe';
 import { usePrefs } from '../../prefs';
 import { Link, setParam, useLocation } from '../../router';
-import { formatTime } from '../../time';
+import { formatDate, formatTime } from '../../time';
 import p from '../Page.module.css';
 import { Disc, type Reading } from './Disc';
 import { place } from './place';
@@ -212,6 +212,7 @@ export default function ImageryPage() {
   const q = useImagery();
   const basemap = useBasemap();
   const looks = useLooks();
+  const clouds = useStoredClouds();
   const receiver = useReceiver();
   const asked = useLocation().search.get('sat');
   const sats = q.data?.satellites ?? [];
@@ -340,6 +341,26 @@ export default function ImageryPage() {
           <Link to="/imagery/place">Look at a place</Link>
         </p>
       </section>
+
+      {!!clouds.data?.length && (
+        <section className={s.close} aria-labelledby="cloud-at-place">
+          <h2 id="cloud-at-place" className={p.sectionTitle}>
+            Cloud at a finding’s place
+          </h2>
+          <p className={p.muted}>Could a thermal satellite see the place in the day before a fire’s first hotspots? Each pass over it, whether it saw hotspots there, and what Meteosat’s infrared showed stood over the place then. Stored with the replays.</p>
+          <ul className={s.cloudLinks}>
+            {clouds.data.map((c) => (
+              <li key={c.replayId}>
+                <Link to={`/imagery/cloud?replay=${c.replayId}`}>{c.placeName}</Link>
+                <span className={s.faint}>
+                  {' '}
+                  · {c.title} · {formatDate(c.findingTime, 'utc')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={s.close} aria-labelledby="from-receiver">
         <h2 id="from-receiver" className={p.sectionTitle}>

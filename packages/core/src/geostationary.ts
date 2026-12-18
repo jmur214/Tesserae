@@ -178,3 +178,106 @@ export function bestView(navs: readonly Pick<GeoNavigation, 'lon0' | 'h' | 'req'
   });
   return { index, zenith };
 }
+
+/* ------------------------------------------------------------------ */
+/* Cloud at a place                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * How a reading at a place is put into words. Brightness temperature is
+ * what the satellite measures, not the air's: colder means a higher cloud
+ * top, usually, but a cold clear surface reads like cloud, and thin cirrus
+ * reads warmer than its height.
+ */
+export const CLOUD_READING = {
+  /** Colder than this (−40 °C): thick high cloud, or the top of a dense, high plume. */
+  veryColdK: 233.15,
+  /** Colder than this (−20 °C): cloud. */
+  coldK: 253.15,
+  /** Colder than this (0 °C): cloud is likely, or the ground is this cold. */
+  freezingK: 273.15,
+  /** Cloud over a place is looked for up to this height: tops above it are rare outside the tropics. */
+  topKm: 12,
+} as const;
+
+export type CloudKind = 'very-cold' | 'cold' | 'cool' | 'warm' | 'no-data';
+
+export interface PlaceReading {
+  /** The pixel the place itself falls in (whole numbers are pixel centres). */
+  pixel: { col: number; row: number };
+  /** What that pixel reads, kelvin; null for no data. */
+  placeK: number | null;
+  /**
+   * The coldest reading over the place: cloud standing over it is drawn
+   * shifted away from the satellite by its height times the tangent of the
+   * view angle, so the pixels along that line, out to a top of
+   * CLOUD_READING.topKm, are read.
+   */
+  overK: number | null;
+  /** How far along that line was read, km. */
+  overKm: number;
+  /** How far from straight down the satellite sees the place, degrees. */
+  zenith: number;
+  /** How far a cloud top 10 km high over the place is drawn from it, km. */
+  shift10Km: number;
+  kind: CloudKind;
+}
+
+/** The point a distance along a great circle from a place, on a bearing (degrees from north). */
+export function along(lat: number, lon: number, bearingDeg: number, km: number): { lat: number; lon: number } {
+  const d = km / 6371;
+  const p1 = lat * DEG;
+  const b = bearingDeg * DEG;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = lon * DEG + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: p2 / DEG, lon: wrapLon(l2 / DEG) };
+}
+
+/** The bearing from one place to another, degrees from north. */
+export function bearing(from: { lat: number; lon: number }, to: { lat: number; lon: number }): number {
+  const p1 = from.lat * DEG;
+  const p2 = to.lat * DEG;
+  const dl = (to.lon - from.lon) * DEG;
+  return Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / DEG;
+}
+
+export function cloudKind(k: number | null): CloudKind {
+  if (k === null) return 'no-data';
+  if (k < CLOUD_READING.veryColdK) return 'very-cold';
+  if (k < CLOUD_READING.coldK) return 'cold';
+  if (k < CLOUD_READING.freezingK) return 'cool';
+  return 'warm';
+}
+
+/**
+ * Read a stored infrared image (its codes, 0 for no data) at a place: the
+ * pixel the place falls in, and the coldest pixel over it, along the line
+ * away from the satellite where cloud above the place is drawn. Null where
+ * the satellite cannot see the place or the image does not reach it.
+ */
+export function readPlace(nav: GeoNavigation, codes: ArrayLike<number>, lat: number, lon: number): PlaceReading | null {
+  const px = latLonToPixel(nav, lat, lon);
+  const zenith = viewZenith(nav, lat, lon);
+  if (!px || zenith === null) return null;
+  const codeAt = (col: number, row: number): number | null => {
+    const c = Math.round(col);
+    const r = Math.round(row);
+    if (c < 0 || r < 0 || c >= nav.width || r >= nav.height) return null;
+    return codes[r * nav.width + c]!;
+  };
+  const here = codeAt(px.col, px.row);
+  if (here === null) return null;
+  const overKm = parallaxKm(zenith, CLOUD_READING.topKm);
+  // Away from the satellite: on from the point below it, through the place.
+  const away = bearing(subsatellitePoint(nav), { lat, lon });
+  let coldest = here === 0 ? null : here;
+  const steps = Math.ceil(overKm / 0.5);
+  for (let i = 1; i <= steps; i++) {
+    const p = along(lat, lon, away, (overKm * i) / steps);
+    const q = latLonToPixel(nav, p.lat, p.lon);
+    const c = q ? codeAt(q.col, q.row) : null;
+    if (c && (coldest === null || c < coldest)) coldest = c;
+  }
+  const overK = coldest === null ? null : kelvinOfCode(coldest);
+  return { pixel: { col: Math.round(px.col), row: Math.round(px.row) }, placeK: kelvinOfCode(here), overK, overKm, zenith, shift10Km: parallaxKm(zenith, 10), kind: cloudKind(overK) };
+}

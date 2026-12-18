@@ -32,6 +32,8 @@ import type {
   ApiLookScene,
   ApiLookView,
   ApiLooks,
+  ApiCloudAtPlace,
+  ApiCloudStored,
   ApiItem,
   ApiLaunches,
   ApiMapLayer,
@@ -193,6 +195,17 @@ export const useReceiverPass = (id: string | null) =>
   });
 export const receiverPicture = (id: string, kind: 'view' | 'raw', show: string) =>
   `/api/imagery/receiver/picture?id=${encodeURIComponent(id)}&kind=${kind}&show=${encodeURIComponent(show)}`;
+
+/* Cloud at a finding's place */
+export const useStoredClouds = () => useQuery({ queryKey: ['clouds'], queryFn: () => get<ApiCloudStored[]>('/api/imagery/clouds'), staleTime: Infinity });
+export const useStoredCloud = (replayId: string | null) =>
+  useQuery({
+    queryKey: ['cloud', replayId],
+    queryFn: () => get<ApiCloudAtPlace>(`/api/imagery/clouds/${encodeURIComponent(replayId!)}`),
+    enabled: !!replayId,
+    staleTime: Infinity,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
+  });
 
 /* Sentinel-2 at a place */
 export const useLooks = () => useQuery({ queryKey: ['looks'], queryFn: () => get<ApiLooks>('/api/imagery/looks') });

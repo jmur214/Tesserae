@@ -1,0 +1,54 @@
+{
+  "replayId": "bandar-abbas-2025",
+  "title": "Shahid Rajaee port explosion and fire",
+  "placeName": "Shahid Rajaee port, Bandar Abbas, Iran",
+  "place": {
+    "lat": 27.12,
+    "lon": 56.07
+  },
+  "findingTime": "2025-04-26T22:56:00.000Z",
+  "from": "2025-04-25T22:56:00.000Z",
+  "to": "2025-04-26T23:06:00.000Z",
+  "capturedAt": "2026-12-18T01:14:39.107Z",
+  "passes": [
+    {
+      "satellite": "NOAA-20",
+      "url": "https://cmr.earthdata.nasa.gov/search/granules.json?short_name=VJ114IMG&version=002&point=56.0700%2C27.1200&temporal=2025-04-25T22%3A56%3A00.000Z%2C2025-04-26T23%3A06%3A00.000Z&sort_key=start_date&page_size=200&page_num=1",
+      "file": "passes-noaa-20.json.gz",
+      "bytes": 14633,
+      "sha256": "611e45d1d26d4131875cacc672773f37dd7188399b944a152c25076efde0ac7c"
+    }
+  ],
+  "scans": [
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20250426091240.345000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2025-04-26T09:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20250426091240.345000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "60d102f3d1b8116f8fc19f5424250fd6439cc8f32dcbb8ead0455e4f4940c404",
+      "seconds": 71,
+      "sensedAt": "2025-04-26T09:09:34.473Z"
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20250426211240.272000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2025-04-26T21:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20250426211240.272000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "a5d6a636210e17c3516b00c8aea55c53195e9b2929800ca8ff72a93a742f32a9",
+      "seconds": 60,
+      "sensedAt": "2025-04-26T21:09:25.694Z"
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20250426231239.939000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2025-04-26T23:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20250426231239.939000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "090fa2228fa069ee7dca35b1d7cacab10a84cdd2f4322fe8fcf8fa13f0329ed6",
+      "seconds": 69,
+      "sensedAt": "2025-04-26T23:09:31.366Z"
+    }
+  ]
+}

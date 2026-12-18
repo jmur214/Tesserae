@@ -1916,6 +1916,86 @@ export interface ApiLooks {
   learns: string;
 }
 
+/** A geostationary infrared scan read at a place: what stood over it. */
+export interface ApiCloudReading {
+  satellite: string;
+  /** Where it is parked: Meteosat 45.5° E, GOES-East. */
+  position: string;
+  scanStart: string;
+  scanEnd: string;
+  /** When the satellite scanned the place's line, where the file states it; else null. */
+  sensedAt: string | null;
+  /** The provider's file it was read from. */
+  file: string;
+  /** The pixel the place falls in, kelvin; null for no data. */
+  placeK: number | null;
+  /** The coldest pixel over the place: along the line away from the satellite where cloud above it is drawn. */
+  overK: number | null;
+  overKm: number;
+  /** The coldest and warmest within aroundKm of the place, for context. */
+  around: { minK: number; maxK: number; km: number } | null;
+  zenith: number;
+  shift10Km: number;
+  kind: 'very-cold' | 'cold' | 'cool' | 'warm' | 'no-data';
+  /** What the reading says, in words. */
+  says: string;
+  /** The picture cut around the place (a stored infrared image), the place's pixel in it, and its pixel size below the satellite. */
+  image: string;
+  pixel: { col: number; row: number };
+  width: number;
+  height: number;
+  km: number;
+  credit: string;
+}
+
+/** One pass of a thermal satellite over the place. */
+export interface ApiCloudPass {
+  satellite: string;
+  /** The granule that held the place: six minutes of scanning. */
+  granule: string;
+  from: string;
+  to: string;
+  /** Did it see hotspots within withinKm? 'between': hotspots were seen before and after it that day, and which passes saw them is not kept. */
+  saw: 'hotspots' | 'none' | 'between';
+  hotspots: number;
+  /** The finding's own pass: its first hotspots. */
+  finding: boolean;
+  /** Where it saw none within withinKm: the hotspots it saw farther out, within the reading's surroundings (aroundKm), and the nearest of them. */
+  farther: { count: number; nearestKm: number; time: string } | null;
+  reading: ApiCloudReading | null;
+  /** Minutes from the pass to the scan of the place (negative: the scan came first). */
+  scanMinutes: number | null;
+  says: string;
+}
+
+/** Cloud at a finding's place: each pass of the thermal satellites in the day before its first hotspots, and what stood over the place. */
+export interface ApiCloudAtPlace {
+  replayId: string | null;
+  title: string;
+  placeName: string;
+  place: { lat: number; lon: number };
+  /** The finding's first hotspots. */
+  findingTime: string;
+  from: string;
+  to: string;
+  withinKm: number;
+  passes: ApiCloudPass[];
+  /** One line for the finding's panel. */
+  summary: string;
+  notes: string[];
+  credits: string[];
+  capturedAt: string | null;
+}
+
+/** The cloud readings stored with the replays. */
+export interface ApiCloudStored {
+  replayId: string;
+  title: string;
+  placeName: string;
+  findingTime: string;
+  summary: string;
+}
+
 /** Where a pass came from: your own receiver's folder, or the bundled sample (someone else's pass). */
 export type ApiReceiverOrigin = 'own' | 'sample';
 

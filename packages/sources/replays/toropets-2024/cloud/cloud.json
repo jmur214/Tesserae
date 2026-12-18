@@ -1,0 +1,74 @@
+{
+  "replayId": "toropets-2024",
+  "title": "Toropets arsenal fire and explosions",
+  "placeName": "Toropets, Tver region, Russia",
+  "place": {
+    "lat": 56.51,
+    "lon": 31.7
+  },
+  "findingTime": "2024-09-18T01:14:00.000Z",
+  "from": "2024-09-17T01:14:00.000Z",
+  "to": "2024-09-18T01:24:00.000Z",
+  "capturedAt": "2026-12-18T01:18:45.097Z",
+  "passes": [
+    {
+      "satellite": "NOAA-20",
+      "url": "https://cmr.earthdata.nasa.gov/search/granules.json?short_name=VJ114IMG&version=002&point=31.7000%2C56.5100&temporal=2024-09-17T01%3A14%3A00.000Z%2C2024-09-18T01%3A24%3A00.000Z&sort_key=start_date&page_size=200&page_num=1",
+      "file": "passes-noaa-20.json.gz",
+      "bytes": 27467,
+      "sha256": "a8046f20a264442035900dc39645d4d3dfba14b8b903b11fed0ff197d1191bea"
+    }
+  ],
+  "scans": [
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20240917011240.611000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2024-09-17T01:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20240917011240.611000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "0c56e8d1d95c067c495f9377a6290b68d2396df84dd027124307af0b5abe5e1e",
+      "seconds": 70,
+      "sensedAt": "2024-09-17T01:11:44.137Z"
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20240917101240.192000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2024-09-17T10:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20240917101240.192000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "35840141f78c33c1dd4fbe2d28a5fd4b1737afd2ec710f6a5f7efd9239ce8793",
+      "seconds": 74,
+      "sensedAt": "2024-09-17T10:11:41.912Z"
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20240917111240.097000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2024-09-17T11:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20240917111240.097000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "c13e780f8bbcc1322de6409ac5a460908db0648fd58e25b6e6a36f512a1791e9",
+      "seconds": 58,
+      "sensedAt": "2024-09-17T11:11:47.224Z"
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20240917231240.348000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2024-09-17T23:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20240917231240.348000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "9411a6e34d70758204514076371374d3cf429e08ffc47a80d7437c90b463a3b3",
+      "seconds": 53,
+      "sensedAt": "2024-09-17T23:11:48.383Z"
+    },
+    {
+      "product": "MSG2-SEVI-MSG15-0100-NA-20240918011240.768000000Z-NA",
+      "collection": "EO:EUM:DAT:MSG:HRSEVIRI-IODC",
+      "slot": "2024-09-18T01:00:00.000Z",
+      "file": "MSG2-SEVI-MSG15-0100-NA-20240918011240.768000000Z-NA.png",
+      "tailoredBytes": 18295723,
+      "tailoredSha256": "0a727e5069a668343d87e535236f7e9d20c33f60d749172596141ea5608b99b9",
+      "seconds": 58,
+      "sensedAt": "2024-09-18T01:11:44.294Z"
+    }
+  ]
+}

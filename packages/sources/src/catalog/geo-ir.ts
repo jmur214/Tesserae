@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import h5wasm from 'h5wasm/node';
 import Bunzip from 'seek-bzip';
-import { type GeoNavigation, IR_CODING, IR_STEP_K, codeOfKelvin, kelvinOfCode } from '@tesserae/core';
+import { type GeoNavigation, IR_CODING, IR_STEP_K, codeOfKelvin, kelvinOfCode, latLonToPixel } from '@tesserae/core';
 import { defineSource } from '../framework/define';
 import type { AssembleContext, Endpoint, Subset } from '../framework/types';
 import { decodePng, encodeGreyPng, readPngHeader } from '../formats/png';
@@ -82,6 +82,17 @@ export interface IrMeta {
   stored: { pixels: number; clampedCold: number; clampedWarm: number };
   /** Set on a bundled sample, reduced again for the repository. */
   bundled?: string;
+  /** Set on a piece cut around a place: what it was cut from. Its other figures (decoded, earth, cleared) are the whole disk's. */
+  crop?: IrCrop;
+}
+
+/** A piece of a stored image, cut around a place. */
+export interface IrCrop {
+  centre: { lat: number; lon: number };
+  /** The stored image it was cut from: its size, and the piece's first column and row in it. */
+  of: { width: number; height: number; col: number; row: number };
+  /** When the satellite scanned the centre's line, where the file states each line's time (Meteosat); else null. */
+  sensedAt: string | null;
 }
 
 export interface IrRecord extends IrMeta {
@@ -561,6 +572,39 @@ export function readIrMeta(body: Uint8Array): IrRecord {
 export function readIrImage(body: Uint8Array): { meta: IrRecord; codes: Uint8Array } {
   const meta = readIrMeta(body);
   return { meta, codes: decodePng(body).pixels };
+}
+
+/**
+ * Cut a stored image to the pixels within `half` of a place, as an image of
+ * the same kind: the navigation is moved to the piece, so every reader of
+ * stored images reads it as it is. Null where the image does not see the
+ * place.
+ */
+export function cropImage(body: Uint8Array, lat: number, lon: number, half: number, sensedAt: string | null = null): { body: Uint8Array; meta: IrMeta } | null {
+  const { meta, codes } = readIrImage(body);
+  const px = latLonToPixel(meta.nav, lat, lon);
+  if (!px) return null;
+  const c = Math.round(px.col);
+  const r = Math.round(px.row);
+  if (c < 0 || r < 0 || c >= meta.width || r >= meta.height) return null;
+  const col0 = Math.max(0, c - half);
+  const row0 = Math.max(0, r - half);
+  const w = Math.min(meta.width - 1, c + half) - col0 + 1;
+  const h = Math.min(meta.height - 1, r + half) - row0 + 1;
+  const pixels = new Uint8Array(w * h);
+  const stored = { pixels: 0, clampedCold: 0, clampedWarm: 0 };
+  for (let i = 0; i < h; i++) {
+    for (let j = 0; j < w; j++) {
+      const v = codes[(row0 + i) * meta.width + col0 + j]!;
+      pixels[i * w + j] = v;
+      if (v) stored.pixels++;
+    }
+  }
+  const { width, height, bytes: _b, ...rest } = meta;
+  const nav: GeoNavigation = { ...meta.nav, x0: meta.nav.x0 + col0 * meta.nav.dx, y0: meta.nav.y0 + row0 * meta.nav.dy, width: w, height: h };
+  // Clamping is counted where averaging happens; a piece only says how many of its pixels hold data.
+  const next: IrMeta = { ...rest, nav, stored, crop: { centre: { lat, lon }, of: { width, height, col: col0, row: row0 }, sensedAt } };
+  return { body: encodeGreyPng(w, h, pixels, { [IR_TEXT_KEY]: JSON.stringify(next) }), meta: next };
 }
 
 /** Halve a stored image again (for the repository): average each 2 by 2 block's codes, which are linear in temperature. */

@@ -144,6 +144,17 @@ describe('SEVIRI native format', () => {
     expect(m3.subsatelliteLon).toBe(0.28);
   });
 
+  it('keeps when each line was sensed, from south to north, and nothing for a line that states no time', () => {
+    const g = readSeviriNative(iodc.bytes, iodc.ref.file);
+    const times = iodc.ref.lines.map((line) => g.lines.rowTimes[LINES - line]!);
+    expect(times.every((t) => Number.isFinite(t) && t >= Date.parse(g.scanStart) && t <= Date.parse(g.scanEnd))).toBe(true);
+    // Lines further north were sensed later.
+    const order = iodc.ref.lines.map((line, i) => [line, times[i]!] as const).sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < order.length; i++) expect(order[i]![1]).toBeGreaterThan(order[i - 1]![1]);
+    const empty = Array.from({ length: LINES }, (_, i) => i + 1).find((line) => !iodc.ref.lines.includes(line))!;
+    expect(g.lines.rowTimes[LINES - empty]).toBeNaN();
+  });
+
   it('clears what Meteosat-9 saw beyond 85° from where it stood, which reads colder than any cloud', () => {
     const g = readSeviriNative(iodc.bytes, iodc.ref.file);
     // Line 79, 1,670 columns from the east: satpy reads 138.4 K, the coldest pixel of the scan.

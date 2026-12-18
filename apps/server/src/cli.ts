@@ -58,6 +58,7 @@ import { createGateway } from './gateway';
 import { lazyUserDbKeeper } from './keeper';
 import { StoreReader } from './reader';
 import { GEO } from './fusion';
+import { captureCloud } from './cloud';
 import { captureLook } from './look';
 import { REPLAYS_DIR, captureReplay, refillReplay, replayIds, runReplay } from './replays';
 import { reposFor } from './repos';
@@ -475,6 +476,33 @@ async function cmdLookCapture() {
   }
 }
 
+/**
+ * Capture the cloud readings stored with a fire replay: NOAA-20's passes
+ * over its finding's place in the day before its first hotspots (NASA's
+ * catalogue), and Meteosat's hourly scan nearest each, cut around the
+ * place. Needs the EUMETSAT sign-in; asks about the replay's place only.
+ */
+async function cmdCloudCapture() {
+  const target = args[0];
+  if (!target) throw new Error('usage: cloud-capture <id|all>');
+  const gateway = createGateway();
+  gateway.setLocalOnly(false);
+  for (const id of target === 'all' ? replayIds() : [target]) {
+    const spec = JSON.parse(readFileSync(join(REPLAYS_DIR, id, 'replay.json'), 'utf8')) as { title: string; place: string; rule: string };
+    if (spec.rule !== 'fire') {
+      if (target !== 'all') console.log(`${id}: not a fire replay`);
+      continue;
+    }
+    const f = runReplay(id, GEO).findings[0];
+    if (!f?.location) {
+      console.log(`${id}: no finding with a place`);
+      continue;
+    }
+    console.log(`${id}: ${f.location.lat}, ${f.location.lon}, first hotspots ${f.time}`);
+    await captureCloud(gateway, { replayId: id, title: spec.title, placeName: spec.place, place: f.location, findingTime: f.time }, REPLAYS_DIR, (line) => console.log(line));
+  }
+}
+
 /** Run one fusion replay, or all, from the files captured for it: nothing is fetched. */
 function cmdReplay() {
   const target = args[0];
@@ -506,6 +534,7 @@ const commands: Record<string, () => unknown> = {
   shapes: cmdShapes,
   'replay-capture': cmdReplayCapture,
   'look-capture': cmdLookCapture,
+  'cloud-capture': cmdCloudCapture,
 };
 
 const run = command ? commands[command] : undefined;

@@ -48,8 +48,10 @@ a place before and after a finding, read from ESA's open archive on AWS a
 few megabytes at a time.
 It also reads the passes your own receiver has decoded with SatDump, places
 each on the map from the orbit and the scan, and checks the placing
-against the coastlines in the picture. Next is the cloud at a finding's
-place and time, then M7 and M9.
+against the coastlines in the picture. And for a fire finding, it shows
+what stood over the place each time a thermal satellite passed in the day
+before the first hotspots: a pass that saw nothing under cold cloud is not
+evidence that nothing burned. Next are M7 and M9.
 
 **The Brief** answers the main questions from 55 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -277,6 +279,29 @@ Shahid Rajaee replays carry stored looks, made by the same code from the
 captured bytes. Reading the files was checked against tifffile, and the
 grid against pyproj and the `mgrs` library.
 
+**Cloud at a finding's place.** FIRMS lists hotspots, not passes, so it
+cannot say whether a satellite passed over a place and saw nothing. For a
+fire finding, NASA's catalogue of the fire product's granules gives every
+NOAA-20 pass over the place in the 24 hours before the first hotspots; the
+replay's own hotspots say whether each pass saw any within 3 km (and, if
+not, any within 25 km); and Meteosat's hourly infrared scan nearest each
+pass, cut to about 300 km around the place, shows what stood over it. The
+reading allows for parallax: cloud over a place is drawn shifted away from
+the satellite, so the coldest pixel along that line, up to a 12 km top, is
+read as over the place. Each pass gets a small picture with the place
+ringed and a sentence: thick high cloud, cold cloud, cloud likely, or no
+cold cloud (clear, or low or thin cloud, which this channel cannot tell
+apart). Both fire replays carry these readings. At Shahid Rajaee, NOAA-20
+passed 18 minutes after the explosion and saw one hotspot 5.6 km from the
+marked place, not at it; Meteosat's scan 19 minutes after the pass read
+13 °C over the port, far colder than the ground around it (up to 51 °C):
+no cold cloud, but thin cloud or the smoke cannot be ruled out. At
+Toropets, NOAA-20 passed four times in the day before and saw nothing
+there, with no cold cloud over it any time, so cold cloud does not explain
+the absence. Open it
+from the finding's panel ("Cloud when the satellites passed") or from the
+Imagery screen.
+
 **From a receiver.** If you receive weather satellites yourself, with an
 RTL-SDR and SatDump, set `TESSERAE_RECEIVER_DIR` to the folder SatDump
 writes its passes into. Tesserae reads that folder and nothing else: it
@@ -303,6 +328,8 @@ not yours. The screenshot below is made from that sample.
 ![Meteosat-9 over the Indian Ocean: its tilted orbit, channel, scan direction and EUMETSAT credit](docs/screenshots/m8/imagery-meteosat-desktop.png)
 
 ![Shahid Rajaee port from Sentinel-2: before, the morning after under smoke, and the first clear pass after](docs/screenshots/m8/look-desktop.png)
+
+![Cloud at Shahid Rajaee port: each NOAA-20 pass in the day before the first hotspots, with Meteosat-9's infrared of what stood over the place](docs/screenshots/m8/cloud-bandar-abbas-desktop.png)
 
 ![A Meteor-M pass over western India, placed and checked against the coastlines, with the place and scan time under the pointer (made from carbform's GPL-3.0 sample)](docs/screenshots/m8/receiver-desktop.png)
 
@@ -519,7 +546,10 @@ modified EUMETSAT Meteosat data 2026: the hourly scans of Meteosat-10 and
 Meteosat-9, Core data under CC BY 4.0
 ([licence](https://creativecommons.org/licenses/by/4.0/)), cut to one
 channel and recoded by Tesserae; not the original data, and not endorsed by
-EUMETSAT. Scans under an hour old are never passed on. Pictures from
+EUMETSAT. Scans under an hour old are never passed on. The cloud readings
+stored with the fire replays contain modified EUMETSAT Meteosat data 2024
+and 2025, from the hourly scans, cut to about 300 km around each place;
+the passes come from NASA's Common Metadata Repository. Pictures from
 Sentinel-2 contain modified Copernicus Sentinel data (2020 to 2025 in the
 stored looks), processed by ESA, read from Element 84's cloud-optimised
 archive on AWS.

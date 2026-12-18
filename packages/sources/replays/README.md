@@ -55,6 +55,19 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   SHA-256.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
+- `look/` (Beirut, Shahid Rajaee, Toropets): Sentinel-2 before and after
+  the finding. `captured.json.gz` holds every listing, tile information and
+  classification block read, as received; the pictures are the 512-pixel
+  crops made from them, each recording the byte ranges it was read from.
+- `cloud/` (the two fire replays): cloud at the finding's place.
+  `passes-noaa-20.json.gz` is NASA's catalogue answer for NOAA-20's passes
+  over the place in the 24 hours before the first hotspots, as received;
+  each PNG is Meteosat's hourly infrared scan nearest a pass, channel 9 at
+  3 km, cut to 101 by 101 pixels (about 300 km) around the place, recording
+  where it was cut and when the satellite scanned the place's line.
+  `cloud.json` lists them with the size and SHA-256 of the catalogue answer
+  and of each scan as the Data Tailor returned it (18.3 MB, not kept). The
+  readings are made from these files when served; nothing is fetched.
 
 Every file is parsed by the same source module as live data, so a replay
 tests the parser and the rule together.
@@ -70,6 +83,17 @@ end; `--refill` fetches again only the files still marked missing. A capture
 goes through the egress gateway at one request a second; the news for one
 replay is about 770 files and takes about 15 minutes.
 
+```bash
+pnpm --filter @tesserae/server cli look-capture bandar-abbas-2025
+```
+
+```bash
+pnpm --filter @tesserae/server cli cloud-capture all
+```
+
+The cloud capture needs the EUMETSAT account and takes about a minute and
+a half for each scan; it fetches only hourly scans, which may be shared.
+
 ## Licences
 
 USGS data is in the public domain. Sentinel-1 data is free, full and open
@@ -79,4 +103,9 @@ NASA open data, used with the acknowledgement LANCE asks for. EMSC's events
 are CC BY 4.0, credited to EMSC; its terms forbid mirroring the catalogue,
 so a replay keeps only the events within 0.5° of its place over about five
 weeks. The rows kept here are GDELT's machine coding of news reports, each
-with the report's link, not the reports themselves.
+with the report's link, not the reports themselves. The `look/` pictures
+contain modified Copernicus Sentinel data, processed by ESA. The `cloud/`
+pictures contain modified EUMETSAT Meteosat data (2024 and 2025): hourly
+scans, Core data under CC BY 4.0, cut and recoded by Tesserae, not the
+original data and not endorsed by EUMETSAT. The catalogue answers are NASA
+open data from the Common Metadata Repository.

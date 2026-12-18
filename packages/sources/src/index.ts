@@ -20,12 +20,14 @@ export type { RfiDay, RfiMeasurement, RfiProduct, RfiRegion } from './catalog/se
 export { PASS_HOURS, RFI_REDUCTION, S1_BUCKET, cornersOf, dayToRead, footprintNear, listProducts, passHours, passOf, productOf, readDay, readRfiDay, readRfiReport, startHourOf } from './catalog/sentinel1-rfi';
 export type { GdacsRecord } from './catalog/gdacs';
 export type { GdeltEvent, GdeltFile } from './catalog/gdelt';
-export type { IrGrid, IrMeta, IrRecord, IrStats } from './catalog/geo-ir';
-export { IR_KEEP_IMAGES, IR_REDUCTION, IR_TEXT_KEY, LIMB_ZENITH, checkAgainstStated, clearBeyondLimb, clearOffEarth, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid, statsOf } from './catalog/geo-ir';
+export type { IrCrop, IrGrid, IrMeta, IrRecord, IrStats } from './catalog/geo-ir';
+export { IR_KEEP_IMAGES, IR_REDUCTION, IR_TEXT_KEY, LIMB_ZENITH, checkAgainstStated, clearBeyondLimb, clearOffEarth, cropImage, halveImage, imageOf, readGoesFile, readHimawari, readHsdSegment, readIrImage, readIrMeta, reduceGrid, statsOf } from './catalog/geo-ir';
 export type { SeviriHeader, SeviriLines } from './catalog/seviri';
 export { SEVIRI_IR108, SEVIRI_IR108_CONVERSION, readSeviriHeader, readSeviriNative, seviriKelvin, seviriSatellitePosition, unpack10 } from './catalog/seviri';
 export type { SeviriProduct } from './catalog/eumetsat';
-export { EUMETSAT_AUTHORIZE_URL, EUMETSAT_PASSWORD_ENV, EUMETSAT_REFRESH_ENV, EUMETSAT_REFRESH_KEPT, EUMETSAT_TOKEN_URL, EUMETSAT_USER_ENV, TAILOR_CHAIN, TailorFailed, bundleGuard, eumetsatAccess, forgetEumetsatAccess, isHourly, loginForm, mayShare, meteosatCredit, newestHourly, productsOf, tailorChannel } from './catalog/eumetsat';
+export type { ViirsPass, ViirsSatellite } from './catalog/viirs-passes';
+export { CMR_HOST, VIIRS_FIRE_COLLECTIONS, parsePasses, passesUrl } from './catalog/viirs-passes';
+export { EUMETSAT_AUTHORIZE_URL, EUMETSAT_PASSWORD_ENV, EUMETSAT_REFRESH_ENV, EUMETSAT_REFRESH_KEPT, EUMETSAT_TOKEN_URL, EUMETSAT_USER_ENV, TAILOR_CHAIN, TailorFailed, bundleGuard, eumetsatAccess, forgetEumetsatAccess, hourlyScans, isHourly, loginForm, mayShare, meteosatCredit, newestHourly, productsOf, tailorChannel, tailoredScan } from './catalog/eumetsat';
 export { decodePng, encodeGreyPng, encodePng, readPngHeader, samples16, type PngReadOptions } from './formats/png';
 export { CborError, decodeCbor, type CborValue } from './formats/cbor';
 export type { LinePlacer, LineProjection, SatDumpChannel, SatDumpDataset, SatDumpImageProduct } from './receiver/satdump';

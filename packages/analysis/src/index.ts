@@ -24,6 +24,7 @@ export * from './map-gnss';
 export * from './map-spoof';
 export * from './map-rfi';
 export * from './interference';
+export * from './cloud';
 export * from './sanctions';
 export * from './country';
 export { DISPUTED_PARTIES, FIPS_ADDED, GW_TO_ISO2 } from './gazetteer/gleditsch-ward';

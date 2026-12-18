@@ -9,12 +9,13 @@ licence.
 
 ## Where things stand (2026-12-18)
 
-- **Done:** M0 to M6. M8, parts 1 to 7: the radar finder, military
+- **Done:** M0 to M6. M8, parts 1 to 8: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
-  and 45.5° E), Sentinel-2 looks, and the own receiver.
-- **Next:** step (5) of the imagery design, cloud at a finding's place,
-  with the Bandar Abbas and Toropets replays (now inside Meteosat's view).
-  The agreed order is M8 before M7 or M9.
+  and 45.5° E), Sentinel-2 looks, the own receiver, and cloud at a
+  finding's place for the two fire replays.
+- **Next:** cloud at a live finding's place, from the scans the app keeps
+  and NASA's near-real-time granules; then the M8 modules that need a host
+  allowed first. The agreed order is M8 before M7 or M9.
 - **EUMETSAT sign-in.** The app signs in by itself with
   `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` from the environment
   settings, through EUMETSAT's login page (added 2026-12-18; first real
@@ -24,7 +25,7 @@ licence.
   refused, say what the error says and ask the account holder to check
   the username and password in the environment settings. Never ask for
   either in chat. Both EUMETSAT licences are active, and
-  `user.eumetsat.int` is an allowed host.
+  `user.eumetsat.int` and `cmr.earthdata.nasa.gov` are allowed hosts.
 - **Meteosat licence.** Only hourly scans, and for the repository only
   once over an hour old: the capture tool refuses anything else.
 - **Branch:** all work is on `claude/dazzling-johnson-3r7ydt`, the

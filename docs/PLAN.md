@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-17): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared with Meteosat, Sentinel-2 looks and your own receiver built; cloud at a finding's place next; EUMETSAT now signs in by itself, 2026-12-18); then M7 and M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared with Meteosat, Sentinel-2 looks, your own receiver, and cloud at a finding's place built; EUMETSAT signs in by itself); then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -2279,6 +2279,68 @@ the next time (HTTP 401).
   redirect without following it, for this sign-in only.
 - A token in `EUMETSAT_REFRESH_TOKEN` still works, once; with the account
   saved it is no longer needed and can be removed.
+
+**Built, part 8 (2026-12-18): cloud at a finding's place.** Step (5), for
+the two fire replays, now inside Meteosat's view.
+
+- **The passes.** FIRMS lists hotspots, not passes, so it cannot say a
+  satellite passed and saw nothing. NASA's catalogue (the Common Metadata
+  Repository, keyless; `cmr.earthdata.nasa.gov` allowed on 2026-12-18)
+  lists the granules of the VIIRS 375 m fire product whose footprint holds
+  a point: six minutes of scanning each. New source `viirs-passes`, a
+  lookup service, with a sample of 5 granules over Shahid Rajaee on 25 and
+  26 April 2025. FIRMS's acquisition time is when the hotspot's pixel was
+  scanned, within its granule (08:50 in the granule of 08:48 to 08:54).
+  Checked on both replays: every NOAA-20 hotspot within 3 km of the place
+  in the day examined lies in a listed granule.
+- **The scans.** For each pass, Meteosat's hourly scan that saw the place
+  nearest it, from the Data Store's archive, cut by the Data Tailor to
+  channel 9 (18.3 MB, 53 to 74 s each; 8 scans), then cut here to 101 by
+  101 pixels at 3 km, about 300 km around the place: 4 to 7 KB each; the
+  two folders hold 88 KB. Only hourly scans, which may be shared. Each piece
+  records where it was cut and when the satellite scanned the place's
+  line, which SEVIRI's files state line by line: 9 to 12 minutes into the
+  scan, within 2 minutes of the estimate used to choose the hour. The scan
+  came 21 minutes before to 27 minutes after the pass. The kept refresh
+  token served all of it: no new sign-in was needed.
+- **Which Meteosat.** The one that sees the place more directly: Meteosat-9
+  at 45.5° E for both (Bandar Abbas 34° from straight down against 68° from
+  0°; Toropets 66° against 70°). Its inclined orbit shows: on 26 April 2025
+  it stood from 3.2° S to 3.2° N, so its view of the port ranged from 30° to
+  37°. Each piece keeps the file's own position.
+- **The reading.** Cloud over a place is drawn shifted away from the
+  satellite by its height times the tangent of the view angle, so the
+  coldest pixel along that line, up to a 12 km top, is read as over the
+  place. Below −40 °C: thick high cloud; below −20 °C: cold cloud, which
+  hides a fire; below 0 °C: cloud likely, or ground that cold; warmer: no
+  cold cloud (clear, or low or thin cloud: this channel cannot tell). Also
+  the coldest and warmest within 25 km.
+- **What it found.** Shahid Rajaee: NOAA-20 passed at 08:48, 18 minutes
+  after the explosion, and saw no hotspot within 3 km but one 5.6 km north
+  of the marked place (too few for the fire rule, which needs 3 together);
+  Meteosat's scan 19 minutes later read 13 °C over the port, against up to
+  51 °C on the ground around it: no cold cloud, but thin cloud or the
+  smoke cannot be ruled out. At 21:12 it saw nothing, under −16 °C (cloud
+  likely). Its 22:54 pass saw the first 6 hotspots. Toropets: four passes
+  in the day before saw nothing there, with no cold cloud over it any
+  time; the 01:12 pass saw 60. Seen 59° to 70° from straight down there, a
+  10 km cloud top is drawn 17 to 27 km from where it stands.
+- **Screens.** The finding's panel has "Cloud when the satellites passed"
+  with the one-line answer; the Imagery screen lists the replays that
+  have it. The page leads with that line, then each pass: when, whether it
+  saw hotspots, a small picture with the place ringed, the reading in
+  words, when Meteosat saw the place, the range within 25 km, and how far
+  the view angle shifts a cloud top. Then how it is read, and the credit.
+- **Tested** on the stored files: the words; the reading along the line of
+  sight; the cut and its record; the passes against the replays' own
+  hotspots; a changed catalogue answer is refused; only the pictures are
+  served from the folders; and in the browser on desktop and phone.
+- **Not yet:** the same for a live finding, from the scans the app keeps
+  (12 hours of Meteosat, 6 of GOES and Himawari) and NASA's near-real-time
+  granules; GOES and Himawari's archives for older times outside Meteosat's
+  view; NOAA-21's passes, whose yearly FIRMS files are not published.
+- Next: the same for a live finding, then the M8 modules that need a host
+  allowed first (ships, radiation, social, propagation, financial).
 
 ### M9 · What's mine, analyst summary, public demo
 
