@@ -8,7 +8,8 @@
  */
 import type { ApiBasis, ApiCorroboration, ApiFinding, ApiFindings, ApiFusionExamined, ApiFusionPiece, ApiFusionRule, EvidenceKind } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
-import { NAV_STATUS, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
+import { EARTHQUAKE_WORDS, JETSTREAM_LOOKBACK_MS, NAV_STATUS, type PostMoment, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
+import type { IntelReader } from '../reader';
 import { SANCTION_SOURCES, shipName } from '../sanctions';
 import { date, list, plural } from '../text';
 import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type FlareItem, type RadiationItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
@@ -18,6 +19,7 @@ import { km, outside, type Place } from './geo';
 import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
 import { SHIP_EXAMINE_DAYS, SHIP_STOP } from './ships';
 import { RADIATION, RADIATION_EXAMINE_DAYS } from './radiation';
+import { POSTS, earthquakeWord, languageName, languagesNear, type LanguageJudgement } from './social';
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -66,12 +68,14 @@ export const FIRE_RULE = {
 
 export const QUAKE_RULE = {
   id: 'strong-earthquake',
-  version: 1,
+  /** 2: posts about an earthquake on Bluesky, in a language spoken near it, count as a second kind. */
+  version: 2,
   title: 'Strong earthquake',
   minMagnitude: 6,
   pager: ['yellow', 'orange', 'red'],
   outage: { withinKm: 300, hours: 12, days: 30, minDays: 7, maxShare: 0.1 },
   alert: { withinKm: 100, hours: 3 },
+  posts: POSTS,
 };
 
 export const RADAR_RULE = {
@@ -153,6 +157,8 @@ const RD = RADIATION_RULE;
 const RR = RADIATION_RULE.raised;
 const FA = FADE_RULE.fade;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+/** English is matched as whole words; the rest from the list. */
+const WORD_LANGUAGES = new Set(['en', ...EARTHQUAKE_WORDS.map((w) => w.lang)]).size;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -206,12 +212,22 @@ export const FUSION_RULES: ApiFusionRule[] = [
         kind: 'network',
         text: `An internet outage in a country with land within ${O.withinKm} km, starting in the ${O.hours} hours after, where outages in that country did not come on more than ${O.maxShare * 100}% of the ${O.days} days before.`,
       },
+      {
+        kind: 'social',
+        text: `Posts on Bluesky using a word for an earthquake, in a language spoken in a country with land within ${POSTS.feltKm(5)} km (at magnitude 5, twice as far for each magnitude more, up to ${POSTS.feltKm(10)} km): in the five-minute slot it struck in or the ${POSTS.windowSlots - 1} after, at least ${POSTS.minAccounts} accounts, and ${POSTS.factor} times the usual share of posts in that language.`,
+      },
     ],
-    says: 'Consistent with an earthquake that disrupted internet access nearby.',
+    says: 'Consistent with an earthquake felt or noticed nearby: internet outages there, or people writing about an earthquake within minutes in a language spoken there.',
     method: [
-      'Starts from strong earthquakes and looks for internet outages in the countries round them.',
+      'Starts from strong earthquakes and looks for internet outages in the countries round them, and for posts about an earthquake in their languages.',
       'GDACS’s earthquake alert is computed from the same seismic reading and the population near it, so it is shown and not counted: without this guard every strong earthquake would look corroborated by its own alert.',
       'An outage is one country-wide signal from IODA or Cloudflare. A country where outages are routine corroborates nothing.',
+      `Bluesky’s public posts are read only round strong earthquakes of the last 36 hours, from ${POSTS.usualSlots / 12} hours before to half an hour after, and only counts are kept: posts per five-minute slot by the language each post’s app declared, and how many accounts used a word for an earthquake (words in ${WORD_LANGUAGES} languages). No post, text or account is kept.`,
+      `The usual level is the share of posts in the language that came from accounts using an earthquake word in the ${POSTS.usualSlots / 12} hours before, with the ${POSTS.setAside} busiest slots set aside, so that an earlier small earthquake does not raise it. At least ${POSTS.minUsualSlots} of the ${POSTS.usualSlots} slots must be read.`,
+      'Accounts are counted, not posts: bots post about every catalogued earthquake within a minute, and one account sent over 900 posts in a minute on 18 December 2026. A rise needs many people.',
+      'Languages come from Unicode CLDR: for each country, the most spoken, and official ones spoken by at least 10%. A language is what the post’s app declared, usually the phone’s, so it points to people, not to a place. English, spoken in many countries, rises only for an earthquake felt where many write in it.',
+      `A rise already under way in the slot before it struck is not counted: the posts were about something earlier. Where a language has fewer than ${POSTS.minPosts.toLocaleString('en-GB')} posts in the ${POSTS.usualSlots / 12} hours before, silence says nothing: few people write in Indonesian on Bluesky, for one.`,
+      'Tested on all 19 earthquakes of magnitude 4.5 and above from 08:18 UTC on 17 December to 18:03 UTC on 18 December 2026, posts read round each as if it were strong: posts rose only after the magnitude 7.1 east of Hokkaido. Nine struck with no land within reach, six where too few write on Bluesky in the language (Indonesian, Russian), and in three posts did not rise (English near the Solomon Islands and Papua New Guinea, Spanish near Chile).',
     ],
   },
   {
@@ -930,14 +946,21 @@ function quake(a: SeismicItem, data: FusionData): Outcome {
     supports.push(alertPiece(x, a, d));
   }
   if (supports.length) reasons.push(why('Its GDACS alert is computed from the same seismic reading, so it is shown and not counted.'));
+  quakeOutages(a, data, supports, reasons);
+  quakePosts(a, data, supports, reasons);
+  return { supports, reasons };
+}
+
+function quakeOutages(a: SeismicItem, data: FusionData, supports: Piece[], reasons: Reason[]): void {
+  const T = Date.parse(a.time);
   if (!data.outageSpan) {
     reasons.push(why('No internet outage data is held.'));
-    return { supports, reasons };
+    return;
   }
   const near = data.countriesNear(a.place!, O.withinKm);
   if (!near.length) {
     reasons.push(why(`No country has land within ${O.withinKm} km, so there is no outage to look for.`));
-    return { supports, reasons };
+    return;
   }
   const span = data.outageSpan;
   const outages = data.items.filter((x): x is OutageItem => x.type === 'outage');
@@ -978,7 +1001,84 @@ function quake(a: SeismicItem, data: FusionData): Outcome {
     });
   }
   for (const j of judged.values()) if (j.reason) reasons.push(j.reason);
-  return { supports, reasons };
+}
+
+/** "12:55" */
+const hm = (iso: string) => iso.slice(11, 16);
+const SLOT = 5 * 60_000;
+const postSlotEnd = (iso: string) => new Date(Date.parse(iso) + SLOT).toISOString();
+/** About how many accounts the usual share gives: "about 3", "under 1". */
+const usualText = (v: number) => (v < 1 ? 'under 1' : `about ${n(Math.round(v))}`);
+
+/** Posts round a strong earthquake, in the languages of the countries near it. */
+function quakePosts(a: SeismicItem, data: FusionData, supports: Piece[], reasons: Reason[]): void {
+  const h = data.posts;
+  if (!h?.days.length) {
+    reasons.push(why('No Bluesky post counts are held.'));
+    return;
+  }
+  if (!h.readRound(a.time)) {
+    reasons.push(why('Bluesky’s posts were not read round it: they are read only round strong earthquakes of the last 36 hours.', 'Bluesky’s posts were not read round it.'));
+    return;
+  }
+  const within = POSTS.feltKm(a.magnitude);
+  const near = data.countriesNear(a.place!, within);
+  const langs = languagesNear(near);
+  if (!langs.length) {
+    reasons.push(why(`No country has land within ${within} km, so there is no language to look in.`, 'No land near enough to look for posts.'));
+    return;
+  }
+  const js = langs.map((l) => h.judge(a.time, l));
+  const rises = js.filter((j) => j.verdict === 'rise');
+  for (const j of rises) supports.push(postPiece(a, j));
+  if (rises.length) return;
+  reasons.push(postReason(js, near.map((c) => data.countryName(c) ?? c)));
+}
+
+function postPiece(a: SeismicItem, j: LanguageJudgement): Piece {
+  const name = languageName(j.lang);
+  const p = j.peak!;
+  const f = j.first!;
+  const u = j.usual!;
+  const word = earthquakeWord(j.lang);
+  const from = j.before?.start ?? f.start;
+  const q = `${word} lang:${j.lang} since:${from.slice(0, 19)}Z until:${postSlotEnd(p.start).slice(0, 19)}Z`;
+  const T = Date.parse(a.time);
+  return {
+    role: 'support',
+    kind: 'social',
+    label: `Posts in ${name} on Bluesky using a word for an earthquake: ${n(p.accounts)} accounts in the five minutes to ${hm(postSlotEnd(p.start))} UTC, where ${usualText(p.expected)} would be usual`,
+    detail: `Counts only: no post or account is kept. The language is the one each post’s app declared, not where it was sent from. ${name} is spoken in a country within ${POSTS.feltKm(a.magnitude)} km.`,
+    subjectId: null,
+    url: `https://bsky.app/search?q=${encodeURIComponent(q)}`,
+    sourceId: 'bluesky',
+    time: postSlotEnd(f.start),
+    distanceKm: null,
+    offsetSeconds: Math.round((Date.parse(postSlotEnd(f.start)) - T) / 1000),
+    timing: Date.parse(f.start) <= T ? `Risen by ${hm(postSlotEnd(f.start))} UTC, in the five minutes it struck in (${a.time.slice(11, 19)} UTC)` : `Risen in the five minutes to ${hm(postSlotEnd(f.start))} UTC`,
+    baseRate: `In the ${POSTS.usualSlots / 12} hours before: ${n(u.accounts)} accounts in ${plural(u.slots - POSTS.setAside, 'five-minute slot')} (the ${POSTS.setAside} busiest set aside), of ${n(u.posts)} posts in ${name}.`,
+    location: null,
+    examples: [],
+  };
+}
+
+function postReason(js: LanguageJudgement[], countries: string[]): Reason {
+  const names = (v: LanguageJudgement['verdict']) => js.filter((j) => j.verdict === v).map((j) => languageName(j.lang));
+  const already = js.find((j) => j.verdict === 'already');
+  if (already) {
+    const b = already.before!;
+    return why(`Posts in ${languageName(already.lang)} using a word for an earthquake had already risen in the five minutes before it struck (${n(b.accounts)} accounts, to ${hm(postSlotEnd(b.start))} UTC): they were about something earlier.`, 'Posts about an earthquake had already risen before it struck.');
+  }
+  const none = js.filter((j) => j.verdict === 'none');
+  if (none.length) {
+    const j = none[0]!;
+    const p = j.peak!;
+    const others = none.length > 1 ? ` (likewise in ${list(none.slice(1).map((x) => languageName(x.lang)))})` : '';
+    return why(`Posts in ${languageName(j.lang)} using a word for an earthquake did not rise: at most ${plural(p.accounts, 'account')} in a five-minute slot to ${hm(postSlotEnd(p.start))} UTC, where ${usualText(p.expected)} would be usual${others}.`, 'No rise in posts about an earthquake in the languages spoken near it.');
+  }
+  const few = names('too-few');
+  if (few.length) return why(`Too few posts are written in ${list(few)} on Bluesky (fewer than ${n(POSTS.minPosts)} in the ${POSTS.usualSlots / 12} hours before) for silence to say anything; ${list(countries)} ${countries.length > 1 ? 'are' : 'is'} near it.`, 'Too few posts on Bluesky in the languages spoken near it.');
+  return why('Bluesky’s posts round it are read only in part: judged again as more are read.', 'Bluesky’s posts round it are read only in part.');
 }
 
 function alertPiece(x: AlertItem, a: SeismicItem, d: number): Piece {
@@ -1415,11 +1515,32 @@ interface RuleRun {
   rule: (typeof FUSION_RULES)[number];
   anchors(data: FusionData): Evidence[];
   evaluate(a: Evidence, data: FusionData): Outcome;
-  headline(a: Evidence, data: FusionData): string;
+  headline(a: Evidence, data: FusionData, kinds: readonly EvidenceKind[]): string;
   /** When the finding is dated: the anchor's time, or the newest support's. */
   dateBy: 'anchor' | 'support';
   /** Why there was nothing to examine, when there was nothing. */
   idle?(data: FusionData): string | null;
+}
+
+/**
+ * The strong earthquakes of the last 36 hours, as the rule picks them: the
+ * moments the collector reads Bluesky's posts round.
+ */
+export function postMomentsWanted(r: IntelReader, now: Date): PostMoment[] {
+  const t = now.getTime();
+  const out: PostMoment[] = [];
+  for (const e of r.events<Record<string, unknown>>('usgs-earthquakes', { since: new Date(t - JETSTREAM_LOOKBACK_MS).toISOString() })) {
+    const b = e.body;
+    const at = Date.parse(e.time);
+    if (!e.location || at > t || at < t - JETSTREAM_LOOKBACK_MS) continue;
+    const magnitude = typeof b.magnitude === 'number' ? b.magnitude : null;
+    const pagerAlert = typeof b.pagerAlert === 'string' ? b.pagerAlert : null;
+    const eventType = typeof b.eventType === 'string' && b.eventType ? b.eventType : 'earthquake';
+    if (eventType !== 'earthquake' || !((magnitude ?? 0) >= QUAKE_RULE.minMagnitude || (pagerAlert && QUAKE_RULE.pager.includes(pagerAlert)))) continue;
+    const place = typeof b.place === 'string' && b.place ? b.place : e.title;
+    out.push({ time: e.time, label: `the ${magnitude !== null ? `M${magnitude.toFixed(1)} ` : 'earthquake '}${place}` });
+  }
+  return out.sort((a, b) => a.time.localeCompare(b.time));
 }
 
 const isStrong = (a: SeismicItem) => a.eventType === 'earthquake' && ((a.magnitude ?? 0) >= QUAKE_RULE.minMagnitude || (!!a.pagerAlert && QUAKE_RULE.pager.includes(a.pagerAlert)));
@@ -1446,7 +1567,10 @@ const RUNS: RuleRun[] = [
     rule: FUSION_RULES[2]!,
     anchors: (d) => d.items.filter((x) => x.type === 'seismic' && x.sourceId === 'usgs-earthquakes' && isStrong(x) && !!x.place),
     evaluate: (a, d) => quake(a as SeismicItem, d),
-    headline: (a) => `Earthquake${(a as SeismicItem).placeName ? `, ${(a as SeismicItem).placeName}` : ''}, and internet outages`,
+    headline: (a, _d, kinds) => {
+      const with_ = [...(kinds.includes('network') ? ['internet outages'] : []), ...(kinds.includes('social') ? ['posts about it'] : [])];
+      return `Earthquake${(a as SeismicItem).placeName ? `, ${(a as SeismicItem).placeName}` : ''}, and ${list(with_)}`;
+    },
     dateBy: 'anchor',
   },
   {
@@ -1583,7 +1707,7 @@ export function correlate(data: FusionData, opts: { rules?: string[] } = {}): Ap
         id: `finding:${run.rule.id}:${a.id}`,
         ...corroborationLabel(kinds.length),
         kinds,
-        headline: run.headline(a, data),
+        headline: run.headline(a, data, kinds),
         says: run.rule.says,
         time: run.dateBy === 'support' ? supportTimes.at(-1)! : a.time,
         location: a.place!,
@@ -1692,8 +1816,15 @@ function dataNotes(data: FusionData): string[] {
       `Short-wave radio reports (WSPR) are counted for ${plural(ws.days.length, 'day')} (${dayText(ws.days[0]!)} to ${dayText(ws.days.at(-1)!)}), to ${when(ws.newest()!)}. ${first ? `A flare can be judged from ${dayText(first)}: each slot needs ${FA.minUsualDays} of the ${FA.usualDays} days before.` : `No flare can be judged yet: each slot needs ${FA.minUsualDays} of the ${FA.usualDays} days before.`}${pr?.flux ? ` X-ray flux${pr.flux.satellite ? ` from GOES-${pr.flux.satellite}` : ''} is held from ${when(pr.flux.from)} to ${when(pr.flux.to)}.` : ' No X-ray flux is held, so no flare can be found.'}`,
     );
   }
+  const ps = data.posts;
+  if (!ps?.days.length) notes.push('No Bluesky post counts are held. They are read round each strong earthquake as it happens, within the 36 hours Bluesky’s stream reaches back, so earlier earthquakes are judged without posts.');
+  else {
+    const spans = ps.spans();
+    const said = spans.slice(-3).map((x) => `${when(x.from)} to ${x.to.slice(0, 10) === x.from.slice(0, 10) ? `${hm(x.to)} UTC` : when(x.to)}`);
+    notes.push(`Bluesky’s posts are counted round strong earthquakes in ${plural(spans.length, 'span')} (${spans.length > 3 ? `the newest: ${list(said)}` : list(said)}), ${plural(ps.slotsHeld(), 'five-minute slot')} in all. An earthquake is judged on posts only where they were read round it.`);
+  }
   if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');
-  if (!data.outageSpan) notes.push('No internet outage data is held, so strong earthquakes have nothing of another kind to compare with. IODA’s data is kept on this machine only once collected.');
+  if (!data.outageSpan) notes.push('No internet outage data is held, so strong earthquakes are judged without outages. IODA’s data is kept on this machine only once collected.');
   if (data.measuredDays.length || data.liveRuns.length) {
     notes.push(`Aircraft measurements held: ${plural(data.measuredDays.length, 'archive day')}${data.liveRuns.length ? ` and ${plural(data.liveRuns.length, 'live sampling run')}` : ''}. Interference is compared with warnings only on those days.`);
   } else {

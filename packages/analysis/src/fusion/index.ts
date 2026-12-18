@@ -9,3 +9,4 @@ export * from './military';
 export * from './ships';
 export * from './radiation';
 export * from './propagation';
+export * from './social';

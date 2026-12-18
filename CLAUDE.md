@@ -9,20 +9,21 @@ licence.
 
 ## Where things stand (2026-12-18)
 
-- **Done:** M0 to M6. M8, parts 1 to 12: the radar finder, military
+- **Done:** M0 to M6. M8, parts 1 to 13: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
   and 45.5° E), Sentinel-2 looks, the own receiver, cloud at a finding's
   place for the two fire replays, ships (Finland now, Denmark by day,
   the rule "Ship stopped at sea"), the EU's list of banned ships (Annex
   XLII), radiation (BfS's stations in Germany, DWD's rain radar beside
-  them, the rule "Raised radiation"), and part 12, propagation (WSPR's
-  short-wave reports counted, GOES's X-ray flux, the rule "Shortwave
-  fade").
+  them, the rule "Raised radiation"), propagation (WSPR's short-wave
+  reports counted, GOES's X-ray flux, the rule "Shortwave fade"), and part
+  13, social (Bluesky's posts counted round strong earthquakes, the rule
+  "Strong earthquake" version 2).
 - **Next:** the account holder left the order to Claude (2026-12-18).
   Cloud at a live finding waits: a live fire finding needs 30 of 60 days
   of collected hotspots first; when built, read the archive when asked,
-  using held scans first. Next M8 modules: social and financial, each
-  needing a host allowed. The agreed
+  using held scans first. Next M8 module: financial (`api.gleif.org`
+  allowed on 2026-12-18). The agreed
   order is M8 before M7 or M9.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
   Danish AIS archive is read at `s3.eu-central-1.amazonaws.com`,
@@ -32,6 +33,9 @@ licence.
   with a browser challenge: never try to pass it.
 - **Radiation hosts.** `www.imis.bfs.de` (BfS) and `opendata.dwd.de`
   (rain) were allowed on 2026-12-18. The bare `imis.bfs.de` answers 404.
+- **Social host.** `jetstream.us-east.bsky.network` was allowed on
+  2026-12-18. It reaches back 36 hours only: a replay must be captured
+  within 36 hours of its event.
 - **Propagation hosts.** `db1.wspr.live` was allowed on 2026-12-18.
   GOES's X-ray instrument files are read from `noaa-goes16`,
   `noaa-goes18` and `noaa-goes19.s3.amazonaws.com`, already allowed.
@@ -103,6 +107,12 @@ licence.
   single report: callsigns identify people. The results stay free of
   charge for everyone, and nothing commercial. Credit "WSPR data:
   wspr.live, from the reports sent to WSPRnet (wsprnet.org)."
+- Bluesky: keep counts only, per five-minute slot and language. Never
+  store a post, its text, an account, a handle or a name, and never post,
+  like or follow. Don't use search (`searchPosts`): Bluesky asks that it
+  serve only what a person types. Read only round strong earthquakes:
+  the stream is 10 to 25 GB a day. Skip old posts being imported (made
+  more than 10 minutes before the stream saw them).
 - Radiation: read BfS's own stations only (`source` = BfS). Never read or
   keep EURDEP's rows, which BfS serves beside them: its terms forbid other
   use without each provider's written agreement. Rain from DWD is kept

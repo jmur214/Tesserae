@@ -73,10 +73,16 @@ WSPR reports, sunlit paths against dark ones, each against the same ten
 minutes on the week before. Only counts are read, never a callsign. It
 finds the X9.0 flare of 3 October 2024, when sunlit reports fell to 8% of
 usual while dark ones held, and makes no finding at the X5.8 flare in the
-great storm of May 2024, when dark reports fell too. Next are the social
-and financial modules, then M7 and M9.
+great storm of May 2024, when dark reports fell too. Its seventh, social,
+counts posts on Bluesky round each strong earthquake: how many people
+wrote a word for an earthquake, in each language, every five minutes. It
+keeps counts only, never a post, a name or an account. The rule "Strong
+earthquake" now counts a rise in a language spoken near the earthquake as
+a second kind of evidence. After the magnitude 7.1 east of Hokkaido on 18
+December 2026, 786 accounts wrote in Japanese in five minutes, where about
+3 would be usual. Next is the financial module, then M7 and M9.
 
-**The Brief** answers the main questions from 69 sources across cyber,
+**The Brief** answers the main questions from 70 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -444,7 +450,8 @@ interference and aircraft measuring it, a seismic event typed as an
 explosion and a surge of news-coded conflict or thermal hotspots nearby, a
 fire new to its place seen from orbit with news, researched conflict or a
 seismic event beside it, a strong earthquake with an internet outage
-close by, radar interference new to a place with a surge of news-coded
+close by or people posting about it within minutes in a language spoken
+there, radar interference new to a place with a surge of news-coded
 conflict or researched conflict there, more military-flagged aircraft
 in one place than in the week before with the same, a listed ship stopped
 where ships seldom stop, a radiation station raised with no rain near and
@@ -540,6 +547,24 @@ Europe and North America, so from about 01:00 to 06:00 UTC, with the Sun
 over East Asia and the western Pacific, it cannot judge at all. The
 finding is placed under the Sun at the flare's peak, and never says what
 the fade did to anyone's radio.
+
+The strong earthquake rule looks at posts on Bluesky in the languages of
+the countries with land within reach of the shaking: 100 km at magnitude
+5, twice as far for each magnitude more. Bluesky's public stream can be
+read again for 36 hours, so posts are read from two hours before each
+strong earthquake to half an hour after, and only for earthquakes of the
+last 36 hours. A rise is at least 10 accounts in a five-minute slot, and
+five times the usual share of posts in that language, in the slot it
+struck in or the two after. Accounts are counted, not posts, because bots
+post about every earthquake and one account sent over 900 posts in a
+minute. A language with few posts on Bluesky, Indonesian or Russian, says
+nothing by silence, and the rule says so. Tried on all 19 earthquakes of
+magnitude 4.5 and above in those 36 hours on 17 and 18 December 2026,
+posts rose only after the magnitude 7.1 east of Hokkaido. Each finding
+links to Bluesky's own search for that word, language and time, for a
+person to read; Tesserae never searches.
+
+![The magnitude 7.1 east of Hokkaido: the reading from USGS and the posts in Japanese on Bluesky](docs/screenshots/m8/fusion-quake-replay-desktop.png)
 
 ![The X9.0 flare of 3 October 2024, replayed beside the earlier replays](docs/screenshots/m8/fusion-fade-replays-desktop.png)
 
@@ -698,6 +723,13 @@ own research and projects with the results free of charge for everyone,
 and nothing commercial. X-ray flux: NOAA's Space Weather Prediction Center
 and NOAA's GOES-R instrument files on AWS (NOAA Open Data Dissemination
 Program), US government works, reduced by Tesserae to 1-minute means.
+
+Posts: counts made by Tesserae from public posts on Bluesky, read through
+Bluesky's Jetstream under Bluesky's Terms of Service and Developer
+Guidelines. Only counts per five minutes and language are kept; no post,
+text, account or name. Which languages are spoken in each country comes
+from Unicode CLDR (`cldr-core`, © Unicode, Inc., Unicode License v3),
+reduced by `scripts/languages.py` to `packages/analysis/src/gazetteer/languages.json`.
 
 The receiver sample in `assets/receiver-sample` is a separate work, not
 under Apache 2.0: one pass decoded with SatDump by carbform, from

@@ -17,8 +17,27 @@
  *   (each next step is a new request, checked again) and carries its own
  *   cookies, held in memory for that sign-in only and never returned.
  */
-import { EnvHttpProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici';
+import { EnvHttpProxyAgent, fetch as undiciFetch, WebSocket as UndiciWebSocket, type Dispatcher } from 'undici';
 import type { SourceManifest } from '@tesserae/core';
+
+/** How a WebSocket read ended: stopped by its reader, closed by the server, or at the timeout. */
+export interface SocketRead {
+  ended: 'stopped' | 'closed' | 'timeout';
+  code?: number;
+  messages: number;
+  /** Characters received (the stream is text). */
+  bytes: number;
+}
+
+/** The little of a WebSocket the gateway uses; tests pass a fake. */
+export interface WebSocketInstance {
+  onopen: (() => void) | null;
+  onmessage: ((ev: { data: unknown }) => void) | null;
+  onerror: ((ev: unknown) => void) | null;
+  onclose: ((ev: { code: number }) => void) | null;
+  close(): void;
+}
+export type WebSocketLike = new (url: string, init: { headers: Record<string, string>; dispatcher?: Dispatcher }) => WebSocketInstance;
 
 export interface HostPolicy {
   /** Minimum gap between requests to this host. */
@@ -118,6 +137,8 @@ export interface EgressOptions {
   fetchImpl?: typeof undiciFetch;
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
+  /** Override for tests. */
+  webSocketImpl?: WebSocketLike;
 }
 
 const DEFAULT_USER_AGENT = 'Mozilla/5.0 (compatible; osint-collector/0.1; receive-only)';
@@ -138,9 +159,11 @@ export class EgressGateway {
   private readonly fetchImpl: typeof undiciFetch;
   private readonly env: NodeJS.ProcessEnv;
   private readonly timeoutMs: number;
+  private readonly webSocketImpl: WebSocketLike | undefined;
 
   constructor(opts: EgressOptions = {}) {
     this.env = opts.env ?? process.env;
+    this.webSocketImpl = opts.webSocketImpl;
     this.userAgent = opts.userAgent ?? this.env.TESSERAE_USER_AGENT ?? DEFAULT_USER_AGENT;
     this.fetchImpl = opts.fetchImpl ?? undiciFetch;
     this.timeoutMs = opts.timeoutMs ?? 90_000;
@@ -353,6 +376,70 @@ export class EgressGateway {
       return { res, host, url: storedCurrent };
     }
     throw new EgressError('network', 'Too many redirects.');
+  }
+
+  /**
+   * Read a WebSocket (Bluesky's public post stream) through the same checks
+   * and budget as a request. Nothing is ever sent on it: the URL asks for
+   * what is wanted. Each message is handed over as it arrives, so a slow
+   * reader slows the stream instead of filling memory; the handler returns
+   * 'stop' to close it. Resolves when stopped, when the server closes, or at
+   * the timeout; a connection that never opens is a network error.
+   */
+  async socket(sourceId: string, urlTemplate: string, onMessage: (data: string) => 'stop' | void, opts: { timeoutMs?: number } = {}): Promise<SocketRead> {
+    const { request } = this.fillSecrets(urlTemplate);
+    this.check(sourceId, request);
+    const host = new URL(request).hostname.toLowerCase();
+    await this.takeBudget(host);
+    const Impl = this.webSocketImpl ?? (UndiciWebSocket as unknown as WebSocketLike);
+    const timeoutMs = opts.timeoutMs ?? 15 * 60_000;
+    return new Promise<SocketRead>((resolve, reject) => {
+      let ws: WebSocketInstance;
+      try {
+        ws = new Impl(request, { headers: { 'user-agent': this.userAgent }, ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}) });
+      } catch (err) {
+        reject(new EgressError('network', `Could not reach ${host}: ${(err as Error).message}`));
+        return;
+      }
+      let opened = false;
+      let messages = 0;
+      let bytes = 0;
+      let settled = false;
+      const end = (r: SocketRead | EgressError) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try {
+          ws.close();
+        } catch {
+          // Already closing.
+        }
+        if (r instanceof EgressError) reject(r);
+        else resolve(r);
+      };
+      const timer = setTimeout(() => end({ ended: 'timeout', messages, bytes }), timeoutMs);
+      ws.onopen = () => {
+        opened = true;
+      };
+      ws.onmessage = (ev) => {
+        if (settled) return;
+        const data = typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data as ArrayBuffer);
+        messages++;
+        bytes += data.length;
+        let said: 'stop' | void;
+        try {
+          said = onMessage(data);
+        } catch (err) {
+          end(new EgressError('network', `${host}: ${(err as Error).message}`));
+          return;
+        }
+        if (said === 'stop') end({ ended: 'stopped', messages, bytes });
+      };
+      ws.onerror = () => {
+        if (!opened) end(new EgressError('network', `Could not open a stream from ${host}.`));
+      };
+      ws.onclose = (ev) => end({ ended: 'closed', code: ev.code, messages, bytes });
+    });
   }
 
   private headersOf(res: Awaited<ReturnType<typeof undiciFetch>>): Record<string, string> {

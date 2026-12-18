@@ -1,5 +1,5 @@
 import type { Domain, EvidenceKind, Severity, SourceManifest } from '@tesserae/core';
-import type { EgressRequest } from './egress';
+import type { EgressRequest, SocketRead } from './egress';
 
 export type BodyFormat = 'json' | 'ndjson' | 'csv' | 'xml' | 'text' | 'zip' | 'png';
 
@@ -129,6 +129,18 @@ export interface AssembleContext extends FetchContext {
    */
   streamBytes(url: string): Promise<StreamedBody>;
   /**
+   * Read a WebSocket through the same gateway (Bluesky's public post
+   * stream). Each message is handed over as it arrives; returning 'stop'
+   * closes it. Nothing is ever sent on it.
+   */
+  readSocket(url: string, onMessage: (data: string) => 'stop' | void, opts?: { timeoutMs?: number }): Promise<SocketRead>;
+  /**
+   * For an endpoint kept by day: the record held for a day, when the
+   * collector holds one, so a fetch can add to it instead of reading the
+   * whole day again. Absent when capturing a sample.
+   */
+  heldDay?(day: string): unknown;
+  /**
    * CVE IDs worth a request each, for endpoints that fetch per
    * vulnerability: the space-software watchlist, the pinned test cases and
    * the heads of the urgent tiers (see recordsWanted in the analysis).
@@ -168,6 +180,17 @@ export interface CveInterest {
    * priority order; the endpoint takes only the first few.
    */
   objects?: readonly number[];
+  /**
+   * Moments worth reading Bluesky's stream round: strong earthquakes of the
+   * last 36 hours, from the catalogue held.
+   */
+  moments?: readonly PostMoment[];
+}
+
+/** A moment to read the post stream round, and what it is. */
+export interface PostMoment {
+  time: string;
+  label: string;
 }
 
 export interface StreamedBody {

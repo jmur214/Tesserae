@@ -31,6 +31,7 @@ import { aisFinland } from './ais-finland';
 import { bfsOdl } from './bfs-odl';
 import { dwdRain } from './dwd-rain';
 import { wspr } from './wspr';
+import { bluesky } from './bluesky';
 import { goesXrs } from './goes-xrs';
 import { nvd } from './nvd';
 import { osv } from './osv';
@@ -101,6 +102,7 @@ export const SOURCES: DefinedSource[] = [
   dwdRain,
   wspr,
   goesXrs,
+  bluesky,
   goesEastIr,
   goesWestIr,
   meteosatIr,
@@ -137,6 +139,7 @@ export {
   dwdRain,
   wspr,
   goesXrs,
+  bluesky,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -193,6 +196,7 @@ export { canonicalUnRef, imoNumbers, listingId, parseUn, SANCTION_LIST_NAME, ves
 export { EU_SHIP_GROUNDS, readEuShips, type EuShipsList, type EuShipsRead } from './eu-ships';
 export { BFS_WFS, STATIONS_URL, checkOdlDay, liveOdlDays, newestOdlHour, odlDayNear, odlDayUrl, odlStationPage, reduceOdlCsv, type OdlDay, type OdlRecord, type OdlStation } from './bfs-odl';
 export { RAIN_CAP, RAIN_GRID, RAIN_REDUCTION, RAIN_SQUARE, RAIN_UNKNOWN, RW_BASE, RW_CELLS, checkRainDay, decodeRw, newestRainHour, packSquares, radolanXY, rainDayNear, rainSquares, readRwHeader, rwFileName, type RainDay, type RwDecoded, type RwHeader } from './dwd-rain';
+export { BLUESKY_AROUND, BLUESKY_COUNTING, BLUESKY_NEW_WITHIN_MS, BLUESKY_SETTLE_MS, BLUESKY_SLOTS, BlueskyCounter, EARTHQUAKE_WORDS, JETSTREAM, JETSTREAM_HOST, JETSTREAM_LOOKBACK_MS, blueskySpansWanted, checkBlueskyDay, emptyBlueskyDay, jetstreamUrl, mentionsEarthquake, mergeBlueskyDay, newestBlueskySlot, postLanguages, readBluesky, type BlueskyDay } from './bluesky';
 export { WSPR_BANDS, WSPR_COUNTING, WSPR_DB, WSPR_SETTLE_MS, WSPR_SIDES, WSPR_SLOTS, checkWsprDay, liveWsprDays, newestWsprSlot, reduceWsprTsv, wsprDayQuery, wsprDayUrl, type WsprBand, type WsprDay, type WsprSide } from './wspr';
 export { XRS_BUCKETS, XRS_REDUCTION, checkXrsHour, listXrsHour, minuteMeans, readXrsFile, readXrsHour, xrsBucketUrl, xrsFileName, xrsPrefix, type XrsFile, type XrsFileHeld, type XrsHour, type XrsReading } from './goes-xrs';
 export type { NavWarning, TextShape, WarningCategory } from './nav-warnings';

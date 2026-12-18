@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { BFS_WFS, DK_BUCKET, HotspotReducer, MILITARY_RULE, RAIN_REDUCTION, REPO_ROOT, RW_BASE, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkOdlDay, checkRainDay, checkShipDay, checkWsprDay, checkXrsHour, fetchContext, readXrsHour, WSPR_COUNTING, WSPR_DB, XRS_REDUCTION, xrsBucketUrl, loadSample, militaryNear, odlDayNear, parseGdeltRows, rainDayNear, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type OdlDay, type OdlStation, type RainDay, type RfiDay, type ShipDay, type WsprDay, type XrsHour } from '@tesserae/sources';
+import { BFS_WFS, BLUESKY_COUNTING, DK_BUCKET, JETSTREAM, checkBlueskyDay, newestBlueskySlot, type BlueskyDay, HotspotReducer, MILITARY_RULE, RAIN_REDUCTION, REPO_ROOT, RW_BASE, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkOdlDay, checkRainDay, checkShipDay, checkWsprDay, checkXrsHour, fetchContext, readXrsHour, WSPR_COUNTING, WSPR_DB, XRS_REDUCTION, xrsBucketUrl, loadSample, militaryNear, odlDayNear, parseGdeltRows, rainDayNear, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type OdlDay, type OdlStation, type RainDay, type RfiDay, type ShipDay, type WsprDay, type XrsHour } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -132,6 +132,14 @@ interface RadiationInput {
  * the hours given, reduced to 1-minute means. Each day's request and each
  * file's size and SHA-256 are kept.
  */
+/** Bluesky's counts round a moment, read from the public stream while it still reached back that far (36 hours). */
+interface PostsInput {
+  /** The days of counts, as the source keeps them, gzip JSON. */
+  file: string;
+  /** The moment read round: from two hours before to half an hour after. */
+  at: string;
+}
+
 interface FadeInput {
   /** WSPR's days and GOES's hours, gzip JSON. */
   file: string;
@@ -183,6 +191,7 @@ export interface ReplaySpec {
   ships?: ShipsInput;
   radiation?: RadiationInput;
   fade?: FadeInput;
+  posts?: PostsInput;
   /** Read the sanctions lists bundled with Tesserae: lists as they stand now, with their own dates. */
   sanctions?: boolean;
   news: NewsInput | null;
@@ -519,6 +528,19 @@ async function captureFade(dir: string, a: FadeInput, gateway: EgressGateway, lo
   ];
 }
 
+/** Read Bluesky's stream round the moment, as the collector does round a strong earthquake, and keep the counts. */
+async function capturePosts(dir: string, a: PostsInput, title: string, gateway: EgressGateway, log: (s: string) => void): Promise<Captured[]> {
+  const b = need('bluesky');
+  const ctx = fetchContext(gateway, b, new Date(), { focus: new Set(), moments: [{ time: a.at, label: title }] });
+  const got = await b.endpoints.find((e) => e.name === 'counts')!.assemble!(ctx);
+  const days = b.parse('counts', got.body, { obtainedAt: new Date(), lastModified: null }).records as BlueskyDay[];
+  if (!days.length) throw new Error(`Bluesky’s stream no longer reaches back to ${a.at}: it keeps 36 hours`);
+  const body = gzipSync(Buffer.from(JSON.stringify({ days })));
+  writeFileSync(join(dir, a.file), body);
+  log(`  ✓ ${a.file}: ${got.notes ?? ''}`);
+  return [{ file: a.file, url: JETSTREAM, bytes: body.length, sha256: sha256(body), obtainedAt: new Date().toISOString() }];
+}
+
 /** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
 export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
   const spec = readSpec(id);
@@ -554,6 +576,7 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
   if (spec.ships) captured.push(...(await captureShips(dir, spec.ships, gateway, log)));
   if (spec.radiation) captured.push(...(await captureRadiation(dir, spec.radiation, gateway, log)));
   if (spec.fade) captured.push(...(await captureFade(dir, spec.fade, gateway, log)));
+  if (spec.posts) captured.push(...(await capturePosts(dir, spec.posts, spec.title, gateway, log)));
   const news = spec.news;
   if (news) {
     const files: NewsFile[] = [];
@@ -803,6 +826,32 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     });
   }
 
+  const pd = spec.posts;
+  let postData: { days: BlueskyDay[]; at: string } | null = null;
+  if (pd) {
+    const got = cap.files.find((f) => f.file === pd.file);
+    const kept = JSON.parse(gunzipSync(checked(pd.file)).toString('utf8')) as { days: BlueskyDay[] };
+    for (const d of kept.days) {
+      if (d.counting.version !== BLUESKY_COUNTING.version) throw new Error(`${id}/${pd.file}: ${d.day} was counted by version ${d.counting.version}, this reader is version ${BLUESKY_COUNTING.version}`);
+      checkBlueskyDay(d);
+    }
+    const at = got?.obtainedAt ?? cap.capturedAt;
+    postData = { days: kept.days, at };
+    const b = need('bluesky');
+    const newest = kept.days.map(newestBlueskySlot).filter((x): x is string => !!x).sort().at(-1) ?? null;
+    sources.set('bluesky', info(b, newest, at));
+    const reads = kept.days.flatMap((d) => d.reads);
+    const posts = reads.reduce((t, r) => t + r.posts, 0);
+    const old = reads.reduce((t, r) => t + r.old, 0);
+    const slots = kept.days.reduce((t, d) => t + d.totals.slots, 0);
+    provenance.push({
+      sourceId: 'bluesky',
+      sourceName: b.manifest.name,
+      text: `${n(slots)} five-minute slots of Bluesky’s public stream, ${reads[0]!.from.slice(0, 16).replace('T', ' ')} to ${reads.at(-1)!.to.slice(11, 16)} UTC, read ${at.slice(0, 16).replace('T', ' ')} UTC while the stream still reached back that far: ${n(posts)} new posts (${n(old)} old ones imported from elsewhere passed over), counted per slot and declared language, with the accounts using a word for an earthquake counted once per slot. No post, text or account is kept`,
+      url: b.manifest.homepage,
+    });
+  }
+
   const sanctionStates: { sourceId: string; endpoint: string; records: unknown[]; dataTime: string | null; obtainedAt: string }[] = [];
   if (spec.sanctions) {
     for (const x of SANCTION_SAMPLES) {
@@ -864,6 +913,7 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     const last = fadeData.xrs.at(-1)!;
     reader.setEndpoint('goes-xrs', 'hour', { records: fadeData.xrs, mode: 'sample', dataTime: new Date(Date.parse(last.hour) + 3_600_000).toISOString(), obtainedAt: fadeData.at, stale: false });
   }
+  if (postData) reader.setDays('bluesky', 'counts', postData.days, { mode: 'sample', obtainedAt: postData.at });
   for (const x of sanctionStates) reader.setEndpoint(x.sourceId, x.endpoint, { records: x.records, mode: 'sample', dataTime: x.dataTime, obtainedAt: x.obtainedAt, stale: false });
   return { reader, provenance };
 }

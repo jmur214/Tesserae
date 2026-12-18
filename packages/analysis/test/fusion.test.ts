@@ -155,7 +155,7 @@ describe('strong-earthquake rule', () => {
   it('makes no finding from a quake and its own GDACS alert', () => {
     const out = quakeRule(fusionData({ items: [quake, alert] }));
     expect(out.findings).toHaveLength(0);
-    expect(out.examined[0]!.without[0]!.reasons).toEqual(['Its GDACS alert is computed from the same seismic reading, so it is shown and not counted.', 'No internet outage data is held.']);
+    expect(out.examined[0]!.without[0]!.reasons).toEqual(['Its GDACS alert is computed from the same seismic reading, so it is shown and not counted.', 'No internet outage data is held.', 'No Bluesky post counts are held.']);
   });
 
   it('counts an outage nearby in the 12 hours after, and shows the alert without counting it', () => {

@@ -4,12 +4,14 @@
  *   list                         every source, its status and its samples
  *   samples                      every stored sample and what it holds
  *   capture <source|all> [endpoint] [--scope bundled|local] [--skip a,b] [--keep-previous] [--keep-history <n>]
- *           [--keep-raw <dir>] [--day YYYY-MM-DD]
+ *           [--keep-raw <dir>] [--day YYYY-MM-DD] [--at <time>]
  *                                fetch live and store as a sample; with --keep-previous the
  *                                sample it replaces moves to history/ (one is kept, or n with
  *                                --keep-history); --keep-raw also writes the responses an
  *                                assembled endpoint read, for fixtures; --day reads an earlier
- *                                day, for an endpoint that reads one day
+ *                                day, for an endpoint that reads one day; --at (ISO, may be
+ *                                repeated) reads Bluesky round that moment, as round a strong
+ *                                earthquake, if it is within the last 36 hours
  *   import <source> <endpoint> <file> --url <url> [--headers <curl -D file>]
  *          [--route direct|mirror|intermediary] [--scope bundled|local]
  *                                store a response captured some other way
@@ -26,6 +28,7 @@ import { parseArgs } from 'node:util';
 import {
   type CaptureMeta,
   type CveInterest,
+  type PostMoment,
   EgressError,
   SHAPE_FIXTURES_DIR,
   SOURCES,
@@ -50,7 +53,7 @@ import {
 } from '@tesserae/sources';
 import { cidrRange, extractCveIds, intToIpv4 } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
-import { buildVulnIndex, conjunctionObjectsWanted, recordsWanted } from '@tesserae/analysis';
+import { buildVulnIndex, conjunctionObjectsWanted, postMomentsWanted, recordsWanted } from '@tesserae/analysis';
 import { ingestSamples } from './collector';
 import { loadDotEnv } from './config';
 import { memoryStores } from './db';
@@ -84,6 +87,7 @@ const { positionals, values } = parseArgs({
     day: { type: 'string' },
     'keep-raw': { type: 'string' },
     refill: { type: 'boolean' },
+    at: { type: 'string', multiple: true },
   },
 });
 
@@ -117,6 +121,16 @@ function pastDay(): string | undefined {
   if (values.day === undefined) return undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.day) || Number.isNaN(Date.parse(`${values.day}T00:00:00Z`))) throw new Error('--day must be a UTC day, YYYY-MM-DD');
   return values.day;
+}
+
+/** --at: moments to read Bluesky round, in place of the strong earthquakes held. */
+function momentsAsked(): PostMoment[] | undefined {
+  if (!values.at?.length) return undefined;
+  return values.at.map((v) => {
+    if (Number.isNaN(Date.parse(v))) throw new Error('--at must be a time, ISO 8601');
+    const time = new Date(v).toISOString();
+    return { time, label: `the moment asked for (${time.slice(0, 16)} UTC)` };
+  });
 }
 
 const pad = (s: string, n: number) => (s.length >= n ? s : s + ' '.repeat(n - s.length));
@@ -190,7 +204,7 @@ function interestFromSamples(): CveInterest {
   const repos = reposFor(stores);
   ingestSamples(repos, SOURCES);
   const r = new StoreReader(repos, SOURCES, null, new Date(), true);
-  wanted = { focus: recordsWanted(buildVulnIndex(r), PINNED_IDS), objects: conjunctionObjectsWanted(r, new Set()) };
+  wanted = { focus: recordsWanted(buildVulnIndex(r), PINNED_IDS), objects: conjunctionObjectsWanted(r, new Set()), moments: momentsAsked() ?? postMomentsWanted(r, new Date()) };
   stores.close();
   return wanted;
 }

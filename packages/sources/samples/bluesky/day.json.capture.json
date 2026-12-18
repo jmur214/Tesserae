@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "bluesky",
+  "endpoint": "counts",
+  "url": "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents",
+  "capturedAt": "2026-12-18T18:59:50.401Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "day.json",
+  "storedEncoding": "identity",
+  "sha256": "177241f8cd809e809ae69540828a6ff2b57f0b8d90bacfb187799445c54a8868",
+  "bytes": 84342,
+  "truncation": null,
+  "dataTime": "2026-12-18T13:20:00.000Z",
+  "notes": "round the moment asked for (2026-12-18T12:54 UTC): 337,390 new posts from 2026-12-18T10:50 to 13:20 UTC, 189,212 old ones passed over, 532 million characters received. Counts only were kept (counting 1)."
+}

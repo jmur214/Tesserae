@@ -193,6 +193,7 @@ export async function collectLive(
   let url: string | null = null;
   try {
     const ctx = fetchContext(gateway, source, now(), interest);
+    if (endpoint.byDay) ctx.heldDay = (day) => stores.intel.dayRecord(id, endpoint.name, day);
     if (endpoint.assemble) {
       // Several requests make one body; each went through the gateway.
       const a = await endpoint.assemble(ctx);

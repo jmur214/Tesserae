@@ -1,0 +1,28 @@
+{
+ "id": "quake-hokkaido-2026",
+ "title": "The magnitude 7.1 earthquake east of Hokkaido",
+ "summary": "A magnitude 7.1 earthquake struck 80 km deep east of Hokkaido, Japan, at 12:54 UTC (21:54 in Japan) on 18 December 2026. USGS’s PAGER estimate was yellow, and a tsunami was possible. People in Japan should write about it within minutes, in Japanese, far above the usual level, and the rule should find posts about it as a second kind of evidence.",
+ "reference": {
+  "label": "USGS event us7000u727",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727"
+ },
+ "time": "2026-12-18T12:54:45.853Z",
+ "place": "East of Hokkaido, Japan",
+ "control": false,
+ "expected": ["signatures", "social"],
+ "rule": "strong-earthquake",
+ "inputs": [
+  {
+   "sourceId": "usgs-earthquakes",
+   "endpoint": "m45-week",
+   "file": "usgs-quakes.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=4.5&starttime=2026-12-17T12:54:45&endtime=2026-12-18T18:54:45&latitude=44.0264&longitude=147.6085&maxradiuskm=300",
+   "covers": "earthquakes of magnitude 4.5 and above within 300 km, from 12:54 UTC on 17 Dec to 18:54 UTC on 18 Dec 2026"
+  }
+ ],
+ "posts": {
+  "file": "bluesky-counts.json.gz",
+  "at": "2026-12-18T12:54:45.853Z"
+ },
+ "news": null
+}

@@ -5,7 +5,7 @@
  * where a rule asks, not loaded whole.
  */
 import type { ApiBasis, EvidenceKind } from '@tesserae/core';
-import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, odlStationPage, type WsprDay, type XrsHour, type HotspotDay, type OdlStation, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
+import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, odlStationPage, type BlueskyDay, type WsprDay, type XrsHour, type HotspotDay, type OdlStation, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
 import { cellToLatLng } from 'h3-js';
 import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
@@ -17,6 +17,7 @@ import { RadarHistory, type RadarGroup } from './radar';
 import { SHIP_STOP, ShipHistory, type ShipDayRecord, type StopAnchor } from './ships';
 import { RadiationHistory, type OdlDayRecord, type RadiationScan, type RainDayRecord, type RaisedGroup } from './radiation';
 import { cutToTenth, flaresIn, highestFlux, subsolar, WsprHistory, type Flare, type FluxMinute } from './propagation';
+import { PostHistory } from './social';
 
 interface Base {
   /** Stable: the stored event's ID, or one made for a measurement. */
@@ -173,6 +174,8 @@ export interface FusionData {
     flux: { sourceId: string; from: string; to: string; satellite: number | null; minutes: number; highest: FluxMinute | null } | null;
     flares: number;
   } | null;
+  /** Bluesky's post counts held, read round strong earthquakes. */
+  posts?: PostHistory | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -673,6 +676,11 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     propagation = { wspr, flux: { sourceId: flux.sourceId, from: times[0]!, to: times.at(-1)!, satellite: flux.satellite, minutes: flux.points.length, highest: highestFlux(flux.points) }, flares: flares.length };
   } else if (wspr) propagation = { wspr, flux: null, flares: 0 };
 
+  // Posts round strong earthquakes: Bluesky's counts, by language.
+  const postDays = r.days?.<BlueskyDay>('bluesky', 'counts') ?? [];
+  const posts = postDays.length ? new PostHistory(postDays.map((d) => d.record())) : null;
+  if (posts?.days.length) base('bluesky');
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -688,6 +696,7 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     sanctions,
     radiation,
     propagation,
+    posts,
     seismicSpan,
     conflictSpan,
     measuredDays,

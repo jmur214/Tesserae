@@ -52,6 +52,7 @@ export function fetchContext(
       return { status: r.status, headers: r.headers, body: r.body };
     },
     fetchText: async (url) => new TextDecoder().decode(await fetchBytes(url)),
+    readSocket: (url, onMessage, opts) => gateway.socket(source.manifest.id, url, onMessage, opts),
     streamBytes: async (url) => {
       const r = await gateway.stream(source.manifest.id, url);
       const lm = r.headers['last-modified'];

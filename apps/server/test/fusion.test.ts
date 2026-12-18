@@ -187,7 +187,9 @@ describe('findings from the bundled samples', () => {
     expect(out.notes.filter((t) => t.includes('WSPR'))).toEqual([
       'Short-wave radio reports (WSPR) are counted for 16 days (3 Dec 2026 to 18 Dec 2026), to 18 Dec 2026 17:00 UTC. A flare can be judged from 8 Dec 2026: each slot needs 5 of the 7 days before. X-ray flux from GOES-18 is held from 11 Dec 2026 17:28 UTC to 18 Dec 2026 17:25 UTC.',
     ]);
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1', 'radiation v1', 'shortwave-fade v1']);
+    // Posts round strong earthquakes: the bundled counts round the magnitude 7.1 east of Hokkaido.
+    expect(out.notes.filter((t) => t.includes('Bluesky'))).toEqual(['Bluesky’s posts are counted round strong earthquakes in 1 span (18 Dec 2026 10:50 UTC to 13:20 UTC), 30 five-minute slots in all. An earthquake is judged on posts only where they were read round it.']);
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v2', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1', 'radiation v1', 'shortwave-fade v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
     expect(out.bases.filter((b) => b.sourceId === 'bfs-odl' || b.sourceId === 'dwd-rain').map((b) => b.sourceId)).toEqual(['bfs-odl', 'dwd-rain']);
     expect(out.bases.filter((b) => ['swpc', 'goes-xrs', 'wspr'].includes(b.sourceId)).map((b) => b.sourceId)).toEqual(['wspr', 'swpc']);
@@ -227,6 +229,7 @@ describe('replays of documented events and controls', () => {
       ['bandar-abbas-2025', true],
       ['india-pakistan-2025', true],
       ['poland-drones-2025', false],
+      ['quake-hokkaido-2026', true],
       ['control-gannon-2024', true],
       ['control-yipeng3-2024', true],
       ['control-eventin-2025', true],

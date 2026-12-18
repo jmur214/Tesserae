@@ -1,0 +1,883 @@
+{
+"_source": "Unicode CLDR 49.0.0, supplemental/territoryInfo.json (npm cldr-core 49.0.0). Copyright © 1991-2025 Unicode, Inc. Unicode License v3: https://www.unicode.org/license.txt",
+"_rule": "Per country: the most spoken language, and languages with official or de facto official status spoken by at least 10% of the people; base codes, fil written tl.",
+"languages": {
+"AC": [
+"en"
+],
+"AD": [
+"ca"
+],
+"AE": [
+"ar"
+],
+"AF": [
+"fa",
+"ps"
+],
+"AG": [
+"en"
+],
+"AI": [
+"en"
+],
+"AL": [
+"sq"
+],
+"AM": [
+"hy"
+],
+"AO": [
+"pt"
+],
+"AQ": [
+"und"
+],
+"AR": [
+"es"
+],
+"AS": [
+"sm",
+"en"
+],
+"AT": [
+"de"
+],
+"AU": [
+"en"
+],
+"AW": [
+"nl",
+"pap"
+],
+"AX": [
+"sv"
+],
+"AZ": [
+"az"
+],
+"BA": [
+"bs",
+"hr",
+"sr"
+],
+"BB": [
+"en"
+],
+"BD": [
+"bn"
+],
+"BE": [
+"en",
+"nl",
+"fr",
+"de"
+],
+"BF": [
+"mos",
+"fr"
+],
+"BG": [
+"bg"
+],
+"BH": [
+"ar"
+],
+"BI": [
+"rn",
+"fr"
+],
+"BJ": [
+"fr"
+],
+"BL": [
+"fr"
+],
+"BM": [
+"en"
+],
+"BN": [
+"ms"
+],
+"BO": [
+"es",
+"qu",
+"ay"
+],
+"BQ": [
+"pap"
+],
+"BR": [
+"pt"
+],
+"BS": [
+"en"
+],
+"BT": [
+"dz"
+],
+"BV": [
+"no"
+],
+"BW": [
+"en",
+"tn"
+],
+"BY": [
+"ru",
+"be"
+],
+"BZ": [
+"en"
+],
+"CA": [
+"en",
+"fr"
+],
+"CC": [
+"ms",
+"en"
+],
+"CD": [
+"fr"
+],
+"CF": [
+"sg",
+"fr"
+],
+"CG": [
+"fr"
+],
+"CH": [
+"de",
+"gsw",
+"fr",
+"it"
+],
+"CI": [
+"fr"
+],
+"CK": [
+"en"
+],
+"CL": [
+"es"
+],
+"CM": [
+"fr",
+"en"
+],
+"CN": [
+"zh"
+],
+"CO": [
+"es"
+],
+"CP": [
+"und"
+],
+"CQ": [
+"en"
+],
+"CR": [
+"es"
+],
+"CU": [
+"es"
+],
+"CV": [
+"kea",
+"pt"
+],
+"CW": [
+"pap"
+],
+"CX": [
+"en"
+],
+"CY": [
+"el",
+"tr"
+],
+"CZ": [
+"cs"
+],
+"DE": [
+"de"
+],
+"DG": [
+"en"
+],
+"DJ": [
+"fr"
+],
+"DK": [
+"da"
+],
+"DM": [
+"en"
+],
+"DO": [
+"es"
+],
+"DZ": [
+"arq",
+"ar",
+"fr"
+],
+"EA": [
+"es"
+],
+"EC": [
+"es",
+"qu"
+],
+"EE": [
+"et"
+],
+"EG": [
+"ar"
+],
+"EH": [
+"ar"
+],
+"ER": [
+"ti",
+"en"
+],
+"ES": [
+"es"
+],
+"ET": [
+"en",
+"am"
+],
+"FI": [
+"fi",
+"sv"
+],
+"FJ": [
+"en",
+"hif",
+"fj"
+],
+"FK": [
+"en"
+],
+"FM": [
+"en"
+],
+"FO": [
+"fo"
+],
+"FR": [
+"fr"
+],
+"GA": [
+"fr"
+],
+"GB": [
+"en"
+],
+"GD": [
+"en"
+],
+"GE": [
+"ka"
+],
+"GF": [
+"fr"
+],
+"GG": [
+"en"
+],
+"GH": [
+"ak",
+"en"
+],
+"GI": [
+"en"
+],
+"GL": [
+"kl"
+],
+"GM": [
+"en"
+],
+"GN": [
+"fr"
+],
+"GP": [
+"fr"
+],
+"GQ": [
+"es",
+"fr"
+],
+"GR": [
+"el"
+],
+"GS": [
+"en"
+],
+"GT": [
+"es"
+],
+"GU": [
+"en",
+"ch"
+],
+"GW": [
+"pt"
+],
+"GY": [
+"en"
+],
+"HK": [
+"zh",
+"en"
+],
+"HM": [
+"und"
+],
+"HN": [
+"es"
+],
+"HR": [
+"hr"
+],
+"HT": [
+"ht",
+"fr"
+],
+"HU": [
+"hu"
+],
+"IC": [
+"es"
+],
+"ID": [
+"id"
+],
+"IE": [
+"en",
+"ga"
+],
+"IL": [
+"he",
+"ar"
+],
+"IM": [
+"en"
+],
+"IN": [
+"hi",
+"en"
+],
+"IO": [
+"en"
+],
+"IQ": [
+"ar"
+],
+"IR": [
+"fa"
+],
+"IS": [
+"is"
+],
+"IT": [
+"it"
+],
+"JE": [
+"en"
+],
+"JM": [
+"en"
+],
+"JO": [
+"ar"
+],
+"JP": [
+"ja"
+],
+"KE": [
+"sw",
+"en"
+],
+"KG": [
+"ky",
+"ru"
+],
+"KH": [
+"km"
+],
+"KI": [
+"en",
+"gil"
+],
+"KM": [
+"ar",
+"zdj",
+"wni",
+"fr"
+],
+"KN": [
+"en"
+],
+"KP": [
+"ko"
+],
+"KR": [
+"ko"
+],
+"KW": [
+"ar"
+],
+"KY": [
+"en"
+],
+"KZ": [
+"ru",
+"kk"
+],
+"LA": [
+"lo"
+],
+"LB": [
+"apc",
+"ar"
+],
+"LC": [
+"en"
+],
+"LI": [
+"de",
+"gsw"
+],
+"LK": [
+"si",
+"ta"
+],
+"LR": [
+"en"
+],
+"LS": [
+"st",
+"en"
+],
+"LT": [
+"lt"
+],
+"LU": [
+"fr",
+"lb",
+"de"
+],
+"LV": [
+"lv"
+],
+"LY": [
+"ar"
+],
+"MA": [
+"ary",
+"ar",
+"fr"
+],
+"MC": [
+"fr"
+],
+"MD": [
+"ro"
+],
+"ME": [
+"sr"
+],
+"MF": [
+"fr"
+],
+"MG": [
+"mg",
+"fr",
+"en"
+],
+"MH": [
+"en",
+"mh"
+],
+"MK": [
+"mk"
+],
+"ML": [
+"bm",
+"fr"
+],
+"MM": [
+"my"
+],
+"MN": [
+"mn"
+],
+"MO": [
+"zh",
+"yue"
+],
+"MP": [
+"en"
+],
+"MQ": [
+"fr"
+],
+"MR": [
+"mey",
+"ar"
+],
+"MS": [
+"en"
+],
+"MT": [
+"mt",
+"en"
+],
+"MU": [
+"mfe",
+"fr",
+"en"
+],
+"MV": [
+"dv"
+],
+"MW": [
+"en",
+"ny"
+],
+"MX": [
+"es"
+],
+"MY": [
+"ms"
+],
+"MZ": [
+"pt"
+],
+"NA": [
+"af"
+],
+"NC": [
+"fr"
+],
+"NE": [
+"ha",
+"fr"
+],
+"NF": [
+"en"
+],
+"NG": [
+"en",
+"yo"
+],
+"NI": [
+"es"
+],
+"NL": [
+"nl"
+],
+"NO": [
+"nb",
+"no",
+"nn"
+],
+"NP": [
+"ne"
+],
+"NR": [
+"en",
+"na"
+],
+"NU": [
+"en",
+"niu"
+],
+"NZ": [
+"en"
+],
+"OM": [
+"ar"
+],
+"PA": [
+"es"
+],
+"PE": [
+"es",
+"qu"
+],
+"PF": [
+"fr",
+"ty"
+],
+"PG": [
+"tpi",
+"en"
+],
+"PH": [
+"en",
+"tl"
+],
+"PK": [
+"ur",
+"en"
+],
+"PL": [
+"pl"
+],
+"PM": [
+"fr"
+],
+"PN": [
+"en"
+],
+"PR": [
+"es",
+"en"
+],
+"PS": [
+"ar"
+],
+"PT": [
+"pt"
+],
+"PW": [
+"pau"
+],
+"PY": [
+"gn",
+"es"
+],
+"QA": [
+"ar"
+],
+"RE": [
+"fr"
+],
+"RO": [
+"ro"
+],
+"RS": [
+"sr"
+],
+"RU": [
+"ru"
+],
+"RW": [
+"rw",
+"en"
+],
+"SA": [
+"ar"
+],
+"SB": [
+"en"
+],
+"SC": [
+"crs",
+"fr",
+"en"
+],
+"SD": [
+"apd",
+"ar",
+"en"
+],
+"SE": [
+"sv"
+],
+"SG": [
+"en",
+"zh",
+"ms"
+],
+"SH": [
+"en"
+],
+"SI": [
+"sl"
+],
+"SJ": [
+"nb"
+],
+"SK": [
+"sk"
+],
+"SL": [
+"kri",
+"en"
+],
+"SM": [
+"it"
+],
+"SN": [
+"wo",
+"fr"
+],
+"SO": [
+"so",
+"ar"
+],
+"SR": [
+"nl"
+],
+"SS": [
+"ar",
+"en"
+],
+"ST": [
+"pt"
+],
+"SV": [
+"es"
+],
+"SX": [
+"en"
+],
+"SY": [
+"apc",
+"ar"
+],
+"SZ": [
+"en",
+"ss"
+],
+"TA": [
+"en"
+],
+"TC": [
+"en"
+],
+"TD": [
+"ar",
+"fr"
+],
+"TF": [
+"fr"
+],
+"TG": [
+"fr"
+],
+"TH": [
+"th"
+],
+"TJ": [
+"tg"
+],
+"TK": [
+"tkl",
+"en"
+],
+"TL": [
+"pt",
+"tet"
+],
+"TM": [
+"tk"
+],
+"TN": [
+"aeb",
+"ar",
+"fr"
+],
+"TO": [
+"to",
+"en"
+],
+"TR": [
+"tr"
+],
+"TT": [
+"en"
+],
+"TV": [
+"tvl"
+],
+"TW": [
+"zh",
+"nan",
+"hak"
+],
+"TZ": [
+"sw",
+"en"
+],
+"UA": [
+"uk",
+"ru"
+],
+"UG": [
+"sw"
+],
+"UM": [
+"en"
+],
+"US": [
+"en"
+],
+"UY": [
+"es"
+],
+"UZ": [
+"uz"
+],
+"VA": [
+"it"
+],
+"VC": [
+"en"
+],
+"VE": [
+"es"
+],
+"VG": [
+"en"
+],
+"VI": [
+"en"
+],
+"VN": [
+"vi"
+],
+"VU": [
+"bi",
+"en",
+"fr"
+],
+"WF": [
+"fr"
+],
+"WS": [
+"sm"
+],
+"XK": [
+"sq"
+],
+"YE": [
+"ar"
+],
+"YT": [
+"swb",
+"fr"
+],
+"ZA": [
+"en"
+],
+"ZM": [
+"bem",
+"en"
+],
+"ZW": [
+"sn",
+"en",
+"nd"
+]
+}
+}

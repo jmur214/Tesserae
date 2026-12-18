@@ -66,7 +66,7 @@ All are free. None is required: the app is complete without any of them.
 | EUMETSAT account (Data Store) | Meteosat infrared over Europe, Africa, the Middle East and the Indian Ocean. Accept the licences “Meteosat > 1 hr latency & Metop” and, for personal use, “Meteosat < 1 hr latency”; then save the username and password as `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` (a password used nowhere else: it opens the whole account) | M8 |
 | NVD API key | Only if calling the API instead of the mirror | M2 |
 | UCDP token | Only if the API is preferred to the bulk files. Requested by email; allow a week. | M5 |
-| Mastodon token, Bluesky app password | Social monitoring | M8 |
+| Mastodon token | Social monitoring beyond Bluesky (not used) | M8 |
 | VulnCheck community token | Broader exploited list, run time only | M2 |
 | Companies House key | UK company records | M8 |
 
@@ -557,8 +557,8 @@ first Tevel series (ended or re-entered).
 
 | Source | Used for | Access | Sample in repo | Status | Notes and traps |
 |---|---|---|---|---|---|
-| Bluesky Jetstream | Live keyword monitoring, filtered locally | Keyless live stream | Local only | Live (S) | |
-| Bluesky search | Keyword search | Keyless | Local only | Changed (D) | Search moved hosts. The documented public host now refuses it. |
+| Bluesky Jetstream | The "Strong earthquake" fusion rule: how many accounts wrote a word for an earthquake, per five-minute slot and declared language, round each strong earthquake. **Used as `bluesky` since M8 part 13.** | Keyless. A WebSocket at `jetstream.us-east.bsky.network`, new posts only (`collections=app.bsky.feed.post`), read from a time (`cursor`, in microseconds) up to 36 hours back. Nothing is ever sent on it | Yes (counts only, under Bluesky's Terms of Service and Developer Guidelines): the 30 slots round the magnitude 7.1 east of Hokkaido, 10:50 to 13:20 UTC on 18 December 2026, 84 KB | Live (D) | **Counts only: no post, text, account or name is kept. The accounts in a slot are held in memory to count each once, then forgotten.** About 50 new posts a second on 18 December 2026, as plain JSON: the live stream offers no compression. Old posts imported from elsewhere stream past as new: from 18:29 to 18:34 UTC on 18 December 2026, 160,000 of 177,000 came from three accounts and were over 30 days old, so a post counts only if made within 10 minutes of when the stream saw it. With them an hour of stream was about 1 GB, 10 to 25 GB a day if read nonstop, so it is read only round strong earthquakes, from two hours before to half an hour after. A read catches up at about 50 times real time. Replay reaches back 36 hours on the public instances; older needs the archive, which needs a key, so a missed earthquake stays missed. The connection drops every few minutes when reading fast: taken up again from the last sequence number, which comes again and is skipped. A language is the one the app declared, usually the phone's; about one post in nine declares none. Bots post about every catalogued earthquake within a minute, and one account sent over 900 posts in a minute: accounts are counted, not posts. Few write on Bluesky in Indonesian (50 to 140 posts an hour on 17 and 18 December 2026) or Russian (120 to 440). |
+| Bluesky search (`searchPosts`) | Not used | Needs a sign-in for programs since January 2025 | | Changed (D) | Bluesky asks that search be used only for what a person types. A finding links to bsky.app's own search, with the word, language and times, for a person to open. |
 | Mastodon | Hashtag timelines | Depends on the instance; your own token | Local only | Live (D) | Some instances, including infosec.exchange, now require a token. |
 | Telegram public previews | Manual, opt-in viewing only | | | Restricted (S) | Terms prohibit automated reading and aggregation. |
 | Reddit | Not used | | | Dead (S) | Public API closes March 2027. |

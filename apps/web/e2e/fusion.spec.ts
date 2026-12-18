@@ -41,7 +41,7 @@ test.describe('fusion', () => {
     await expect(examined).toContainText('No flare reached M5 (NOAA’s R2) in the X-ray flux held');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(15);
+    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(16);
     await expect(replays.getByText('Not as expected', { exact: true })).toHaveCount(1);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
@@ -115,6 +115,18 @@ test.describe('fusion', () => {
     await expect(fade).toContainText('Short-wave reports on sunlit paths fell to 8% of their usual level on 3.5 to 10 MHz (12:20 UTC), while reports on dark paths held at 112%');
     await expect(fade).not.toContainText(/callsign/i);
     await shot8(page, 'fusion-fade-replay', info.project.name);
+    await page.keyboard.press('Escape');
+
+    // Posts about an earthquake: Japanese accounts on Bluesky within minutes of the magnitude 7.1 east of Hokkaido. Counts only.
+    const hokkaido = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /The magnitude 7.1 earthquake east of Hokkaido/ }) });
+    await expect(hokkaido).toContainText('As expected');
+    await hokkaido.getByRole('button', { name: /Corroborated \(2 kinds\)/ }).click();
+    const quake = page.getByRole('dialog');
+    await expect(quake).toContainText('Earthquake, East of Hokkaido, Japan, and posts about it');
+    await expect(quake).toContainText('Posts in Japanese on Bluesky using a word for an earthquake: 786 accounts in the five minutes to 13:05 UTC, where about 3 would be usual');
+    await expect(quake).toContainText('Counts only: no post or account is kept.');
+    await expect(quake).not.toContainText(/did:|\.bsky\.social/);
+    await shot8(page, 'fusion-quake-replay', info.project.name);
     await page.keyboard.press('Escape');
 
     await ship.getByRole('button', { name: 'Open the finding' }).click();

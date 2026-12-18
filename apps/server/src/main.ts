@@ -3,7 +3,7 @@
  *
  *   TESSERAE_OFFLINE=1 (or --offline)   never contact any source
  */
-import { buildVulnIndex, conjunctionObjectsWanted, recordsWanted } from '@tesserae/analysis';
+import { buildVulnIndex, conjunctionObjectsWanted, postMomentsWanted, recordsWanted } from '@tesserae/analysis';
 import { PINNED_IDS, SOURCES, useSecretKeeper } from '@tesserae/sources';
 import { buildApp } from './app';
 import { ingestSamples } from './collector';
@@ -29,13 +29,15 @@ console.log(`Samples: ${report.ingested} loaded, ${report.skipped} already curre
 for (const f of report.failed) console.log(`  ${f.sourceId}/${f.endpoint}: ${f.error}`);
 
 const gateway = config.offline ? null : createGateway();
-// Per-record endpoints fetch what the urgency tiers and the close-approach list say is worth a request each.
+// Per-record endpoints fetch what the urgency tiers and the close-approach list say is worth a request each;
+// Bluesky is read round the strong earthquakes of the last 36 hours.
 const interest = () => {
   const r = new StoreReader(repos, SOURCES, gateway, new Date(), config.offline);
   return {
     focus: recordsWanted(buildVulnIndex(r), PINNED_IDS),
     objects: conjunctionObjectsWanted(r, repos.user.watchedIds()),
     areas: repos.user.gnssAreas().areas,
+    moments: postMomentsWanted(r, new Date()),
   };
 };
 const scheduler = gateway ? new Scheduler(gateway, repos, SOURCES, { log: (m) => console.log(m), interest }) : null;

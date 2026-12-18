@@ -1,0 +1,19 @@
+{
+ "capturedAt": "2026-12-18T19:05:26.661Z",
+ "files": [
+  {
+   "file": "usgs-quakes.geojson",
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=4.5&starttime=2026-12-17T12:54:45&endtime=2026-12-18T18:54:45&latitude=44.0264&longitude=147.6085&maxradiuskm=300",
+   "bytes": 1209,
+   "sha256": "7624fa486047288fcef5095401b72a89e198296d164bd6148649e477c7220be9",
+   "obtainedAt": "2026-12-18T19:04:56.730Z"
+  },
+  {
+   "file": "bluesky-counts.json.gz",
+   "url": "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents",
+   "bytes": 3650,
+   "sha256": "688875a702eb3d46578fae5769d0256167b73bd27d320bf0eb663282f4f5e9e9",
+   "obtainedAt": "2026-12-18T19:05:26.661Z"
+  }
+ ]
+}

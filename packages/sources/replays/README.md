@@ -21,6 +21,7 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
 | `control-yipeng3-2024` | The bulk carrier Yi Peng 3 at anchor in the Kattegat on 19 November 2024, after the Baltic cable cuts | ship-stop | no finding: the stop starts the rule, and no list held names the ship |
 | `control-emsland-2026` | Rain over the Emsland and Münsterland, morning of 17 December 2026: stations from Gronau to Lingen and Bielefeld up to 1.54 times their usual level | radiation | no finding, and nothing to start from: all 70 station-hours at 1.3 times usual or more had rain within 30 km in the hour or the 6 before |
 | `control-neuschonau-2026` | Rain at Neuschönau in the Bavarian Forest, 10 December 2026: the station at 1.33 times its usual level for two hours running, with up to 5 mm an hour over it | radiation | no finding, and nothing to start from: without the rain check those two hours would start the rule; all 7 station-hours at 1.3 times usual or more within 50 km had rain within 30 km |
+| `quake-hokkaido-2026` | The magnitude 7.1 earthquake east of Hokkaido, 12:54 UTC on 18 December 2026 (USGS PAGER yellow) | strong-earthquake | a finding counting a seismic signature and social media: 786 accounts wrote a word for an earthquake in Japanese on Bluesky in the five minutes to 13:05 UTC, where about 3 would be usual |
 | `fade-x9-2024` | The X9.0 flare of 3 October 2024, peaking at 12:18 UTC, the strongest of the solar cycle | shortwave-fade | a finding counting an X-ray signature and signals: on 3.5 to 10 MHz, short-wave reports on sunlit paths fell to 8% of usual at 12:20 UTC while those on dark paths held |
 | `control-gannon-2024` | An X5.8 flare at 01:23 UTC on 11 May 2024, during the G5 storm | shortwave-fade | no finding: the flare starts the rule, but reports on dark paths fell to 17% of usual too, so the storm can't be told from the flare |
 
@@ -88,6 +89,14 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   `fade-files.json` records each day's reports and the size and SHA-256 of
   wspr.live's answer, and each hour's files and minutes. The size and
   SHA-256 of every GOES file read are inside `fade.json.gz`.
+- Posts likewise: Bluesky's stream carries every new public post, about 50
+  a second, so the two and a half hours round the earthquake are read as
+  the collector reads them and kept as counts only, per five-minute slot
+  and declared language, in `bluesky-counts.json.gz`, which records the
+  span read, the new posts counted and the old ones passed over. No post,
+  text or account is kept. The stream reaches back only 36 hours, so such
+  a replay must be captured within 36 hours of its event and cannot be
+  captured again later.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
 - `look/` (Beirut, Shahid Rajaee, Toropets): Sentinel-2 before and after

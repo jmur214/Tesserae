@@ -2844,6 +2844,101 @@ of the rule "Shortwave fade", with these results and corrections.
   ionosondes (GIRO's terms). Next M8 modules: social and financial, each
   needing a host allowed.
 
+**Social: design (2026-12-18)**
+
+You left the order to me. Social came next. One host was allowed on 18
+December: `jetstream.us-east.bsky.network`.
+
+- **Which network.** Bluesky publishes every public post as it is made,
+  through a stream anyone may read without signing in (Jetstream), and lets
+  a reader start up to 36 hours back. Its search refuses programs that are
+  not signed in (since January 2025), and Bluesky asks that search be used
+  only for what a person types, so search is not used. Mastodon has no
+  single stream, and some servers need a token. Telegram's terms forbid
+  automated reading.
+- **What it can corroborate.** People write within minutes when they feel
+  an earthquake. That is a second kind of evidence beside the seismic
+  reading, from people, not instruments. Measured on 18 December 2026 round
+  the magnitude 7.1 east of Hokkaido (12:54:45 UTC): accounts writing a
+  word for an earthquake in Japanese ran at 0 to 6 per five minutes for two
+  hours (one slot of 16), then 11 in the five minutes it struck in, 744 and
+  786 in the next two, 293 after. English rose from about 3 to 20 or 30.
+  Japanese posts of any kind rose from about 2,100 to 3,458 per five
+  minutes.
+- **The traps.** Old posts imported from elsewhere stream past as new: from
+  18:29 to 18:34 UTC that day, 160,000 of 177,000 came from three accounts
+  and were written over 30 days before. A post counts only if made within
+  10 minutes of when the stream saw it. With them, an hour of stream is
+  about 1 GB: 10 to 25 GB a day if read nonstop. A spam account sent about
+  900 posts a minute with earthquake words: so accounts are counted, not
+  posts. Bots post about every catalogued earthquake. The live stream
+  offers no compression, and the connection drops every few minutes when
+  reading fast. Few write in Indonesian: the magnitude 5.9 near Ende
+  brought no post with "gempa" at all.
+- **What is kept.** Counts only, per five-minute slot (by the time the
+  stream saw the post): new posts in all, posts in each declared language,
+  and for each language the posts using a word for an earthquake and the
+  accounts that sent them, each account once per slot. The accounts are
+  held in memory while a slot is read and then forgotten: no post, text,
+  account or name is stored, so there is nothing for anyone to ask to have
+  deleted.
+- **When it is read.** Only round strong earthquakes, from two hours
+  before (the usual level) to half an hour after, and only those of the
+  last 36 hours. A read catches up at about 50 times real time: two and a
+  half hours of stream in about a minute. An earthquake older than 36 hours
+  when first seen stays unread.
+- **Which languages.** Unicode CLDR's figures for each country: the most
+  spoken language, and official ones spoken by at least 10%. Reduced by
+  `scripts/languages.py` to a 5 KB table. The countries are those with land
+  within reach of the shaking: 100 km at magnitude 5, twice as far for each
+  magnitude more, at most 1,000 km.
+- **The rule "Strong earthquake", version 2.** Posts count as a second
+  kind (social) when, in the slot it struck in or the two after, at least
+  10 accounts used a word for an earthquake in a language spoken near it,
+  and five times the usual share of posts in that language. The usual
+  share is from the two hours before, with the two busiest slots set aside.
+  Not counted: a rise already under way in the slot before (it was about
+  something earlier). A language with fewer than 1,000 posts in the two
+  hours before says nothing by silence. The finding links to Bluesky's own
+  search for the word, language and times, for a person to read.
+
+**Built, part 13 (2026-12-18): social.** As designed above.
+
+- **The source `bluesky`.** The egress gateway gains WebSockets, with the
+  same host checks and budget as requests; nothing is ever sent on one. The
+  collector reads round the strong earthquakes of the last 36 hours in the
+  catalogue held, every five minutes, only the slots not yet held. The
+  capture tool takes `--at <time>` to read round a moment by hand. Days are
+  kept 16 days.
+- **The sample and the replay.** Both are the 30 slots round the magnitude
+  7.1 east of Hokkaido, 10:50 to 13:20 UTC on 18 December 2026: 337,390
+  new posts counted, 189,212 old ones passed over, 532 million characters
+  received. `quake-hokkaido-2026` passes: 786 accounts in Japanese in the
+  five minutes to 13:05 UTC, where about 3 would be usual. Russian, also
+  spoken within reach, had 869 posts in the two hours before: too few.
+- **Tested on all 19 earthquakes** of magnitude 4.5 and above from 08:18
+  UTC on 17 December to 18:03 UTC on 18 December 2026, read round each as
+  if it were strong (27 hours of stream in 8.5 minutes): a rise only after
+  the magnitude 7.1. Nine had no land within reach, six were in languages
+  with too few posts (Indonesian, Russian), and in three posts did not rise
+  (English near the Solomon Islands and Papua New Guinea, Spanish near
+  Chile). Papua New Guinea's came half an hour after Hokkaido's, with
+  English posts still raised; the usual level, from the two hours before,
+  held them below the line. The counts are kept as a test fixture.
+- **One correction.** A read reported posts from slots it read only in
+  part and then dropped; it now reports only the posts it kept.
+- **Tested:** the words (and words inside other words), declared
+  languages, counting each account once per slot, dropping partial slots,
+  midnight, laying a read over a day held, the day's checks, a read taken
+  up again after a drop, a start the server moved up, the spans wanted, the
+  gateway's WebSocket (stop, close, never opened, host refused), the
+  sample; the judge on the real counts (a rise, already risen, too few, no
+  rise, read in part), the rule through fusion with its reasons; the 19
+  earthquakes; the replay; the browser.
+- **Not yet:** other networks (Mastodon needs a token per server);
+  anything but earthquakes; a view of the counts of its own. Next M8
+  module: financial (`api.gleif.org` allowed on 18 December).
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**
