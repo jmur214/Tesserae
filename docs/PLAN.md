@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-17): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared with Meteosat, Sentinel-2 looks and your own receiver built; cloud at a finding's place next); then M7 and M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-17): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared with Meteosat, Sentinel-2 looks and your own receiver built; cloud at a finding's place next; EUMETSAT now signs in by itself, 2026-12-18); then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -2246,10 +2246,39 @@ refresh token in the environment settings and both licences active.
   gap is now only the polar regions. Without the EUMETSAT account, the
   screen names Europe, Africa, the Middle East and Central Asia as unseen
   and says what is needed.
-- Not yet: the "Connect EUMETSAT" step on your own computer (set
-  `EUMETSAT_REFRESH_TOKEN` once instead), scans every 15 minutes for the
-  under-an-hour licence, and MTG.
+- Not yet: scans every 15 minutes for the under-an-hour licence, and MTG.
+  (The "Connect EUMETSAT" step is no longer needed: see the next entry.)
 - Next: step (5), cloud at a finding's place.
+
+**Signing in by itself (2026-12-18).** You asked not to keep saving new
+tokens. A token saved in the environment works for one session only: its
+first renewal replaces it, and the new one is kept in `user.db`, which a
+new cloud session does not have. The one used on 2026-12-17 was refused
+the next time (HTTP 401).
+
+- **Now with username and password**, saved once in the environment
+  settings as `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD`. The app signs
+  in through EUMETSAT's own login page, the way EUMETSAT's own download
+  tool (EUMDAC 4) does: it opens the login page, fills in the form, follows
+  the redirects on `user.eumetsat.int` until one carries a one-time code,
+  and swaps the code for tokens. About six requests, at most once per
+  session; in between, the kept refresh token is used.
+- **The password goes only to the login form on `user.eumetsat.int`.** Any
+  step that leads elsewhere stops the sign-in. The password appears in no
+  error, log or record. A refused password is not sent again until it
+  changes, so the app cannot lock the account by retrying every hour.
+- **The trade-off:** the password opens your whole EUMETSAT account, where
+  a token opened only the data. So use a password you use nowhere else.
+- **Checked** against the real login page as far as the form (with no
+  account sent): one redirect, two cookies, a form with its one-time
+  value, exactly as the code expects. The page is kept as a test fixture,
+  its one-time values removed. The steps after the form are tested on a
+  model of EUMETSAT's site; the first real sign-in is in the next session
+  with the account saved.
+- **The gateway** can now carry cookies for one sign-in and hand back a
+  redirect without following it, for this sign-in only.
+- A token in `EUMETSAT_REFRESH_TOKEN` still works, once; with the account
+  saved it is no longer needed and can be removed.
 
 ### M9 · What's mine, analyst summary, public demo
 

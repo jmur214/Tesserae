@@ -91,6 +91,8 @@ export const SourceManifest = z.object({
     kind: z.enum(['none', 'key-optional', 'key-required', 'account']),
     /** Environment variable holding the key, if any. */
     env: z.array(z.string()).default([]),
+    /** Other sets of variables that sign in as well, any one set being enough (a saved token instead of a username and password). */
+    alternatives: z.array(z.array(z.string())).optional(),
     note: z.string().optional(),
   }),
   cadence: z.object({

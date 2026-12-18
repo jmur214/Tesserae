@@ -1,21 +1,26 @@
 /**
  * Meteosat's way in: the sign-in that replaces its refresh token on each
- * renewal, the search for the newest hourly scan (a real answer of the
- * Data Store's open search, test/fixtures/seviri), and the Data Tailor job
- * that cuts a scan to one channel. The network is faked: what EUMETSAT
- * answers is modelled on what it answered on 17 December 2026.
+ * renewal, the sign-in with username and password through EUMETSAT's real
+ * login page (test/fixtures/eumetsat), the search for the newest hourly
+ * scan (a real answer of the Data Store's open search, test/fixtures/seviri),
+ * and the Data Tailor job that cuts a scan to one channel. The network is
+ * faked: what EUMETSAT answers is modelled on what it answered on 17 and
+ * 18 December 2026.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SourceManifest } from '@tesserae/core';
-import { bundleGuard, EUMETSAT_REFRESH_KEPT, EUMETSAT_TOKEN_URL, eumetsatAccess, forgetEumetsatAccess, isHourly, mayShare, newestHourly, productsOf, tailorChannel, TailorFailed, TAILOR_CHAIN } from '../src/catalog/eumetsat';
+import { bundleGuard, EUMETSAT_AUTHORIZE_URL, EUMETSAT_REFRESH_KEPT, EUMETSAT_TOKEN_URL, eumetsatAccess, forgetEumetsatAccess, isHourly, loginForm, mayShare, meteosatIr, newestHourly, productsOf, tailorChannel, TailorFailed, TAILOR_CHAIN } from '../src/catalog/eumetsat';
 import type { IrRecord } from '../src/catalog/geo-ir';
 import { fetchContext } from '../src/framework/capture';
+import { credentialsPresent } from '../src/framework/define';
 import { EgressGateway } from '../src/framework/egress';
 import type { AssembleContext, SecretKeeper } from '../src/framework/types';
 
 const SEARCH = readFileSync(join(__dirname, 'fixtures/seviri/search-hrseviri-20261217.json'), 'utf8');
+const LOGIN_PAGE = readFileSync(join(__dirname, 'fixtures/eumetsat/login-page-20261218.html'), 'utf8');
 const TAILOR = 'https://api.eumetsat.int/epcs/2.0.0';
 
 interface Call {
@@ -96,6 +101,117 @@ describe('the EUMETSAT sign-in', () => {
     const { keeper: _k, ...without } = ctx;
     await expect(eumetsatAccess(without)).rejects.toThrow(/nothing here can keep the new one/);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('signing in with the username and password', () => {
+  const LOGIN = 'https://user.eumetsat.int/cas/login';
+  const CALLBACK = 'https://user.eumetsat.int/cas/oauth2.0/callbackAuthorize';
+  const PASSWORD = 'correct horse battery staple';
+  const ACCOUNT = { EUMETSAT_USERNAME: 'someone', EUMETSAT_PASSWORD: PASSWORD };
+
+  /** EUMETSAT's sign-in site as it behaved on 18 December 2026: authorise, log in, call back, authorise again with the code. */
+  function cas(opts: { offSite?: string; state?: string } = {}) {
+    let asked: URLSearchParams | null = null;
+    const redirect = (location: string, cookies: string[] = []) => new Response(null, { status: 302, headers: [['location', location], ...cookies.map((c): [string, string] => ['set-cookie', c])] });
+    const routes: Record<string, Route> = {
+      [`GET ${EUMETSAT_AUTHORIZE_URL}`]: (c) => {
+        const q = new URL(c.url).searchParams;
+        asked ??= q;
+        if (c.headers.cookie?.includes('TGC=granted')) return redirect(`https://api.eumetsat.int/cli#code=OC-1-one-time&state=${encodeURIComponent(opts.state ?? asked.get('state')!)}`);
+        return redirect(`${LOGIN}?service=${encodeURIComponent(`${CALLBACK}?client_id=api-public-auth-code`)}`, ['sticky-session-route=r1; Path=/cas; Secure; HttpOnly', 'DISSESSIONOauthOidcServerSupport=s1; Path=/cas; SameSite=None; Secure']);
+      },
+      [`GET ${LOGIN}`]: () => new Response(LOGIN_PAGE, { status: 200, headers: [['content-type', 'text/html;charset=UTF-8'], ['set-cookie', 'TGC=""; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/cas']] }),
+      [`POST ${LOGIN}`]: (c) => {
+        const f = new URLSearchParams(c.body);
+        if (f.get('password') !== PASSWORD) return new Response(LOGIN_PAGE, { status: 401 });
+        if (opts.offSite) return redirect(opts.offSite);
+        return redirect(`${CALLBACK}?client_id=api-public-auth-code&ticket=ST-1`, ['TGC=granted; Path=/cas; Secure; HttpOnly']);
+      },
+      [`GET ${CALLBACK}`]: () => redirect(`${EUMETSAT_AUTHORIZE_URL}?${asked}`),
+      [`POST ${EUMETSAT_TOKEN_URL}`]: (c) => {
+        const f = new URLSearchParams(c.body);
+        if (f.get('grant_type') === 'refresh_token') return new Response('{"error":"invalid_grant"}', { status: 400 });
+        const challenge = createHash('sha256').update(f.get('code_verifier') ?? '').digest('base64url');
+        if (f.get('code') !== 'OC-1-one-time' || challenge !== asked?.get('code_challenge') || f.get('redirect_uri') !== 'https://api.eumetsat.int/cli') return new Response('{"error":"invalid_grant"}', { status: 400 });
+        return renewed(7)();
+      },
+    };
+    return routes;
+  }
+
+  it('reads the sign-in form from EUMETSAT’s real login page, and not the Google one beside it', () => {
+    expect(loginForm(LOGIN_PAGE)).toEqual({ action: 'login', hidden: { execution: 'one-time-value-removed', _eventId: 'submit', geolocation: '' } });
+    expect(loginForm('<html><body>Service unavailable</body></html>')).toBeNull();
+  });
+
+  it('logs in as EUMDAC does, carrying the cookies, and keeps the refresh token it is given', async () => {
+    const { ctx, calls, store } = setup(cas(), ACCOUNT);
+    expect(await eumetsatAccess(ctx)).toBe('access-token-number-7');
+    expect(store.get(EUMETSAT_REFRESH_KEPT)).toBe('refresh-token-number-7');
+    expect(calls.map((c) => `${c.method} ${c.url.split('?')[0]}`)).toEqual([`GET ${EUMETSAT_AUTHORIZE_URL}`, `GET ${LOGIN}`, `POST ${LOGIN}`, `GET ${CALLBACK}`, `GET ${EUMETSAT_AUTHORIZE_URL}`, `POST ${EUMETSAT_TOKEN_URL}`]);
+    const q = new URL(calls[0]!.url).searchParams;
+    expect(Object.fromEntries(q)).toMatchObject({ response_type: 'code', client_id: 'api-public-auth-code', redirect_uri: 'https://api.eumetsat.int/cli', scope: 'openid profile email', code_challenge_method: 'S256', response_mode: 'fragment' });
+    // The form goes back with its one-time value and the cookies the site set; the cleared one is not sent.
+    const login = calls[2]!;
+    expect(Object.fromEntries(new URLSearchParams(login.body))).toEqual({ execution: 'one-time-value-removed', _eventId: 'submit', geolocation: '', username: 'someone', password: PASSWORD });
+    expect(login.headers.cookie).toBe('sticky-session-route=r1; DISSESSIONOauthOidcServerSupport=s1');
+    expect(calls[3]!.headers.cookie).toContain('TGC=granted');
+    // The password goes to the login form alone, and only on the sign-in site; the code's address is never fetched.
+    expect(calls.filter((c) => c.body?.includes(encodeURIComponent(PASSWORD).replace(/%20/g, '+'))).map((c) => c.url)).toEqual([LOGIN]);
+    expect(calls.every((c) => new URL(c.url).hostname === 'user.eumetsat.int')).toBe(true);
+    // Held for 8 hours.
+    await eumetsatAccess(ctx);
+    expect(calls).toHaveLength(6);
+  });
+
+  it('tries the kept refresh token first, and logs in only when it is refused', async () => {
+    const works = setup({ [`POST ${EUMETSAT_TOKEN_URL}`]: renewed(8) }, ACCOUNT, 'refresh-token-number-1');
+    expect(await eumetsatAccess(works.ctx)).toBe('access-token-number-8');
+    expect(works.calls).toHaveLength(1);
+    forgetEumetsatAccess();
+    const refused = setup(cas(), ACCOUNT, 'refresh-token-number-1');
+    expect(await eumetsatAccess(refused.ctx)).toBe('access-token-number-7');
+    expect(refused.calls[0]!.body).toContain('grant_type=refresh_token');
+    expect(refused.calls).toHaveLength(7);
+  });
+
+  it('signs in even where nothing can keep a refresh token, since the password needs none spent', async () => {
+    const { ctx, calls } = setup(cas(), { ...ACCOUNT, EUMETSAT_REFRESH_TOKEN: 'refresh-token-number-0' });
+    const { keeper: _k, ...without } = ctx;
+    expect(await eumetsatAccess(without)).toBe('access-token-number-7');
+    expect(calls.some((c) => c.body?.includes('refresh-token-number-0'))).toBe(false);
+  });
+
+  it('says a wrong password is refused, without saying it, and does not send it again', async () => {
+    const { ctx, calls } = setup(cas(), { ...ACCOUNT, EUMETSAT_PASSWORD: 'wrong password' });
+    const err = await eumetsatAccess(ctx).then(
+      () => null,
+      (e: Error) => e,
+    );
+    expect(err?.message).toMatch(/EUMETSAT refused the username and password in EUMETSAT_USERNAME and EUMETSAT_PASSWORD \(HTTP 401\)/);
+    expect(err?.message).not.toMatch(/wrong|someone/);
+    const sent = calls.length;
+    await expect(eumetsatAccess(ctx)).rejects.toThrow(/not sent again until they change/);
+    expect(calls).toHaveLength(sent);
+  });
+
+  it('stops where the login leads off EUMETSAT’s sign-in site, or comes back with another state', async () => {
+    const off = setup(cas({ offSite: 'https://elsewhere.example/collect' }), ACCOUNT);
+    await expect(eumetsatAccess(off.ctx)).rejects.toThrow(/led to elsewhere\.example, off its sign-in site/);
+    expect(off.calls.some((c) => c.url.includes('elsewhere'))).toBe(false);
+    forgetEumetsatAccess();
+    const state = setup(cas({ state: 'not-the-one-sent' }), ACCOUNT);
+    await expect(eumetsatAccess(state.ctx)).rejects.toThrow(/another state/);
+    expect(state.calls.some((c) => c.url === EUMETSAT_TOKEN_URL)).toBe(false);
+  });
+
+  it('counts the source as signed in with the username and password, or with a saved token', () => {
+    const m = meteosatIr.manifest;
+    expect(credentialsPresent(m, ACCOUNT)).toBe(true);
+    expect(credentialsPresent(m, { EUMETSAT_REFRESH_TOKEN: 'refresh-token-number-0' })).toBe(true);
+    expect(credentialsPresent(m, { EUMETSAT_USERNAME: 'someone' })).toBe(false);
+    expect(credentialsPresent(m, {})).toBe(false);
   });
 });
 

@@ -234,8 +234,10 @@ temperature is not air temperature, and that a cold clear surface can read
 like cloud. The newest twelve scans of each satellite play as a loop: six
 hours for GOES and Himawari, twelve for Meteosat.
 
-Meteosat needs your EUMETSAT account (`EUMETSAT_REFRESH_TOKEN`; see
-[.env.example](.env.example)). Only the hourly scan is read, once an hour:
+Meteosat needs your EUMETSAT account (`EUMETSAT_USERNAME` and
+`EUMETSAT_PASSWORD`; see [.env.example](.env.example)). With them the app
+signs in by itself, through EUMETSAT's own login page, as EUMETSAT's own
+download tool does; the password goes nowhere else. Only the hourly scan is read, once an hour:
 it is free to share under CC BY 4.0, while the other three each hour are
 held under a personal licence. EUMETSAT's Data Tailor cuts each scan down to the one
 10.8 µm channel (18 MB of 271 MB, in about a minute), which is stored at

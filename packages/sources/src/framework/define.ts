@@ -48,8 +48,8 @@ export class NotCapturedYet extends Error {
   }
 }
 
-/** True when the source can run: it needs no key, the key is optional, or every key it needs is set. */
+/** True when the source can run: it needs no key, the key is optional, or every key of one of its sets is set. */
 export function credentialsPresent(manifest: SourceManifest, env: NodeJS.ProcessEnv = process.env): boolean {
-  const { kind, env: names } = manifest.auth;
-  return kind === 'none' || kind === 'key-optional' || names.every((k) => !!env[k]);
+  const { kind, env: names, alternatives = [] } = manifest.auth;
+  return kind === 'none' || kind === 'key-optional' || [names, ...alternatives].some((set) => set.every((k) => !!env[k]));
 }

@@ -25,7 +25,7 @@ export { IR_KEEP_IMAGES, IR_REDUCTION, IR_TEXT_KEY, LIMB_ZENITH, checkAgainstSta
 export type { SeviriHeader, SeviriLines } from './catalog/seviri';
 export { SEVIRI_IR108, SEVIRI_IR108_CONVERSION, readSeviriHeader, readSeviriNative, seviriKelvin, seviriSatellitePosition, unpack10 } from './catalog/seviri';
 export type { SeviriProduct } from './catalog/eumetsat';
-export { EUMETSAT_REFRESH_ENV, EUMETSAT_REFRESH_KEPT, EUMETSAT_TOKEN_URL, TAILOR_CHAIN, TailorFailed, bundleGuard, eumetsatAccess, forgetEumetsatAccess, isHourly, mayShare, meteosatCredit, newestHourly, productsOf, tailorChannel } from './catalog/eumetsat';
+export { EUMETSAT_AUTHORIZE_URL, EUMETSAT_PASSWORD_ENV, EUMETSAT_REFRESH_ENV, EUMETSAT_REFRESH_KEPT, EUMETSAT_TOKEN_URL, EUMETSAT_USER_ENV, TAILOR_CHAIN, TailorFailed, bundleGuard, eumetsatAccess, forgetEumetsatAccess, isHourly, loginForm, mayShare, meteosatCredit, newestHourly, productsOf, tailorChannel } from './catalog/eumetsat';
 export { decodePng, encodeGreyPng, encodePng, readPngHeader, samples16, type PngReadOptions } from './formats/png';
 export { CborError, decodeCbor, type CborValue } from './formats/cbor';
 export type { LinePlacer, LineProjection, SatDumpChannel, SatDumpDataset, SatDumpImageProduct } from './receiver/satdump';

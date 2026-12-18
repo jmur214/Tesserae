@@ -13,6 +13,9 @@
  *   anything returned for storage or logging.
  * - A request that sends a body (a sign-in renewal, a processing job) is
  *   never redirected: a server that moves it elsewhere is refused.
+ * - A sign-in that steps through a login page asks for its redirects back
+ *   (each next step is a new request, checked again) and carries its own
+ *   cookies, held in memory for that sign-in only and never returned.
  */
 import { EnvHttpProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici';
 import type { SourceManifest } from '@tesserae/core';
@@ -68,6 +71,45 @@ export interface EgressRequest {
   /** GET unless set. */
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: string;
+  /** 'manual': a redirect is answered back (status and location), not followed, whatever the method. */
+  redirect?: 'manual';
+  /** Cookies for one sign-in: sent to, and taken from, each host it reaches. */
+  cookies?: CookieJar;
+}
+
+/**
+ * The cookies of one sign-in, by host, in memory only. Only name and value
+ * are kept: every cookie here is the host's own, and one cleared by the
+ * server (an empty value, Max-Age=0, or an expiry in the past) is dropped.
+ */
+export class CookieJar {
+  private readonly byHost = new Map<string, Map<string, string>>();
+
+  header(host: string): string | undefined {
+    const jar = this.byHost.get(host.toLowerCase());
+    return jar?.size ? [...jar].map(([k, v]) => `${k}=${v}`).join('; ') : undefined;
+  }
+
+  take(host: string, setCookies: readonly string[]): void {
+    const key = host.toLowerCase();
+    const jar = this.byHost.get(key) ?? new Map<string, string>();
+    for (const line of setCookies) {
+      const [pair = '', ...attrs] = line.split(';');
+      const eq = pair.indexOf('=');
+      if (eq <= 0) continue;
+      const name = pair.slice(0, eq).trim();
+      const value = pair.slice(eq + 1).trim();
+      const cleared = !value || attrs.some((a) => /^\s*max-age\s*=\s*0*\s*$/i.test(a) || (/^\s*expires\s*=/i.test(a) && Date.parse(a.split('=').slice(1).join('=')) < Date.now()));
+      if (cleared) jar.delete(name);
+      else jar.set(name, value);
+    }
+    this.byHost.set(key, jar);
+  }
+
+  /** How many cookies are held for a host (for tests). */
+  count(host: string): number {
+    return this.byHost.get(host.toLowerCase())?.size ?? 0;
+  }
 }
 
 export interface EgressOptions {
@@ -268,6 +310,8 @@ export class EgressGateway {
           return s;
         });
       }
+      const cookie = init.cookies?.header(host);
+      if (cookie) headers.cookie = cookie;
 
       let res: Awaited<ReturnType<typeof undiciFetch>>;
       try {
@@ -282,8 +326,11 @@ export class EgressGateway {
       } catch (err) {
         throw new EgressError('network', `Could not reach ${host}: ${(err as Error).message}`);
       }
+      if (init.cookies) init.cookies.take(host, res.headers.getSetCookie?.() ?? []);
 
       if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        // Asked for: the caller takes the next step itself, as a new request checked like any other.
+        if (init.redirect === 'manual') return { res, host, url: storedCurrent };
         if (method !== 'GET') {
           await res.body?.cancel();
           throw new EgressError('http', `${host} redirected a ${method} request, which is never followed.`, res.status);

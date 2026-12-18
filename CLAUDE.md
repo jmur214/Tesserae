@@ -7,7 +7,7 @@ part done. `README.md` shows what exists. `docs/SOURCES.md` has every
 source and its traps, and `assets/ASSETS.md` every bundled asset and its
 licence.
 
-## Where things stand (2026-12-17)
+## Where things stand (2026-12-18)
 
 - **Done:** M0 to M6. M8, parts 1 to 7: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
@@ -15,15 +15,16 @@ licence.
 - **Next:** step (5) of the imagery design, cloud at a finding's place,
   with the Bandar Abbas and Toropets replays (now inside Meteosat's view).
   The agreed order is M8 before M7 or M9.
-- **EUMETSAT sign-in.** Each renewal replaces the refresh token; the app
-  keeps the new one in `data/user.db`, which a new cloud container does
-  not have. So `EUMETSAT_REFRESH_TOKEN` in the environment settings works
-  for one session only: the first renewal spends it. The one used on
-  2026-12-17 was refused afterwards (HTTP 401). Use it only for live
-  Meteosat work. If renewal is refused, ask the account holder to run
-  `bash ~/eumetsat-login.sh` on their Mac and save the new token in the
-  environment settings. Never ask for the token in chat. Both EUMETSAT
-  licences are active, and `user.eumetsat.int` is an allowed host.
+- **EUMETSAT sign-in.** The app signs in by itself with
+  `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` from the environment
+  settings, through EUMETSAT's login page (added 2026-12-18; first real
+  sign-in still to be seen). Between sign-ins it renews with the refresh
+  token kept in `data/user.db`. A token in `EUMETSAT_REFRESH_TOKEN` works
+  for one session only: its first renewal spends it. If the sign-in is
+  refused, say what the error says and ask the account holder to check
+  the username and password in the environment settings. Never ask for
+  either in chat. Both EUMETSAT licences are active, and
+  `user.eumetsat.int` is an allowed host.
 - **Meteosat licence.** Only hourly scans, and for the repository only
   once over an hour old: the capture tool refuses anything else.
 - **Branch:** all work is on `claude/dazzling-johnson-3r7ydt`, the

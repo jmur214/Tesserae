@@ -1,0 +1,275 @@
+<!DOCTYPE html><html>
+
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" /><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" /><script type="text/javascript" src="/cas/webjars/jquery/3.6.1/jquery.min.js"></script>
+    <title>Login | EUMETSAT - User Portal</title>
+    <link href="css/client.css" rel="stylesheet" /><link href="css/loginView.css" rel="stylesheet" /><link rel="icon" type="image/x-icon" href="images/favicon.png"></head>
+
+<body class="login">
+    <div class="wrapper">
+        <div class="left-wrapper">
+            <div class="login-box">
+                <div class="d-flex justify-content-center flex-column flex-grow-1">
+                    <section id="loginForm"
+                            class="login-section login-form">
+                        <div class="d-flex flex-column justify-content-between m-auto">
+
+        <!-- <div th:if="${delegatedAuthenticationProviderPrimary == null}">
+            <div th:if="${!#strings.isEmpty(#themes.code('cas.hero-banner.file'))}">
+                <p>
+                    <img id="heroimg"
+                         th:title="${#strings.defaultString(#themes.code('cas.theme.name'), 'CAS')}"
+                         th:src="@{${#themes.code('cas.hero-banner.file')}}"/>
+                </p>
+            </div>
+            <div class="service-ui" th:replace="fragments/serviceui :: serviceUI">
+                <a href="fragments/serviceui.html">service ui fragment</a>
+            </div>
+        </div> --><div class="form-wrapper">
+
+            <form method="post" id="fm1" action="login">
+                <div id="login-form-controls">
+                    <div class="header">
+                        <h2>Login</h2>
+                        <!-- <div>
+                            <span style="padding-right: 10px;">
+                                <svg width="10" height="18" viewBox="0 0 10 18" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path fill-rule="evenodd" clip-rule="evenodd"
+                                        d="M9.19194 1.05806C9.43602 1.30214 9.43602 1.69786 9.19194 1.94194L2.13388 9L9.19194 16.0581C9.43602 16.3021 9.43602 16.6979 9.19194 16.9419C8.94786 17.186 8.55214 17.186 8.30806 16.9419L0.808058 9.44194C0.563981 9.19786 0.563981 8.80214 0.808058 8.55806L8.30806 1.05806C8.55214 0.813981 8.94786 0.813981 9.19194 1.05806Z"
+                                        fill="#00205B" />
+                                </svg>
+                            </span>
+                            <a href="">Back to the user portal</a>
+                        </div> --></div>
+                    <div class="divider"></div>
+                <div style="padding-top: 12px;">
+                    To access or update your user profile, extend your data licences or change your service
+                    subscriptions, please
+                    log in.
+                </div>
+                    <!-- <h3 th:unless="${existingSingleSignOnSessionAvailable}" class="text-center">
+                        <i class="mdi mdi-security fas fa-shield-alt"></i>
+                        <span th:utext="#{screen.welcome.instructions}">Enter your Username and Password:</span>
+                    </h3> --><div id="usernameSection" style="padding-top: 56px;">
+                        <label for="username" class="form-label">Username</label>
+                            <input class="mdc-text-field__input form-control" id="username"
+                                   size="25"
+                                   type="text"
+                                   accesskey="u"
+                                   autocapitalize="none"
+                                   placeholder="Your username"
+                                   spellcheck="false"
+                                   autocomplete="username" required name="username" value=""/><!-- <div class="mdc-text-field-helper-line">
+                            <div class="mdc-text-field-helper-text mdc-text-field-helper-text--validation-msg" aria-hidden="true">
+                                <span id="usernameValidationMessage" th:utext="#{username.required}"></span>
+                            </div>
+                        </div> --><script type="text/javascript">
+                            /*<![CDATA[*/
+                            var username = "";
+                            var disabled = false;
+
+                            if (username != null && username !== '') {
+                                $('#username').val(username);
+                                if (disabled) {
+                                    $('#usernameSection').hide();
+                                }
+                            }
+                            /*]]>*/
+                        </script>
+                    </div>
+
+                    <div class="small" style="padding-top: 8px;">
+                        Remember the username is case sensitive.
+                    </div>
+
+                    <div  id="passwordSection" style="padding-top: 32px;">
+                        <div class="mdc-input-group-field mdc-input-group-field-append">
+                            <div class="caps-check">
+                                    <label for="password" class="form-label">Password</label>
+                                    <input class="mdc-text-field__input form-control pwd"
+                                           type="password"
+                                           id="password"
+                                           placeholder="Your password"
+                                           size="25"
+                                           required
+                                           accesskey="p"
+                                           autocomplete="off" name="password" value=""/><!-- <button
+                                            class="reveal-password align-self-end mdc-button mdc-button--unelevated mdc-input-group-append mdc-icon-button btn btn-primary"
+                                            tabindex="-1" type="button">
+                                        <i class="mdi mdi-eye reveal-password-icon fas fa-eye"></i>
+                                        <span class="visually-hidden">Toggle Password</span>
+                                    </button> --><!-- <div class="mdc-text-field-helper-line">
+                                    <div
+                                            class="mdc-text-field-helper-text mdc-text-field-helper-text--validation-msg"
+                                            aria-hidden="true">
+                                        <span id="passwordValidationMessage" th:utext="#{password.required}"></span>
+                                    </div>
+                                </div> --><!-- <div class="mdc-text-field-helper-line caps-warn">
+                                    <div
+                                            class="mdc-text-field-helper-text mdc-text-field-helper-text--persistent mdc-text-field-helper-text--validation-msg text-danger">
+                                        <span th:utext="#{screen.capslock.on}"/>
+                                    </div>
+                                </div> --></div>
+                        </div>
+                    </div>
+
+                    <section class="cas-field form-group">
+                        </section>
+
+
+                    <section class="cas-field">
+
+                        <input type="hidden" name="execution" value="one-time-value-removed"/><input type="hidden" name="_eventId" value="submit"/><input type="hidden" name="geolocation"/></section>
+
+                    <div class="small" style="padding-top: 8px;">
+                        <a href="/password-reset">Forgot your password?</a><br>
+                        <a href="/get-username">Forgot your username?</a>   
+                    </div>
+
+                    <div style="padding-top: 32px;">
+                        <button class="btn btn-primary" 
+                            type="submit"
+                            style="width: 240px;"
+                            name="submit"
+                            accesskey="l">
+                            <span>Log in</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div style="padding-top: 24px;">
+                <div class="no-account">
+                    <div>
+                        Don’t have an account?
+                    </div>
+                    <a href="/register">Register
+                        – Create new account</a>
+                </div>
+            </div>
+
+            <!-- <hr th:if="${loginFormViewable and loginFormEnabled}" class="my-4"/> --><!-- <span th:if="${loginFormViewable and loginFormEnabled}">
+                <span th:remove="tag"
+                      th:if="${'true' == #strings.defaultString(#themes.code('cas.pm-links.enabled'), 'true')}">
+                    <div th:replace="fragments/pmlinks :: pmlinks"/>
+                </span>
+            </span> --><script type="text/javascript">
+                /*<![CDATA[*/
+                var i = "One moment please..."
+                var j = "Login"
+                    /*]]>*/
+                    $(window).on('pageshow', function () {
+                        $(':submit').prop('disabled', false);
+                        $(':submit').attr('value', j);
+                    });
+                $(document).ready(function () {
+                    $("#fm1").submit(function () {
+                        $(":submit").attr("disabled", true);
+                        $(":submit").attr("value", i);
+                        return true;
+                    });
+                });
+            </script>
+        </div>
+
+        <!-- <span th:if="${loginFormViewable and loginFormEnabled}">
+            <div th:replace="fragments/loginsidebar :: loginsidebar"/>
+        </span> --></div>
+                    </section>
+                    <div>
+                        <section id="loginProviders" class="login-section login-providers">
+                            <div>
+            <script type="text/javascript">
+                let providers = [];
+            </script>
+            <div>
+
+                <div class="d-flex justify-content-center"
+                     style="visibility:visible">
+                    <ul class="list-unstyled d-flex flex-column m-0 flex-fill">
+                        <li class="login-provider-item">
+
+                            
+                            <form method="post" id="formGoogle" action="/cas/login">
+                                <button class="google-login-button mdc-button-google2"
+                                        name="submitButton"
+                                        id="Google"
+                                        type="submit"
+                                        title="Google google2"
+                                        accesskey="s" autoRedirectType="none" redirectUrl="clientredirect?client_name=Google&amp;service=https%3A%2F%2Fuser.eumetsat.int%2Fcas%2Foauth2.0%2FcallbackAuthorize%3Fclient_id%3Dapi-public-auth-code%26scope%3Dopenid%2Bprofile%2Bemail%26redirect_uri%3Dhttps%253A%252F%252Fapi.eumetsat.int%252Fcli%26response_type%3Dcode%26response_mode%3Dfragment%26state%3D8ngpmXJZw3ezVE1B9Orvw3RD_N78wZHX%26client_name%3DCasOAuthClient">Sign in with Google</button>
+                                <input type="hidden" name="client_name" value="Google" /><input type="hidden" name="_eventId" value="delegatedAuthenticationRedirect" /><input type="hidden" name="execution" value="one-time-value-removed" /></form>
+
+                            <script>
+                                /*<![CDATA[*/
+                                providers.push({
+                                    name: "Google",
+                                    type: "google2",
+                                    url: "clientredirect?client_name=Google\u0026service=https%3A%2F%2Fuser.eumetsat.int%2Fcas%2Foauth2.0%2FcallbackAuthorize%3Fclient_id%3Dapi-public-auth-code%26scope%3Dopenid%2Bprofile%2Bemail%26redirect_uri%3Dhttps%253A%252F%252Fapi.eumetsat.int%252Fcli%26response_type%3Dcode%26response_mode%3Dfragment%26state%3D8ngpmXJZw3ezVE1B9Orvw3RD_N78wZHX%26client_name%3DCasOAuthClient"
+                                });
+
+                                function jqueryReady() {
+                                    $("#fm1 #username").on("focusout", () => {
+                                        let user = $("#fm1 #username").val();
+                                        /*
+                                        if (user.endsWith("@example.org")) {
+                                            let provider = providers.find(element => element.name === "ClientName");
+                                            $("#passwordSection").hide();
+                                            location.href = provider.url;
+                                        }
+                                        */
+                                    });
+                                }
+                                /*]]>*/
+                            </script>
+
+                        </li>
+                        </ul>
+                </div>
+            </div>
+
+            <script type="text/javascript">
+                /*<![CDATA[*/
+
+                let primaryUrl = null;
+                let primaryName = null;
+
+                const redirectTo = $("button[autoRedirectType=client]").attr("id");
+                if (primaryUrl != null) {
+                    console.log(`Redirecting to primary identity provider ${primaryName} via URL ${primaryUrl}`)
+                    let form = document.getElementById(`form${primaryName}`);
+                    form.submit();
+                }
+                else if (redirectTo !== null && redirectTo !== undefined) {
+                    console.log(`Redirecting to identity provider URL ${redirectTo}`)
+                    let form = document.getElementById(`form${redirectTo}`);
+                    form.submit();
+                } else {
+                    console.log("No identity provider is configured for auto redirection.");
+                }
+                /*]]>*/
+            </script>
+        </div>
+
+    </section>
+                    </div>
+                    </div>
+            </div>
+        </div>
+
+        <div class="right-wrapper">
+            <div class="background">
+                <svg width="720" height="900" viewBox="0 0 720 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path opacity="0.15" d="M0 0H720L0 900V0Z" fill="white" /></svg>
+            </div>
+            <div class="header">
+                Registered users can update their user profile, access data through the different data access services we offer, manage their data licences and subscribe to service notifications.
+            </div>
+            <div class="box">
+                <img src="images/user_profile.png"></div>
+        </div>
+    </div>
+
+</body>
+
+</html>
