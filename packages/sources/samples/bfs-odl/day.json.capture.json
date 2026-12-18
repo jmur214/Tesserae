@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "bfs-odl",
+  "endpoint": "day",
+  "url": "https://www.imis.bfs.de/ogc/opendata/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=opendata%3Aodl_brutto_1h&outputFormat=csv&propertyName=id%2Cend_measure%2Cvalue&filter=%3CFilter+xmlns%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3CAnd%3E%3CPropertyIsBetween%3E%3CPropertyName%3Eend_measure%3C%2FPropertyName%3E%3CLowerBoundary%3E%3CLiteral%3E2026-12-18T01%3A00%3A00Z%3C%2FLiteral%3E%3C%2FLowerBoundary%3E%3CUpperBoundary%3E%3CLiteral%3E2026-12-19T00%3A00%3A00Z%3C%2FLiteral%3E%3C%2FUpperBoundary%3E%3C%2FPropertyIsBetween%3E%3CPropertyIsEqualTo%3E%3CPropertyName%3Esource%3C%2FPropertyName%3E%3CLiteral%3EBfS%3C%2FLiteral%3E%3C%2FPropertyIsEqualTo%3E%3C%2FAnd%3E%3C%2FFilter%3E",
+  "capturedAt": "2026-12-18T16:12:58.189Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "day.json",
+  "storedEncoding": "identity",
+  "sha256": "c81b9028c122bfdf7f58efb171c6d922924f9baa321ba3e691dc81e671dceb46",
+  "bytes": 227329,
+  "truncation": null,
+  "dataTime": "2026-12-18T15:00:00.000Z",
+  "notes": "Reformatted by Tesserae from BfS’s CSV: 2026-12-18, 23,247 readings from 1,559 stations over 15 hours (1.9 MB received). Feature IDs are left out; every value is as given."
+}

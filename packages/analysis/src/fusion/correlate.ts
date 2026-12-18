@@ -11,10 +11,11 @@ import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
 import { NAV_STATUS, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
 import { SANCTION_SOURCES, shipName } from '../sanctions';
 import { date, list, plural } from '../text';
-import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
+import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type RadiationItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
 import { km, outside, type Place } from './geo';
 import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
 import { SHIP_EXAMINE_DAYS, SHIP_STOP } from './ships';
+import { RADIATION, RADIATION_EXAMINE_DAYS } from './radiation';
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -111,6 +112,18 @@ export const SHIP_STOP_RULE = {
   undatedDays: 7,
 };
 
+export const RADIATION_RULE = {
+  id: 'radiation',
+  version: 1,
+  title: 'Raised radiation',
+  examineDays: RADIATION_EXAMINE_DAYS,
+  raised: RADIATION,
+  /** From the highest station: probes are about 20 km apart, and news is placed by town. */
+  newsKm: 50,
+  /** A fire may come before material is carried to a probe, and the satellites pass about every 12 hours. */
+  hotspots: { withinKm: 10, fromHours: -12, toHours: 24 },
+};
+
 const N = EXPLOSION_RULE.news;
 const RT = EXPLOSION_RULE.routine;
 const HS = EXPLOSION_RULE.hotspots;
@@ -126,6 +139,8 @@ const GG = GATHERING_RULE.gathering;
 const GC = GATHERING_RULE.conflict;
 const SS = SHIP_STOP_RULE;
 const SP = SHIP_STOP_RULE.stop;
+const RD = RADIATION_RULE;
+const RR = RADIATION_RULE.raised;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -282,6 +297,31 @@ export const FUSION_RULES: ApiFusionRule[] = [
       `A stop is a run of positions under ${SHIP_RULE.stop.maxKnots} knot with no gap over ${SHIP_RULE.stop.maxGapSeconds / 60} minutes; one that runs across midnight UTC is joined into one. Stops ending on the ${SS.examineDays} newest days held are examined. Ports, anchorages and waiting areas are where ships stop every day, so a stop near a moored ship or any ship’s stop on the ${SP.daysBefore} days before, its own included, starts nothing: a ferry resting each night at its own berth is not unusual. The ship’s own stop counts only when it ended ${SP.ownApartSeconds / 3600} hours or more before: a shorter break is the same wait, split by a drift or a gap in reception. With any of the ${SP.daysBefore} days before not held, a stop is not judged.`,
       'The IMO number is what the ship broadcasts, and the only thing joined to the lists: names never join. A ship can broadcast a false number, and is then not joined. Shore stations hear only so far out to sea (the map’s “Ships stopped” layer tints where ships were heard): a ship beyond them, or one that switches off, is not heard, and a silence is not read as anything.',
       'News is not a support: Tesserae keeps only news-coded material conflict, and incidents at sea are coded otherwise. Denmark publishes each day three days later: a stop is found three days after at best.',
+    ],
+  },
+  {
+    id: RD.id,
+    version: RD.version,
+    title: RD.title,
+    anchor: `A station of Germany’s radiation network (BfS) reading at least ${RR.factor} times its usual level, and at least ${RR.aboveUsv} µSv/h above it, for ${RR.hoursRunning} hours running, with no rain of ${RR.rainTenths / 10} mm in an hour within ${RR.rainKm} km in the hour of each reading or the ${RR.rainHoursBefore} before; or at least ${RR.beyondRain} times its usual level, whatever the weather. The usual level is the median of its readings over the ${RR.usualDays} days before, in hours with no rain near; with fewer than ${RR.minUsualHours} such hours the station is not judged. Raised stations within ${RR.groupKm} km of each other in overlapping hours are one (signatures).`,
+    supports: [
+      {
+        kind: 'published',
+        text: `A surge of news-coded conflict within ${RD.newsKm} km of the highest station in the ${N.hours} hours from the first raised hour: at least ${N.min} events, and ${N.factor} times the most in any 24 hours of the ${N.daysBefore} days before.`,
+      },
+      {
+        kind: 'imagery',
+        text: `Thermal hotspots within ${RD.hotspots.withinKm} km, from ${-RD.hotspots.fromHours} hours before the first raised hour to ${RD.hotspots.toHours} hours after, at a place where hotspots within ${FR.withinKm} km did not come on more than ${FR.maxShare * 100}% of the ${FR.days} days before.`,
+      },
+    ],
+    says: 'The pieces are consistent with radioactive material near the station at a place and time of reported conflict or fire. They do not say what the material was or why it was there.',
+    method: [
+      'Starts from the hourly readings of the Federal Office for Radiation Protection (BfS): about 1,700 probes a metre above ground across Germany, each giving the gamma dose rate every hour. Only BfS’s own stations are read: the European exchange (EURDEP) served beside them may not be used without each provider’s written agreement. BfS rounds each station’s place to about 1 km.',
+      `Rain and snow wash radon’s decay products to the ground and raise readings for a few hours, up to about three times. Each hour is checked against the German weather service’s radar, adjusted to rain gauges (RADOLAN RW), kept as 5 km squares: an hour is wet when any square whose centre lies within ${RR.rainKm} km had ${RR.rainTenths / 10} mm or more in the hour of the reading or the ${RR.rainHoursBefore} before; unknown when a square had no data there or an hour of rain is not held; dry otherwise. Only dry hours make a station’s usual level, and only dry hours can start the rule below ${RR.beyondRain} times usual.`,
+      `Measured on a real week, 10 to 18 December 2026, at 1,560 stations: hours with no rain at the station itself still rose to 1.8 times usual, but with rain looked for within ${RR.rainKm} km and ${RR.rainHoursBefore} hours no dry hour reached 1.3 times. That wet December week only about a third of station-hours could be judged; drier weeks judge more.`,
+      `Readings on the ${RD.examineDays} newest UTC days held are examined. BfS publishes each hour about 35 minutes after it ends, partly unchecked: a reading BfS later removes as faulty is not seen again. BfS changed how readings are computed on 1 July 2025, so a usual level never spans that day.`,
+      `News counts only as a surge, as for explosions, within ${RD.newsKm} km of the highest station. Hotspots count unless the place shows hot on many days. A seismic event is the same kind as the anchor (physical signatures) and would add nothing to the count.`,
+      'It never says what the material was or why it was there: a source used to test welds, a patient after nuclear medicine, a passing transport and a probe fault all raise one station. A finding is a reason to look at the station’s page on ODL-Info, not a measured release.',
     ],
   },
 ];
@@ -570,28 +610,28 @@ function hotspotRarity(h: HotspotHistory, places: Place[], day: string): { held:
 }
 
 /** Thermal hotspots near an explosion: imagery, when the place does not show hot most days. */
-function hotspotsNear(data: FusionData, p: Place, t: string): { piece: Piece | null; reason: Reason | null } {
+function hotspotsNear(data: FusionData, p: Place, t: string, w: { withinKm: number; fromHours: number; toHours: number } = HS): { piece: Piece | null; reason: Reason | null } {
   const h = data.hotspots;
   if (!h) return { piece: null, reason: why('No thermal hotspot data is held.') };
   const T = Date.parse(t);
-  const from = iso(T + HS.fromHours * HOUR);
-  const to = iso(T + HS.toHours * HOUR);
+  const from = iso(T + w.fromHours * HOUR);
+  const to = iso(T + w.toHours * HOUR);
   const wanted: string[] = [];
   for (let d = dayOf(from); d <= dayOf(to); d = addDay(d, 1)) wanted.push(d);
   const held = wanted.filter((d) => h.has(d));
   if (!held.length) return { piece: null, reason: why(`No thermal hotspot data is held for ${list(wanted.map((d) => date(`${d}T00:00:00Z`)))}.`, 'No thermal hotspot data is held for the days round it.') };
-  const near = h.near(p, HS.withinKm, from, to);
-  const window = `from ${-HS.fromHours} hours before to ${HS.toHours} hours after`;
+  const near = h.near(p, w.withinKm, from, to);
+  const window = `from ${-w.fromHours} hours before to ${w.toHours} hours after`;
   if (!near.length) {
     const part = held.length < wanted.length ? ` (of those days, only ${list(held.map((d) => date(`${d}T00:00:00Z`)))} ${held.length === 1 ? 'is' : 'are'} held)` : '';
-    return { piece: null, reason: why(`No thermal hotspot within ${HS.withinKm} km ${window}${part}.`, 'No thermal hotspot near it in time.') };
+    return { piece: null, reason: why(`No thermal hotspot within ${w.withinKm} km ${window}${part}.`, 'No thermal hotspot near it in time.') };
   }
   const r = hotspotRarity(h, near.map((x) => cellPlace(x.cell)), dayOf(from));
   if (!r.known) {
     return {
       piece: null,
       reason: why(
-        `Hotspots came within ${HS.withinKm} km, but whether they recur there is unknown: ${r.held} of the ${FR.days} days before are held, and ${FR.minDays} are needed.`,
+        `Hotspots came within ${w.withinKm} km, but whether they recur there is unknown: ${r.held} of the ${FR.days} days before are held, and ${FR.minDays} are needed.`,
         `Whether hotspots recur near it is unknown: fewer than ${FR.minDays} of the ${FR.days} days before are held.`,
       ),
     };
@@ -600,7 +640,7 @@ function hotspotsNear(data: FusionData, p: Place, t: string): { piece: Piece | n
     return {
       piece: null,
       reason: why(
-        `Hotspots within ${HS.withinKm} km are routine: hotspots came within ${FR.withinKm} km of them on ${ofDaysBefore(r.hit, r.held)}, as a gas flare or a plant does.`,
+        `Hotspots within ${w.withinKm} km are routine: hotspots came within ${FR.withinKm} km of them on ${ofDaysBefore(r.hit, r.held)}, as a gas flare or a plant does.`,
         'Hotspots near it are routine, as a gas flare or a plant is.',
       ),
     };
@@ -612,7 +652,7 @@ function hotspotsNear(data: FusionData, p: Place, t: string): { piece: Piece | n
     piece: {
       role: 'support',
       kind: 'imagery',
-      label: `${plural(detections, 'thermal hotspot')} within ${HS.withinKm} km, ${window}`,
+      label: `${plural(detections, 'thermal hotspot')} within ${w.withinKm} km, ${window}`,
       detail: `In ${plural(near.length, 'place')} of 0.01°, on ${list(days.map((d) => date(`${d}T00:00:00Z`)))}; the nearest ${n(round(nearest.distanceKm * 10) / 10)} km away. A hotspot is a pixel hotter than its surroundings: a fire, a flare or another heat source.`,
       subjectId: null,
       url: null,
@@ -1224,6 +1264,55 @@ function shipStopIdle(data: FusionData): string | null {
 }
 
 /* ------------------------------------------------------------------ */
+/* Raised radiation                                                    */
+/* ------------------------------------------------------------------ */
+
+const usv = (v: number) => `${v.toFixed(3)} µSv/h`;
+const times = (v: number) => `${v.toFixed(v < 10 ? 2 : 1)} times`;
+
+function radiation(a: RadiationItem, data: FusionData): Outcome {
+  const g = a.group;
+  const top = g.stations[0]!;
+  const u = top.usual;
+  const supports: Piece[] = [];
+  const reasons: Reason[] = [];
+  const surge = newsSurge(data, a.place!, a.time, { leadHours: 0, rel: (s) => `the ${s} from the first raised hour`, withinKm: RD.newsKm });
+  if (surge.piece) supports.push(surge.piece);
+  if (surge.reason) reasons.push(surge.reason);
+  const hot = hotspotsNear(data, a.place!, a.time, RD.hotspots);
+  if (hot.piece) supports.push(hot.piece);
+  if (hot.reason) reasons.push(hot.reason);
+  const hours = (Date.parse(g.to) - Date.parse(g.from)) / HOUR;
+  const endDay = g.to.slice(0, 10);
+  const others = g.stations.slice(1);
+  const weather = top.beyondRain
+    ? `At least ${RR.beyondRain} times usual in some hour, beyond what rain does.`
+    : `No rain of ${RR.rainTenths / 10} mm within ${RR.rainKm} km in the hour of each reading or the ${RR.rainHoursBefore} before, by the German weather service’s radar.`;
+  return {
+    supports,
+    reasons,
+    anchorBaseRate: `Its usual level, ${usv(u.value)}, is the median of ${n(u.hours)} hours with no rain near, ${dayText(u.from)} to ${dayText(u.to)}; the highest of those hours read ${times(u.highest / u.value)} it.`,
+    anchorTiming: `Raised from ${when(g.from)} to ${g.to.slice(11, 16)} UTC${endDay !== g.from.slice(0, 10) && g.to.slice(11, 16) !== '00:00' ? ` on ${dayText(endDay)}` : ''}, ${plural(hours, 'hour')}${g.open ? '; still raised in the newest hour held, so it may go on' : ''}. BfS publishes each hour about 35 minutes after it ends, partly unchecked: a reading it later removes as faulty is not seen again.`,
+    anchorDetail: `${top.name} (BfS station ${top.id}, key ${top.kenn}), placed by BfS to about 1 km: ${top.values.map((v) => v.toFixed(3)).join(', ')} µSv/h, the highest ${times(top.ratio)} its usual level. ${weather}${others.length ? ` Also raised within ${RR.groupKm} km: ${list(others.slice(0, 4).map((s) => `${s.name}, ${times(s.ratio)} usual`))}${others.length > 4 ? ` and ${n(others.length - 4)} more` : ''}.` : ''}`,
+  };
+}
+
+/** Why the radiation rule had nothing to examine: how the readings on the days examined were judged. */
+function radiationIdle(data: FusionData): string | null {
+  const rd = data.radiation;
+  if (!rd) return 'No day of radiation readings from Germany is held.';
+  const sc = rd.scan;
+  const days = sc.days.length === 1 ? dayText(sc.days[0]!) : `${dayText(sc.days[0]!)} to ${dayText(sc.days.at(-1)!)}`;
+  if (!rd.stationsHeld) return 'Radiation readings are held, but not BfS’s list of stations, which places them: none can be judged.';
+  const raised = sc.raisedRain + sc.raisedUnknown + sc.raisedDry;
+  const beyond = sc.beyond ? `${plural(sc.beyond, 'station-hour')} read ${RR.beyondRain} times usual or more, never ${RR.hoursRunning} hours running` : `none read ${RR.beyondRain} times usual`;
+  const noRain = rd.rainDays.length ? '' : ' No rain from the weather service’s radar is held, so no hour can be judged free of rain.';
+  const parts = [`${n(sc.raisedRain)} with rain within ${RR.rainKm} km in the hour or the ${RR.rainHoursBefore} before`, `${n(sc.raisedUnknown)} with rain unknown`, `${n(sc.raisedDry)} with no rain near${sc.raisedDry ? `, never ${RR.hoursRunning} hours running` : ''}`];
+  const highest = sc.highestDry ? ` The highest reading with no rain near was ${times(sc.highestDry.ratio)} usual, at ${sc.highestDry.name} (${when(sc.highestDry.at)}).` : '';
+  return `On the days examined (${days}), ${n(sc.usual)} of ${n(sc.placed)} stations had a usual level.${noRain} ${raised ? `${plural(raised, 'station-hour')} read ${RR.factor} times usual or more: ${list(parts)}` : `No station-hour read ${RR.factor} times usual or more`}; ${beyond}.${highest}`;
+}
+
+/* ------------------------------------------------------------------ */
 /* Running the rules                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -1301,6 +1390,14 @@ const RUNS: RuleRun[] = [
     },
     dateBy: 'anchor',
     idle: shipStopIdle,
+  },
+  {
+    rule: FUSION_RULES[7]!,
+    anchors: (d) => d.items.filter((x) => x.type === 'radiation'),
+    evaluate: (a, d) => radiation(a as RadiationItem, d),
+    headline: (a) => `Raised radiation, ${(a as RadiationItem).group.stations[0]!.name}`,
+    dateBy: 'anchor',
+    idle: radiationIdle,
   },
 ];
 
@@ -1421,6 +1518,7 @@ function placeOf(a: Evidence, data: FusionData): string | null {
     const at = `${Math.abs(a.place!.lat).toFixed(2)}° N, ${Math.abs(a.place!.lon).toFixed(2)}° E`;
     return off ? `Off ${off}, ${at}` : at;
   }
+  if (a.type === 'radiation') return `${a.group.stations[0]!.name}, Germany, ${latLon1(a.place!)}`;
   if (a.type === 'radar' || a.type === 'military') {
     // To 0.1°: the centre of cells about 45 km across, not a transmitter's place.
     const c = countryAt(a.place!, data);
@@ -1468,6 +1566,17 @@ function dataNotes(data: FusionData): string[] {
     const where = sh.region ? `, only what was heard within ${sh.region.km} km of one place` : '';
     notes.push(
       `Ships in Danish waters are held for ${days}${where}. On the ${plural(Math.min(SS.examineDays, sh.days.length), 'newest day', 'newest days')}, ${plural(sh.examined, 'stop')} of ${SP.minSeconds / 3600} hours or more by merchant ships known by IMO number ended: ${n(sh.port)} in or by a port, ${n(sh.usual)} where ships stopped on the days before, ${n(sh.working)} saying they were working, ${n(sh.unknown)} not judged for want of the ${SP.daysBefore} days before, and ${n(sh.examined - sh.port - sh.usual - sh.working - sh.unknown)} elsewhere.`,
+    );
+  }
+  const rad = data.radiation;
+  if (!rad) notes.push('No radiation readings from Germany are held, so no raised radiation can be found.');
+  else {
+    const sc = rad.scan;
+    const days = `${plural(rad.days.length, 'day')} (${dayText(rad.days[0]!)} to ${dayText(rad.days.at(-1)!)})`;
+    const rain = rad.rainDays.length ? `rain for ${plural(rad.rainDays.length, 'day')}` : 'no rain, so no hour can be judged free of it';
+    const share = sc.stationHours ? Math.round((sc.dryHours / sc.stationHours) * 100) : 0;
+    notes.push(
+      `Radiation readings from Germany are held for ${days}, and ${rain}. On the ${plural(Math.min(RD.examineDays, rad.days.length), 'newest day', 'newest days')}, ${n(sc.usual)} of ${n(sc.placed)} stations had a usual level, and ${n(sc.dryHours)} of ${n(sc.stationHours)} station-hours (${share}%) had no rain near and could be judged below ${RR.beyondRain} times usual.`,
     );
   }
   if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');

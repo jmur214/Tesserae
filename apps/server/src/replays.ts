@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { DK_BUCKET, HotspotReducer, MILITARY_RULE, REPO_ROOT, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkShipDay, fetchContext, loadSample, militaryNear, parseGdeltRows, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type RfiDay, type ShipDay } from '@tesserae/sources';
+import { BFS_WFS, DK_BUCKET, HotspotReducer, MILITARY_RULE, RAIN_REDUCTION, REPO_ROOT, RW_BASE, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkOdlDay, checkRainDay, checkShipDay, fetchContext, loadSample, militaryNear, odlDayNear, parseGdeltRows, rainDayNear, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type OdlDay, type OdlStation, type RainDay, type RfiDay, type ShipDay } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -103,6 +103,29 @@ interface ShipsInput {
   km: number;
 }
 
+/**
+ * Germany's radiation readings and the rain round them, near the place: for
+ * each UTC day, BfS's readings of the stations within the distance, and the
+ * weather service's rain over the squares within the distance and the rule's
+ * rain distance beyond it (the rest set to unknown). The stations' places come
+ * from BfS's list as it stood at capture. The size and SHA-256 of every file
+ * read are kept.
+ */
+interface RadiationInput {
+  /** The stations and days kept, gzip JSON. */
+  file: string;
+  /** Each day's files and counts. */
+  index: string;
+  /** UTC days of readings, inclusive; rain is read from the day before. */
+  from: string;
+  to: string;
+  lat: number;
+  lon: number;
+  /** Stations within this; rain within this and `rainKm` more. */
+  km: number;
+  rainKm: number;
+}
+
 /** The sanctions lists a replay reads: the samples bundled with Tesserae, which keep every ship. */
 const SANCTION_SAMPLES = [
   { sourceId: 'ofac-sdn', endpoint: 'sdn' },
@@ -138,6 +161,7 @@ export interface ReplaySpec {
   radar?: RadarInput;
   aircraft?: AircraftInput;
   ships?: ShipsInput;
+  radiation?: RadiationInput;
   /** Read the sanctions lists bundled with Tesserae: lists as they stand now, with their own dates. */
   sanctions?: boolean;
   news: NewsInput | null;
@@ -390,6 +414,58 @@ async function captureShips(dir: string, a: ShipsInput, gateway: EgressGateway, 
   ];
 }
 
+/** Read BfS's readings and the weather service's rain for the days, and keep what lies near the place, with every file read. */
+async function captureRadiation(dir: string, a: RadiationInput, gateway: EgressGateway, log: (s: string) => void): Promise<Captured[]> {
+  const odl = need('bfs-odl');
+  const rain = need('dwd-rain');
+  const place = { lat: a.lat, lon: a.lon, km: a.km };
+  const listed = await odl.endpoints.find((e) => e.name === 'stations')!;
+  const res = await gateway.fetch('bfs-odl', listed.url as string);
+  const all = odl.parse('stations', res.body, { obtainedAt: new Date(), lastModified: null }).records as OdlStation[];
+  const stations = all.filter((s) => km(place, s) <= a.km);
+  log(`  ✓ stations: ${stations.length} of ${all.length} within ${a.km} km`);
+  const days: OdlDay[] = [];
+  const rainDays: RainDay[] = [];
+  const index: { day: string; readings: { url: string; bytes: number; sha256: string; stations: number; values: number; kept: number } | null; rain: { hours: number; missing: number; files: RainDay['files'] } }[] = [];
+  const retry = async <T>(what: string, f: () => Promise<T>): Promise<T> => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await f();
+      } catch (e) {
+        if (attempt >= 3) throw new Error(`${what}: ${(e as Error).message}`, { cause: e });
+        log(`  … ${what}: ${(e as Error).message}; trying again`);
+      }
+    }
+  };
+  for (let d = new Date(Date.parse(`${a.from}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10); d <= a.to; d = nextDay(d)) {
+    let readings: (typeof index)[number]['readings'] = null;
+    if (d >= a.from) {
+      const got = await retry(`${d} readings`, () => odl.endpoints.find((e) => e.name === 'day')!.assemble!({ ...fetchContext(gateway, odl, new Date()), pastDay: d }));
+      const whole = (odl.parse('day', got.body, { obtainedAt: new Date(), lastModified: null }).records as OdlDay[])[0]!;
+      const near = odlDayNear(whole, stations, place);
+      checkOdlDay(near);
+      days.push(near);
+      readings = { url: whole.file.url, bytes: whole.file.bytes, sha256: whole.file.sha256, stations: Object.keys(whole.stations).length, values: whole.counts.values, kept: Object.keys(near.stations).length };
+    }
+    const got = await retry(`${d} rain`, () => rain.endpoints.find((e) => e.name === 'day')!.assemble!({ ...fetchContext(gateway, rain, new Date()), pastDay: d }));
+    const wholeRain = (rain.parse('day', got.body, { obtainedAt: new Date(), lastModified: null }).records as RainDay[])[0]!;
+    const nearRain = rainDayNear(wholeRain, { lat: a.lat, lon: a.lon, km: a.km + a.rainKm + 10 });
+    checkRainDay(nearRain);
+    rainDays.push(nearRain);
+    index.push({ day: d, readings, rain: { hours: wholeRain.counts.hours, missing: wholeRain.counts.missing, files: wholeRain.files } });
+    log(`  ✓ ${d}: ${readings ? `${readings.kept} of ${readings.stations} stations, ` : ''}${wholeRain.counts.hours} hours of rain`);
+  }
+  const body = gzipSync(Buffer.from(JSON.stringify({ stations, stationsFrom: { url: listed.url, bytes: res.body.length, sha256: sha256(res.body), obtainedAt: res.obtainedAt, listed: all.length }, days, rain: rainDays })));
+  const indexBody = Buffer.from(`{"within":${JSON.stringify({ lat: a.lat, lon: a.lon, km: a.km, rainKm: a.km + a.rainKm + 10 })},"days":[\n${index.map((c) => JSON.stringify(c)).join(',\n')}\n]}\n`);
+  writeFileSync(join(dir, a.file), body);
+  writeFileSync(join(dir, a.index), indexBody);
+  const at = new Date().toISOString();
+  return [
+    { file: a.file, url: BFS_WFS, bytes: body.length, sha256: sha256(body), obtainedAt: at },
+    { file: a.index, url: RW_BASE, bytes: indexBody.length, sha256: sha256(indexBody), obtainedAt: at },
+  ];
+}
+
 /** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
 export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
   const spec = readSpec(id);
@@ -423,6 +499,7 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
   if (spec.radar) captured.push(...(await captureRadar(dir, spec.radar, gateway, log)));
   if (spec.aircraft) captured.push(...(await captureAircraft(dir, spec.aircraft, gateway, log)));
   if (spec.ships) captured.push(...(await captureShips(dir, spec.ships, gateway, log)));
+  if (spec.radiation) captured.push(...(await captureRadiation(dir, spec.radiation, gateway, log)));
   const news = spec.news;
   if (news) {
     const files: NewsFile[] = [];
@@ -596,6 +673,46 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     });
   }
 
+  const rad = spec.radiation;
+  let radiation: { stations: OdlStation[]; days: OdlDay[]; rain: RainDay[]; at: string } | null = null;
+  if (rad) {
+    const got = cap.files.find((f) => f.file === rad.file);
+    const kept = JSON.parse(gunzipSync(checked(rad.file)).toString('utf8')) as { stations: OdlStation[]; stationsFrom: { listed: number; obtainedAt: string }; days: OdlDay[]; rain: RainDay[] };
+    for (const d of kept.days) {
+      if (!d.region) throw new Error(`${id}/${rad.file}: the readings of ${d.day} do not say what place they were limited to`);
+      checkOdlDay(d);
+    }
+    for (const d of kept.rain) {
+      if (d.reduction.version !== RAIN_REDUCTION.version) throw new Error(`${id}/${rad.file}: the rain of ${d.day} was reduced by version ${d.reduction.version}, this reader is version ${RAIN_REDUCTION.version}`);
+      if (!d.region) throw new Error(`${id}/${rad.file}: the rain of ${d.day} does not say what place it was limited to`);
+      checkRainDay(d);
+    }
+    const index = JSON.parse(checked(rad.index).toString('utf8')) as { days: { readings: { values: number } | null; rain: { hours: number; missing: number } }[] };
+    const at = got?.obtainedAt ?? cap.capturedAt;
+    radiation = { stations: kept.stations, days: kept.days, rain: kept.rain, at };
+    const odl = need('bfs-odl');
+    const rain = need('dwd-rain');
+    const newest = kept.days.at(-1)!;
+    sources.set('bfs-odl', info(odl, `${nextDay(newest.day)}T00:00:00.000Z`, at));
+    sources.set('dwd-rain', info(rain, `${nextDay(kept.rain.at(-1)!.day)}T00:00:00.000Z`, at));
+    const values = index.days.reduce((x, d) => x + (d.readings?.values ?? 0), 0);
+    const keptValues = kept.days.reduce((x, d) => x + d.counts.values, 0);
+    provenance.push({
+      sourceId: 'bfs-odl',
+      sourceName: odl.manifest.name,
+      text: `${n(kept.days.length)} UTC days, ${kept.days[0]!.day} to ${newest.day}, each read in one request from BfS’s open data service (BfS’s own stations only): ${n(keptValues)} hourly readings of the ${n(kept.stations.length)} stations within ${rad.km} km are kept, of ${n(values)} over the whole days. The stations’ places are BfS’s list as it stood at capture (${n(kept.stationsFrom.listed)} stations). The size and SHA-256 of each day’s file are listed beside them`,
+      url: BFS_WFS,
+    });
+    const hours = index.days.reduce((x, d) => x + d.rain.hours, 0);
+    const missing = index.days.reduce((x, d) => x + d.rain.missing, 0);
+    provenance.push({
+      sourceId: 'dwd-rain',
+      sourceName: rain.manifest.name,
+      text: `${n(hours)} hourly rain files from ${kept.rain[0]!.day} to ${kept.rain.at(-1)!.day}${missing ? `, ${n(missing)} missing` : ''}, each read whole and kept as 5 km squares; only the squares within ${rad.km + rad.rainKm + 10} km are kept here, the rest set to unknown. The size and SHA-256 of each file are listed beside them`,
+      url: RW_BASE,
+    });
+  }
+
   const sanctionStates: { sourceId: string; endpoint: string; records: unknown[]; dataTime: string | null; obtainedAt: string }[] = [];
   if (spec.sanctions) {
     for (const x of SANCTION_SAMPLES) {
@@ -647,6 +764,11 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
   if (radarDays.length) reader.setDays('sentinel1-rfi', 'reports', radarDays, { mode: 'sample', obtainedAt: cap.capturedAt });
   if (aircraftDays.length) reader.setDays('adsb-history', 'day', aircraftDays, { mode: 'sample', obtainedAt: cap.capturedAt });
   if (shipDays.length) reader.setDays('ais-denmark', 'day', shipDays, { mode: 'sample', obtainedAt: cap.capturedAt });
+  if (radiation) {
+    reader.setEndpoint('bfs-odl', 'stations', { records: radiation.stations, mode: 'sample', dataTime: null, obtainedAt: radiation.at, stale: false });
+    reader.setDays('bfs-odl', 'day', radiation.days, { mode: 'sample', obtainedAt: radiation.at });
+    reader.setDays('dwd-rain', 'day', radiation.rain, { mode: 'sample', obtainedAt: radiation.at });
+  }
   for (const x of sanctionStates) reader.setEndpoint(x.sourceId, x.endpoint, { records: x.records, mode: 'sample', dataTime: x.dataTime, obtainedAt: x.obtainedAt, stale: false });
   return { reader, provenance };
 }

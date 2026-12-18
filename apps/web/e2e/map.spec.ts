@@ -260,6 +260,48 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('radiation is off at first, and each station is judged against its own usual level with the rain round it', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const toggle = layers.getByLabel('Radiation now, Germany');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(layers).toContainText('Hour ending 15:00 UTC, 18 Dec 2026: 1,556 stations; none at 1.3 times their usual level or more; none raised as the rule judges it.');
+    if (info.project.name === 'desktop') {
+      // Zoomed to Germany, so each station can be seen.
+      const map = page.getByRole('img', { name: /World map/ });
+      const germany = map.locator('path[data-land][data-tip="Germany"]');
+      const m = (await map.boundingBox())!;
+      for (let i = 0; i < 10 && (await germany.boundingBox())!.height < m.height * 0.75; i++) {
+        const b = (await germany.boundingBox())!;
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.wheel(0, -380);
+        await page.waitForTimeout(250);
+      }
+      // Dragged to the middle of the map.
+      const b = (await germany.boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2, { steps: 8 });
+      await page.mouse.up();
+      await page.mouse.move(5, 5);
+    }
+    await shot8(page, 'map-radiation', info.project.name);
+    if (info.project.name === 'desktop') await page.getByRole('button', { name: 'Show the whole world' }).click();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const list = page.getByRole('region', { name: 'Radiation now, Germany' });
+    await list.getByRole('button', { name: 'Pellworm · 0.105 µSv/h' }).click();
+    const card = page.getByRole('region', { name: 'Selected: Pellworm · 0.105 µSv/h' });
+    await expect(card).toContainText('0.091 µSv/h: the median of 56 hours with no rain near, 11 Dec 2026 to 17 Dec 2026');
+    await expect(card).toContainText('Rain within 30 km in the hour or the 6 before: rain raises readings for a few hours');
+    await expect(card).toContainText('Within its usual range');
+    await card.scrollIntoViewIfNeeded();
+    await shot8(page, 'map-radiation-card', info.project.name);
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
   test('researched conflict events are off at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');

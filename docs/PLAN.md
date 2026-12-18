@@ -2562,6 +2562,158 @@ Article 3s(2), (a) to (i)) and the date the listing applies from.
   finding's place (part 8, deferred). Next M8 modules: radiation, social,
   propagation and financial, each needing a host allowed.
 
+**Radiation: design (2026-12-18)**
+
+You left the order to me. Radiation came next. Two hosts were allowed on
+18 December: `www.imis.bfs.de` for the readings (the bare `imis.bfs.de`
+that BfS's page still names answers 404 to every request; the page's
+English version gives the `www.` address) and `opendata.dwd.de` for rain.
+
+- **Germany's network, BfS's stations only.** The Federal Office for
+  Radiation Protection (BfS) runs about 1,700 gamma dose-rate probes, one
+  per 20 km square and closer round nuclear sites. Its open interface
+  (a WFS) gives the latest hour of every station in one request
+  (`odlinfo_odl_1h_latest`: 1,678 stations, 0.9 MB, 2 s; 1,560 with a
+  reading, 76 defective, 42 in test). Readings arrive about 35 minutes
+  after the hour. Places are rounded by BfS to 0.01° (about 1 km) to
+  protect the landowners. Licence: Datenlizenz Deutschland, Namensnennung
+  2.0 (like CC BY). Natural levels are 0.05 to 0.23 µSv/h.
+- **History by the hour.** `odl_brutto_1h`, asked with a time filter,
+  gives every station's hourly values for any hours back to at least
+  August 2022. One day of BfS's stations is 3.1 MB as CSV (0.26 MB
+  compressed) in one request of 2 to 3 s. The layer also carries other
+  networks: EURDEP's European exchange (about 3,300 stations in older
+  hours, 256 in the newest), German state networks round nuclear sites
+  (105) and about 20 stations at German missions abroad (Kyiv, Minsk,
+  Moscow, Tokyo, Baghdad). **EURDEP's notice forbids any other use
+  without each provider's written agreement**, the state networks give no
+  licence, and the stations abroad have no stated owner. So the request
+  asks for `source = BfS` only, and nothing else is read.
+- **Traps measured.** The CSV drops the "Z" from times (they are UTC). The
+  per-station rain layer (`odlinfo_timeseries_precipitation_15min`)
+  exists and is empty for every station. `odl_brutto_1h_timeseries` stops
+  in 2020 and takes a minute. The service lists no capabilities at the old
+  address. BfS changed how readings are computed on 1 July 2025: values
+  rose slightly, so a usual level never spans that day. `validated` is 1
+  even for the hour just measured.
+- **Rain is the trap.** Rain and snow wash radon's decay products out of
+  the air: readings rise up to about three times for a few hours (BfS).
+  BfS's own pre-alarm (two neighbouring stations 0.1 µSv/h over normal in
+  an hour) is "usually caused by precipitation". Rain comes from the
+  German weather service's radar, calibrated to rain gauges (RADOLAN RW):
+  hourly rain on a 1 km grid over Germany since 2005, CC BY 4.0. From 2025
+  one file per 10 minutes (35 to 40 KB compressed) about 25 minutes after
+  each hour, named by time so no listing is read (the listing is 15 MB);
+  2021 to 2024 in monthly archives. A 2-byte little-endian value per cell,
+  12 bits of tenths of a millimetre and flags (0x2000: no data) after a
+  text header; the grid is polar stereographic, true at 60° N, centred on
+  10° E, and the published corners fall within 3 m of where they should.
+- **Measured on a real week**, 10 to 18 December 2026 (1,560 stations, 208
+  hours of rain): readings in hours with no rain at the station (that hour
+  and the three before) still rose up to 1.8 times their usual level;
+  13 station-hours at 1.5 times or more, none at 2. Every one of the 82
+  station-hours at 1.3 times or more (and 0.02 µSv/h or more above usual)
+  had rain within 25 km in the six hours before. The Bavarian Forest
+  station at Neuschönau read 1.6 to 1.8 times its usual level for nine
+  hours on 10 December with no rain at its own cell; rain fell within
+  25 km. With rain looked for within 25 km and six hours, 37% of
+  station-hours could be judged that week, and nothing was left raised.
+- **Rain as stored, measured again.** The app keeps rain by 5 km squares
+  (the most rain in any 1 km cell of the square), and a square with any
+  cell missing counts as unknown. On that form, looking 25 km round a
+  station still left one dry hour at 1.30 times; looking 30 km round
+  (squares whose centre is within 30 km) left nothing above 1.26 times.
+  35% of station-hours could be judged and 1,397 stations had a usual
+  level. Version 1 uses 30 km. A day of rain stored this way is about
+  0.14 MB.
+
+**The rule "Raised radiation", version 1.**
+
+- **Usual level:** the median of a station's hourly readings over the
+  7 days before, hours with rain within 30 km in the 6 hours before left
+  out, and hours when rain is unknown left out too. At least 48 such hours, or the station is not judged.
+- **Anchor (signatures):** a station reading at least 1.3 times its usual
+  level and at least 0.02 µSv/h above it for 2 hours running, with no rain
+  (0.1 mm in an hour) within 30 km in the 6 hours before each; or at least
+  3 times its usual level whatever the weather, beyond what rain does.
+  Raised stations within 30 km of each other in the same hours are one
+  anchor, placed at the highest. Readings BfS later removes as faulty
+  are not seen again; a live anchor says its readings are not yet
+  checked.
+- **Supports:** a surge of news-coded conflict within 50 km in the
+  24 hours after (published), as the other rules count it; satellite
+  hotspots within 10 km from 12 hours before (imagery). An earthquake is
+  the same kind as the anchor (signatures) and is shown, not counted.
+- **Says:** consistent with radioactive material near the station. Not
+  what or why: a source used to test welds, a probe fault and a passing
+  transport also raise one station.
+- **Replays:** two controls on real days, both rain: north-west Germany
+  on 17 December 2026 (many stations up to 1.7 times, with rain near), and
+  Neuschönau on 10 December 2026 (the hill station with rain beside it).
+  No documented rise beyond weather was found in the data examined, so no
+  replay shows a finding, and the docs say so.
+- **Map:** "Radiation now (Germany)": every station by its latest reading
+  against its usual level; raised stations marked, saying when rain was
+  near. A station's card links to its page on ODL-Info.
+- **Samples:** the latest hour as received; 7 days of hourly values
+  reformatted losslessly (each station's 168 values as given), with each
+  received file's size and SHA-256; one rain file as received; and rain
+  by hour in 5 km squares, with each received file's size and SHA-256.
+- **Not yet:** the stations abroad (owner to confirm); EURDEP (needs each
+  provider's agreement).
+
+**Built, part 11 (2026-12-18): radiation.** As designed above, version 1
+of the rule at 30 km, with these results and corrections.
+
+- **Two sources.** `bfs-odl`: BfS's station list, and one UTC day of every
+  station's hourly readings in one request, kept by station for 10 days.
+  `dwd-rain`: each hour's RADOLAN RW file, reduced to 5 km squares and kept
+  for 10 days, with each file's name, size and SHA-256. A live fetch reads
+  the day's hours again each hour (up to 30 files, about 1 MB). The
+  weather service's budget is 300 requests an hour: a replay reads ten
+  days, 240 files, and the connection sometimes drops.
+- **On the bundled readings** (9 to 18 December 2026, the 17th and 18th
+  examined): 1,384 of 1,560 stations had a usual level; 26,949 of 60,598
+  station-hours (44%) had no rain near and could be judged. 71
+  station-hours reached 1.3 times usual or more, every one with rain
+  within 30 km in the hour or the 6 before. The highest with no rain near
+  was 1.29 times, at Bad Salzuflen at 12:00 UTC on 17 December. No anchor.
+- **Replays, both controls, both pass.** The days were chosen again on the
+  stored form of rain and the rule's own usual level:
+  - `control-emsland-2026`, not Soltau as planned: on 17 December the
+    rises were in the Emsland and Münsterland, up to 1.54 times at
+    Lingen-Baccum, 1.50 at Gronau-Epe and 1.49 at Bielefeld. All 70
+    station-hours at 1.3 times or more within 90 km had rain near. The
+    design's "up to 1.7 times" was measured against a different usual
+    level and does not hold here.
+  - `control-neuschonau-2026`: against its usual 0.138 µSv/h (3 to 9
+    December), the station rose to 0.184, 1.33 times, at 21:00 to 23:00
+    UTC on 10 December: two hours running, enough to start the rule but
+    for the rain, which the radar put over the station's own 5 km square
+    from 15:00, up to 5 mm an hour. The design's "1.6 to 1.8 times with
+    no rain at its own cell" was measured on 1 km cells against the week
+    after, and does not hold on the stored form.
+  No documented rise beyond weather was found to replay as an event, so
+  no replay shows a finding.
+- **Map:** "Radiation now, Germany", off at first. A station's card gives
+  its reading, usual level, the rain round it, how it was judged, and its
+  BfS key, by which ODL-Info shows BfS's graph; map cards never link out.
+  A finding's anchor links to the station's page on ODL-Info.
+- **Samples:** the station list (1,672 stations; six placed impossibly are
+  left out), 10 days of readings (2.5 MB) and of rain (1.5 MB), and one
+  hour's rain file as received.
+- **Speed:** on the bundled samples the rule adds about 1.6 s to the
+  findings and the map layer takes about 1.7 s; inflated rain is kept
+  between requests.
+- **Tested:** the day's CSV rule by rule, the rain file's header, decoder,
+  corners and squares on the captured file, the rule on made-up days (rain
+  near, rain unknown, one hour, beyond rain, midnight, grouping, too few
+  dry hours, BfS's change of method), the bundled samples through fusion
+  and the map, the two replays, and the browser.
+- **Not yet:** the stations abroad; EURDEP (needs each provider's
+  agreement); an event to replay. Next M8 modules: social, propagation and
+  financial, each needing a host allowed.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

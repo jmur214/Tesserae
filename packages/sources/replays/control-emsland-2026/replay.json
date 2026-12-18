@@ -1,0 +1,26 @@
+{
+ "id": "control-emsland-2026",
+ "title": "Rain over the Emsland and Münsterland",
+ "summary": "A control. On the morning of 17 December 2026 rain crossed north-west Germany, and radiation stations from Gronau to Lingen and Bielefeld read up to about 1.5 times their usual level for a few hours. BfS explains such rises: rain washes radon’s decay products to the ground. With rain near each of them, the rule should start from none.",
+ "reference": {
+  "label": "BfS, ODL-Info: Interpretation of measurements (increase due to rain)",
+  "url": "https://odlinfo.bfs.de/ODL/EN/topics/how-measurements-work/interpretation/interpretation.html"
+ },
+ "time": "2026-12-17T05:00:00.000Z",
+ "place": "Emsland and Münsterland, Lower Saxony and North Rhine-Westphalia, Germany",
+ "control": true,
+ "expected": null,
+ "rule": "radiation",
+ "inputs": [],
+ "radiation": {
+  "file": "radiation-near.json.gz",
+  "index": "radiation-files.json",
+  "from": "2026-12-09",
+  "to": "2026-12-17",
+  "lat": 52.3,
+  "lon": 7.5,
+  "km": 90,
+  "rainKm": 30
+ },
+ "news": null
+}

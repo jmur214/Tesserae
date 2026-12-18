@@ -18,7 +18,7 @@ test.describe('fusion', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 corroborated findings');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 20,224 items examined by 7 rules');
+    await expect(findings).toContainText('From 20,224 items examined by 8 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');
@@ -39,7 +39,7 @@ test.describe('fusion', () => {
     await expect(examined).toContainText('A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(11);
+    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(13);
     await expect(replays.getByText('Not as expected', { exact: true })).toHaveCount(1);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
@@ -88,6 +88,15 @@ test.describe('fusion', () => {
     await expect(yipeng).toContainText('On no sanctions list held.');
     await yipeng.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await shot8(page, 'fusion-ship-replays', info.project.name);
+
+    // Radiation: two wet days. Every raised hour had rain near, so the rule starts from nothing.
+    const emsland = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Rain over the Emsland/ }) });
+    await expect(emsland).toContainText('As expected');
+    await expect(emsland).toContainText('70 station-hours read 1.3 times usual or more: 70 with rain within 30 km in the hour or the 6 before');
+    const neuschonau = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Rain at Neuschönau/ }) });
+    await expect(neuschonau).toContainText('As expected');
+    await emsland.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await shot8(page, 'fusion-radiation-replays', info.project.name);
 
     await ship.getByRole('button', { name: 'Open the finding' }).click();
     const stopped = page.getByRole('dialog');

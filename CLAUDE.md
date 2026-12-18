@@ -9,17 +9,18 @@ licence.
 
 ## Where things stand (2026-12-18)
 
-- **Done:** M0 to M6. M8, parts 1 to 10: the radar finder, military
+- **Done:** M0 to M6. M8, parts 1 to 11: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
   and 45.5° E), Sentinel-2 looks, the own receiver, cloud at a finding's
   place for the two fire replays, ships (Finland now, Denmark by day,
-  the rule "Ship stopped at sea"), and part 10, the EU's list of banned
-  ships (Annex XLII).
+  the rule "Ship stopped at sea"), the EU's list of banned ships (Annex
+  XLII), and part 11, radiation (BfS's stations in Germany, DWD's rain
+  radar beside them, the rule "Raised radiation").
 - **Next:** the account holder left the order to Claude (2026-12-18).
   Cloud at a live finding waits: a live fire finding needs 30 of 60 days
   of collected hotspots first; when built, read the archive when asked,
-  using held scans first. Next M8 modules: radiation, social,
-  propagation and financial, each needing a host allowed. The agreed
+  using held scans first. Next M8 modules: social, propagation and
+  financial, each needing a host allowed. The agreed
   order is M8 before M7 or M9.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
   Danish AIS archive is read at `s3.eu-central-1.amazonaws.com`,
@@ -27,6 +28,8 @@ licence.
   banned ships is read from `publications.europa.eu` (CELLAR), allowed on
   2026-12-18. `eur-lex.europa.eu` is allowed too, but it answers programs
   with a browser challenge: never try to pass it.
+- **Radiation hosts.** `www.imis.bfs.de` (BfS) and `opendata.dwd.de`
+  (rain) were allowed on 2026-12-18. The bare `imis.bfs.de` answers 404.
 - **EUMETSAT sign-in.** The app signs in by itself with
   `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` from the environment
   settings, through EUMETSAT's login page (added 2026-12-18; first real
@@ -90,6 +93,11 @@ licence.
     unchanged; credit "© European Union, https://eur-lex.europa.eu/,
     1998–2026". Only the Official Journal is authentic.
 - The radar finder never names what transmitted.
+- Radiation: read BfS's own stations only (`source` = BfS). Never read or
+  keep EURDEP's rows, which BfS serves beside them: its terms forbid other
+  use without each provider's written agreement. Rain from DWD is kept
+  only as 5 km squares, credited "Source: Deutscher Wetterdienst". The
+  rule never says what the material was or why it was there.
 - Imagery credits are in the README's Licence section. For Meteosat:
   - Bundle only the hourly scans, which are Core data under CC BY 4.0.
     Never pass on data under an hour old, which is held under a personal

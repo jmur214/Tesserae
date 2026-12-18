@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "dwd-rain",
+  "endpoint": "hour",
+  "url": "https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/radolan/recent/bin/raa01-rw_10000-2612181500-dwd---bin.gz",
+  "capturedAt": "2026-12-18T16:18:46.121Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "hour.zip",
+  "storedEncoding": "identity",
+  "sha256": "9fab164f1eaf80ac001b394612d6005f505e4428b4c26a9ad667684f8185d583",
+  "bytes": 38178,
+  "truncation": null,
+  "dataTime": "2026-12-18T15:00:00.000Z",
+  "notes": "raa01-rw_10000-2612181500-dwd---bin.gz as received (38,428 bytes), in a zip."
+}

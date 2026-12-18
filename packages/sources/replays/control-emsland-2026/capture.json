@@ -1,0 +1,19 @@
+{
+ "capturedAt": "2026-12-18T16:31:35.632Z",
+ "files": [
+  {
+   "file": "radiation-near.json.gz",
+   "url": "https://www.imis.bfs.de/ogc/opendata/ows",
+   "bytes": 172348,
+   "sha256": "219f1172a8ac7df0f4acc47c92741ad598b48ddac11f4935e45f0b1c06336c02",
+   "obtainedAt": "2026-12-18T16:31:35.632Z"
+  },
+  {
+   "file": "radiation-files.json",
+   "url": "https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/radolan/recent/bin/",
+   "bytes": 42008,
+   "sha256": "c2aa247a38d1735b41bc78c49f3c395deea428e4ee80df2a399d62d8eed4d3e6",
+   "obtainedAt": "2026-12-18T16:31:35.632Z"
+  }
+ ]
+}

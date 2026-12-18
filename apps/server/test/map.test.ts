@@ -95,7 +95,7 @@ describe('map layers', () => {
   it('lists every layer with its method and sources before any data is read', async () => {
     const res = await app.inject('/api/map/layers');
     const info = res.json<ApiMapLayers>();
-    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'military', 'military-live', 'ships', 'ship-stops', 'rfi', 'clouds', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
+    expect(info.layers.map((l) => l.id)).toEqual(['findings', 'quakes', 'hazards', 'hazards-year', 'violence', 'conflict', 'hotspots', 'gnss', 'gnss-live', 'spoofing', 'military', 'military-live', 'ships', 'ship-stops', 'radiation', 'rfi', 'clouds', 'sea-hazards', 'launches', 'launch-hazards', 'airspace', 'outages', 'c2']);
     for (const l of info.layers) {
       expect(l.method.length, l.id).toBeGreaterThan(0);
       expect(l.sources.length, l.id).toBeGreaterThan(0);
@@ -336,6 +336,33 @@ describe('map layers', () => {
     expect(m.notes.join(' ')).toContain('1 whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) was left out');
     // No callsign is kept for a day, and nothing is fetched to draw it.
     expect(JSON.stringify(m)).not.toMatch(/callsign/i);
+    expect(contacted).toEqual([]);
+  });
+
+  it('draws each German radiation station by its newest reading against its own usual level, with the rain round it', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'radiation')).toMatchObject({ kind: 'points', glyph: 'ring', defaultOn: false, sources: [{ id: 'bfs-odl' }, { id: 'dwd-rain' }] });
+    const m = await layer('radiation');
+    expect(m.state).toBe('shown');
+    expect(m.summary).toBe('Hour ending 15:00 UTC, 18 Dec 2026: 1,556 stations; none at 1.3 times their usual level or more; none raised as the rule judges it.');
+    expect(m.points).toHaveLength(1_556);
+    const top = m.points[0]!;
+    expect([top.id, top.lat, top.lon, top.label, top.detail]).toEqual(['odl-DEZ0048', 54.52, 8.67, 'Pellworm · 0.105 µSv/h', '1.15 times usual']);
+    expect(top.facts.map((f) => [f.label, f.value])).toEqual([
+      ['Reading', '0.105 µSv/h, 14:00 to 15:00 UTC on 18 Dec 2026'],
+      ['Usual level', '0.091 µSv/h: the median of 56 hours with no rain near, 11 Dec 2026 to 17 Dec 2026'],
+      ['Against usual', '1.15 times'],
+      ['Rain round it', 'Rain within 30 km in the hour or the 6 before: rain raises readings for a few hours'],
+      ['Judged', 'Within its usual range (raised starts at 1.3 times usual and 0.02 µSv/h above it)'],
+      ['Station', 'Pellworm, BfS DEZ0048, key 010541031, 1 m above sea level. In operation. ODL-Info (odlinfo.bfs.de) shows BfS’s own graph of it'],
+      ['Place', '54.52° N, 8.67° E, rounded by BfS to about 1 km'],
+    ]);
+    // Sized by how far above usual, from nothing at usual to full at twice it.
+    expect(m.points.every((p) => p.size! >= 0 && p.size! <= 1)).toBe(true);
+    expect(m.notes.join(' ')).toContain('3 stations with no reading in those hours are not drawn');
+    expect(m.notes.join(' ')).toContain('EURDEP');
+    expect(m.bases.map((b) => b.sourceId)).toEqual(['bfs-odl', 'dwd-rain']);
+    expect(m.bases[0]!.dataTime).toBe('2026-12-18T15:00:00.000Z');
     expect(contacted).toEqual([]);
   });
 

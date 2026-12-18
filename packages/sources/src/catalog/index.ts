@@ -28,6 +28,8 @@ import { adsbLive } from './adsb-live';
 import { adsbMil } from './adsb-mil';
 import { aisDenmark } from './ais-denmark';
 import { aisFinland } from './ais-finland';
+import { bfsOdl } from './bfs-odl';
+import { dwdRain } from './dwd-rain';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -93,6 +95,8 @@ export const SOURCES: DefinedSource[] = [
   adsbMil,
   aisFinland,
   aisDenmark,
+  bfsOdl,
+  dwdRain,
   goesEastIr,
   goesWestIr,
   meteosatIr,
@@ -125,6 +129,8 @@ export {
   adsbMil,
   aisFinland,
   aisDenmark,
+  bfsOdl,
+  dwdRain,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -179,6 +185,8 @@ export { breachId } from './breaches';
 export type { SanctionList, SanctionPlace, SanctionPlaceRole, SanctionRecord, SanctionSubject } from './sanctions';
 export { canonicalUnRef, imoNumbers, listingId, parseUn, SANCTION_LIST_NAME, vesselId, walletId } from './sanctions';
 export { EU_SHIP_GROUNDS, readEuShips, type EuShipsList, type EuShipsRead } from './eu-ships';
+export { BFS_WFS, STATIONS_URL, checkOdlDay, liveOdlDays, newestOdlHour, odlDayNear, odlDayUrl, odlStationPage, reduceOdlCsv, type OdlDay, type OdlRecord, type OdlStation } from './bfs-odl';
+export { RAIN_CAP, RAIN_GRID, RAIN_REDUCTION, RAIN_SQUARE, RAIN_UNKNOWN, RW_BASE, RW_CELLS, checkRainDay, decodeRw, newestRainHour, packSquares, radolanXY, rainDayNear, rainSquares, readRwHeader, rwFileName, type RainDay, type RwDecoded, type RwHeader } from './dwd-rain';
 export type { NavWarning, TextShape, WarningCategory } from './nav-warnings';
 export { LAUNCH_CATEGORIES, SEA_HAZARD_CATEGORIES, WARNING_CATEGORY_LABEL, inSentence, navWarningId, readShapes, regionName } from './nav-warnings';
 export type { TfrArea, TfrNotam, TfrShape } from './faa-tfr';

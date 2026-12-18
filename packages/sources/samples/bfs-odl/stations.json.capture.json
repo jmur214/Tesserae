@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "bfs-odl",
+  "endpoint": "stations",
+  "url": "https://www.imis.bfs.de/ogc/opendata/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=opendata%3Aodlinfo_odl_1h_latest&outputFormat=application%2Fjson",
+  "capturedAt": "2026-12-18T16:18:16.702Z",
+  "serverDate": "2026-12-18T16:18:16.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json;charset=UTF-8",
+  "lastModified": null,
+  "route": "direct",
+  "file": "stations.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "4d0444acfa53f9867cdc5ad29248f7519eeb8e25b5ca74c35a84be41eba38a40",
+  "bytes": 892160,
+  "truncation": null,
+  "dataTime": "2026-12-18T15:00:00.000Z"
+}

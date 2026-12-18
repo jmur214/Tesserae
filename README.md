@@ -57,7 +57,14 @@ waters each day, joined to the sanctions lists by the IMO number each ship
 broadcasts, the EU's list of banned ships among them. A seventh rule, "Ship stopped at sea", looks for a listed ship
 stopped where ships seldom stop; it is tested on the tanker Eventin adrift
 off Rügen and on Yi Peng 3 at anchor after the Baltic cable cuts, as
-controls. Next are M7 and M9.
+controls. Its fifth, radiation, reads Germany's radiation network each hour:
+about 1,700 stations of the Federal Office for Radiation Protection (BfS),
+each judged against its own usual level, with the weather service's rain
+radar beside it, because rain and snow wash natural radon's decay products
+to the ground and raise readings up to about three times. An eighth rule,
+"Raised radiation", starts only from a station raised for two hours with
+no rain within 30 km, or at three times usual whatever the weather; it is
+tested on two wet days in December 2026 as controls. Next are M7 and M9.
 
 **The Brief** answers the main questions from 65 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -259,6 +266,22 @@ silence is never read as anything.
 ![Ships stopped in Danish waters on 15 December 2026, the unusual ones larger](docs/screenshots/m8/map-ship-stops-desktop.png)
 
 ![A listed tanker stopped in the North Sea, with how the rule judged the stop](docs/screenshots/m8/map-ship-stops-card-desktop.png)
+
+"Radiation now, Germany" marks each BfS station by its newest hourly
+reading against its own usual level: the median of its readings over the
+seven days before, in hours with no rain near. Natural levels differ from
+place to place, from 0.05 to 0.25 µSv/h, with the rock beneath and the
+height, so a station is never compared with its neighbours. Each station's
+card gives its reading, its usual level and over how many hours it was
+taken, whether rain was near, how the rule judged it, and its BfS key, by
+which BfS's ODL-Info shows its own graph of the station. In the bundled readings of 9 to 18 December
+2026, 71 station-hours on the 17th and 18th reached 1.3 times usual or
+more, every one with rain within 30 km; the highest with no rain near was
+1.29 times. Readings from the European exchange (EURDEP), which BfS serves
+beside its own, are never asked for: its terms forbid other use without
+each provider's agreement.
+
+![Germany's radiation stations at 15:00 UTC on 18 December 2026, each against its usual level](docs/screenshots/m8/map-radiation-desktop.png)
 
 **The Imagery screen** shows the Earth in infrared as each geostationary
 weather satellite held sees it: GOES-West and GOES-East (NOAA) and Himawari
@@ -627,6 +650,13 @@ guarantee of its correctness.
 The EU's list of banned ships: © European Union, https://eur-lex.europa.eu/,
 1998–2026, reused under Decision 2011/833/EU. Tesserae keeps only Annex XLII
 of each text, unchanged. Only the Official Journal is authentic.
+
+Radiation: © Bundesamt für Strahlenschutz (BfS), dl-de/by-2-0
+([licence](https://www.govdata.de/dl-de/by-2-0)), BfS's own stations only,
+reduced to hourly values by station. Rain: Source: Deutscher Wetterdienst,
+CC BY 4.0 ([terms](https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt)),
+reduced by Tesserae to the most rain in each 5 km square: not the original
+data.
 
 The receiver sample in `assets/receiver-sample` is a separate work, not
 under Apache 2.0: one pass decoded with SatDump by carbform, from

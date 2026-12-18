@@ -1,0 +1,26 @@
+{
+ "id": "control-neuschonau-2026",
+ "title": "Rain at Neuschönau in the Bavarian Forest",
+ "summary": "A control. On 10 December 2026 the radar showed rain round the Bavarian Forest from midday, and over the radiation station at Neuschönau (950 m) from 15:00 UTC, up to 5 mm an hour. The station rose from its usual 0.138 µSv/h to 0.184 at 21:00 to 23:00 UTC: 1.33 times usual for two hours running, enough to start the rule but for the rain. BfS explains such rises: rain washes radon’s decay products to the ground. With rain near, the rule should start from none.",
+ "reference": {
+  "label": "BfS, ODL-Info: Interpretation of measurements (increase due to rain)",
+  "url": "https://odlinfo.bfs.de/ODL/EN/topics/how-measurements-work/interpretation/interpretation.html"
+ },
+ "time": "2026-12-10T21:00:00.000Z",
+ "place": "Neuschönau, Bavarian Forest, Germany",
+ "control": true,
+ "expected": null,
+ "rule": "radiation",
+ "inputs": [],
+ "radiation": {
+  "file": "radiation-near.json.gz",
+  "index": "radiation-files.json",
+  "from": "2026-12-02",
+  "to": "2026-12-10",
+  "lat": 48.88,
+  "lon": 13.48,
+  "km": 50,
+  "rainKm": 30
+ },
+ "news": null
+}

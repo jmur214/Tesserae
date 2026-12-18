@@ -5,7 +5,7 @@
  * where a rule asks, not loaded whole.
  */
 import type { ApiBasis, EvidenceKind } from '@tesserae/core';
-import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, type HotspotDay, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
+import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, odlStationPage, type HotspotDay, type OdlStation, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
 import { cellToLatLng } from 'h3-js';
 import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
@@ -15,6 +15,7 @@ import { clustersOf, HotspotHistory, type Cluster } from './hotspots';
 import { MilitaryHistory, type GatheringRule, type MilitaryDayRecord, type MilitaryGroup } from './military';
 import { RadarHistory, type RadarGroup } from './radar';
 import { SHIP_STOP, ShipHistory, type ShipDayRecord, type StopAnchor } from './ships';
+import { RadiationHistory, type OdlDayRecord, type RadiationScan, type RainDayRecord, type RaisedGroup } from './radiation';
 
 interface Base {
   /** Stable: the stored event's ID, or one made for a measurement. */
@@ -74,6 +75,12 @@ export interface ShipStopItem extends Base {
   stop: StopAnchor;
 }
 
+/** Radiation stations raised beyond their usual level with no rain near, or beyond what rain does. */
+export interface RadiationItem extends Base {
+  type: 'radiation';
+  group: RaisedGroup;
+}
+
 export interface WarningItem extends Base {
   type: 'gnss-warning';
   warningId: string;
@@ -122,7 +129,7 @@ export interface NewsItem {
   url: string | null;
 }
 
-export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem | ShipStopItem;
+export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem | ShipStopItem | RadiationItem;
 
 export interface Span {
   from: string;
@@ -151,6 +158,8 @@ export interface FusionData {
   ships?: { days: string[]; examined: number; port: number; usual: number; working: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
   /** The sanctions lists held, by IMO number: read only when a ship's stop is examined. */
   sanctions?: SanctionsIndex | null;
+  /** Radiation readings held: their days, the rain days, and how the readings on the days examined were judged. */
+  radiation?: { days: string[]; rainDays: string[]; scan: Omit<RadiationScan, 'groups'>; stationsHeld: boolean } | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -619,6 +628,23 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     }
   }
 
+  // Radiation in Germany: stations raised beyond their usual level, with no rain near, start the radiation rule.
+  let radiation = null as FusionData['radiation'];
+  const odlDays = (r.days?.('bfs-odl', 'day') ?? []) as OdlDayRecord[];
+  if (odlDays.length) {
+    const stations = (r.endpoint<OdlStation>('bfs-odl', 'stations')?.records ?? []).filter((x): x is OdlStation => !!x && typeof x === 'object' && 'kenn' in x);
+    const rainDays = (r.days?.('dwd-rain', 'day') ?? []) as RainDayRecord[];
+    const h = new RadiationHistory(stations, odlDays, rainDays);
+    if (h.days.length) {
+      base('bfs-odl');
+      if (h.rainDays.length) base('dwd-rain');
+      const { groups, ...scan } = h.scan();
+      const kind = r.source('bfs-odl')?.evidenceKind ?? 'signatures';
+      for (const g of groups) items.push(radiationItem(g, kind));
+      radiation = { days: h.days, rainDays: h.rainDays, scan, stationsHeld: stations.length > 0 };
+    }
+  }
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -632,6 +658,7 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     military,
     ships,
     sanctions,
+    radiation,
     seismicSpan,
     conflictSpan,
     measuredDays,
@@ -660,6 +687,27 @@ export function shipStopItem(a: StopAnchor, kind: EvidenceKind = 'signals'): Shi
     label: `${name} (IMO ${a.imo}, ${SHIP_GROUP_LABEL[a.group].toLowerCase()}) under 1 knot for ${h.toFixed(1)} hours from ${hm(a.from)} UTC${a.open ? ', to the end of the newest day held' : ''}, where no ship had stopped within ${SHIP_STOP.usualKm} km on the ${a.daysBefore.length} days before`,
     url: null,
     stop: a,
+  };
+}
+
+const ratioText = (v: number) => `${v.toFixed(1)} times`;
+
+/** Raised stations as evidence: how high, against what, and for how long. */
+export function radiationItem(g: RaisedGroup, kind: EvidenceKind = 'signatures'): RadiationItem {
+  const top = g.stations[0]!;
+  const others = g.stations.length - 1;
+  return {
+    type: 'radiation',
+    id: `radiation:${top.id}:${g.from}`,
+    subjectId: null,
+    sourceId: 'bfs-odl',
+    kind,
+    time: g.from,
+    endTime: g.to,
+    place: { lat: g.lat, lon: g.lon },
+    label: `Radiation at ${top.name} ${ratioText(top.ratio)} its usual level (${top.peak.toFixed(3)} against ${top.usual.value.toFixed(3)} µSv/h) for ${top.hours} hours${top.beyondRain ? ', beyond what rain does' : ' with no rain near'}${others ? `, and ${others} ${others === 1 ? 'station' : 'stations'} near it` : ''}`,
+    url: odlStationPage(top.kenn),
+    group: g,
   };
 }
 

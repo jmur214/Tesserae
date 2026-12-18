@@ -18,6 +18,7 @@ import { gnssLive } from './map-gnss-live';
 import { hotspots } from './map-hotspots';
 import { militaryDay, militaryLive } from './map-military';
 import { shipStops, shipsNow } from './map-ships';
+import { radiationNow } from './map-radiation';
 import { RFI_MIN_HEARD, RFI_MIN_PASSES, RFI_WINDOW_DAYS, rfi } from './map-rfi';
 import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
@@ -265,6 +266,22 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'radiation',
+    title: 'Radiation now, Germany',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'ring',
+    defaultOn: false,
+    mark: 'A station of Germany’s radiation network (BfS) by its newest hourly reading of the gamma dose rate, against its own usual level, with whether rain was near.',
+    scale: 'Larger: further above the station’s usual level, up to twice it. At or below usual, the smallest.',
+    method: [
+      'The Federal Office for Radiation Protection (BfS) runs about 1,700 probes a metre above ground across Germany, one per 20 km square and closer round nuclear sites. Each gives the gamma dose rate every hour, published about 35 minutes after the hour ends, partly unchecked. Tesserae reads each UTC day’s readings of BfS’s own stations in one request, and the list of stations once a day. BfS rounds each station’s place to about 1 km.',
+      'Natural levels differ from place to place, from 0.05 to 0.25 µSv/h, with the rock beneath and the height. So each station is judged against its own usual level: the median of its readings over the 7 days before, in hours with no rain near. With fewer than 48 such hours it is not judged.',
+      'Rain and snow wash radon’s decay products to the ground and raise readings for a few hours, up to about three times. Rain is read from the German weather service’s radar, adjusted to rain gauges (RADOLAN RW), each hour, and kept as 5 km squares. “Rain near” is 0.1 mm or more in an hour within 30 km, in the hour of the reading or the 6 before.',
+      'A station at 1.3 times its usual level or more, and 0.02 µSv/h above it, for 2 hours running with no rain near, or at 3 times usual whatever the weather, starts the fusion rule “Raised radiation”. The layer never says what raised a reading. Not raised in the brief.',
+    ],
+  },
+  {
     id: 'rfi',
     title: 'Radar interference, from Sentinel-1',
     domain: 'geo',
@@ -399,7 +416,7 @@ export const MAP_LAYER_IDS = LAYERS.map((l) => l.id);
 
 export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
   const ids: Record<ApiMapLayerId, string[]> = {
-    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'firms', 'emsc', 'ucdp-candidate', 'sentinel1-rfi', 'ais-denmark'],
+    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'firms', 'emsc', 'ucdp-candidate', 'sentinel1-rfi', 'ais-denmark', 'bfs-odl', 'dwd-rain'],
     quakes: ['usgs-earthquakes'],
     hazards: ['gdacs'],
     'hazards-year': ['gdacs'],
@@ -412,6 +429,7 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     'military-live': ['adsb-mil'],
     ships: ['ais-finland', 'ofac-sdn', 'uk-sanctions', 'eu-sanctions', 'un-sanctions', 'eu-ships'],
     'ship-stops': ['ais-denmark', 'ofac-sdn', 'uk-sanctions', 'eu-sanctions', 'un-sanctions', 'eu-ships'],
+    radiation: ['bfs-odl', 'dwd-rain'],
     spoofing: ['adsb-history'],
     rfi: ['sentinel1-rfi'],
     clouds: ['goes-west-ir', 'goes-east-ir', 'meteosat-0-ir', 'meteosat-iodc-ir', 'himawari-ir'],
@@ -488,6 +506,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   'military-live': (ctx) => militaryLive(ctx.r, (iso2) => ctx.countryName(iso2), (lat, lon) => ctx.countryAt(lat, lon)),
   ships: (ctx) => shipsNow(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   'ship-stops': (ctx) => shipStops(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  radiation: (ctx) => radiationNow(ctx.r),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');

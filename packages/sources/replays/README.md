@@ -19,6 +19,8 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
 | `control-delrio-2026` | Twelve military trainers over Del Rio, Texas, by Laughlin Air Force Base, 8 December 2026 00:00 to 06:00 UTC, against at most one in the same hours of the 7 days before | military-gathering | no finding: busier than usual, with no surge of news near it |
 | `control-eventin-2025` | The tanker Eventin adrift without power north of Rügen, night of 9 to 10 January 2025 | ship-stop | no finding: the stop starts the rule, but the lists held cannot show the ship was listed then (the EU listed it from 25 February 2025 and the UK on 21 July 2025; OFAC's list gives no date) |
 | `control-yipeng3-2024` | The bulk carrier Yi Peng 3 at anchor in the Kattegat on 19 November 2024, after the Baltic cable cuts | ship-stop | no finding: the stop starts the rule, and no list held names the ship |
+| `control-emsland-2026` | Rain over the Emsland and Münsterland, morning of 17 December 2026: stations from Gronau to Lingen and Bielefeld up to 1.54 times their usual level | radiation | no finding, and nothing to start from: all 70 station-hours at 1.3 times usual or more had rain within 30 km in the hour or the 6 before |
+| `control-neuschonau-2026` | Rain at Neuschönau in the Bavarian Forest, 10 December 2026: the station at 1.33 times its usual level for two hours running, with up to 5 mm an hour over it | radiation | no finding, and nothing to start from: without the rain check those two hours would start the rule; all 7 station-hours at 1.3 times usual or more within 50 km had rain within 30 km |
 
 ## What a folder holds
 
@@ -65,6 +67,17 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   stops, and how many were near. The sanctions lists are the bundled
   samples as they stand now: a listing they date after the stop, or one
   they cannot date, is shown and not counted.
+- Radiation likewise: BfS gives one UTC day of every station's hourly
+  readings in one request, and the weather service one rain file of all
+  Germany per hour, so each day is read whole and only what lies near the
+  place is kept, in `radiation-near.json.gz`: the readings of the stations
+  within the stated distance, and rain in 5 km squares within that
+  distance and 40 km more (the rule's 30 km and a margin), the rest set to
+  unknown. Rain is read from the day before the first, for the 6 hours
+  the rule looks back. The stations' places are BfS's list as it stood at
+  capture. `radiation-files.json` records for each day the size and
+  SHA-256 of BfS's file, how many stations and readings it held and how
+  many were kept, and each rain file's name, size and SHA-256.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
 - `look/` (Beirut, Shahid Rajaee, Toropets): Sentinel-2 before and after
@@ -120,4 +133,6 @@ contain modified Copernicus Sentinel data, processed by ESA. The `cloud/`
 pictures contain modified EUMETSAT Meteosat data (2024 and 2025): hourly
 scans, Core data under CC BY 4.0, cut and recoded by Tesserae, not the
 original data and not endorsed by EUMETSAT. The catalogue answers are NASA
-open data from the Common Metadata Repository.
+open data from the Common Metadata Repository. Radiation readings: © Bundesamt für Strahlenschutz (BfS), dl-de/by-2-0,
+BfS's own stations only. Rain: Source: Deutscher Wetterdienst, CC BY 4.0,
+reduced by Tesserae to 5 km squares.

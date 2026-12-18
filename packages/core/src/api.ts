@@ -1280,7 +1280,7 @@ export interface ApiCase extends ApiCaseSummary {
 /* Map                                                                 */
 /* ------------------------------------------------------------------ */
 
-export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'military' | 'military-live' | 'ships' | 'ship-stops' | 'rfi' | 'clouds' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
+export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'military' | 'military-live' | 'ships' | 'ship-stops' | 'radiation' | 'rfi' | 'clouds' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {

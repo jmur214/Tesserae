@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "dwd-rain",
+  "endpoint": "day",
+  "url": "https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/radolan/recent/bin/",
+  "capturedAt": "2026-12-18T16:17:55.559Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "day.json",
+  "storedEncoding": "identity",
+  "sha256": "f3371147361a32b584f52492162a26129c390328b98bbba1a96e6a21798a060d",
+  "bytes": 46426,
+  "truncation": null,
+  "dataTime": "2026-12-18T15:00:00.000Z",
+  "notes": "Reduced by Tesserae (rain reduction 1) from DWD’s RADOLAN RW files: 2026-12-18, 15 hours."
+}

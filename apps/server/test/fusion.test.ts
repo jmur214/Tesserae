@@ -130,6 +130,7 @@ describe('findings from the bundled samples', () => {
       ['radar', 405, 0],
       ['military-gathering', 1, 0],
       ['ship-stop', 8, 1],
+      ['radiation', 0, 0],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
     // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
@@ -172,8 +173,17 @@ describe('findings from the bundled samples', () => {
     expect(out.notes).toContain(
       'Ships in Danish waters are held for 9 days (7 Dec 2026 to 15 Dec 2026). On the 2 newest days, 812 stops of 2 hours or more by merchant ships known by IMO number ended: 729 in or by a port, 51 where ships stopped on the days before, 3 saying they were working, 21 not judged for want of the 7 days before, and 8 elsewhere.',
     );
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1']);
+    // Radiation: 10 days of German readings and rain bundled; every hour at 1.3 times usual or more had rain near.
+    const rad = out.examined[7]!;
+    expect(rad.idle).toBe(
+      'On the days examined (17 Dec 2026 to 18 Dec 2026), 1,384 of 1,560 stations had a usual level. 71 station-hours read 1.3 times usual or more: 71 with rain within 30 km in the hour or the 6 before, 0 with rain unknown and 0 with no rain near; none read 3 times usual. The highest reading with no rain near was 1.29 times usual, at Bad Salzuflen (17 Dec 2026 12:00 UTC).',
+    );
+    expect(out.notes).toContain(
+      'Radiation readings from Germany are held for 10 days (9 Dec 2026 to 18 Dec 2026), and rain for 10 days. On the 2 newest days, 1,384 of 1,560 stations had a usual level, and 26,949 of 60,598 station-hours (44%) had no rain near and could be judged below 3 times usual.',
+    );
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1', 'radiation v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
+    expect(out.bases.filter((b) => b.sourceId === 'bfs-odl' || b.sourceId === 'dwd-rain').map((b) => b.sourceId)).toEqual(['bfs-odl', 'dwd-rain']);
   });
 
   it('opens a finding as an item, and puts the findings on the brief and the map', async () => {
@@ -214,8 +224,10 @@ describe('replays of documented events and controls', () => {
       ['control-punjab-2025', true],
       ['control-vanuatu-2026', true],
       ['control-delrio-2026', true],
+      ['control-neuschonau-2026', true],
       ['control-haarlem-2026', true],
       ['control-sparks-2026', true],
+      ['control-emsland-2026', true],
     ]);
     const beirut = out.replays[0]!;
     expect(beirut.findings).toHaveLength(1);
@@ -322,6 +334,27 @@ describe('replays of documented events and controls', () => {
     const yp = yipeng.examined.find((e) => e.rule === 'ship-stop')!;
     expect([yp.anchors, yp.reasons]).toEqual([2, [{ text: 'On no sanctions list held.', count: 2 }]]);
     expect(yp.without.find((w) => w.label.startsWith('YI PENG 3'))!.label).toBe('YI PENG 3 (IMO 9224984, cargo ship) under 1 knot for 28.4 hours from 19:33 UTC, to the end of the newest day held, where no ship had stopped within 3 km on the 7 days before');
+  });
+
+  it('starts from nothing on two wet days: every hour at 1.3 times usual or more had rain near', async () => {
+    const out = await get<ApiReplays>('/api/replays');
+    const emsland = out.replays.find((r) => r.id === 'control-emsland-2026')!;
+    expect([emsland.passed, emsland.findings]).toEqual([true, []]);
+    const ems = emsland.examined.find((e) => e.rule === 'radiation')!;
+    expect([ems.anchors, ems.idle]).toEqual([
+      0,
+      'On the days examined (16 Dec 2026 to 17 Dec 2026), 75 of 96 stations had a usual level. 70 station-hours read 1.3 times usual or more: 70 with rain within 30 km in the hour or the 6 before, 0 with rain unknown and 0 with no rain near; none read 3 times usual. The highest reading with no rain near was 1.29 times usual, at Bad Salzuflen (17 Dec 2026 12:00 UTC).',
+    ]);
+    expect(emsland.provenance.map((p) => p.sourceId)).toEqual(['bfs-odl', 'dwd-rain']);
+    expect(emsland.provenance[0]!.text).toContain('20,492 hourly readings of the 101 stations within 90 km are kept, of 334,682 over the whole days');
+    // Neuschönau: two hours running at 1.33 times usual, under rain; the rule's threshold case.
+    const neu = out.replays.find((r) => r.id === 'control-neuschonau-2026')!;
+    expect([neu.passed, neu.findings]).toEqual([true, []]);
+    const ex = neu.examined.find((e) => e.rule === 'radiation')!;
+    expect([ex.anchors, ex.idle]).toEqual([
+      0,
+      'On the days examined (9 Dec 2026 to 10 Dec 2026), 12 of 15 stations had a usual level. 7 station-hours read 1.3 times usual or more: 7 with rain within 30 km in the hour or the 6 before, 0 with rain unknown and 0 with no rain near; none read 3 times usual. The highest reading with no rain near was 1.03 times usual, at Lam (9 Dec 2026 01:00 UTC).',
+    ]);
   });
 
   it('contacts nothing', () => {
