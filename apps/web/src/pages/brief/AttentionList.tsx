@@ -1,5 +1,5 @@
-import { EVIDENCE_KIND_LABEL, type ApiAttention } from '@tesserae/core';
-import { Package, Star } from 'lucide-react';
+import { EVIDENCE_KIND_LABEL, type ApiAttention, type ApiYours, type ApiYoursKind } from '@tesserae/core';
+import { Flag, MapPin, Package, Satellite, Star, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useAttention, useMethods } from '../../api';
 import { Basis } from '../../components/Basis';
@@ -35,6 +35,31 @@ function rowsFor(items: ApiAttention[]): Row[] {
   }));
 }
 
+const YOURS_TAG: Record<ApiYoursKind, { icon: LucideIcon; text: (first: ApiYours) => string }> = {
+  software: { icon: Package, text: () => 'In software you run' },
+  place: { icon: MapPin, text: (y) => `Near ${y.entry}` },
+  country: { icon: Flag, text: () => 'In a country you follow' },
+  satellite: { icon: Satellite, text: () => 'A satellite you follow' },
+};
+
+/** One tag for each kind of thing of yours the item concerns. */
+function YoursTags({ yours }: { yours: ApiYours[] }) {
+  const kinds = [...new Set(yours.map((y) => y.kind))];
+  return (
+    <>
+      {kinds.map((k) => {
+        const t = YOURS_TAG[k];
+        const Icon = t.icon;
+        return (
+          <span key={k} className={s.watched}>
+            <Icon size={13} aria-hidden /> {t.text(yours.find((y) => y.kind === k)!)}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
 function Item({ item, ruleTitle }: { item: ApiAttention; ruleTitle: string }) {
   const [more, setMore] = useState(false);
   const reasons = more ? item.reasons : item.reasons.slice(0, 2);
@@ -53,11 +78,7 @@ function Item({ item, ruleTitle }: { item: ApiAttention; ruleTitle: string }) {
               <Star size={13} aria-hidden fill="currentColor" /> Watching
             </span>
           )}
-          {item.yours.length > 0 && (
-            <span className={s.watched}>
-              <Package size={13} aria-hidden /> In software you run
-            </span>
-          )}
+          <YoursTags yours={item.yours} />
         </p>
         <h3 className={s.itemTitle}>
           <button type="button" className={`linklike ${s.itemLink}`} onClick={() => open(item.subjectId)}>

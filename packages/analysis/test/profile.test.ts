@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { CveRecord, KevRecord, NvdRecord, OsvRecord } from '@tesserae/sources';
-import { alsoSpelled, softwareId, softwareKeys, softwareLabel, softwareSpellings, SoftwareMatcher, type ProfileSoftware } from '../src/profile';
+import { alsoSpelled, distanceWords, InterestMatcher, interestId, softwareId, softwareKeys, softwareLabel, softwareSpellings, SoftwareMatcher, type ProfileInterest, type ProfileSoftware } from '../src/profile';
+import type { GeoLookup } from '../src/fusion/evidence';
 
 const cve = (over: Partial<CveRecord> = {}): CveRecord => ({
   cveId: 'CVE-2026-142748',
@@ -54,7 +55,7 @@ describe('matching', () => {
   it('matches the exact spelling in any letter case, from any of the record’s affected entries', () => {
     const m = new SoftwareMatcher([entry({ kind: 'product', vendor: 'microsoft', product: 'microsoft .net framework 4.8', label: 'Microsoft .NET Framework 4.8' })]);
     expect(m.match(softwareKeys({ cve: cve() }))).toEqual([
-      { entry: 'Microsoft .NET Framework 4.8', entryId: softwareId({ kind: 'product', vendor: 'microsoft', product: 'microsoft .net framework 4.8' }), why: ['The CVE record names vendor “Microsoft” and product “Microsoft .NET Framework 4.8”.'] },
+      { kind: 'software', entry: 'Microsoft .NET Framework 4.8', entryId: softwareId({ kind: 'product', vendor: 'microsoft', product: 'microsoft .net framework 4.8' }), why: ['The CVE record names vendor “Microsoft” and product “Microsoft .NET Framework 4.8”.'] },
     ]);
   });
 
@@ -93,5 +94,54 @@ describe('spellings', () => {
   it('does not repeat a vendor the product already starts with', () => {
     expect(softwareLabel('Ajax.NET Professional', 'Ajax.NET Professional')).toBe('Ajax.NET Professional');
     expect(softwareLabel('JetBrains', 'TeamCity')).toBe('JetBrains TeamCity');
+  });
+});
+
+/**
+ * Places, countries and satellites (part 2). Positions and codes are made up
+ * here; the real samples are tested in apps/server/test/profile.test.ts.
+ */
+describe('places, countries and satellites you follow', () => {
+  const at = '2026-12-18T00:00:00Z';
+  const home: ProfileInterest = { id: interestId({ kind: 'place', lat: 25.3, lon: 56.1, radiusKm: 50 }), kind: 'place', label: 'Home', lat: 25.3, lon: 56.1, radiusKm: 50, addedAt: at };
+  const japan: ProfileInterest = { id: 'country:JP', kind: 'country', label: 'Japan', iso2: 'JP', iso3: 'JPN', addedAt: at };
+  const iss: ProfileInterest = { id: 'satellite:25544', kind: 'satellite', label: 'ISS (ZARYA)', norad: 25544, addedAt: at };
+  // A made-up basemap: land is Japan between 30° and 46° N and 128° and 146° E; everything else is sea.
+  const geo: GeoLookup = { countryIsoAt: (lat, lon) => (lat > 30 && lat < 46 && lon > 128 && lon < 146 ? 'JP' : null), countryName: () => null };
+  const m = new InterestMatcher([home, japan, iss]);
+
+  it('finds a place by the position a source gives, within the radius, and says how far', () => {
+    // 0.2° of latitude is about 22 km.
+    const near = m.match({ subjectId: 'finding:x', children: [], where: { lat: 25.1, lon: 56.1, what: 'The finding’s position' } }, geo);
+    expect(near).toEqual([{ kind: 'place', entry: 'Home', entryId: home.id, why: ['The finding’s position is about 22 km from Home, within the 50 km you chose.'] }]);
+    expect(m.match({ subjectId: 'finding:y', children: [], where: { lat: 26, lon: 56.1, what: 'The finding’s position' } }, geo)).toEqual([]);
+    // A point that stands for a wide area says so.
+    const wide = m.match({ subjectId: 'event:gdacs:1', children: [], where: { lat: 25.3, lon: 56.2, what: 'GDACS’s point for the event', caveat: 'GDACS gives one point for an event that may cover a wide area.' } }, geo);
+    expect(wide[0]!.why).toEqual(['GDACS’s point for the event is about 10 km from Home, within the 50 km you chose.', 'GDACS gives one point for an event that may cover a wide area.']);
+    expect(distanceWords(0.4)).toBe('under 1 km');
+    expect(distanceWords(1234.4)).toBe('about 1,234 km');
+  });
+
+  it('finds a country by the source’s own code first, and by land position only where no code is given', () => {
+    expect(m.match({ subjectId: 'event:gdacs:2', children: [], coded: [{ iso3: 'JPN', by: 'GDACS' }] }, geo)[0]!.why).toEqual(['GDACS codes it to Japan.']);
+    expect(m.match({ subjectId: 'event:ioda:1', children: [], coded: [{ iso2: 'jp', by: 'IODA' }] }, geo)[0]!.why).toEqual(['IODA codes it to Japan.']);
+    expect(m.match({ subjectId: 'event:usgs:1', children: [], where: { lat: 35.7, lon: 139.7, what: 'USGS’s epicentre' } }, geo)[0]!.why).toEqual(['USGS’s epicentre is on land in Japan, by the basemap’s borders.']);
+    // A code for another country wins over a position on Japan's land; at sea no country matches.
+    expect(m.match({ subjectId: 'event:gdacs:3', children: [], where: { lat: 35.7, lon: 139.7, what: 'GDACS’s point for the event' }, coded: [{ iso3: 'KOR', by: 'GDACS' }] }, geo)).toEqual([]);
+    expect(m.match({ subjectId: 'event:usgs:2', children: [], where: { lat: 38, lon: 150, what: 'USGS’s epicentre' } }, geo)).toEqual([]);
+    // Without the basemap, no position places anything.
+    expect(m.match({ subjectId: 'event:usgs:1', children: [], where: { lat: 35.7, lon: 139.7, what: 'USGS’s epicentre' } })).toEqual([]);
+  });
+
+  it('finds a satellite by catalogue number only, as the subject or a grouped item, never by name', () => {
+    expect(m.match({ subjectId: 'sat:25544', children: [{ subjectId: 'sat:12465' }] })[0]!.why).toEqual(['Its subject is catalogue number 25544.']);
+    expect(m.match({ subjectId: 'sat:48274', children: [{ subjectId: 'sat:25544' }] })[0]!.why).toEqual(['It includes catalogue number 25544.']);
+    expect(m.match({ subjectId: 'sat:255440', children: [{ subjectId: 'event:iss-zarya' }] })).toEqual([]);
+  });
+
+  it('keeps a place to two decimals in its ID, so the same place is not added twice', () => {
+    expect(interestId({ kind: 'place', lat: 25.30449, lon: 56.1, radiusKm: 50 })).toBe('place:25.30,56.10,50');
+    expect(interestId({ kind: 'country', iso2: 'jp' })).toBe('country:JP');
+    expect(new InterestMatcher([]).empty).toBe(true);
   });
 });

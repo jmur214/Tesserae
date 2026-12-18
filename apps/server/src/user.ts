@@ -1,7 +1,7 @@
 /** What only you make: visits, watches, settings and cases. Kept in user.db, never rebuilt. */
 import type { DB } from './db';
 import { checkGnssAreas, DEFAULT_GNSS_AREAS, type GnssArea } from '@tesserae/sources';
-import { SoftwareMatcher, softwareId, softwareLabel, type ProfileSoftware } from '@tesserae/analysis';
+import { InterestMatcher, SoftwareMatcher, interestId, placeRound, softwareId, softwareLabel, type ProfileInterest, type ProfileSoftware } from '@tesserae/analysis';
 
 /** A visit ends after this long without opening the brief. */
 export const VISIT_GAP_MS = 30 * 60_000;
@@ -207,6 +207,58 @@ export class UserStore {
 
   removeSoftware(id: string): boolean {
     return this.db.prepare('DELETE FROM profile_software WHERE id = ?').run(id).changes > 0;
+  }
+
+  /** Places, countries and satellites you follow, oldest first. */
+  interests(): ProfileInterest[] {
+    const rows = this.db.prepare('SELECT id, kind, label, lat, lon, radius_km, iso2, iso3, norad, added_at FROM profile_interest ORDER BY added_at, rowid').all() as {
+      id: string;
+      kind: ProfileInterest['kind'];
+      label: string;
+      lat: number | null;
+      lon: number | null;
+      radius_km: number | null;
+      iso2: string | null;
+      iso3: string | null;
+      norad: number | null;
+      added_at: string;
+    }[];
+    return rows.flatMap((r): ProfileInterest[] => {
+      const base = { id: r.id, label: r.label, addedAt: r.added_at };
+      if (r.kind === 'place' && r.lat !== null && r.lon !== null && r.radius_km !== null) return [{ ...base, kind: 'place', lat: r.lat, lon: r.lon, radiusKm: r.radius_km }];
+      if (r.kind === 'country' && r.iso2) return [{ ...base, kind: 'country', iso2: r.iso2, iso3: r.iso3 }];
+      if (r.kind === 'satellite' && r.norad !== null) return [{ ...base, kind: 'satellite', norad: r.norad }];
+      return [];
+    });
+  }
+
+  interestMatcher(): InterestMatcher {
+    return new InterestMatcher(this.interests());
+  }
+
+  /** Follow a place, country or satellite. Following it again changes nothing, except a place's name. */
+  addInterest(
+    e: { kind: 'place'; label: string; lat: number; lon: number; radiusKm: number } | { kind: 'country'; label: string; iso2: string; iso3: string | null } | { kind: 'satellite'; label: string; norad: number },
+    at: string,
+  ): ProfileInterest {
+    const id = interestId(e);
+    const row =
+      e.kind === 'place'
+        ? { lat: placeRound(e.lat), lon: placeRound(e.lon), radius: e.radiusKm, iso2: null, iso3: null, norad: null }
+        : e.kind === 'country'
+          ? { lat: null, lon: null, radius: null, iso2: e.iso2.toUpperCase(), iso3: e.iso3, norad: null }
+          : { lat: null, lon: null, radius: null, iso2: null, iso3: null, norad: e.norad };
+    this.db
+      .prepare(
+        `INSERT INTO profile_interest (id, kind, label, lat, lon, radius_km, iso2, iso3, norad, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET label = CASE WHEN excluded.kind = 'place' THEN excluded.label ELSE profile_interest.label END`,
+      )
+      .run(id, e.kind, e.label, row.lat, row.lon, row.radius, row.iso2, row.iso3, row.norad, at);
+    return this.interests().find((x) => x.id === id)!;
+  }
+
+  removeInterest(id: string): boolean {
+    return this.db.prepare('DELETE FROM profile_interest WHERE id = ?').run(id).changes > 0;
   }
 
   unpin(caseId: string, subjectId: string, at: string): boolean {

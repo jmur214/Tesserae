@@ -1,11 +1,13 @@
 /**
- * What's yours (M9): the software you run. Kept in user.db; no request to a
- * source is ever shaped by it, and it is never exported.
+ * What's yours (M9): the software you run, and the places, countries and
+ * satellites you follow. Kept in user.db; no request to a source is ever
+ * shaped by it, and it is never exported.
  */
-import { alsoSpelled, PROFILE_METHOD, softwareSpellings, tierCounts, withYours, type IntelReader, type Spelling, type VulnIndex } from '@tesserae/analysis';
-import type { ApiProfile, ApiSoftwareSpelling } from '@tesserae/core';
+import { alsoSpelled, attention, PLACE_RADII, PROFILE_METHOD, softwareSpellings, tierCounts, withYours, type IntelReader, type RuleContext, type Spelling, type VulnIndex } from '@tesserae/analysis';
+import type { ApiAttention, ApiProfile, ApiProfileInterest, ApiSoftwareSpelling } from '@tesserae/core';
 import { githubRepo } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
+import { countries } from './countries';
 import type { Repos } from './repos';
 import type { VulnCache } from './vulns';
 
@@ -44,7 +46,30 @@ const spellingOut = (s: Spelling, records: number, added: ReadonlySet<string>): 
   added: added.has(s.id),
 });
 
-export function profileView(repos: Repos, idx: VulnIndex): ApiProfile {
+/** The basemap's countries, to choose from: the same list and codes as the Geo screen. */
+export function countryChoices(): { iso2: string; iso3: string | null; name: string }[] {
+  return countries()
+    .map((c) => ({ iso2: c.iso2, iso3: /^[A-Z]{3}$/.test(c.iso3) ? c.iso3 : null, name: c.name }))
+    .filter((c) => /^[A-Z]{2}$/.test(c.iso2))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+}
+
+function interestsView(repos: Repos, brief: readonly ApiAttention[]): ApiProfileInterest[] {
+  return repos.user.interests().map((e) => ({
+    id: e.id,
+    kind: e.kind,
+    label: e.label,
+    lat: e.kind === 'place' ? e.lat : null,
+    lon: e.kind === 'place' ? e.lon : null,
+    radiusKm: e.kind === 'place' ? e.radiusKm : null,
+    iso2: e.kind === 'country' ? e.iso2 : null,
+    norad: e.kind === 'satellite' ? e.norad : null,
+    addedAt: e.addedAt,
+    brief: brief.filter((i) => i.yours.some((y) => y.entryId === e.id)).map((i) => ({ subjectId: i.subjectId, headline: i.headline, severity: i.severity })),
+  }));
+}
+
+export function profileView(repos: Repos, idx: VulnIndex, brief: readonly ApiAttention[] = []): ApiProfile {
   const entries = repos.user.software();
   const sp = spellingsOf(idx);
   const added = new Set(entries.map((e) => e.id));
@@ -58,18 +83,65 @@ export function profileView(repos: Repos, idx: VulnIndex): ApiProfile {
     }),
     counts: tierCounts(mine),
     total: mine.length,
+    interests: interestsView(repos, brief),
+    radii: [...PLACE_RADII],
     method: PROFILE_METHOD,
   };
 }
 
-export function profileRoutes(app: FastifyInstance, deps: { repos: Repos; cache: VulnCache; reader: (t?: Date) => IntelReader; now: () => Date }): void {
+const MAX_PLACE_NAME = 60;
+const isNum = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+
+export function profileRoutes(
+  app: FastifyInstance,
+  deps: { repos: Repos; cache: VulnCache; reader: (t?: Date) => IntelReader; ruleContext: (t: Date) => RuleContext; now: () => Date },
+): void {
   const { repos, cache, reader, now } = deps;
   const index = () => {
     const t = now();
     return cache.get(reader(t), t);
   };
+  /** The whole profile, with the brief's items for each place, country and satellite (the brief is read only when one is followed). */
+  const view = (): ApiProfile => {
+    const t = now();
+    const brief = repos.user.interests().length ? attention(deps.ruleContext(t)).items : [];
+    return profileView(repos, index(), brief);
+  };
 
-  app.get('/api/profile', async (): Promise<ApiProfile> => profileView(repos, index()));
+  app.get('/api/profile', async (): Promise<ApiProfile> => view());
+
+  app.get('/api/profile/countries', async (): Promise<{ countries: { iso2: string; name: string }[] }> => ({ countries: countryChoices().map(({ iso2, name }) => ({ iso2, name })) }));
+
+  app.post<{ Body: { label?: unknown; lat?: unknown; lon?: unknown; radiusKm?: unknown } }>('/api/profile/places', async (req, reply) => {
+    const b = req.body ?? {};
+    const label = text(b.label);
+    if (!label || label.length > MAX_PLACE_NAME) return reply.code(400).send({ error: 'bad-name', note: `A name of 1 to ${MAX_PLACE_NAME} characters.` });
+    if (!isNum(b.lat, -90, 90) || !isNum(b.lon, -180, 180)) return reply.code(400).send({ error: 'bad-position', note: 'A latitude from -90 to 90 and a longitude from -180 to 180, in decimal degrees.' });
+    if (!PLACE_RADII.includes(b.radiusKm as (typeof PLACE_RADII)[number])) return reply.code(400).send({ error: 'bad-radius', note: `A radius of ${PLACE_RADII.join(', ')} km.` });
+    repos.user.addInterest({ kind: 'place', label, lat: b.lat, lon: b.lon, radiusKm: b.radiusKm as number }, now().toISOString());
+    return view();
+  });
+
+  app.post<{ Body: { iso2?: unknown } }>('/api/profile/countries', async (req, reply) => {
+    const iso2 = typeof req.body?.iso2 === 'string' ? req.body.iso2.toUpperCase() : '';
+    const c = countryChoices().find((x) => x.iso2 === iso2);
+    if (!c) return reply.code(400).send({ error: 'unknown-country', note: 'A two-letter code from the basemap’s list of countries.' });
+    repos.user.addInterest({ kind: 'country', label: c.name, iso2: c.iso2, iso3: c.iso3 }, now().toISOString());
+    return view();
+  });
+
+  app.post<{ Body: { norad?: unknown } }>('/api/profile/satellites', async (req, reply) => {
+    const n = req.body?.norad;
+    const e = typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 1_000_000_000 ? repos.fused.entity(`sat:${n}`) : null;
+    if (!e || typeof n !== 'number') return reply.code(400).send({ error: 'unknown-satellite', note: 'A catalogue number Tesserae holds: search for it by name or number.' });
+    repos.user.addInterest({ kind: 'satellite', label: e.label, norad: n }, now().toISOString());
+    return view();
+  });
+
+  app.delete<{ Querystring: { id?: string } }>('/api/profile/interests', async (req, reply) => {
+    if (!req.query.id || !repos.user.removeInterest(req.query.id)) return reply.code(404).send({ error: 'unknown-entry' });
+    return view();
+  });
 
   /** The spellings the stored records use, to choose from. Searching this list never searches the records' text. */
   app.get<{ Querystring: { q?: string } }>('/api/profile/spellings', async (req): Promise<{ spellings: ApiSoftwareSpelling[]; total: number }> => {
@@ -96,11 +168,11 @@ export function profileRoutes(app: FastifyInstance, deps: { repos: Repos; cache:
       if (!repo) return reply.code(400).send({ error: 'bad-repo', note: 'A GitHub repository: owner/name, or its github.com address.' });
       repos.user.addSoftware({ kind: 'repo', repo }, at);
     } else return reply.code(400).send({ error: 'bad-kind', note: 'kind is product or repo.' });
-    return profileView(repos, index());
+    return view();
   });
 
   app.delete<{ Querystring: { id?: string } }>('/api/profile/software', async (req, reply) => {
     if (!req.query.id || !repos.user.removeSoftware(req.query.id)) return reply.code(404).send({ error: 'unknown-entry' });
-    return profileView(repos, index());
+    return view();
   });
 }

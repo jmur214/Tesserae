@@ -283,6 +283,22 @@ const USER_MIGRATIONS: string[] = [
     added_at      TEXT NOT NULL
   );
   `,
+  `
+  -- v6 (M9 part 2): places, countries and satellites you follow. A place's position is kept to
+  -- two decimals. Never sent anywhere, and never used to choose what a source is asked.
+  CREATE TABLE profile_interest (
+    id            TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL CHECK (kind IN ('place', 'country', 'satellite')),
+    label         TEXT NOT NULL,
+    lat           REAL,
+    lon           REAL,
+    radius_km     INTEGER,
+    iso2          TEXT,
+    iso3          TEXT,
+    norad         INTEGER,
+    added_at      TEXT NOT NULL
+  );
+  `,
 ];
 
 function migrate(db: DB, steps: string[]): void {

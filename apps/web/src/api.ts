@@ -376,8 +376,31 @@ export function useProfileActions() {
       onSuccess: (d) => qc.setQueryData(['profile'], d),
       onSettled: settle,
     }),
+    addPlace: useMutation({
+      mutationFn: (e: { label: string; lat: number; lon: number; radiusKm: number }) => sendJson<ApiProfile>('POST', '/api/profile/places', e),
+      onSuccess: (d) => qc.setQueryData(['profile'], d),
+      onSettled: settle,
+    }),
+    addCountry: useMutation({
+      mutationFn: (iso2: string) => sendJson<ApiProfile>('POST', '/api/profile/countries', { iso2 }),
+      onSuccess: (d) => qc.setQueryData(['profile'], d),
+      onSettled: settle,
+    }),
+    addSatellite: useMutation({
+      mutationFn: (norad: number) => sendJson<ApiProfile>('POST', '/api/profile/satellites', { norad }),
+      onSuccess: (d) => qc.setQueryData(['profile'], d),
+      onSettled: settle,
+    }),
+    removeInterest: useMutation({
+      mutationFn: (id: string) => sendJson<ApiProfile>('DELETE', `/api/profile/interests?${new URLSearchParams({ id })}`),
+      onSuccess: (d) => qc.setQueryData(['profile'], d),
+      onSettled: settle,
+    }),
   };
 }
+
+/** The basemap's countries, to follow one. */
+export const useProfileCountries = () => useQuery({ queryKey: ['profile', 'countries'], queryFn: () => get<{ countries: { iso2: string; name: string }[] }>('/api/profile/countries'), staleTime: Infinity });
 
 export function useAlertActions() {
   const qc = useQueryClient();

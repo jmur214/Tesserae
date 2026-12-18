@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 part 1 (software you run) built*
+*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3299,6 +3299,75 @@ public demo needs a host: both wait for you.
   search, reads the brief and the filtered Cyber list, and removes it.
 - **Next.** Part 2: places, countries, satellites and organisations. The
   analyst summary waits for a model key, and the public demo for a host.
+
+**What's yours, part 2: design (2026-12-18)**
+
+Measured on the samples: besides vulnerabilities, the brief raises fusion
+findings (a ship stopped at sea at 56.14° N, 6.39° E; GNSS interference
+off Fujairah), and a close approach to the space station, catalogue
+number 25544. With live data it also raises earthquakes (USGS gives the
+epicentre), disaster alerts (GDACS gives one point and an ISO country
+code), internet outages (IODA gives an ISO country code) and launch
+failures (Launch Library gives the pad's position and country code). So
+part 2 adds places, countries and satellites.
+
+- **A place** is a name, a position kept to two decimals (about 1 km) and
+  a radius of 25, 50, 100, 250 or 500 km. An item is near it when the
+  position its source gives lies within the radius, measured on the
+  sphere: an epicentre, a disaster alert's point, a finding's position, a
+  launch pad. The item says how far: "The finding's position is 40 km
+  from Home." GDACS gives one point for an event that may cover a wide
+  area, and the item says so. A place is never sent anywhere: it does not
+  choose the areas sampled for GNSS interference.
+- **A country** is chosen from the basemap's list. An item is in it when
+  its source codes it there (GDACS's ISO code through the basemap's own
+  table, IODA's and Launch Library's codes), or, where the source gives a
+  position and no code, when the position is on that country's land by
+  the basemap's borders, as on the Geo screen. At sea, no country matches.
+  A name in the text never does.
+- **A satellite** is a catalogue number, found by searching the held
+  catalogue. An item names it when its subject or a grouped item is that
+  number. A name never matches: "ISS (ZARYA)" and "International Space
+  Station" are both 25544.
+- **Effect,** as for software: within each level, after anything you
+  watch, and each says why. The tag says which: "Near Home", "In a country
+  you follow", "A satellite you follow". Levels never change.
+- **Not in part 2.** Organisations: no rule in the brief raises one, and a
+  company can already be watched, which alerts on its changes. Sectors: no
+  held source codes a sector. Both wait for a source or a rule that needs
+  them.
+
+**Built, part 2 (2026-12-18): places, countries and satellites**
+
+- **On the Yours screen,** a second panel lists what you follow, each
+  with the brief's items that concern it now (each opens its panel), and
+  three small forms: a place (a name, "latitude, longitude" and a radius),
+  a country (from the basemap's list) and a satellite (searched by name
+  or number in the held catalogue, added by its catalogue number).
+- **Matching** is in the rules' own terms. Each rule passes the position
+  its source gives (USGS's epicentre, GDACS's point, the finding's
+  position, the launch pad) and any country code it states (GDACS, IODA,
+  Launch Library). The brief's tag says which: "Near Fujairah", "In a
+  country you follow", "A satellite you follow", and the "Yours:" line
+  says how far, which code, or which catalogue number.
+- **Stored** in user.db (version 6, `profile_interest`). A saved brief is
+  ranked without any of it and says so.
+- **Tested.** On made-up positions and codes: a place inside and outside
+  its radius, a point that stands for a wide area, a country by code
+  first and by land position only where no code is given, none at sea,
+  none without the basemap, a satellite by number as subject or grouped
+  item and never by name. On the real samples: following 25544 puts the
+  space station's close approach first among the elevated items; a place
+  about 20 km from the GNSS finding off Fujairah and the United Arab
+  Emirates (its position is on land there by the basemap) both match it;
+  Denmark does not match the ship stopped in the North Sea, which is at
+  sea; every level stays as it was; the saved brief names none of it;
+  bad positions, radii, countries and catalogue numbers are refused. The
+  browser test adds the station and the place on the screen and reads
+  both reasons in the brief.
+- **Next.** The analyst summary waits for a model key, and the public
+  demo for a host. Organisations and sectors wait for a rule or a source
+  that needs them.
 
 ---
 

@@ -46,6 +46,7 @@ export const fusionRule: Rule = {
           evidenceKinds: f.kinds,
           time: f.time,
           rule: 'fusion',
+          where: { ...f.location, what: 'The finding’s position' },
         }),
     );
   },

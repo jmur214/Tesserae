@@ -76,7 +76,7 @@ describe('what’s yours', () => {
     // .NET leads the high items; the levels are as before.
     expect(after.items.filter((i) => i.severity === 'high').map((i) => i.subjectId)).toEqual(['cve:CVE-2026-142748', 'cve:CVE-2026-136858', 'cve:CVE-2026-147577']);
     const net = after.items.find((i) => i.subjectId === 'cve:CVE-2026-142748')!;
-    expect(net.yours).toEqual([{ entry: 'Microsoft .NET Framework', entryId: profile.software[0]!.id, why: ['CISA’s exploited list names vendor “Microsoft” and product “.NET Framework”.'] }]);
+    expect(net.yours).toEqual([{ kind: 'software', entry: 'Microsoft .NET Framework', entryId: profile.software[0]!.id, why: ['CISA’s exploited list names vendor “Microsoft” and product “.NET Framework”.'] }]);
     // The kernel addition leaves the group and is listed on its own, still elevated, first among the elevated items.
     const elevated = after.items.filter((i) => i.severity === 'elevated');
     expect(elevated[0]!.subjectId).toBe('cve:CVE-2026-52910');
@@ -90,7 +90,7 @@ describe('what’s yours', () => {
 
     // A saved brief is ranked without the profile and says so: a file passed on never says what you run.
     const saved = (await app.inject('/api/brief/export?format=md')).body;
-    expect(saved).toContain('Ranked without your list of software you run, which is never written to a file.');
+    expect(saved).toContain('Ranked without what you told Tesserae is yours (software, places, countries, satellites), which is never written to a file.');
     expect(saved).not.toMatch(/software you run$|Yours:|Linux Kernel: CVE-2026-52910/m);
     expect(saved).toContain(group.headline);
   });
@@ -128,6 +128,55 @@ describe('what’s yours', () => {
     for (const e of profile.software) await call('DELETE', `/api/profile/software?${new URLSearchParams({ id: e.id })}`);
     await call('DELETE', `/api/profile/software?${new URLSearchParams({ id: entry.id })}`, undefined, 404);
     expect((await call<ApiProfile>('GET', '/api/profile')).software).toEqual([]);
+    expect((await attention()).items.every((i) => i.yours.length === 0)).toBe(true);
+  });
+
+  it('follows a satellite, a place and countries on the samples: the brief ranks differently, says why, and keeps every level', async () => {
+    const iss = 'sat:25544';
+    // Positions as the samples give them: the GNSS finding at 25.12° N, 56.33° E (on land in the UAE by the basemap), the ship stop at 56.14° N, 6.39° E (at sea).
+    const gnss = 'finding:gnss-warning:event:nga-warnings:HYDROPAC-627-26';
+    const ship = 'finding:ship-stop:ship-stop:9610808:1797311407';
+    const elevated = (l: ApiAttentionList) => l.items.filter((i) => i.severity === 'elevated').map((i) => i.subjectId);
+    const before = await attention();
+    expect(elevated(before)).toEqual(expect.arrayContaining([iss, gnss, ship]));
+
+    // The space station's catalogue number: its close approach leads the elevated items.
+    let profile = await call<ApiProfile>('POST', '/api/profile/satellites', { norad: 25544 });
+    expect(profile.interests).toMatchObject([{ id: 'satellite:25544', kind: 'satellite', label: 'ISS (ZARYA)', norad: 25544, brief: [{ subjectId: iss, severity: 'elevated' }] }]);
+    let after = await attention();
+    expect(elevated(after)[0]).toBe(iss);
+    expect(after.items.find((i) => i.subjectId === iss)!.yours).toEqual([{ kind: 'satellite', entry: 'ISS (ZARYA)', entryId: 'satellite:25544', why: ['Its subject is catalogue number 25544.'] }]);
+
+    // A place about 20 km from the GNSS finding, and the two countries.
+    await call('POST', '/api/profile/places', { label: 'Fujairah', lat: 25.3, lon: 56.35, radiusKm: 50 });
+    await call('POST', '/api/profile/countries', { iso2: 'ae' });
+    profile = await call<ApiProfile>('POST', '/api/profile/countries', { iso2: 'DK' });
+    const uae = profile.interests.find((e) => e.iso2 === 'AE')!;
+    after = await attention();
+    expect(elevated(after).slice(0, 2).sort()).toEqual([gnss, iss].sort());
+    const g = after.items.find((i) => i.subjectId === gnss)!;
+    expect(g.yours.map((y) => y.kind)).toEqual(['place', 'country']);
+    expect(g.yours[0]!.why[0]).toMatch(/^The finding’s position is about (19|20|21) km from Fujairah, within the 50 km you chose\.$/);
+    expect(g.yours[1]!.why).toEqual([`The finding’s position is on land in ${uae.label}, by the basemap’s borders.`]);
+    // At sea, no country matches, even the nearest.
+    expect(after.items.find((i) => i.subjectId === ship)!.yours).toEqual([]);
+    expect(profile.interests.find((e) => e.iso2 === 'DK')!.brief).toEqual([]);
+    for (const i of after.items) expect(i.severity).toBe(before.items.find((b) => b.key === i.key)!.severity);
+
+    // The saved brief is ranked without any of it.
+    const saved = (await app.inject('/api/brief/export?format=md')).body;
+    expect(saved).not.toMatch(/Fujairah|ISS \(ZARYA\)|Yours:/);
+
+    // What is not a place, a country or a held satellite is refused.
+    await call('POST', '/api/profile/places', { label: 'Nowhere', lat: 91, lon: 0, radiusKm: 50 }, 400);
+    await call('POST', '/api/profile/places', { label: 'Home', lat: 1, lon: 1, radiusKm: 30 }, 400);
+    await call('POST', '/api/profile/places', { label: '', lat: 1, lon: 1, radiusKm: 25 }, 400);
+    await call('POST', '/api/profile/countries', { iso2: 'XX' }, 400);
+    await call('POST', '/api/profile/satellites', { norad: 999_999_998 }, 400);
+    await call('POST', '/api/profile/satellites', { norad: 'ISS' }, 400);
+
+    for (const e of profile.interests) await call('DELETE', `/api/profile/interests?${new URLSearchParams({ id: e.id })}`);
+    await call('DELETE', `/api/profile/interests?id=satellite%3A25544`, undefined, 404);
     expect((await attention()).items.every((i) => i.yours.length === 0)).toBe(true);
   });
 

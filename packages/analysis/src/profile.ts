@@ -3,11 +3,15 @@
  * identifier only. An entry is a vendor and product exactly as a source
  * spells them, or a GitHub repository. A product's name in the text never
  * matches, and two spellings of one product are never joined: the records
- * that use each are shown, and you choose.
+ * that use each are shown, and you choose. Places, countries and satellites
+ * you follow match by the position or country code a source gives, or by
+ * catalogue number: never by a name.
  */
 import type { ApiYours } from '@tesserae/core';
 import type { CveRecord, KevRecord, NvdRecord, OsvRecord } from '@tesserae/sources';
 import { githubRepo } from '@tesserae/sources';
+import type { GeoLookup } from './fusion/evidence';
+import { km } from './fusion/geo';
 import type { IntelReader } from './reader';
 
 /** "JetBrains TeamCity"; a product that already starts with its vendor's name is not repeated: "Ajax.NET Professional". */
@@ -129,7 +133,7 @@ export class SoftwareMatcher {
       const have = out.find((y) => y.entry === e.label);
       if (have) {
         if (!have.why.includes(line)) have.why.push(line);
-      } else out.push({ entry: e.label, entryId: e.id, why: [line] });
+      } else out.push({ kind: 'software', entry: e.label, entryId: e.id, why: [line] });
     }
     return out;
   }
@@ -142,12 +146,107 @@ export class SoftwareMatcher {
 
 export const NO_SOFTWARE = new SoftwareMatcher([]);
 
+/* ------------------------------------------------------------------ */
+/* Places, countries and satellites (part 2)                           */
+/* ------------------------------------------------------------------ */
+
+/** The radii a place may have, in km. */
+export const PLACE_RADII = [25, 50, 100, 250, 500] as const;
+
+export type ProfileInterest =
+  | { id: string; kind: 'place'; label: string; lat: number; lon: number; radiusKm: number; addedAt: string }
+  | { id: string; kind: 'country'; label: string; iso2: string; iso3: string | null; addedAt: string }
+  | { id: string; kind: 'satellite'; label: string; norad: number; addedAt: string };
+
+/** A position kept to two decimals: about a kilometre, which is all a place of interest needs. */
+export const placeRound = (v: number): number => Math.round(v * 100) / 100;
+
+export function interestId(e: { kind: 'place'; lat: number; lon: number; radiusKm: number } | { kind: 'country'; iso2: string } | { kind: 'satellite'; norad: number }): string {
+  if (e.kind === 'place') return `place:${placeRound(e.lat).toFixed(2)},${placeRound(e.lon).toFixed(2)},${e.radiusKm}`;
+  if (e.kind === 'country') return `country:${e.iso2.toUpperCase()}`;
+  return `satellite:${e.norad}`;
+}
+
+/** A position a source gives for an item's subject. */
+export interface StatedPosition {
+  lat: number;
+  lon: number;
+  /** Who gives it, to start a sentence: "USGS’s epicentre", "The finding’s position". */
+  what: string;
+  /** Said when the point stands for a wider area. */
+  caveat?: string;
+}
+
+/** A country a source codes an item's subject to, by its own code. */
+export interface CodedCountry {
+  iso2?: string;
+  iso3?: string;
+  /** The source, to start a sentence: "GDACS". */
+  by: string;
+}
+
+export interface InterestSubject {
+  subjectId: string;
+  children: readonly { subjectId: string }[];
+  where?: StatedPosition;
+  coded?: readonly CodedCountry[];
+}
+
+/** "about 40 km", or "under 1 km": positions are kept to about a kilometre. */
+export function distanceWords(d: number): string {
+  return d < 1 ? 'under 1 km' : `about ${Math.round(d).toLocaleString('en-GB')} km`;
+}
+
+/** Matches items to the places, countries and satellites you follow, by stated position, country code or catalogue number only. */
+export class InterestMatcher {
+  constructor(readonly entries: readonly ProfileInterest[]) {}
+
+  get empty(): boolean {
+    return this.entries.length === 0;
+  }
+
+  match(s: InterestSubject, geo?: GeoLookup): ApiYours[] {
+    const out: ApiYours[] = [];
+    for (const e of this.entries) {
+      const why = this.why(e, s, geo);
+      if (why.length) out.push({ kind: e.kind, entry: e.label, entryId: e.id, why });
+    }
+    return out;
+  }
+
+  private why(e: ProfileInterest, s: InterestSubject, geo?: GeoLookup): string[] {
+    if (e.kind === 'satellite') {
+      const id = `sat:${e.norad}`;
+      if (s.subjectId === id) return [`Its subject is catalogue number ${e.norad}.`];
+      return s.children.some((c) => c.subjectId === id) ? [`It includes catalogue number ${e.norad}.`] : [];
+    }
+    if (e.kind === 'place') {
+      if (!s.where) return [];
+      const d = km(s.where, e);
+      if (d > e.radiusKm) return [];
+      return [`${s.where.what} is ${distanceWords(d)} from ${e.label}, within the ${e.radiusKm} km you chose.`, ...(s.where.caveat ? [s.where.caveat] : [])];
+    }
+    // A country: the source's own code where it gives one; its position on land only where it gives none.
+    if (s.coded?.length) {
+      const c = s.coded.find((x) => (x.iso2 && x.iso2.toUpperCase() === e.iso2) || (x.iso3 && e.iso3 && x.iso3.toUpperCase() === e.iso3));
+      return c ? [`${c.by} codes it to ${e.label}.`] : [];
+    }
+    if (s.where && geo && geo.countryIsoAt(s.where.lat, s.where.lon) === e.iso2) return [`${s.where.what} is on land in ${e.label}, by the basemap’s borders.`];
+    return [];
+  }
+}
+
+export const NO_INTERESTS = new InterestMatcher([]);
+
 export const PROFILE_METHOD = [
   'An entry is a vendor and product exactly as a source spells them (the CVE record’s affected list, CISA’s exploited list or NVD’s product identifiers), or a GitHub repository. Spellings are chosen from those the stored records use; nothing typed is searched for in text.',
   'A vulnerability is yours when one of its records names the pair (any of the CVE record’s affected entries, not only the first), when OSV or the CVE record names the repository, or when the record links into it. Letter case and spaces at the ends are ignored; nothing else is.',
   'A product’s name in a title or description never matches. Two spellings of one product are never joined: the screen shows the other spellings the same records use, and you choose whether to add them.',
-  'Yours come first within each severity in the brief and within each urgency tier, after anything you watch. Severity and tier never change. An exploited-list addition that is yours is listed on its own.',
-  'The profile is kept on this machine. No request to a source is shaped by it, and it is never exported.',
+  'Yours come first within each severity in the brief and within each urgency tier, after anything you watch, and each says which entry and why. Severity and tier never change. An exploited-list addition in software you run is listed on its own.',
+  'A place is a name, a position kept to two decimals (about a kilometre) and a radius. An item is near it when the position its source gives (an epicentre, a disaster alert’s point, a finding’s position, a launch pad) lies within the radius, measured on the sphere. GDACS gives one point for an event that may cover a wide area, and the item says so.',
+  'A country is chosen from the basemap’s list. An item is in it when its source codes it there (GDACS’s ISO code, IODA’s, Launch Library’s), or, where the source gives a position and no code, when the position is on that country’s land by the basemap’s borders. At sea no country matches, and a country’s name in the text never does.',
+  'A satellite is a catalogue number. An item names it when its subject, or an item grouped under it, is that number. A satellite’s name never matches.',
+  'The profile is kept on this machine. No request to a source is shaped by it: a place does not choose the areas sampled for GNSS interference. It is never exported: a saved brief is ranked without it.',
 ];
 
 /** A spelling the stored records use, with where it was read and how many vulnerabilities use it. */

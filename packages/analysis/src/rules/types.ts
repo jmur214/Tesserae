@@ -1,7 +1,7 @@
 import type { ApiAttention, Domain, EvidenceKind } from '@tesserae/core';
 import type { GeoLookup } from '../fusion/evidence';
 import type { IntelReader } from '../reader';
-import type { SoftwareMatcher } from '../profile';
+import type { CodedCountry, InterestMatcher, SoftwareMatcher, StatedPosition } from '../profile';
 
 export interface RuleContext {
   r: IntelReader;
@@ -18,6 +18,8 @@ export interface RuleContext {
   geo?: GeoLookup;
   /** The software you run: yours rank first within their severity. */
   software?: SoftwareMatcher;
+  /** Places, countries and satellites you follow: ranked the same way. */
+  interests?: InterestMatcher;
 }
 
 /**
@@ -37,10 +39,15 @@ export interface Rule {
 type Draft = Omit<ApiAttention, 'isNew' | 'watched' | 'firstSeen' | 'children' | 'evidenceKinds' | 'yours'> & {
   children?: ApiAttention['children'];
   evidenceKinds?: EvidenceKind[];
+  /** The position the source gives for the subject, if any: matched to your places, and to your countries where no code is given. */
+  where?: StatedPosition;
+  /** The country the source codes the subject to, by its own code. */
+  coded?: CodedCountry[];
 };
 
 /** Fill in what every attention item carries: novelty, watch state, evidence kinds. */
-export function finish(ctx: RuleContext, d: Draft): ApiAttention {
+export function finish(ctx: RuleContext, draft: Draft): ApiAttention {
+  const { where, coded, ...d } = draft;
   const children = d.children ?? [];
   const ids = [d.subjectId, ...children.map((c) => c.subjectId)];
   const firstSeen = ids.map((id) => ctx.r.firstNoted(id)).filter((t): t is string => !!t).sort().at(-1) ?? null;
@@ -54,6 +61,9 @@ export function finish(ctx: RuleContext, d: Draft): ApiAttention {
     firstSeen,
     isNew: !!(firstSeen && ctx.since && firstSeen > ctx.since),
     watched: ids.some((id) => ctx.watched.has(id)),
-    yours: ctx.software ? ctx.software.matchSubject(ctx.r, d.subjectId) : [],
+    yours: [
+      ...(ctx.software ? ctx.software.matchSubject(ctx.r, d.subjectId) : []),
+      ...(ctx.interests && !ctx.interests.empty ? ctx.interests.match({ subjectId: d.subjectId, children, where, coded }, ctx.geo) : []),
+    ],
   };
 }

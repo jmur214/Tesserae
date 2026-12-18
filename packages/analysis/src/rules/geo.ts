@@ -46,7 +46,8 @@ export const quakeImpact: Rule = {
           },
         ];
         if (q.body.depthKm !== null) reasons.push({ text: `Depth ${Math.round(q.body.depthKm)} km.`, basis: basisOf(src) });
-        return [finish(ctx, { key: `quake-impact:${q.id}`, subjectId: q.id, domain: 'geo', severity, headline: q.title, reasons, time: q.time, rule: 'quake-impact' })];
+        const where = q.location ? { ...q.location, what: 'USGS’s epicentre' } : undefined;
+        return [finish(ctx, { key: `quake-impact:${q.id}`, subjectId: q.id, domain: 'geo', severity, headline: q.title, reasons, time: q.time, rule: 'quake-impact', where })];
       });
   },
 };
@@ -56,6 +57,7 @@ interface GdacsBody {
   hazard: string;
   alertLevel: string;
   countries: string | null;
+  iso3?: string | null;
   severity: string | null;
   isCurrent: boolean;
   modified: string | null;
@@ -96,6 +98,8 @@ export const gdacsAlerts: Rule = {
             ],
             time: e.time,
             rule: 'gdacs-alerts',
+            where: e.location ? { ...e.location, what: 'GDACS’s point for the event', caveat: 'GDACS gives one point for an event that may cover a wide area.' } : undefined,
+            coded: e.body.iso3 ? [{ iso3: e.body.iso3, by: 'GDACS' }] : undefined,
           }),
         ];
       });
@@ -198,6 +202,7 @@ export const outages: Rule = {
           time: lead.time,
           rule: 'internet-outages',
           children: overlap.map((e) => ({ subjectId: e.id, label: e.title, detail: e.body.ongoing ? 'Under way' : `Lasted ${duration(e.body.durationSeconds)}`, time: e.time })),
+          coded: /^[A-Z]{2}$/.test(lead.body.entityCode) ? [{ iso2: lead.body.entityCode, by: 'IODA' }] : undefined,
         }),
       );
     }

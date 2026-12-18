@@ -148,7 +148,7 @@ describe('ranking', () => {
   });
 
   it('puts yours after watched and before the rest of their level, without changing any level', () => {
-    const mine = [{ entry: 'JetBrains TeamCity', entryId: 'x', why: ['The CVE record names vendor “JetBrains” and product “TeamCity”.'] }];
+    const mine = [{ kind: 'software' as const, entry: 'JetBrains TeamCity', entryId: 'x', why: ['The CVE record names vendor “JetBrains” and product “TeamCity”.'] }];
     const ranked = rank([
       item('c1', 'cyber', 'high', { isNew: true }),
       item('g1', 'geo', 'high'),

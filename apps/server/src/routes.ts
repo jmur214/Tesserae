@@ -31,10 +31,17 @@ export function briefRoutes(
 ): void {
   const { repos, sources, gateway, config, now, alerts } = deps;
   const reader = (t = now()) => new StoreReader(repos, sources, gateway, t, config.offline);
-  const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO, software: repos.user.softwareMatcher() });
+  const ruleContext = (t: Date) => ({
+    r: reader(t),
+    watched: repos.user.watchedIds(),
+    since: repos.user.lastLooked(t),
+    geo: GEO,
+    software: repos.user.softwareMatcher(),
+    interests: repos.user.interestMatcher(),
+  });
   const vulns = new VulnCache(repos);
   vulnRoutes(app, { repos, cache: vulns, reader, now });
-  profileRoutes(app, { repos, cache: vulns, reader, now });
+  profileRoutes(app, { repos, cache: vulns, reader, ruleContext, now });
   const orbits = new OrbitService(repos);
   orbitRoutes(app, { service: orbits, reader });
   const threats = new ThreatCache(repos);
@@ -95,7 +102,7 @@ export function briefRoutes(
     const t = now();
     // The profile stays on this machine: the file is ranked without it.
     const ctx = ruleContext(t);
-    const doc = briefDocument({ ctx: { ...ctx, software: undefined }, profileLeftOut: !ctx.software.empty, alerts: alerts.list(), sources, now: t });
+    const doc = briefDocument({ ctx: { ...ctx, software: undefined, interests: undefined }, profileLeftOut: !ctx.software.empty || !ctx.interests.empty, alerts: alerts.list(), sources, now: t });
     const name = `tesserae-brief-${t.toISOString().slice(0, 16).replace(':', '')}Z.${format}`;
     if (format === 'md') return reply.type('text/markdown; charset=utf-8').header('content-disposition', `attachment; filename="${name}"`).send(briefMarkdown(doc));
     const nonce = exportPolicy(req);

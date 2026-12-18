@@ -164,11 +164,15 @@ export interface ApiAttention {
 
 /** One entry of your profile that an item names, and how: "The CVE record names vendor “JetBrains” and product “TeamCity”." */
 export interface ApiYours {
+  /** Software you run, a place, a country or a satellite you follow. */
+  kind: ApiYoursKind;
   /** The entry as you chose it. */
   entry: string;
   entryId: string;
   why: string[];
 }
+
+export type ApiYoursKind = 'software' | 'place' | 'country' | 'satellite';
 
 /** An entry of the software you run: a vendor and product as a source spells them, or a GitHub repository. */
 export interface ApiProfileSoftware {
@@ -200,11 +204,33 @@ export interface ApiSoftwareSpelling {
   added: boolean;
 }
 
+/** A place, country or satellite you follow, with the brief's items that concern it now. */
+export interface ApiProfileInterest {
+  id: string;
+  kind: 'place' | 'country' | 'satellite';
+  label: string;
+  /** A place: its position (two decimals) and radius. */
+  lat: number | null;
+  lon: number | null;
+  radiusKm: number | null;
+  /** A country: its ISO 3166 alpha-2 code. */
+  iso2: string | null;
+  /** A satellite: its catalogue number. */
+  norad: number | null;
+  addedAt: string;
+  /** The brief's items that concern it now, by level. */
+  brief: { subjectId: string; headline: string; severity: Severity }[];
+}
+
 export interface ApiProfile {
   software: ApiProfileSoftware[];
   /** Held vulnerabilities in your software, by tier. */
   counts: Partial<Record<ApiTier, number>>;
   total: number;
+  /** Places, countries and satellites you follow. */
+  interests: ApiProfileInterest[];
+  /** The radii a place may have, in km. */
+  radii: number[];
   method: string[];
 }
 

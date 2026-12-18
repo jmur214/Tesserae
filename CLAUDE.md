@@ -25,12 +25,14 @@ licence.
   STIX, MISP or CSV (an object where the standard has one, else a note).
   M9 part 1: what's yours, software you run (the Yours screen; exact
   vendor/product spellings or a GitHub repository, never names in text;
-  yours rank first within a level and say why).
+  yours rank first within a level and say why). M9 part 2: places,
+  countries and satellites you follow (stated positions, country codes,
+  catalogue numbers).
 - **Next:** M7 is built (2026-12-18) except webhook and email delivery,
   which wait for the account holder (an address and its host, or a mail
-  account's sign-in). M9 part 2: places, countries, satellites and
-  organisations of interest. The analyst summary waits for a model key,
-  and the public demo for a host. Cloud at a live finding waits: a live fire finding
+  account's sign-in). In M9 the analyst summary waits for a model key,
+  and the public demo for a host. Organisations and sectors wait for a
+  rule or source that needs them. Cloud at a live finding waits: a live fire finding
   needs 30 of 60 days of collected hotspots first; when built, read the
   archive when asked, using held scans first.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
@@ -107,8 +109,11 @@ licence.
   records. Changes recorded before the rules first started never alert.
 - What's yours: an entry is a vendor and product exactly as a source
   spells them, or a GitHub repository. A name in the text never matches,
-  and spellings are never merged for the account holder. The profile
-  never shapes a request to a source and is never exported.
+  and spellings are never merged for the account holder. Places match by
+  a source's stated position, countries by its own code (or a position
+  on land where it gives none, never at sea), satellites by catalogue
+  number. The profile never shapes a request to a source (a place never
+  chooses GNSS sampling areas) and is never exported.
 - Companies (GLEIF, CC0): a listing reaches a company only by an LEI, a
   SWIFT/BIC code, or a register number in the country the list gives
   (and only where one company there has it). Names never join. A GLEIF

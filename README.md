@@ -136,6 +136,14 @@ the brief and each tier on the Cyber screen, after anything you watch, and
 each says which record named it. Levels never change. The list stays on
 this machine and is never sent to a source.
 
+You can also follow places, countries and satellites. A place is a name, a
+position and a radius: an item is near it when the position its source
+gives (an epicentre, a disaster alert's point, a fusion finding, a launch
+pad) is within the radius, and the brief says how far. A country matches
+by the source's own country code, or by a position on its land where no
+code is given; never at sea and never by a name. A satellite matches by
+its catalogue number only. A saved brief is ranked without any of it.
+
 ![The Alerts screen: CISA's eight Mitel additions of 18 December 2026 as one alert for a watch on "Mitel" (the server's own output for that change, from its test; the rest of the screen runs from stored samples)](docs/screenshots/m7/alerts-desktop.png)
 
 ![The brief saved as a web page, from the stored samples: each statement with its source and data time](docs/screenshots/m7/brief-export-desktop.png)
@@ -145,6 +153,8 @@ this machine and is never sent to a source.
 ![The Yours screen with the Linux kernel added, from the stored samples: CISA's list names it on 33 vulnerabilities](docs/screenshots/m9/yours-desktop.png)
 
 ![The brief from the stored samples with the kernel added: its exploited-list addition now leads the elevated items and says why](docs/screenshots/m9/brief-yours-desktop.png)
+
+![The brief from the stored samples with the space station and a place near Fujairah followed: both items lead the elevated level, each saying why](docs/screenshots/m9/brief-following-desktop.png)
 
 **The Brief** answers the main questions from 71 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -673,7 +683,8 @@ STIX 2.1, a MISP event or CSV, checked against the official schemas.
   and its close approaches.
 - A watchlist: a watched item is ranked up.
 - What's yours: software you run, by the exact spellings the records use
-  or a GitHub repository. Vulnerabilities in it are ranked up and say why.
+  or a GitHub repository, and places, countries and satellites you follow.
+  Items about them are ranked up and say why.
 - CSV and JSON export of any list.
 - Every source has a health page, and every rule its method on the Methods
   page.

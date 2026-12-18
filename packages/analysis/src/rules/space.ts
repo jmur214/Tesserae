@@ -143,6 +143,8 @@ export const launchFailures: Rule = {
           reasons: [{ text: `${l.body.provider ?? 'The provider'} launch from ${l.body.pad.location ?? 'an unstated site'}; status “${l.body.status.name}”.`, basis: basisOf(src, { dataTime: l.dataTime }) }],
           time: l.body.net,
           rule: 'launch-failures',
+          where: l.body.pad.lat !== null && l.body.pad.lon !== null ? { lat: l.body.pad.lat, lon: l.body.pad.lon, what: 'The launch pad' } : undefined,
+          coded: l.body.pad.countryCode && /^[A-Z]{2}$/.test(l.body.pad.countryCode) ? [{ iso2: l.body.pad.countryCode, by: 'Launch Library' }] : undefined,
         }),
       );
   },
