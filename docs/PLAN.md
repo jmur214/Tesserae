@@ -2335,12 +2335,25 @@ the two fire replays, now inside Meteosat's view.
   sight; the cut and its record; the passes against the replays' own
   hotspots; a changed catalogue answer is refused; only the pictures are
   served from the folders; and in the browser on desktop and phone.
-- **Not yet:** the same for a live finding, from the scans the app keeps
-  (12 hours of Meteosat, 6 of GOES and Himawari) and NASA's near-real-time
-  granules; GOES and Himawari's archives for older times outside Meteosat's
-  view; NOAA-21's passes, whose yearly FIRMS files are not published.
-- Next: the same for a live finding, then the M8 modules that need a host
-  allowed first (ships, radiation, social, propagation, financial).
+- **Not yet: a live finding.** Measured for one (1.10° N, 30.20° E, first
+  hotspots 16 December 2026 10:47 UTC, from the bundled hotspots): NASA's
+  near-real-time and standard catalogues both listed the same five passes a
+  day later (NOAA-20 and NOAA-21 together), so either can be asked. But the
+  passes before a finding fall 12 to 24 hours earlier, and the app keeps
+  only 12 hours of Meteosat (hourly, about 4 MB a scan) and 6 of GOES and
+  Himawari. So most would have no scan held. Two ways, your choice:
+  1. **Keep scans longer**, about 30 hours: for Meteosat alone, about
+     240 MB more on disk (two satellites), and GOES and Himawari in
+     proportion. Answers at once, but only for the last day or so.
+  2. **Read the archive when asked**: about a minute and 18 MB per
+     Meteosat scan (Data Tailor), 24 MB per GOES or Himawari scan from AWS,
+     four to six scans per finding, so a few minutes' wait, shown filling in
+     pass by pass. Works for any time, and keeps the disk as it is.
+- Also not yet: NOAA-21's passes for the replays, whose yearly FIRMS files
+  are not published.
+- Next: the live finding, once you choose 1 or 2; or the M8 modules that
+  need a host allowed first (ships, radiation, social, propagation,
+  financial). Your order.
 
 ### M9 · What's mine, analyst summary, public demo
 

@@ -13,8 +13,9 @@ licence.
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
   and 45.5° E), Sentinel-2 looks, the own receiver, and cloud at a
   finding's place for the two fire replays.
-- **Next:** cloud at a live finding's place, from the scans the app keeps
-  and NASA's near-real-time granules; then the M8 modules that need a host
+- **Next:** waits on a choice by the account holder (PLAN.md, M8 part 8,
+  "Not yet"): for cloud at a live finding, keep scans about 30 hours or
+  read the archive when asked; or start the M8 modules that need a host
   allowed first. The agreed order is M8 before M7 or M9.
 - **EUMETSAT sign-in.** The app signs in by itself with
   `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` from the environment
