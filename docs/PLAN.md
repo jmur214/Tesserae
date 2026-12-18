@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-17): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared, Sentinel-2 looks and your own receiver built; Meteosat next); then M7 and M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-17): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared with Meteosat, Sentinel-2 looks and your own receiver built; cloud at a finding's place next); then M7 and M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -2179,13 +2179,77 @@ planned in item 3 and step (4).
     come to about 3 GB a day per satellite.
   - Still to measure: reading only the IR channel's HDF5 chunks from the
     FCI files by HTTP ranges, and EUMETSAT's Data Tailor, which cuts out
-    one channel and area as a job.
+    one channel and area as a job. (Measured: see "Built, part 7" below.)
 - **What you do:**
   1. Request both licences, choosing personal use for the second.
   2. Sign out and in again. A licence can take an hour to take effect.
   3. For a cloud session, run EUMETSAT's sign-in script (Data Store guide,
      Authentication, Option 1). Put the refresh token it prints into the
      environment settings as `EUMETSAT_REFRESH_TOKEN`.
+
+**Built, part 7 (2026-12-17): Meteosat.** Step (4)'s Meteosat, with your
+refresh token in the environment settings and both licences active.
+
+- **Measured first.** One MSG scan is a 120 MB zip holding a 271 MB native
+  file, all 12 channels interleaved line by line. Byte ranges work, but only
+  one range per request: several in one request returned the whole file, an
+  error, or took a minute for 50. The Data Tailor cut the 22:00 scan to
+  channel 9 alone, in the same native format: 18.3 MB, in 49 to 74 s.
+  For MTG FCI it came out larger (124 to 158 MB), so it saves nothing
+  there; reading FCI's 10.5 µm channel by byte ranges would touch about
+  53 KB of HDF5 index and a 0.84 MB block in each chunk file, of about 40
+  a scan. So: MSG through the Data Tailor now; FCI by byte ranges is the
+  way to add MTG later.
+- **Sources** `meteosat-0-ir` (Meteosat-10) and `meteosat-iodc-ir`
+  (Meteosat-9, 45.5° E), hourly: search the last three hours, take the
+  newest hourly scan, ask the Data Tailor for channel 9, poll every 10 s
+  up to 10 minutes, fetch it, then delete the job. A FAILED job is asked
+  once more; only its last error line is kept, with paths, long numbers
+  and addresses removed, since the log names your user id and the worker.
+- **Sign-in.** The access token is renewed from the refresh token and kept
+  in memory until 10 minutes before it lapses; one renewal at a time. Each
+  renewal returns a new refresh token, which is kept at once in `user.db`
+  (settings, under `secret:eumetsat-refresh-token`; exports leave settings
+  out). The environment's token is used only while none is kept, or when
+  the kept one is refused. No token appears in an error, a log or a sample.
+  The gateway now sends POST and PATCH, and never follows a redirect for
+  them.
+- **Licence, enforced.** Only the scan whose repeat cycle starts on the
+  hour is read. A capture for the repository takes the newest hourly scan
+  over an hour old, and refuses one under an hour old or not hourly.
+  Credit: "Contains modified EUMETSAT Meteosat data 2026", modified by
+  Tesserae, not endorsed by EUMETSAT.
+- **Decoder.** SEVIRI native, read from the format guide and satpy's
+  reader: text headers, the 15Header (calibration, grid, orbit), line
+  records of 4,705 bytes with 10-bit counts, and satpy's rule for unusable
+  lines. Against satpy 0.60 on both 22:00 scans: the same pixels kept
+  (10,213,533 and 10,175,100) and every value within 0.0001 K; navigation
+  within 0.00001°. Tests run on each scan's real header and some of its
+  real line records (six and four), against satpy's values.
+- **Meteosat-9 is in an inclined orbit.** The first Indian Ocean scan read
+  a coldest pixel of 138 K, colder than any cloud; satpy reads the same.
+  The file's orbit polynomials put the satellite at 45.38° E, 7.50° N, while
+  its image is resampled to the equatorial grid, so the grid's far south
+  lies past the satellite's true edge: every pixel under 170 K was seen
+  more than 86° from straight down. So the true position is read from each
+  file (it matches satpy to the metre), all view angles are measured from
+  it (the 80° ring, the mosaic, the pointer reading), and pixels seen more
+  than 85° from straight down are cleared: 92,028 for Meteosat-9, 20,720
+  for Meteosat-10. The coldest left is 185 K. The Imagery screen says
+  "7.5° N (an inclined orbit)".
+- **Stored at 3 km**, its own resolution, hourly: about 4 MB a scan, 18 MB
+  downloaded an hour per satellite. Bundled samples are halved to 6 km
+  (1.2 MB each).
+- **Screens.** Five tabs on Imagery; Meteosat's facts say "Channel 9" and
+  "south to north". The cloud layer covers 93.6% of the Earth's surface
+  (a separate estimate with pyproj, 400,000 random points: 93.9%); the
+  gap is now only the polar regions. Without the EUMETSAT account, the
+  screen names Europe, Africa, the Middle East and Central Asia as unseen
+  and says what is needed.
+- Not yet: the "Connect EUMETSAT" step on your own computer (set
+  `EUMETSAT_REFRESH_TOKEN` once instead), scans every 15 minutes for the
+  under-an-hour licence, and MTG.
+- Next: step (5), cloud at a finding's place.
 
 ### M9 · What's mine, analyst summary, public demo
 

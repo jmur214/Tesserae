@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sourceId": "meteosat-iodc-ir",
+  "endpoint": "latest",
+  "url": "https://api.eumetsat.int/data/download/2.0.0/collections/EO%3AEUM%3ADAT%3AMSG%3AHRSEVIRI-IODC/products/MSG2-SEVI-MSG15-0100-NA-20261217221239.088000000Z-NA",
+  "capturedAt": "2026-12-17T23:29:33.236Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "image/png",
+  "lastModified": null,
+  "route": "direct",
+  "file": "latest.png.gz",
+  "storedEncoding": "gzip",
+  "sha256": "0dd9b9dd7b337383b036c5761ece03bc3798067b2069d78355701a35d0cc85c5",
+  "bytes": 1203748,
+  "truncation": {
+    "kept": "1856 by 1856 pixels at 6 km",
+    "original": "3712 by 3712 pixels at 3 km"
+  },
+  "dataTime": "2026-12-17T22:12:18.378Z",
+  "notes": "Reduced by Tesserae (reduction 1): Meteosat-9 channel 9 (10.8 µm), scanned 2026-12-17T22:00:20.194Z to 2026-12-17T22:12:18.378Z. 10,083,072 pixels on the Earth at 3 km, 185.0 K to 300.0 K (92,028 seen more than 85° from straight down, from where the satellite stood, cleared); kept at that size and coded in 0.67 K steps (10,083,072 pixels kept). Hourly scan MSG2-SEVI-MSG15-0100-NA-20261217221239.088000000Z-NA, in the Data Store at 2026-12-17T22:13:18.074Z; cut by the Data Tailor to 18.3 MB in 58 s. Grid centred on 45.5°."
+}

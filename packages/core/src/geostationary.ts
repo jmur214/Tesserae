@@ -27,6 +27,26 @@ export interface GeoNavigation {
   dy: number;
   width: number;
   height: number;
+  /**
+   * Where the satellite actually stood during the scan, Earth-centred and
+   * Earth-fixed, metres, where it strays far from its grid's centre:
+   * Meteosat-9, in an inclined orbit, swings about 7.5° north and south of
+   * the equator each day. View angles are measured from here. The grid,
+   * to which the images are resampled, stays as it is. Absent: the
+   * satellite is taken to stand at the grid's centre.
+   */
+  sat?: { x: number; y: number; z: number };
+}
+
+/** Where the satellite stands, Earth-centred, metres: as stated, else above the grid's centre on the equator. */
+export function satellitePosition(nav: Pick<GeoNavigation, 'lon0' | 'h' | 'sat'>): { x: number; y: number; z: number } {
+  return nav.sat ?? { x: nav.h * Math.cos(nav.lon0 * DEG), y: nav.h * Math.sin(nav.lon0 * DEG), z: 0 };
+}
+
+/** The point below the satellite (geocentric latitude, which differs from the geodetic by under 0.01° at its height). */
+export function subsatellitePoint(nav: Pick<GeoNavigation, 'lon0' | 'h' | 'sat'>): { lat: number; lon: number } {
+  const p = satellitePosition(nav);
+  return { lat: Math.atan2(p.z, Math.hypot(p.x, p.y)) / DEG, lon: wrapLon(Math.atan2(p.y, p.x) / DEG) };
 }
 
 const DEG = Math.PI / 180;
@@ -93,7 +113,7 @@ export function latLonToPixel(nav: GeoNavigation, lat: number, lon: number): { c
  * the ground, in degrees: 0 below the satellite, 90 at the edge of its view.
  * Null where it cannot see the place.
  */
-export function viewZenith(nav: Pick<GeoNavigation, 'lon0' | 'h' | 'req' | 'rpol'>, lat: number, lon: number): number | null {
+export function viewZenith(nav: Pick<GeoNavigation, 'lon0' | 'h' | 'req' | 'rpol' | 'sat'>, lat: number, lon: number): number | null {
   const phi = lat * DEG;
   const lam = lon * DEG;
   const e2 = 1 - (nav.rpol * nav.rpol) / (nav.req * nav.req);
@@ -101,9 +121,10 @@ export function viewZenith(nav: Pick<GeoNavigation, 'lon0' | 'h' | 'req' | 'rpol
   const px = N * Math.cos(phi) * Math.cos(lam);
   const py = N * Math.cos(phi) * Math.sin(lam);
   const pz = N * (1 - e2) * Math.sin(phi);
-  const sx = nav.h * Math.cos(nav.lon0 * DEG) - px;
-  const sy = nav.h * Math.sin(nav.lon0 * DEG) - py;
-  const sz = -pz;
+  const at = satellitePosition(nav);
+  const sx = at.x - px;
+  const sy = at.y - py;
+  const sz = at.z - pz;
   const up = sx * Math.cos(phi) * Math.cos(lam) + sy * Math.cos(phi) * Math.sin(lam) + sz * Math.sin(phi);
   const cosz = up / Math.hypot(sx, sy, sz);
   if (cosz <= 0) return null;
@@ -145,7 +166,7 @@ export const MOSAIC_MAX_ZENITH = 80;
  * the mosaic's limit: its index, or -1. The server's mosaic and the
  * browser's labels both use this, so they agree on every point.
  */
-export function bestView(navs: readonly Pick<GeoNavigation, 'lon0' | 'h' | 'req' | 'rpol'>[], lat: number, lon: number, maxZenith = MOSAIC_MAX_ZENITH): { index: number; zenith: number } {
+export function bestView(navs: readonly Pick<GeoNavigation, 'lon0' | 'h' | 'req' | 'rpol' | 'sat'>[], lat: number, lon: number, maxZenith = MOSAIC_MAX_ZENITH): { index: number; zenith: number } {
   let index = -1;
   let zenith = maxZenith;
   navs.forEach((n, i) => {

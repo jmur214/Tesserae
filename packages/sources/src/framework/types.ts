@@ -1,12 +1,25 @@
 import type { Domain, EvidenceKind, Severity, SourceManifest } from '@tesserae/core';
+import type { EgressRequest } from './egress';
 
 export type BodyFormat = 'json' | 'ndjson' | 'csv' | 'xml' | 'text' | 'zip' | 'png';
+
+/**
+ * Where a source keeps a credential it renews itself, such as a sign-in
+ * that is replaced each time it is renewed. In the app this is user.db's
+ * settings; nothing here is logged, exported or stored with a sample.
+ */
+export interface SecretKeeper {
+  get(name: string): string | null;
+  set(name: string, value: string): void;
+}
 
 export interface FetchContext {
   /** Current time from the app clock. */
   now: Date;
   /** Read a key from the environment. Never logged. */
   secret(name: string): string | undefined;
+  /** Present when the caller can keep a renewed credential; a source that needs one refuses to renew without it. */
+  keeper?: SecretKeeper;
   /** Fetch a small text resource through the egress gateway (for two-step endpoints). */
   fetchText(url: string): Promise<string>;
 }
@@ -105,6 +118,12 @@ export interface Endpoint {
 export interface AssembleContext extends FetchContext {
   fetchBytes(url: string): Promise<Uint8Array>;
   /**
+   * Any request through the gateway, for a source that must sign in or
+   * start a job (POST) before it can fetch. Its body and headers are sent,
+   * never stored or logged.
+   */
+  request(url: string, init: EgressRequest): Promise<{ status: number; headers: Record<string, string>; body: Uint8Array }>;
+  /**
    * Read a body too large to hold (gigabytes) as it arrives, through the
    * same gateway. The endpoint reduces it and keeps only what it needs.
    */
@@ -121,6 +140,12 @@ export interface AssembleContext extends FetchContext {
    * collector never sets it.
    */
   pastDay?: string;
+  /**
+   * Set when capturing a sample for the repository. An endpoint whose
+   * newest data may not be shared yet (Meteosat's, until it is an hour old)
+   * reads the newest that may. The collector never sets it.
+   */
+  forRepository?: boolean;
 }
 
 /** An area you choose for live sampling of aircraft navigation accuracy: a circle, as the adsb.lol API takes one. */

@@ -40,11 +40,13 @@ import {
   listSamples,
   loadSample,
   PINNED_IDS,
+  REPO_ROOT,
   resolveUrl,
   shapeOfJson,
   shapeOfXml,
   type DefinedSource,
   type SampleScope,
+  useSecretKeeper,
 } from '@tesserae/sources';
 import { cidrRange, extractCveIds, intToIpv4 } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
@@ -53,6 +55,7 @@ import { ingestSamples } from './collector';
 import { loadDotEnv } from './config';
 import { memoryStores } from './db';
 import { createGateway } from './gateway';
+import { lazyUserDbKeeper } from './keeper';
 import { StoreReader } from './reader';
 import { GEO } from './fusion';
 import { captureLook } from './look';
@@ -60,6 +63,11 @@ import { REPLAYS_DIR, captureReplay, refillReplay, replayIds, runReplay } from '
 import { reposFor } from './repos';
 
 loadDotEnv();
+
+// A sign-in a source renews replaces its refresh token: the command line keeps the new one in user.db too, as the app does.
+const keeper = lazyUserDbKeeper(process.env.TESSERAE_DATA_DIR ?? join(REPO_ROOT, 'data'));
+useSecretKeeper(keeper);
+process.on('exit', () => keeper.close());
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,

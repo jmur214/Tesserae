@@ -50,15 +50,25 @@ export interface IrMeta {
   files: string[];
   /** The satellite's own longitude, which can differ slightly from its grid's. */
   subsatelliteLon: number;
+  /** Its own latitude, where the provider states its position (Meteosat): an inclined orbit takes it off the equator. */
+  subsatelliteLat?: number;
   /** Pixel size below the satellite, km, as stored. */
   km: number;
   nav: GeoNavigation;
   coding: { minK: number; maxK: number; codes: number };
-  /** Every 2 km pixel the decoder delivered, before anything is cleared or averaged. */
+  /** Every pixel the decoder delivered at the satellite's own resolution (2 km, or 3 km for Meteosat), before anything is cleared or averaged. */
   decoded: IrStats;
   /** Pixels whose line of sight misses the Earth, cleared. */
   cleared: number;
-  /** The 2 km pixels kept: on the Earth, with data. */
+  /**
+   * Where the satellite's true position is known (Meteosat): pixels it saw
+   * more than LIMB_ZENITH from straight down, cleared. At that angle they
+   * smear, and where an inclined orbit lifts the satellite off the
+   * equator, the edge of its resampled grid holds values colder than any
+   * cloud.
+   */
+  limbCleared?: number;
+  /** The pixels kept at that resolution: on the Earth, with data. */
   earth: IrStats;
   /**
    * What the file states of itself, where it does (GOES), with the size of
@@ -92,6 +102,7 @@ export interface IrGrid {
   scanEnd: string;
   files: string[];
   subsatelliteLon: number;
+  subsatelliteLat?: number;
   km: number;
   stated: IrMeta['stated'];
   flagged: number;
@@ -360,6 +371,70 @@ export function readHimawari(segments: { name: string; bytes: Uint8Array }[]): I
  * reaches past the edge, where space reads 70 to 170 K, colder than any
  * cloud. Returns how many were cleared.
  */
+/** The steepest view kept where a satellite's true position is known: see IrMeta.limbCleared. */
+export const LIMB_ZENITH = 85;
+
+/**
+ * Clear the pixels the satellite, from where it stood (nav.sat), saw more
+ * than `zenithDeg` from straight down. The ground point of each pixel comes
+ * from the grid, as clearOffEarth finds it; the angle from the satellite's
+ * true position.
+ */
+export function clearBeyondLimb(g: Pick<IrGrid, 'kelvin' | 'nav'>, zenithDeg: number = LIMB_ZENITH): number {
+  const { nav } = g;
+  if (!nav.sat) return 0;
+  const { x: Sx, y: Sy, z: Sz } = nav.sat;
+  const k = (nav.req * nav.req) / (nav.rpol * nav.rpol);
+  const c = nav.h * nav.h - nav.req * nav.req;
+  const c0 = Math.cos((nav.lon0 * Math.PI) / 180);
+  const s0 = Math.sin((nav.lon0 * Math.PI) / 180);
+  const minCos = Math.cos((zenithDeg * Math.PI) / 180);
+  const ia = 1 / (nav.req * nav.req);
+  const ib = 1 / (nav.rpol * nav.rpol);
+  const cx = new Float64Array(nav.width);
+  const sx = new Float64Array(nav.width);
+  for (let i = 0; i < nav.width; i++) {
+    cx[i] = Math.cos(nav.x0 + i * nav.dx);
+    sx[i] = Math.sin(nav.x0 + i * nav.dx);
+  }
+  let cleared = 0;
+  for (let j = 0; j < nav.height; j++) {
+    const y = nav.y0 + j * nav.dy;
+    const cy = Math.cos(y);
+    const sy = Math.sin(y);
+    for (let i = 0; i < nav.width; i++) {
+      const p = j * nav.width + i;
+      if (Number.isNaN(g.kelvin[p])) continue;
+      const f = cx[i]! * cy;
+      const e = nav.sweep === 'x' ? sx[i]! : sx[i]! * cy;
+      const n = nav.sweep === 'x' ? cx[i]! * sy : sy;
+      const a = f * f + e * e + k * n * n;
+      const b = -2 * nav.h * f;
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) continue;
+      const t = (-b - Math.sqrt(disc)) / (2 * a);
+      // The ground point in the grid's frame (towards its centre, east, north), then turned to Earth-fixed axes.
+      const X = nav.h - t * f;
+      const Y = t * e;
+      const px = X * c0 - Y * s0;
+      const py = X * s0 + Y * c0;
+      const pz = t * n;
+      const nx = px * ia;
+      const ny = py * ia;
+      const nz = pz * ib;
+      const vx = Sx - px;
+      const vy = Sy - py;
+      const vz = Sz - pz;
+      const cz = (nx * vx + ny * vy + nz * vz) / (Math.hypot(nx, ny, nz) * Math.hypot(vx, vy, vz));
+      if (cz < minCos) {
+        g.kelvin[p] = NaN;
+        cleared++;
+      }
+    }
+  }
+  return cleared;
+}
+
 export function clearOffEarth(g: Pick<IrGrid, 'kelvin' | 'nav'>): number {
   const { nav } = g;
   const k = (nav.req * nav.req) / (nav.rpol * nav.rpol);
@@ -444,6 +519,7 @@ export function imageOf(g: IrGrid, factor: number = IR_REDUCTION.factor): { body
   // The file's own statistics count the pixels it delivers, so the decoder's are taken before anything is cleared.
   const decoded = statsOf(g.kelvin);
   const cleared = clearOffEarth(g);
+  const limbCleared = g.nav.sat ? clearBeyondLimb(g) : null;
   const earth = statsOf(g.kelvin);
   const r = reduceGrid(g, factor);
   const meta: IrMeta = {
@@ -456,11 +532,13 @@ export function imageOf(g: IrGrid, factor: number = IR_REDUCTION.factor): { body
     scanEnd: g.scanEnd,
     files: g.files,
     subsatelliteLon: g.subsatelliteLon,
+    ...(g.subsatelliteLat !== undefined ? { subsatelliteLat: g.subsatelliteLat } : {}),
     km: g.km * factor,
     nav: r.nav,
     coding: { ...IR_CODING },
     decoded,
     cleared,
+    ...(limbCleared !== null ? { limbCleared } : {}),
     earth,
     stated: g.stated,
     flagged: g.flagged,
@@ -584,36 +662,47 @@ export function checkAgainstStated(m: IrMeta): string | null {
   return null;
 }
 
-function subset(body: Uint8Array): Subset {
+function subset(body: Uint8Array, guard?: (m: IrRecord) => void): Subset {
   const before = readIrMeta(body);
+  guard?.(before);
   const r = halveImage(body, `Reduced again for the repository: ${before.km} km pixels averaged 2 by 2 to ${before.km * 2} km.`);
   return { body: r.body, kept: `${r.meta.nav.width} by ${r.meta.nav.height} pixels at ${r.meta.km} km`, original: `${before.width} by ${before.height} pixels at ${before.km} km` };
 }
 
-const notesOf = (m: IrMeta, extra: string) =>
-  `Reduced by Tesserae (reduction ${IR_REDUCTION.version}): ${m.satellite} band ${m.band} (${m.wavelengthUm} µm), scanned ${m.scanStart} to ${m.scanEnd}. ` +
-  `${m.earth.pixels.toLocaleString('en-GB')} pixels on the Earth at 2 km, ${kelvinText(m.earth.minK)} to ${kelvinText(m.earth.maxK)}${m.cleared ? ` (${m.cleared.toLocaleString('en-GB')} beyond its edge cleared)` : ''}; averaged to ${m.km} km and coded in ${IR_STEP_K.toFixed(2)} K steps (${m.stored.pixels.toLocaleString('en-GB')} pixels kept). ${extra}`;
+const notesOf = (m: IrMeta, extra: string, sourceKm: number) =>
+  `Reduced by Tesserae (reduction ${IR_REDUCTION.version}): ${m.satellite} ${m.satellite.startsWith('Meteosat') ? 'channel' : 'band'} ${m.band} (${m.wavelengthUm} µm), scanned ${m.scanStart} to ${m.scanEnd}. ` +
+  `${m.earth.pixels.toLocaleString('en-GB')} pixels on the Earth at ${sourceKm} km, ${kelvinText(m.earth.minK)} to ${kelvinText(m.earth.maxK)}${m.cleared ? ` (${m.cleared.toLocaleString('en-GB')} beyond its edge cleared)` : ''}${m.limbCleared ? ` (${m.limbCleared.toLocaleString('en-GB')} seen more than ${LIMB_ZENITH}° from straight down, from where the satellite stood, cleared)` : ''}; ${m.km === sourceKm ? 'kept at that size' : `averaged to ${m.km} km`} and coded in ${IR_STEP_K.toFixed(2)} K steps (${m.stored.pixels.toLocaleString('en-GB')} pixels kept). ${extra}`;
 
-function irEndpoint(url: string, description: string, assemble: (ctx: AssembleContext) => Promise<{ body: Uint8Array; meta: IrMeta; url: string; extra: string }>): Endpoint {
+export interface IrEndpointOptions {
+  /** The satellite's own pixel size below it, km: 2 unless set. */
+  sourceKm?: number;
+  /** Set for an endpoint that waits on the provider (a job it runs): see Endpoint.runsForSeconds. */
+  runsForSeconds?: number;
+  /** Refuses a stored image that may not go into the repository, saying why. */
+  bundleGuard?: (m: IrRecord) => void;
+}
+
+export function irEndpoint(url: string, description: string, assemble: (ctx: AssembleContext) => Promise<{ body: Uint8Array; meta: IrMeta; url: string; extra: string }>, opts: IrEndpointOptions = {}): Endpoint {
   return {
     name: 'latest',
     description,
     url,
     format: 'png',
     sample: 'latest.png',
-    // A scan arrives about 10 to 15 minutes after it starts; one older than 3 hours means the listing or the feed has stopped.
+    // A scan arrives about 10 to 15 minutes after it starts (Meteosat's hourly one about 75 minutes before the next); one older than 3 hours means the listing or the feed has stopped.
     newestWithinSeconds: 3 * 3_600,
-    // About 2.7 MB each: the newest 12 make a loop of 6 hours at the usual 30 minutes.
+    // About 2.7 MB each: the newest 12 make a loop of 6 hours at the usual 30 minutes, or 12 hours of Meteosat's hourly scans.
     keepBodies: IR_KEEP_IMAGES,
+    ...(opts.runsForSeconds ? { runsForSeconds: opts.runsForSeconds } : {}),
     async assemble(ctx) {
       const a = await assemble(ctx);
-      return { body: a.body, contentType: 'image/png', url: a.url, notes: notesOf(a.meta, a.extra) };
+      return { body: a.body, contentType: 'image/png', url: a.url, notes: notesOf(a.meta, a.extra, opts.sourceKm ?? 2) };
     },
-    bundleSubset: subset,
+    bundleSubset: (body) => subset(body, opts.bundleGuard),
   };
 }
 
-function parseIr(body: Uint8Array) {
+export function parseIr(body: Uint8Array) {
   const m = readIrMeta(body);
   const wrong = checkAgainstStated(m);
   if (wrong) throw new Error(`the decoder disagrees with the file's own statistics: ${wrong}`);

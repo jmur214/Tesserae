@@ -6,25 +6,36 @@
  */
 import { createHash } from 'node:crypto';
 import { basisOf, type IntelReader } from '@tesserae/analysis';
-import { type ApiImagery, type ApiImageryFrame, type ApiImagerySatellite, type ApiMapLayer, type GeoNavigation, IR_STEP_K, MOSAIC_MAX_ZENITH } from '@tesserae/core';
-import { type DefinedSource, type IrRecord, IR_KEEP_IMAGES, encodeGreyPng, readIrImage, readIrMeta } from '@tesserae/sources';
+import { type ApiImagery, type ApiImageryFrame, type ApiImagerySatellite, type ApiMapLayer, type GeoNavigation, IR_STEP_K, MOSAIC_MAX_ZENITH, satellitePosition } from '@tesserae/core';
+import { type DefinedSource, type IrRecord, IR_KEEP_IMAGES, LIMB_ZENITH, encodeGreyPng, meteosatCredit, readIrImage, readIrMeta } from '@tesserae/sources';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Repos } from './repos';
 
 /** West to east, as they sit over the Earth. */
-export const IMAGERY_SOURCES = ['goes-west-ir', 'goes-east-ir', 'himawari-ir'] as const;
+export const IMAGERY_SOURCES = ['goes-west-ir', 'goes-east-ir', 'meteosat-0-ir', 'meteosat-iodc-ir', 'himawari-ir'] as const;
 
-/** The mosaic's grid: 0.1°, every longitude, and the latitudes any of the three can see within 80°. */
+/** EUMETSAT's two positions, which between them see Europe, Africa, the Middle East and Central Asia. */
+const METEOSAT_SOURCES: readonly string[] = ['meteosat-0-ir', 'meteosat-iodc-ir'];
+
+/** The mosaic's grid: 0.1°, every longitude, and the latitudes any of them can see within 80°. */
 export const MOSAIC_GRID = { lon0: -179.95, lat0: 71.95, step: 0.1, width: 3600, height: 1440 } as const;
 
 export const IMAGERY_NOTES = [
-  'Brightness temperature is what the satellite measures near 10.4 µm, not the air temperature. Cold usually means a high cloud top; thin high cloud reads warmer than its height, and a cold, clear surface (snow, a desert at night) can read like low cloud.',
+  'Brightness temperature is what the satellite measures near 10.4 µm (10.8 µm for Meteosat), not the air temperature. Cold usually means a high cloud top; thin high cloud reads warmer than its height, and a cold, clear surface (snow, a desert at night) can read like low cloud.',
   'Cloud is drawn shifted away from the satellite by its height times the tangent of the viewing angle: a 10 km cloud top seen at 60° appears about 17 km from where it is.',
-  `Stored averaged 2 by 2 (4 km below the satellite, coarser towards the edge of its view) and coded in ${IR_STEP_K.toFixed(2)} K steps. A scan takes about 9.5 minutes, north to south.`,
+  `GOES and Himawari are stored averaged 2 by 2 (4 km below the satellite, coarser towards the edge of its view), a scan every 10 minutes taking about 9.5, north to south. Meteosat is stored at its own 3 km, the hourly scan only, which takes about 12 minutes, south to north. All are coded in ${IR_STEP_K.toFixed(2)} K steps.`,
 ];
 
-export const IMAGERY_GAP =
-  'Europe, Africa, the Middle East and Central Asia are seen by none of these satellites within 80° of straight down. Meteosat covers them, from 0° and 45.5° E; it needs a EUMETSAT key and three hosts allowed, and is planned.';
+/** What the map cannot show, given which satellites are held. */
+export function imageryGap(held: readonly string[]): string {
+  const missing = METEOSAT_SOURCES.filter((id) => !held.includes(id));
+  if (!missing.length) return 'Beyond about 70° north and south no geostationary satellite sees within 80° of straight down, so the polar regions stay blank.';
+  const what = missing.length === 2 ? 'Europe, Africa, the Middle East and Central Asia are' : missing[0] === 'meteosat-0-ir' ? 'Europe, Africa and the eastern Atlantic are' : 'The Middle East, Central Asia and the western Indian Ocean are';
+  return `${what} seen within 80° of straight down only by Meteosat (${missing.map((id) => (id === 'meteosat-0-ir' ? 'at 0°' : 'at 45.5° E')).join(' and ')}), and no scan from it is held. It needs a free EUMETSAT account; the polar regions beyond about 70° stay blank in any case.`;
+}
+
+/** Kept for callers that show the gap with every satellite held. */
+export const IMAGERY_GAP = imageryGap(IMAGERY_SOURCES);
 
 const frameUrl = (sha: string) => `/api/imagery/frames/${sha}.png`;
 
@@ -105,6 +116,8 @@ export class ImageryService {
       if (m.bundled) notes.push(`${m.bundled} The stored copy fetched live is twice as sharp.`);
       if (m.stated) notes.push('Decoded counts agree with the file’s own statistics: the same pixel count, and minimum, maximum and mean within one count.');
       if (m.cleared) notes.push(`${m.cleared.toLocaleString('en-GB')} pixels that look past the Earth’s edge were cleared: space reads colder than any cloud.`);
+      if (m.limbCleared) notes.push(`${m.limbCleared.toLocaleString('en-GB')} pixels the satellite saw more than ${LIMB_ZENITH}° from straight down, from where it stood, were cleared: they smear, and ${Math.abs(m.subsatelliteLat ?? 0) >= 1 ? `with the satellite ${Math.abs(m.subsatelliteLat!).toFixed(1)}° ${m.subsatelliteLat! < 0 ? 'south' : 'north'} of the equator, its grid’s far edge read colder than any cloud` : 'the long path through the air reads too cold'}.`);
+      if (m.subsatelliteLat !== undefined && Math.abs(m.subsatelliteLat) >= 1) notes.push(`${m.satellite} is in an inclined orbit and stood ${Math.abs(m.subsatelliteLat).toFixed(1)}° ${m.subsatelliteLat < 0 ? 'south' : 'north'} of the equator during this scan. Its image is resampled to a grid centred on the equator, so places are right; view angles and the map’s choice of satellite are measured from where it stood.`);
       if (m.flagged) notes.push(`${m.flagged.toLocaleString('en-GB')} pixels set aside by the provider’s quality flags.`);
       satellites.push({
         sourceId: id,
@@ -115,18 +128,24 @@ export class ImageryService {
         wavelengthUm: m.wavelengthUm,
         km: m.km,
         subsatelliteLon: m.subsatelliteLon,
+        subsatelliteLat: m.subsatelliteLat ?? null,
+        channelLabel: `${m.satellite.startsWith('Meteosat') ? 'Channel' : 'Band'} ${m.band}`,
+        scanDirection: m.satellite.startsWith('Meteosat') ? 'south to north' : 'north to south',
         nav: m.nav,
         coding: { ...m.coding, stepK: IR_STEP_K },
         basis: basisOf(info, { dataTime: st.dataTime, obtainedAt: st.obtainedAt, stale: st.stale }),
         latest: frame(latest),
         frames: frames.length ? frames : [frame(latest)],
+        fetchEverySeconds: def.manifest.cadence.fetchEverySeconds,
+        keeps: IR_KEEP_IMAGES,
         earth: m.earth,
-        credit: def.manifest.licence.attribution ?? def.manifest.licence.name,
+        // EUMETSAT asks for the year of the data in its credit.
+        credit: METEOSAT_SOURCES.includes(id) ? meteosatCredit(new Date(m.scanStart).getUTCFullYear()) : (def.manifest.licence.attribution ?? def.manifest.licence.name),
         notes,
       });
     }
     const mosaic = satellites.length ? this.mosaicInfo(satellites) : null;
-    return { satellites, missing, mosaic, gap: IMAGERY_GAP, notes: IMAGERY_NOTES };
+    return { satellites, missing, mosaic, gap: imageryGap(satellites.map((s) => s.sourceId)), notes: IMAGERY_NOTES };
   }
 
   /** Make the current mosaic ahead of its first request. */
@@ -219,8 +238,8 @@ export function buildMosaic(images: { nav: GeoNavigation; codes: Uint8Array }[],
   const sats = images.map(({ nav, codes }) => ({
     nav,
     codes,
-    sx: nav.h * Math.cos(nav.lon0 * DEG),
-    sy: nav.h * Math.sin(nav.lon0 * DEG),
+    // View angles from where the satellite stood; the pixel lookup below uses its grid, which is centred on the equator.
+    ...((p) => ({ sx: p.x, sy: p.y, sz: p.z }))(satellitePosition(nav)),
     c0: Math.cos(nav.lon0 * DEG),
     s0: Math.sin(nav.lon0 * DEG),
     e2: 1 - (nav.rpol * nav.rpol) / (nav.req * nav.req),
@@ -248,7 +267,7 @@ export function buildMosaic(images: { nav: GeoNavigation; codes: Uint8Array }[],
         const row = rows[k]!;
         const vx = s.sx - row.N * cp * cosL[i]!;
         const vy = s.sy - row.N * cp * sinL[i]!;
-        const vz = -row.pz;
+        const vz = s.sz - row.pz;
         const cz = (vx * cp * cosL[i]! + vy * cp * sinL[i]! + vz * sp) / Math.sqrt(vx * vx + vy * vy + vz * vz);
         if (cz > bestCos) {
           bestCos = cz;

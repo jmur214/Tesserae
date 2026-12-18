@@ -3,7 +3,7 @@
  * coordinates: coastlines and borders, and the circle where the satellite
  * stands at a given angle from straight overhead.
  */
-import { latLonToPixel, type GeoNavigation } from '@tesserae/core';
+import { latLonToPixel, satellitePosition, subsatellitePoint, type GeoNavigation } from '@tesserae/core';
 import type { GeoJson } from '../orbit/globe';
 
 const DEG = Math.PI / 180;
@@ -45,14 +45,19 @@ export function outlinesPath(nav: GeoNavigation, basemap: GeoJson): string {
  */
 export function zenithRingPath(nav: GeoNavigation, zenithDeg: number): string {
   const z = zenithDeg * DEG;
+  // Centred below where the satellite stood, which for an inclined orbit is off the equator.
+  const p = satellitePosition(nav);
+  const below = subsatellitePoint(nav);
+  const phi0 = below.lat * DEG;
   // The angle at the satellite, by the law of sines, then the angle at the Earth's centre.
-  const atSatellite = Math.asin((nav.req * Math.sin(z)) / nav.h);
+  const atSatellite = Math.asin((nav.req * Math.sin(z)) / Math.hypot(p.x, p.y, p.z));
   const gamma = z - atSatellite;
   const points: [number, number][] = [];
   for (let a = 0; a <= 360; a += 2) {
     const az = a * DEG;
-    const lat = Math.asin(Math.sin(gamma) * Math.cos(az)) / DEG;
-    const lon = nav.lon0 + Math.atan2(Math.sin(az) * Math.sin(gamma), Math.cos(gamma)) / DEG;
+    const sinLat = Math.sin(phi0) * Math.cos(gamma) + Math.cos(phi0) * Math.sin(gamma) * Math.cos(az);
+    const lat = Math.asin(sinLat) / DEG;
+    const lon = below.lon + Math.atan2(Math.sin(az) * Math.sin(gamma) * Math.cos(phi0), Math.cos(gamma) - Math.sin(phi0) * sinLat) / DEG;
     points.push([lon, lat]);
   }
   return pathOf(nav, points, nav.width / 4);

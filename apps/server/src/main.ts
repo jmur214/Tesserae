@@ -4,12 +4,13 @@
  *   TESSERAE_OFFLINE=1 (or --offline)   never contact any source
  */
 import { buildVulnIndex, conjunctionObjectsWanted, recordsWanted } from '@tesserae/analysis';
-import { PINNED_IDS, SOURCES } from '@tesserae/sources';
+import { PINNED_IDS, SOURCES, useSecretKeeper } from '@tesserae/sources';
 import { buildApp } from './app';
 import { ingestSamples } from './collector';
 import { loadDotEnv, readConfig } from './config';
 import { openStores } from './db';
 import { createGateway } from './gateway';
+import { settingsKeeper } from './keeper';
 import { StoreReader } from './reader';
 import { Scheduler } from './scheduler';
 import { reposFor } from './repos';
@@ -18,6 +19,8 @@ loadDotEnv();
 const config = readConfig({ ...process.env, ...(process.argv.includes('--offline') ? { TESSERAE_OFFLINE: '1' } : {}) });
 const stores = openStores(config.dataDir);
 const repos = reposFor(stores);
+// A sign-in a source renews (EUMETSAT's) replaces its refresh token: the new one is kept in user.db.
+useSecretKeeper(settingsKeeper(repos.user));
 
 // Samples first: the app is complete before any network call is made.
 const started = Date.now();

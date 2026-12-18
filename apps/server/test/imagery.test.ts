@@ -1,5 +1,5 @@
 /**
- * Imagery from the bundled samples: three satellites' newest infrared
+ * Imagery from the bundled samples: five satellites' newest infrared
  * scans, the mosaic built from them, and the rule that only images are
  * ever served from the raw store.
  */
@@ -12,7 +12,7 @@ import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
 import { readConfig } from '../src/config';
 import { memoryStores, type Stores } from '../src/db';
-import { MOSAIC_GRID, buildMosaic } from '../src/imagery';
+import { MOSAIC_GRID, buildMosaic, imageryGap } from '../src/imagery';
 import { reposFor } from '../src/repos';
 
 const previousLocal = process.env.TESSERAE_LOCAL_SAMPLES;
@@ -31,7 +31,7 @@ afterEach(async () => {
   while (open.length) open.pop()!.close();
 });
 
-const IR = ['goes-west-ir', 'goes-east-ir', 'himawari-ir'];
+const IR = ['goes-west-ir', 'goes-east-ir', 'meteosat-0-ir', 'meteosat-iodc-ir', 'himawari-ir'];
 
 async function setup(ids = [...IR, 'sentinel1-rfi']) {
   const stores = memoryStores();
@@ -50,10 +50,12 @@ describe('imagery', () => {
   it('lists each satellite’s newest scan with its time, credit and how it was reduced', async () => {
     const { app } = await setup();
     const body = (await app.inject('/api/imagery')).json<ApiImagery>();
-    expect(body.satellites.map((s) => [s.position, s.satellite, s.band, s.km])).toEqual([
-      ['GOES-West', 'GOES-18', 13, 8],
-      ['GOES-East', 'GOES-19', 13, 8],
-      ['Himawari', 'Himawari-9', 13, 8],
+    expect(body.satellites.map((s) => [s.position, s.satellite, s.channelLabel, s.km, s.scanDirection, s.fetchEverySeconds, s.keeps])).toEqual([
+      ['GOES-West', 'GOES-18', 'Band 13', 8, 'north to south', 1_800, 12],
+      ['GOES-East', 'GOES-19', 'Band 13', 8, 'north to south', 1_800, 12],
+      ['Meteosat 0°', 'Meteosat-10', 'Channel 9', 6, 'south to north', 3_600, 12],
+      ['Meteosat 45.5° E', 'Meteosat-9', 'Channel 9', 6, 'south to north', 3_600, 12],
+      ['Himawari', 'Himawari-9', 'Band 13', 8, 'north to south', 1_800, 12],
     ]);
     expect(body.missing).toEqual([]);
     const east = body.satellites[1]!;
@@ -63,10 +65,21 @@ describe('imagery', () => {
     expect(east.credit).toContain('not endorsed by NOAA');
     expect(east.notes.join(' ')).toContain('averaged 2 by 2 to 8 km');
     expect(east.notes.join(' ')).toContain('agree with the file’s own statistics');
-    const hima = body.satellites[2]!;
+    const hima = body.satellites[4]!;
     expect(hima.credit).toContain('Japan Meteorological Agency');
     expect(hima.notes.join(' ')).toContain('look past the Earth’s edge were cleared');
-    expect(body.gap).toContain('Meteosat');
+    expect(hima.subsatelliteLat).toBeNull();
+    // Meteosat: EUMETSAT's credit with the data's year, and Meteosat-9 off the equator, said plainly.
+    const [m0, iodc] = [body.satellites[2]!, body.satellites[3]!];
+    expect(m0.credit).toMatch(/^Contains modified EUMETSAT Meteosat data 2026\./);
+    expect(m0.latest).toMatchObject({ scanStart: '2026-12-17T22:00:26.234Z', scanEnd: '2026-12-17T22:12:27.348Z', mode: 'sample' });
+    expect([m0.subsatelliteLon, m0.subsatelliteLat]).toEqual([0.28, -0.26]);
+    expect([iodc.subsatelliteLon, iodc.subsatelliteLat]).toEqual([45.38, 7.49]);
+    expect(iodc.nav.sat).toBeDefined();
+    expect(iodc.notes.join(' ')).toContain('stood 7.5° north of the equator during this scan');
+    expect(iodc.notes.join(' ')).toMatch(/92,028 pixels the satellite saw more than 85° from straight down, from where it stood, were cleared/);
+    expect(iodc.earth.minK).toBeGreaterThan(180);
+    expect(body.gap).toBe('Beyond about 70° north and south no geostationary satellite sees within 80° of straight down, so the polar regions stay blank.');
     expect(body.notes.join(' ')).toContain('17 km');
   });
 
@@ -93,11 +106,11 @@ describe('imagery', () => {
     const png = decodePng(res.rawPayload);
     expect([png.width, png.height]).toEqual([3600, 1440]);
     const meta = JSON.parse(png.text['tesserae-mosaic']!);
-    expect(meta.from.map((f: { satellite: string }) => f.satellite)).toEqual(['GOES-18', 'GOES-19', 'Himawari-9']);
-    // About 72% of the Earth's surface is within 80° of one of the three: a separate estimate (400,000 random
-    // points, placed by pyproj) gives 0.718. The rest is Europe, Africa, the Middle East, Central Asia and the poles.
-    expect(meta.coverage).toBeGreaterThan(0.71);
-    expect(meta.coverage).toBeLessThan(0.72);
+    expect(meta.from.map((f: { satellite: string }) => f.satellite)).toEqual(['GOES-18', 'GOES-19', 'Meteosat-10', 'Meteosat-9', 'Himawari-9']);
+    // About 94% of the Earth's surface is within 80° of one of the five, Meteosat measured from where each stood:
+    // a separate estimate (400,000 random points, placed by pyproj) gives 0.939. The rest is the poles.
+    expect(meta.coverage).toBeGreaterThan(0.93);
+    expect(meta.coverage).toBeLessThan(0.94);
 
     const images = IR.map((id) => readIrImage(repos.intel.rawBody(repos.intel.state(id, 'latest')!.raw_sha256!)!.body));
     const navs = images.map((i) => i.meta.nav);
@@ -106,9 +119,12 @@ describe('imagery', () => {
       const j = Math.round((MOSAIC_GRID.lat0 - lat) / MOSAIC_GRID.step);
       return png.pixels[j * MOSAIC_GRID.width + i]!;
     };
-    // London and Nairobi: no satellite held sees them within 80°.
-    expect(at(51.45, -0.05)).toBe(0);
-    expect(at(-1.25, 36.85)).toBe(0);
+    // London from Meteosat at 0°, Delhi from Meteosat at 45.5° E; the North Pole from none.
+    expect(bestView(navs, 51.45, -0.05).index).toBe(2);
+    expect(at(51.45, -0.05)).toBeGreaterThan(0);
+    expect(bestView(navs, 28.65, 77.25).index).toBe(3);
+    expect(at(28.65, 77.25)).toBeGreaterThan(0);
+    expect(bestView(navs, 89.9, 0).index).toBe(-1);
     // Every 997th grid point, against the generic functions.
     let checked = 0;
     for (let p = 0; p < png.pixels.length; p += 997) {
@@ -151,17 +167,21 @@ describe('the cloud map layer', () => {
     expect(l.bases.map((b) => [b.sourceId, b.mode])).toEqual([
       ['goes-west-ir', 'sample'],
       ['goes-east-ir', 'sample'],
+      ['meteosat-0-ir', 'sample'],
+      ['meteosat-iodc-ir', 'sample'],
       ['himawari-ir', 'sample'],
     ]);
-    expect(l.summary).toBe('The newest infrared scan from 3 satellites, on one map: 72% of the Earth’s surface seen within 80° of straight down.');
+    expect(l.summary).toMatch(/^The newest infrared scan from 5 satellites, on one map: 9[34]% of the Earth’s surface seen within 80° of straight down\.$/);
     const img = l.image!;
     expect(img.parts.map((p) => [p.position, p.scanEnd])).toEqual([
       ['GOES-West', '2026-12-17T18:19:54.100Z'],
       ['GOES-East', '2026-12-17T18:19:53.300Z'],
+      ['Meteosat 0°', '2026-12-17T22:12:27.348Z'],
+      ['Meteosat 45.5° E', '2026-12-17T22:12:18.378Z'],
       ['Himawari', '2026-12-17T18:19:40.652Z'],
     ]);
-    expect(img.coverage).toBeGreaterThan(0.71);
-    expect(img.gap).toMatch(/^Europe, Africa/);
+    expect(img.coverage).toBeGreaterThan(0.93);
+    expect(img.gap).toMatch(/polar regions stay blank/);
     // The same picture the imagery API names, and it is served.
     const o = (await app.inject('/api/imagery')).json<ApiImagery>();
     expect(img.url).toBe(o.mosaic!.url);
@@ -173,7 +193,15 @@ describe('the cloud map layer', () => {
     const { app } = await setup(['sentinel1-rfi']);
     const l = (await app.inject('/api/map/layers/clouds')).json<ApiMapLayer>();
     expect([l.state, l.image, l.summary]).toEqual(['not-held', null, 'No infrared image is held.']);
-    expect(l.notes).toHaveLength(3);
+    expect(l.notes).toHaveLength(5);
+  });
+});
+
+describe('what the map cannot show', () => {
+  it('names the regions only Meteosat sees when it is not held', () => {
+    expect(imageryGap(['goes-west-ir', 'goes-east-ir', 'himawari-ir'])).toMatch(/^Europe, Africa, the Middle East and Central Asia are seen within 80° of straight down only by Meteosat \(at 0° and at 45\.5° E\), and no scan from it is held\. It needs a free EUMETSAT account/);
+    expect(imageryGap(['meteosat-0-ir'])).toMatch(/^The Middle East, Central Asia and the western Indian Ocean are seen .* only by Meteosat \(at 45\.5° E\)/);
+    expect(imageryGap(['meteosat-0-ir', 'meteosat-iodc-ir'])).toMatch(/polar regions stay blank\.$/);
   });
 });
 

@@ -39,15 +39,17 @@ maps aircraft adsb.lol's database flags as military, by their transponder
 address, now and over a whole day, and a sixth rule, "Military aircraft
 gathering", looks for more of them in one place than in the week before.
 It missed the drones over Poland in September 2025, and says why. Its
-third, imagery, shows the Earth in infrared now from three weather
-satellites, GOES-West, GOES-East and Himawari, read from NOAA's open copies
-on AWS, with the temperature under the pointer and a cloud layer on the
-map, and Sentinel-2's true-colour pictures of a place before and after a
-finding, read from ESA's open archive on AWS a few megabytes at a time.
+third, imagery, shows the Earth in infrared now from five weather
+satellites: GOES-West, GOES-East and Himawari, read from NOAA's open copies
+on AWS, and Meteosat at 0° and over the Indian Ocean, read from EUMETSAT
+with your free account. It gives the temperature under the pointer and a
+cloud layer on the map. It also shows Sentinel-2's true-colour pictures of
+a place before and after a finding, read from ESA's open archive on AWS a
+few megabytes at a time.
 It also reads the passes your own receiver has decoded with SatDump, places
 each on the map from the orbit and the scan, and checks the placing
-against the coastlines in the picture. Meteosat over Europe and Africa
-(which needs a free EUMETSAT key) is next, then M7 and M9.
+against the coastlines in the picture. Next is the cloud at a finding's
+place and time, then M7 and M9.
 
 **The Brief** answers the main questions from 55 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -216,11 +218,12 @@ tinted, and many military aircraft fly unheard, so every count is a floor.
 
 **The Imagery screen** shows the Earth in infrared as each geostationary
 weather satellite held sees it: GOES-West and GOES-East (NOAA) and Himawari
-(JMA, through NOAA), each a full disc scanned in about ten minutes, day and
-night alike. The newest scan from each is fetched every half hour from
-NOAA's open buckets on AWS, read in full (24 MB for GOES, ten compressed
-segments for Himawari), and stored averaged 2 by 2 in 8 bits: 4 km below
-the satellite, in steps of 0.67 K. The bundled samples, from 18:10 to
+(JMA, through NOAA), each a full disc scanned in about ten minutes, and
+Meteosat-10 at 0° and Meteosat-9 at 45.5° E (EUMETSAT), each scanned in
+about twelve, day and night alike. The newest GOES and Himawari scans are
+fetched every half hour from NOAA's open buckets on AWS, read in full
+(24 MB for GOES, ten compressed segments for Himawari), and stored
+averaged 2 by 2 in 8 bits: 4 km below the satellite, in steps of 0.67 K. The bundled samples, from 18:10 to
 18:19 UTC on 17 December 2026, are halved again. The decoding was checked
 against independent Python readers (the same stored codes for all 5.8
 million GOES-East pixels) and against the files' own statistics, and the
@@ -228,15 +231,30 @@ navigation against PROJ. Point at the image, or tap it, for the brightness
 temperature there, the place, how steeply the satellite looks at it and how
 far that shifts a cloud top. The screen says plainly that brightness
 temperature is not air temperature, and that a cold clear surface can read
-like cloud. The newest twelve scans of each satellite play as a loop.
+like cloud. The newest twelve scans of each satellite play as a loop: six
+hours for GOES and Himawari, twelve for Meteosat.
 
-**Clouds now (infrared)** (off at first) lays the three newest scans on
+Meteosat needs your EUMETSAT account (`EUMETSAT_REFRESH_TOKEN`; see
+[.env.example](.env.example)). Only the hourly scan is read, once an hour:
+it is free to share under CC BY 4.0, while the other three each hour are
+held under a personal licence. EUMETSAT's Data Tailor cuts each scan down to the one
+10.8 µm channel (18 MB of 271 MB, in about a minute), which is stored at
+its own 3 km. The decoder agrees with satpy, an independent reader, on
+every one of about 10.2 million pixels in each of the two scans (within
+0.0001 K). Meteosat-9 is in a tilted orbit, 7.5° north of the equator on
+17 December 2026, so view angles are measured from where it really stands,
+and pixels it sees more than 85° from straight down are cleared: they read
+as cold as 138 K. The bundled samples are the 22:00 UTC scans of
+17 December 2026, taken once they were over an hour old, halved to 6 km.
+
+**Clouds now (infrared)** (off at first) lays the five newest scans on
 the map: each point takes the satellite that sees it most directly, within
-80° of straight down, on a 0.1° grid. Together they see 72% of the Earth's
-surface; Europe, Africa, the Middle East and Central Asia are dotted and
-labelled as seen by none of them until Meteosat is added. Each satellite's
-part is labelled with its scan time, and hovering gives the temperature and
-the satellite it came from.
+80° of straight down, on a 0.1° grid. Together they see 94% of the Earth's
+surface; only the polar regions, beyond about 70° north and south, are
+dotted as seen by none. Without the EUMETSAT account, Europe, Africa, the
+Middle East and Central Asia are dotted and labelled instead. Each
+satellite's part is labelled with its scan time, and hovering gives the
+temperature and the satellite it came from.
 
 **Up close, from Sentinel-2.** A place before and after a time, in true
 colour, 5 to 20 km across at 10 to 40 m a pixel, side by side (stacked on a
@@ -280,11 +298,13 @@ not yours. The screenshot below is made from that sample.
 
 ![The Earth in infrared from GOES-West, with the temperature and place under the pointer](docs/screenshots/m8/imagery-desktop.png)
 
+![Meteosat-9 over the Indian Ocean: its tilted orbit, channel, scan direction and EUMETSAT credit](docs/screenshots/m8/imagery-meteosat-desktop.png)
+
 ![Shahid Rajaee port from Sentinel-2: before, the morning after under smoke, and the first clear pass after](docs/screenshots/m8/look-desktop.png)
 
 ![A Meteor-M pass over western India, placed and checked against the coastlines, with the place and scan time under the pointer (made from carbform's GPL-3.0 sample)](docs/screenshots/m8/receiver-desktop.png)
 
-![Clouds now on the map: three satellites, each part's scan time, and the gap over Europe and Africa](docs/screenshots/m8/map-clouds-desktop.png)
+![Clouds now on the map: five satellites, each part's scan time, and the polar gap](docs/screenshots/m8/map-clouds-desktop.png)
 
 ![The busiest cell: its six-hour counts, the week before, types and addresses](docs/screenshots/m8/map-military-card-desktop.png)
 
@@ -492,7 +512,12 @@ are listed in [assets/ASSETS.md](assets/ASSETS.md).
 Satellite imagery: GOES-R series data from NOAA, and Himawari-9 data from
 the Japan Meteorological Agency, both through the NOAA Open Data
 Dissemination Program. Tesserae averages and recodes them: what it shows is
-not the original data, and is not endorsed by NOAA or JMA. Pictures from
+not the original data, and is not endorsed by NOAA or JMA. Contains
+modified EUMETSAT Meteosat data 2026: the hourly scans of Meteosat-10 and
+Meteosat-9, Core data under CC BY 4.0
+([licence](https://creativecommons.org/licenses/by/4.0/)), cut to one
+channel and recoded by Tesserae; not the original data, and not endorsed by
+EUMETSAT. Scans under an hour old are never passed on. Pictures from
 Sentinel-2 contain modified Copernicus Sentinel data (2020 to 2025 in the
 stored looks), processed by ESA, read from Element 84's cloud-optimised
 archive on AWS.

@@ -8,7 +8,7 @@
 import type { DefinedSource } from './define';
 import type { EgressGateway } from './egress';
 import { type CaptureMeta, type SampleScope, archiveSample, writeSample } from './samples';
-import type { AssembleContext, CveInterest, Endpoint, FetchContext, ParseResult } from './types';
+import type { AssembleContext, CveInterest, Endpoint, FetchContext, ParseResult, SecretKeeper } from './types';
 
 export function defaultScope(source: DefinedSource): SampleScope {
   return source.manifest.licence.redistribution === 'bundled' ? 'bundled' : 'local';
@@ -21,6 +21,13 @@ export function endpointOf(source: DefinedSource, name: string): Endpoint {
 }
 
 const NO_INTEREST: CveInterest = { focus: new Set() };
+
+let keeper: SecretKeeper | undefined;
+
+/** Where sources keep credentials they renew themselves: set once by the server and the command line, from user.db. */
+export function useSecretKeeper(k: SecretKeeper | undefined): void {
+  keeper = k;
+}
 
 export function fetchContext(
   gateway: EgressGateway,
@@ -38,7 +45,12 @@ export function fetchContext(
     now,
     interest,
     secret: (name) => process.env[name],
+    ...(keeper ? { keeper } : {}),
     fetchBytes,
+    request: async (url, init) => {
+      const r = await gateway.fetch(source.manifest.id, url, init);
+      return { status: r.status, headers: r.headers, body: r.body };
+    },
     fetchText: async (url) => new TextDecoder().decode(await fetchBytes(url)),
     streamBytes: async (url) => {
       const r = await gateway.stream(source.manifest.id, url);
@@ -132,6 +144,7 @@ export async function captureEndpoint(
     if (!endpoint.assemble) throw new Error(`${source.manifest.id}/${endpointName} does not read by day: --day does not apply`);
     ctx.pastDay = opts.pastDay;
   }
+  if ((opts.scope ?? defaultScope(source)) === 'bundled') ctx.forRepository = true;
   if (endpoint.assemble) {
     const capturedAt = new Date().toISOString();
     const a = await endpoint.assemble(ctx);

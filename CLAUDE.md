@@ -9,22 +9,23 @@ licence.
 
 ## Where things stand (2026-12-17)
 
-- **Done:** M0 to M6. M8, parts 1 to 6: the radar finder, military
-  aircraft, geostationary infrared from GOES and Himawari, Sentinel-2
-  looks, and the own receiver.
-- **Next, Meteosat** (M8), for Europe, Africa and the Middle East. See
-  "Meteosat: access" at the end of M8 in `docs/PLAN.md`.
-  - The account holder has saved `EUMETSAT_REFRESH_TOKEN` as an
-    environment variable. If renewal is refused, their script is
-    `bash ~/eumetsat-login.sh` on their Mac.
-  - Check with them that both EUMETSAT licences are active.
-  - `user.eumetsat.int`, where the sign-in is renewed, is not yet an
-    allowed host. Ask for it after the first refusal, with the refusal as
-    evidence.
-  - Measure before building: the cheapest way to read one infrared
-    channel.
-- **Then:** step (5) of the imagery design, cloud at a finding's place.
+- **Done:** M0 to M6. M8, parts 1 to 7: the radar finder, military
+  aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
+  and 45.5° E), Sentinel-2 looks, and the own receiver.
+- **Next:** step (5) of the imagery design, cloud at a finding's place,
+  with the Bandar Abbas and Toropets replays (now inside Meteosat's view).
   The agreed order is M8 before M7 or M9.
+- **EUMETSAT sign-in.** Each renewal replaces the refresh token; the app
+  keeps the new one in `data/user.db`, which a new cloud container does
+  not have. So `EUMETSAT_REFRESH_TOKEN` in the environment settings works
+  for one session only: the first renewal spends it. The one used on
+  2026-12-17 was refused afterwards (HTTP 401). Use it only for live
+  Meteosat work. If renewal is refused, ask the account holder to run
+  `bash ~/eumetsat-login.sh` on their Mac and save the new token in the
+  environment settings. Never ask for the token in chat. Both EUMETSAT
+  licences are active, and `user.eumetsat.int` is an allowed host.
+- **Meteosat licence.** Only hourly scans, and for the repository only
+  once over an hour old: the capture tool refuses anything else.
 - **Branch:** all work is on `claude/dazzling-johnson-3r7ydt`, the
   repository's default and only branch. Keep committing there when the
   account holder says to, so the next session starts from your work.

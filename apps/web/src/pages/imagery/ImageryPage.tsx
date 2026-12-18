@@ -26,7 +26,16 @@ import { StoredLooks } from './StoredLooks';
 import { COLD_K, WARM_K } from './stretch';
 import s from './Imagery.module.css';
 
-const NUMBER_WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
+const NUMBER_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+/** "Scans are fetched every 30 minutes while collecting, and the newest 12 are kept: six hours." Meteosat's are hourly. */
+function loopNote(sat: ApiImagerySatellite): string {
+  const minutes = Math.round(sat.fetchEverySeconds / 60);
+  const hours = Math.round((minutes * sat.keeps) / 60);
+  const every = minutes === 60 ? 'every hour' : `every ${minutes} minutes`;
+  return `Scans are fetched ${every} while collecting, and the newest ${sat.keeps} are kept: ${NUMBER_WORD[hours] ?? hours} ${hours === 1 ? 'hour' : 'hours'}.`;
+}
+
 const celsius = (k: number) => {
   const c = Math.round(k - 273.15);
   return `${c < 0 ? '−' : ''}${Math.abs(c)} °C`;
@@ -110,7 +119,7 @@ function Loop({ sat, index, onIndex }: { sat: ApiImagerySatellite; index: number
   if (n < 2)
     return (
       <p className={s.faint}>
-        One scan held, so there is no loop yet. Scans are fetched every 30 minutes while collecting, and the newest 12 are kept: six hours.
+        One scan held, so there is no loop yet. {loopNote(sat)}
       </p>
     );
   const frame = sat.frames[index]!;
@@ -131,16 +140,16 @@ function Loop({ sat, index, onIndex }: { sat: ApiImagerySatellite; index: number
 
 function ScanFacts({ sat, frame }: { sat: ApiImagerySatellite; frame: ApiImageryFrame }) {
   const facts: [string, ReactNode][] = [
-    ['Satellite', `${sat.satellite}, over ${Math.abs(sat.subsatelliteLon).toFixed(1)}° ${sat.subsatelliteLon < 0 ? 'W' : 'E'}`],
-    ['Channel', `Band ${sat.band}, ${sat.wavelengthUm.toFixed(1)} µm infrared: day and night alike`],
+    ['Satellite', `${sat.satellite}, over ${Math.abs(sat.subsatelliteLon).toFixed(1)}° ${sat.subsatelliteLon < 0 ? 'W' : 'E'}${sat.subsatelliteLat !== null && Math.abs(sat.subsatelliteLat) >= 1 ? `, ${Math.abs(sat.subsatelliteLat).toFixed(1)}° ${sat.subsatelliteLat < 0 ? 'S' : 'N'} (an inclined orbit)` : ''}`],
+    ['Channel', `${sat.channelLabel}, ${sat.wavelengthUm.toFixed(1)} µm infrared: day and night alike`],
     [
       'Scanned',
       <>
-        <TimeText iso={frame.scanStart} /> to <TimeText iso={frame.scanEnd} />, north to south
+        <TimeText iso={frame.scanStart} /> to <TimeText iso={frame.scanEnd} />, {sat.scanDirection}
       </>,
     ],
     ['Pixel', `${sat.km} km below the satellite, larger towards the edge`],
-    ['On the Earth', `${kelvin(sat.earth.minK)} coldest, ${kelvin(sat.earth.maxK)} warmest (newest scan, before averaging)`],
+    ['On the Earth', `${kelvin(sat.earth.minK)} coldest, ${kelvin(sat.earth.maxK)} warmest (newest scan, at the satellite’s own resolution)`],
   ];
   return (
     <dl className={s.facts}>

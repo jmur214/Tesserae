@@ -11,6 +11,8 @@
  *   them all. It starts on.
  * - Secrets are filled into URLs at the last moment and never appear in
  *   anything returned for storage or logging.
+ * - A request that sends a body (a sign-in renewal, a processing job) is
+ *   never redirected: a server that moves it elsewhere is refused.
  */
 import { EnvHttpProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici';
 import type { SourceManifest } from '@tesserae/core';
@@ -57,6 +59,15 @@ export interface EgressResponse {
   /** The final URL, with secrets replaced by their placeholders. */
   url: string;
   obtainedAt: string;
+}
+
+/** What a request may carry beyond the URL. The body is sent and never stored or logged. */
+export interface EgressRequest {
+  headers?: Record<string, string>;
+  accept?: string;
+  /** GET unless set. */
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: string;
 }
 
 export interface EgressOptions {
@@ -190,11 +201,7 @@ export class EgressGateway {
     return { request, stored: template };
   }
 
-  async fetch(
-    sourceId: string,
-    urlTemplate: string,
-    init: { headers?: Record<string, string>; accept?: string } = {},
-  ): Promise<EgressResponse> {
+  async fetch(sourceId: string, urlTemplate: string, init: EgressRequest = {}): Promise<EgressResponse> {
     const { res, url } = await this.open(sourceId, urlTemplate, init, this.timeoutMs);
     const body = new Uint8Array(await res.arrayBuffer());
     const obtainedAt = new Date().toISOString();
@@ -218,7 +225,7 @@ export class EgressGateway {
   async stream(
     sourceId: string,
     urlTemplate: string,
-    init: { headers?: Record<string, string>; accept?: string; timeoutMs?: number } = {},
+    init: Omit<EgressRequest, 'method' | 'body'> & { timeoutMs?: number } = {},
   ): Promise<Omit<EgressResponse, 'body'> & { bytes: number | null; body: AsyncIterable<Uint8Array> }> {
     const { res, host, url } = await this.open(sourceId, urlTemplate, init, init.timeoutMs ?? 30 * 60_000);
     if (!res.body) throw new EgressError('network', `${host} sent no body.`);
@@ -238,12 +245,8 @@ export class EgressGateway {
   }
 
   /** Every request goes through here: rules, budget, then redirects followed by hand so each hop is checked. */
-  private async open(
-    sourceId: string,
-    urlTemplate: string,
-    init: { headers?: Record<string, string>; accept?: string },
-    timeoutMs: number,
-  ): Promise<{ res: Awaited<ReturnType<typeof undiciFetch>>; host: string; url: string }> {
+  private async open(sourceId: string, urlTemplate: string, init: EgressRequest, timeoutMs: number): Promise<{ res: Awaited<ReturnType<typeof undiciFetch>>; host: string; url: string }> {
+    const method = init.method ?? 'GET';
     const { request, stored } = this.fillSecrets(urlTemplate);
     let current = request;
     let storedCurrent = stored;
@@ -269,7 +272,9 @@ export class EgressGateway {
       let res: Awaited<ReturnType<typeof undiciFetch>>;
       try {
         res = await this.fetchImpl(current, {
+          method,
           headers,
+          ...(init.body !== undefined ? { body: init.body } : {}),
           redirect: 'manual',
           signal: AbortSignal.timeout(timeoutMs),
           ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
@@ -279,6 +284,10 @@ export class EgressGateway {
       }
 
       if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        if (method !== 'GET') {
+          await res.body?.cancel();
+          throw new EgressError('http', `${host} redirected a ${method} request, which is never followed.`, res.status);
+        }
         const next = new URL(res.headers.get('location')!, current).toString();
         await res.body?.cancel();
         current = next;

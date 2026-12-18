@@ -35,6 +35,7 @@ import { emsc } from './emsc';
 import { firms } from './firms';
 import { sentinel1Rfi } from './sentinel1-rfi';
 import { goesEastIr, goesWestIr, himawariIr } from './geo-ir';
+import { meteosatIodcIr, meteosatIr } from './eumetsat';
 import { sentinel2Look } from './sentinel2';
 
 /** Every registered source, in the order the Sources page lists them. */
@@ -87,6 +88,8 @@ export const SOURCES: DefinedSource[] = [
   adsbMil,
   goesEastIr,
   goesWestIr,
+  meteosatIr,
+  meteosatIodcIr,
   himawariIr,
   sentinel2Look,
 ] as DefinedSource[];
@@ -101,6 +104,8 @@ export function getSource(id: string): DefinedSource | undefined {
 export {
   goesEastIr,
   goesWestIr,
+  meteosatIr,
+  meteosatIodcIr,
   himawariIr,
   sentinel2Look,
   emsc,

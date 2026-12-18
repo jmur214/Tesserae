@@ -1753,6 +1753,12 @@ export interface ApiImagerySatellite {
   km: number;
   /** The satellite's own longitude. */
   subsatelliteLon: number;
+  /** Its own latitude, where its position is stated (Meteosat); null where it is taken to stand on the equator. */
+  subsatelliteLat: number | null;
+  /** What its provider calls the channel shown: "Band 13", "Channel 9". */
+  channelLabel: string;
+  /** GOES and Himawari scan from north to south, Meteosat from south to north. */
+  scanDirection: 'north to south' | 'south to north';
   nav: GeoNavigation;
   /** 0 is no data; 1 to `codes` run from minK to maxK in equal steps. */
   coding: { minK: number; maxK: number; codes: number; stepK: number };
@@ -1760,7 +1766,10 @@ export interface ApiImagerySatellite {
   latest: ApiImageryFrame;
   /** Every scan held, oldest first; the newest is `latest`. */
   frames: ApiImageryFrame[];
-  /** The 2 km pixels on the Earth in the newest scan. */
+  /** How often a scan is fetched while collecting, seconds (30 minutes; Meteosat's hourly scan, an hour), and how many are kept for the loop. */
+  fetchEverySeconds: number;
+  keeps: number;
+  /** The pixels kept on the Earth in the newest scan, at the satellite's own resolution (2 km, 3 km for Meteosat). */
   earth: ApiImageryStats;
   credit: string;
   notes: string[];

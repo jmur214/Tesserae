@@ -45,9 +45,9 @@ test.describe('imagery', () => {
     const api = (await (await page.request.get('/api/imagery')).json()) as ApiImagery;
     await page.goto('/imagery');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Earth in infrared');
-    await expect(page.getByText('From three weather satellites. Newest scans ended 17 Dec 18:19 UTC: a stored sample of real scans, at half the resolution collecting gives.')).toBeVisible();
+    await expect(page.getByText('From five weather satellites. Newest scans ended between 17 Dec 18:19 UTC and 17 Dec 22:12 UTC: a stored sample of real scans, at half the resolution collecting gives.')).toBeVisible();
     const tabs = page.getByRole('tablist', { name: 'Satellite' }).getByRole('tab');
-    await expect(tabs).toHaveText([/^GOES-West/, /^GOES-East/, /^Himawari/]);
+    await expect(tabs).toHaveText([/^GOES-West/, /^GOES-East/, /^Meteosat 0°/, /^Meteosat 45.5° E/, /^Himawari/]);
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
     // The two-second check: the image is on the first screen.
     const disc = page.getByRole('img', { name: /GOES-West infrared image/ });
@@ -78,7 +78,7 @@ test.describe('imagery', () => {
     const side = page.getByRole('complementary', { name: 'About this image' });
     await expect(side).toContainText('GOES-18, over 137.0° W');
     await expect(side).toContainText('Band 13, 10.3 µm infrared');
-    await expect(side).toContainText('One scan held, so there is no loop yet.');
+    await expect(side).toContainText('One scan held, so there is no loop yet. Scans are fetched every 30 minutes while collecting, and the newest 12 are kept: six hours.');
     await expect(side).toContainText('not the original data, and not endorsed by NOAA');
     await expect(side.getByText('Sample').first()).toBeVisible();
     await shot8(page, 'imagery', info.project.name);
@@ -91,16 +91,28 @@ test.describe('imagery', () => {
     await reset.click();
     await expect(reset).toBeDisabled();
 
+    // Meteosat over the Indian Ocean: its own channel, scan direction, tilted orbit and credit.
+    await tabs.nth(3).click();
+    await expect(page).toHaveURL(/sat=meteosat-iodc-ir/);
+    await expect(page.getByRole('img', { name: /Meteosat 45.5° E infrared image/ })).toBeVisible();
+    await expect(side).toContainText('Meteosat-9, over 45.4° E, 7.5° N (an inclined orbit)');
+    await expect(side).toContainText('Channel 9, 10.8 µm infrared');
+    await expect(side).toContainText('south to north');
+    await expect(side).toContainText('Contains modified EUMETSAT Meteosat data 2026.');
+    await expect(side).toContainText('not endorsed by EUMETSAT');
+    await expect(side).toContainText('Scans are fetched every hour while collecting, and the newest 12 are kept: twelve hours.');
+    await shot8(page, 'imagery-meteosat', info.project.name);
+
     // Himawari: its own satellite, credit and limits.
-    await tabs.nth(2).click();
+    await tabs.nth(4).click();
     await expect(page).toHaveURL(/sat=himawari-ir/);
     await expect(page.getByRole('img', { name: /Himawari infrared image/ })).toBeVisible();
     await expect(side).toContainText('Himawari-9, over 140.7° E');
     await expect(side).toContainText('Japan Meteorological Agency');
     await side.getByText(/^How to read it/).click();
-    await expect(side).toContainText('Brightness temperature is what the satellite measures near 10.4 µm, not the air temperature.');
+    await expect(side).toContainText('Brightness temperature is what the satellite measures near 10.4 µm (10.8 µm for Meteosat), not the air temperature.');
     await expect(side).toContainText('pixels that look past the Earth’s edge were cleared');
-    await expect(page.getByRole('region', { name: 'Where none of these satellites see' })).toContainText('Europe, Africa, the Middle East and Central Asia');
+    await expect(page.getByRole('region', { name: 'Where none of these satellites see' })).toContainText('the polar regions stay blank');
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);
@@ -110,15 +122,16 @@ test.describe('imagery', () => {
     const w = await watch(page, baseURL!);
     const phone = info.project.name === 'phone';
     await page.goto('/imagery');
-    await page.getByRole('link', { name: 'All three on one map: the layer Clouds now (infrared)' }).click();
+    await page.getByRole('link', { name: 'All five on one map: the layer Clouds now (infrared)' }).click();
     await expect(page).toHaveURL(/\/map\?on=clouds/);
     const layers = page.getByRole('complementary', { name: 'Layers' });
     await expect(layers.getByLabel('Clouds now (infrared)')).toBeChecked();
-    await expect(layers).toContainText('The newest infrared scan from 3 satellites, on one map: 72% of the Earth’s surface seen within 80° of straight down.');
-    await expect(layers).toContainText('72% of the Earth');
+    await expect(layers).toContainText(/The newest infrared scan from 5 satellites, on one map: 9[34]% of the Earth’s surface seen within 80° of straight down\./);
     const map = page.getByRole('img', { name: /World map/ });
     await expect(map.locator('image')).toHaveCount(1);
-    for (const name of ['GOES-West', 'GOES-East', 'Himawari', 'No infrared image here']) await expect(map.getByText(name, { exact: true })).toBeVisible();
+    for (const name of ['GOES-West', 'GOES-East', 'Meteosat 0°', 'Meteosat 45.5° E', 'Himawari']) await expect(map.getByText(name, { exact: true })).toBeVisible();
+    // With all five held there is no wide gap at mid-latitudes to label; only the poles stay blank.
+    await expect(map.getByText('No infrared image here', { exact: true })).toHaveCount(0);
     await expect(page.getByText(/Colder is stronger: none at 285 K \(12 °C\), full at 205 K \(−68 °C\)/)).toBeVisible();
     await expect(page.getByText('None of the satellites held sees here')).toBeVisible();
     await shot8(page, 'map-clouds', info.project.name);
@@ -147,8 +160,13 @@ test.describe('imagery', () => {
       const tip = page.getByRole('presentation').filter({ hasText: /^Infrared/ });
       await expect(tip).toContainText(`Infrared ${Math.round(k)} K (${c < 0 ? '−' : ''}${Math.abs(c)} °C)`);
       await expect(tip).toContainText('GOES-West, scan ended 17 Dec 18:19 UTC.');
-      // Central Africa: none of these satellites sees it.
+      // Central Africa, seen by Meteosat 0°.
+      expect(codeAt(grid, 2, 22)).toBeGreaterThan(0);
       await pointAt(2, 22);
+      await expect(tip).toContainText('Meteosat 0°, scan ended 17 Dec 22:12 UTC.');
+      // Inland Antarctica: no geostationary satellite sees it within 80° of straight down.
+      expect(codeAt(grid, -80, 30)).toBe(0);
+      await pointAt(-80, 30);
       await expect(page.getByRole('presentation').filter({ hasText: 'No infrared image here' })).toContainText('none of the satellites held sees this place within 80° of straight down');
     }
 

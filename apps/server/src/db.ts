@@ -265,6 +265,12 @@ export function openStores(dataDir: string): Stores {
   };
 }
 
+/** user.db alone, for the command line: where a source keeps a credential it renews. */
+export function openUserDb(dataDir: string): DB {
+  mkdirSync(dataDir, { recursive: true });
+  return open(join(dataDir, 'user.db'), USER_MIGRATIONS);
+}
+
 /** For tests: both stores in memory. */
 export function memoryStores(): Stores {
   const intel = new Database(':memory:');
