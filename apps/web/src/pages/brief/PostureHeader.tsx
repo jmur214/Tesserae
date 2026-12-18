@@ -3,6 +3,7 @@ import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
 import { usePrefs } from '../../prefs';
 import { formatDate } from '../../time';
+import { BriefExport } from './BriefExport';
 import p from '../Page.module.css';
 import s from './Brief.module.css';
 
@@ -28,6 +29,9 @@ export function PostureHeader() {
         <>
           <div className={s.leadRow}>
             {o.level ? <SeverityMark level={o.level} /> : <span className={s.notAssessed}>Not assessed</span>}
+            <span className={s.leadTools}>
+              <BriefExport />
+            </span>
           </div>
           <h1 className={p.lead}>{o.sentence}</h1>
           {o.detail && <p className={p.intro}>{o.detail}</p>}

@@ -41,7 +41,8 @@
   box-shadow: var(--shadow-raised);
 }
 
-.popover button {
+.popover button,
+.popover a {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -52,17 +53,24 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.popover button span {
+.popover button span,
+.popover a span {
   font-weight: 400;
   color: var(--text-faint);
   font-size: var(--fs-13);
 }
 
 .popover button:hover,
-.popover button:focus-visible {
+.popover button:focus-visible,
+.popover a:hover,
+.popover a:focus-visible {
   background: var(--surface-hover);
+  color: var(--text);
 }
 
 @media (max-width: 720px) {

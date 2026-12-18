@@ -19,6 +19,10 @@
   font-size: var(--fs-16);
 }
 
+.leadTools {
+  margin-left: auto;
+}
+
 .asOf {
   font-size: var(--fs-14);
   color: var(--text-faint);

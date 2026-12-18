@@ -40,9 +40,21 @@ export function issueNonce(req: FastifyRequest): string {
   return n;
 }
 
+const policies = new WeakMap<FastifyRequest, string>();
+
+/**
+ * An exported page: nothing may load at all, its one style element carries
+ * this response's nonce, and only this app's own pages may frame it (to print it).
+ */
+export function exportPolicy(req: FastifyRequest): string {
+  const n = randomBytes(18).toString('base64');
+  policies.set(req, ["default-src 'none'", `style-src 'nonce-${n}'`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"].join('; '));
+  return n;
+}
+
 export function securityHeaders(app: FastifyInstance): void {
   app.addHook('onSend', async (req, reply) => {
-    reply.header('content-security-policy', contentSecurityPolicy(nonces.get(req)));
+    reply.header('content-security-policy', policies.get(req) ?? contentSecurityPolicy(nonces.get(req)));
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
     reply.header('cross-origin-opener-policy', 'same-origin');

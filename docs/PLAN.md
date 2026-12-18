@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 under way (alerts built); then M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 under way (alerts and brief export built); then M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1582,6 +1582,34 @@ standing rules and alerts inside the app; nothing in it needs a sign-in.
   webhook needs an address and its host allowed, email a mail account's
   sign-in in the environment settings. Exports of the brief (web page,
   Markdown, PDF) and STIX, MISP and CSV across all domains are next.
+
+**Built, part 2 (2026-12-18): brief export**
+
+- **One document, two forms.** `apps/server/src/brief-export.ts` builds the
+  brief once from the same functions as the screen (posture, unread alerts,
+  needs attention, since you last looked, next 48 hours, trends) and writes
+  it as Markdown or as a web page. Every statement carries its source, how
+  it was obtained (stored sample, live, collected earlier) and its data
+  time; a stale one says so. The page opens by saying when every source is
+  a stored sample. It ends with a table of every source it cites: provider,
+  how and when it was obtained, licence and credit, from the sources' own
+  manifests.
+- **Readable offline, safe to open.** The web page holds its own style and
+  runs no script, has no images and loads nothing; its policy forbids
+  anything else, both as a header and inside the file, so a saved copy is
+  held to it too. The sources' words are escaped in both forms: a title
+  cannot become a link or a heading.
+- **PDF by printing.** The "Save brief" menu prints the web page from a
+  hidden frame, so the browser's print dialog offers "Save as PDF" (A4,
+  entries kept whole across pages). No PDF library is added. The web page
+  and Markdown are downloads, named with the time they were made.
+- **Tested.** The server test makes the brief from every bundled sample and
+  checks each section, that every "Sources" line names how and when, that
+  every source named is in the table with its licence, and the page's
+  policy and its nonce. The browser test downloads both files from the
+  menu, checks that PDF opens the print dialog on the brief and not on the
+  screen, and prints the page to A4. Making the brief records no visit, so
+  "since you last looked" is not reset by it.
 
 ### M8 · All-source modules
 

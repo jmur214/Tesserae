@@ -21,6 +21,8 @@ import { cloudRoutes } from './cloud';
 import { LookService, lookRoutes } from './look';
 import { ReceiverService, receiverRoutes } from './receiver';
 import { alertRoutes, type AlertService } from './alerts';
+import { briefDocument, briefHtml, briefMarkdown } from './brief-export';
+import { exportPolicy } from './security';
 
 export function briefRoutes(
   app: FastifyInstance,
@@ -83,6 +85,19 @@ export function briefRoutes(
   });
 
   app.get('/api/brief/upcoming', async (): Promise<ApiUpcoming> => upcoming(reader()));
+
+  // The brief as a file: a self-contained web page (which prints to PDF) or Markdown. Reading it records no visit.
+  app.get<{ Querystring: { format?: string; download?: string } }>('/api/brief/export', async (req, reply) => {
+    const format = req.query.format ?? 'html';
+    if (format !== 'html' && format !== 'md') return reply.code(400).send({ error: 'unknown-format', formats: ['html', 'md'] });
+    const t = now();
+    const doc = briefDocument({ ctx: ruleContext(t), alerts: alerts.list(), sources, now: t });
+    const name = `tesserae-brief-${t.toISOString().slice(0, 16).replace(':', '')}Z.${format}`;
+    if (format === 'md') return reply.type('text/markdown; charset=utf-8').header('content-disposition', `attachment; filename="${name}"`).send(briefMarkdown(doc));
+    const nonce = exportPolicy(req);
+    if (req.query.download === '1') reply.header('content-disposition', `attachment; filename="${name}"`);
+    return reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(briefHtml(doc, nonce));
+  });
 
   app.get('/api/brief/trends', async (): Promise<ApiTrends> => trends(reader()));
 

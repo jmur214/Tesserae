@@ -101,10 +101,20 @@ one thing within six hours is one alert: when CISA added eight Mitel
 vulnerabilities on 18 December 2026, a watch on "Mitel" made one alert
 with eight entries, each with its source, data time and fetch time. Alerts
 show in the app, with the unread count in the navigation; a message by
-webhook or email waits for an address and a sign-in from you. Next come
-the rest of M7 (exports) and M9.
+webhook or email waits for an address and a sign-in from you.
+
+The brief can be saved as a file from its "Save brief" menu: a web page
+that opens with no internet, a PDF through the browser's print dialog, or
+Markdown for notes. Each holds the same sections as the screen, names the
+source, how it was obtained and the data time of every statement, says
+plainly when the sources are stored samples, and ends with a table of
+every source it cites, with its licence and credit. The page runs no
+script and loads nothing. Next come STIX, MISP and CSV across all domains,
+and then M9.
 
 ![The Alerts screen: CISA's eight Mitel additions of 18 December 2026 as one alert for a watch on "Mitel" (the server's own output for that change, from its test; the rest of the screen runs from stored samples)](docs/screenshots/m7/alerts-desktop.png)
+
+![The brief saved as a web page, from the stored samples: each statement with its source and data time](docs/screenshots/m7/brief-export-desktop.png)
 
 **The Brief** answers the main questions from 71 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):

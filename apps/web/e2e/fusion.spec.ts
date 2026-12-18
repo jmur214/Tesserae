@@ -15,7 +15,8 @@ test.describe('fusion', () => {
   test('leads with the findings, opens their pieces, and shows the replays that test the rules', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/fusion');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 corroborated findings');
+    // The first reading of every source's findings after the server starts can take ten seconds or more.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 corroborated findings', { timeout: 30_000 });
 
     const findings = page.getByRole('region', { name: 'Findings' });
     await expect(findings).toContainText('From 20,224 items examined by 9 rules');
