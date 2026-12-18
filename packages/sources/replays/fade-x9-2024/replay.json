@@ -1,0 +1,25 @@
+{
+ "id": "fade-x9-2024",
+ "title": "The X9.0 flare of 3 October 2024",
+ "summary": "Sunspot region 3842 produced the strongest flare of the solar cycle, an X9.0 peaking at 12:18 UTC on 3 October 2024. NOAA rated it R3 (Strong): a wide blackout of short-wave radio on the sunlit side of the Earth, centred over Africa and the South Atlantic. Short-wave reports on sunlit paths should fall while those on dark paths hold, and the rule should find a fade.",
+ "reference": {
+  "label": "NOAA SWPC: Another R3 (Strong) flare erupts from Region 3842 on 03 October 2024",
+  "url": "https://www.swpc.noaa.gov/news/another-r3-strong-flare-erupts-region-3842-03-october-2024"
+ },
+ "time": "2024-10-03T12:18:00.000Z",
+ "place": "The sunlit side of the Earth, centred over Africa and the South Atlantic",
+ "control": false,
+ "expected": ["signatures", "signals"],
+ "rule": "shortwave-fade",
+ "inputs": [],
+ "fade": {
+  "file": "fade.json.gz",
+  "index": "fade-files.json",
+  "from": "2024-09-26",
+  "to": "2024-10-03",
+  "satellite": 16,
+  "hoursFrom": "2024-10-03T11:00:00.000Z",
+  "hoursTo": "2024-10-03T13:00:00.000Z"
+ },
+ "news": null
+}

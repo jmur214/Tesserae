@@ -1,0 +1,19 @@
+{
+ "capturedAt": "2026-12-18T17:38:14.382Z",
+ "files": [
+  {
+   "file": "fade.json.gz",
+   "url": "https://db1.wspr.live/",
+   "bytes": 75896,
+   "sha256": "6e449be33e419738650dec5ce109493a44706b3edb5f4698391c25ea55662b2b",
+   "obtainedAt": "2026-12-18T17:38:14.382Z"
+  },
+  {
+   "file": "fade-files.json",
+   "url": "https://noaa-goes16.s3.amazonaws.com",
+   "bytes": 1328,
+   "sha256": "f5d4ca803fba5dfe7d0784bcdc23cc1641fc87e1c39c117488a024dd3b6b42f9",
+   "obtainedAt": "2026-12-18T17:38:14.382Z"
+  }
+ ]
+}

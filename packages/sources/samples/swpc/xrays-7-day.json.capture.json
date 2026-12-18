@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "swpc",
+  "endpoint": "xray-week",
+  "url": "https://services.swpc.noaa.gov/json/goes/primary/xrays-7-day.json",
+  "capturedAt": "2026-12-18T17:28:55.551Z",
+  "serverDate": "2026-12-18T17:28:00.000Z",
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": "2026-12-18T17:27:30.000Z",
+  "route": "direct",
+  "file": "xrays-7-day.json.gz",
+  "storedEncoding": "gzip",
+  "sha256": "4920b43087f6bafe4e574c87da1cd313ea387a7d9c73e2f5fa9f14c49238440c",
+  "bytes": 4601187,
+  "truncation": null,
+  "dataTime": "2026-12-18T17:25:00.000Z"
+}

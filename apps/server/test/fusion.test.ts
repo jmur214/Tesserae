@@ -131,6 +131,7 @@ describe('findings from the bundled samples', () => {
       ['military-gathering', 1, 0],
       ['ship-stop', 8, 1],
       ['radiation', 0, 0],
+      ['shortwave-fade', 0, 0],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
     // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
@@ -181,9 +182,15 @@ describe('findings from the bundled samples', () => {
     expect(out.notes).toContain(
       'Radiation readings from Germany are held for 10 days (9 Dec 2026 to 18 Dec 2026), and rain for 10 days. On the 2 newest days, 1,384 of 1,560 stations had a usual level, and 26,949 of 60,598 station-hours (44%) had no rain near and could be judged below 3 times usual.',
     );
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1', 'radiation v1']);
+    // Shortwave fades: a quiet week of X-ray flux bundled, and 16 days of WSPR's counts.
+    expect(out.examined[8]!.idle).toBe('No flare reached M5 (NOAA’s R2) in the X-ray flux held, 11 Dec 2026 17:28 UTC to 18 Dec 2026 17:25 UTC from GOES-18. The highest minute was C9.7 (9.7 × 10⁻⁶ W/m²) at 12 Dec 2026 00:35 UTC.');
+    expect(out.notes.filter((t) => t.includes('WSPR'))).toEqual([
+      'Short-wave radio reports (WSPR) are counted for 16 days (3 Dec 2026 to 18 Dec 2026), to 18 Dec 2026 17:00 UTC. A flare can be judged from 8 Dec 2026: each slot needs 5 of the 7 days before. X-ray flux from GOES-18 is held from 11 Dec 2026 17:28 UTC to 18 Dec 2026 17:25 UTC.',
+    ]);
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1', 'radiation v1', 'shortwave-fade v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
     expect(out.bases.filter((b) => b.sourceId === 'bfs-odl' || b.sourceId === 'dwd-rain').map((b) => b.sourceId)).toEqual(['bfs-odl', 'dwd-rain']);
+    expect(out.bases.filter((b) => ['swpc', 'goes-xrs', 'wspr'].includes(b.sourceId)).map((b) => b.sourceId)).toEqual(['wspr', 'swpc']);
   });
 
   it('opens a finding as an item, and puts the findings on the brief and the map', async () => {
@@ -216,9 +223,11 @@ describe('replays of documented events and controls', () => {
     expect(out.replays.map((r) => [r.id, r.passed])).toEqual([
       ['beirut-2020', true],
       ['toropets-2024', true],
+      ['fade-x9-2024', true],
       ['bandar-abbas-2025', true],
       ['india-pakistan-2025', true],
       ['poland-drones-2025', false],
+      ['control-gannon-2024', true],
       ['control-yipeng3-2024', true],
       ['control-eventin-2025', true],
       ['control-punjab-2025', true],
@@ -355,6 +364,25 @@ describe('replays of documented events and controls', () => {
       0,
       'On the days examined (9 Dec 2026 to 10 Dec 2026), 12 of 15 stations had a usual level. 7 station-hours read 1.3 times usual or more: 7 with rain within 30 km in the hour or the 6 before, 0 with rain unknown and 0 with no rain near; none read 3 times usual. The highest reading with no rain near was 1.03 times usual, at Lam (9 Dec 2026 01:00 UTC).',
     ]);
+  });
+
+  it('finds the fade at the X9.0 flare, and none at the flare in the great storm, when dark reports fell too', async () => {
+    const out = await get<ApiReplays>('/api/replays');
+    const x9 = out.replays.find((r) => r.id === 'fade-x9-2024')!;
+    expect(x9.findings.map((x) => [x.headline, x.kinds, x.place])).toEqual([['Shortwave fade on the sunlit side, X9.0 flare', ['signatures', 'signals'], 'The sunlit side, centred under the Sun at 5.3° S, 4.5° W']]);
+    const pieces = x9.findings[0]!.pieces;
+    expect(pieces[0]!.label).toBe('X-ray flare X9.0 measured by GOES-16, peaking at 12:18 UTC (9.0 × 10⁻⁴ W/m²), at M5 or more for 29 minutes');
+    expect(pieces[1]!.label).toBe('Short-wave reports on sunlit paths fell to 8% of their usual level on 3.5 to 10 MHz (12:20 UTC), while reports on dark paths held at 112%');
+    expect(pieces[1]!.counted).toBe(true);
+    expect(x9.provenance.map((p) => p.sourceId)).toEqual(['wspr', 'goes-xrs']);
+    // Counts only: no callsign, no station's place.
+    expect(JSON.stringify(x9)).not.toMatch(/callsign:|rx_sign|tx_sign|tx_loc/);
+
+    const storm = out.replays.find((r) => r.id === 'control-gannon-2024')!;
+    expect([storm.passed, storm.findings]).toEqual([true, []]);
+    const ex = storm.examined.find((e) => e.rule === 'shortwave-fade')!;
+    expect([ex.anchors, ex.reasons]).toEqual([1, [{ text: 'Dark reports fell too', count: 1 }]]);
+    expect(ex.without[0]!.reasons[0]).toBe('Sunlit reports fell, but dark ones fell too (17% of usual at 01:20 UTC): a storm or part of the network going quiet does that, so no fade can be told.');
   });
 
   it('contacts nothing', () => {

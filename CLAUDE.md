@@ -9,18 +9,20 @@ licence.
 
 ## Where things stand (2026-12-18)
 
-- **Done:** M0 to M6. M8, parts 1 to 11: the radar finder, military
+- **Done:** M0 to M6. M8, parts 1 to 12: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
   and 45.5° E), Sentinel-2 looks, the own receiver, cloud at a finding's
   place for the two fire replays, ships (Finland now, Denmark by day,
   the rule "Ship stopped at sea"), the EU's list of banned ships (Annex
-  XLII), and part 11, radiation (BfS's stations in Germany, DWD's rain
-  radar beside them, the rule "Raised radiation").
+  XLII), radiation (BfS's stations in Germany, DWD's rain radar beside
+  them, the rule "Raised radiation"), and part 12, propagation (WSPR's
+  short-wave reports counted, GOES's X-ray flux, the rule "Shortwave
+  fade").
 - **Next:** the account holder left the order to Claude (2026-12-18).
   Cloud at a live finding waits: a live fire finding needs 30 of 60 days
   of collected hotspots first; when built, read the archive when asked,
-  using held scans first. Next M8 modules: social, propagation and
-  financial, each needing a host allowed. The agreed
+  using held scans first. Next M8 modules: social and financial, each
+  needing a host allowed. The agreed
   order is M8 before M7 or M9.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
   Danish AIS archive is read at `s3.eu-central-1.amazonaws.com`,
@@ -30,6 +32,10 @@ licence.
   with a browser challenge: never try to pass it.
 - **Radiation hosts.** `www.imis.bfs.de` (BfS) and `opendata.dwd.de`
   (rain) were allowed on 2026-12-18. The bare `imis.bfs.de` answers 404.
+- **Propagation hosts.** `db1.wspr.live` was allowed on 2026-12-18.
+  GOES's X-ray instrument files are read from `noaa-goes16`,
+  `noaa-goes18` and `noaa-goes19.s3.amazonaws.com`, already allowed.
+  NOAA's flare lists at `data.ngdc.noaa.gov` are not allowed.
 - **EUMETSAT sign-in.** The app signs in by itself with
   `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` from the environment
   settings, through EUMETSAT's login page (added 2026-12-18; first real
@@ -93,6 +99,10 @@ licence.
     unchanged; credit "© European Union, https://eur-lex.europa.eu/,
     1998–2026". Only the Official Journal is authentic.
 - The radar finder never names what transmitted.
+- WSPR: ask wspr.live for counts only, never a callsign, locator or
+  single report: callsigns identify people. The results stay free of
+  charge for everyone, and nothing commercial. Credit "WSPR data:
+  wspr.live, from the reports sent to WSPRnet (wsprnet.org)."
 - Radiation: read BfS's own stations only (`source` = BfS). Never read or
   keep EURDEP's rows, which BfS serves beside them: its terms forbid other
   use without each provider's written agreement. Rain from DWD is kept

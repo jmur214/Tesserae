@@ -18,7 +18,7 @@ test.describe('fusion', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 corroborated findings');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 20,224 items examined by 8 rules');
+    await expect(findings).toContainText('From 20,224 items examined by 9 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');
@@ -37,9 +37,11 @@ test.describe('fusion', () => {
     // 31 days of radar interference are bundled: groups new to their cells are found, but one 15-minute news file cannot judge a surge.
     await expect(examined).toContainText('405 items examined, 0 findings');
     await expect(examined).toContainText('A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.');
+    // A quiet week of X-ray flux bundled: no flare to start the shortwave fade rule.
+    await expect(examined).toContainText('No flare reached M5 (NOAA’s R2) in the X-ray flux held');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(13);
+    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(15);
     await expect(replays.getByText('Not as expected', { exact: true })).toHaveCount(1);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
@@ -97,6 +99,23 @@ test.describe('fusion', () => {
     await expect(neuschonau).toContainText('As expected');
     await emsland.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await shot8(page, 'fusion-radiation-replays', info.project.name);
+
+    // Shortwave fade: the X9.0 flare, sunlit reports falling while dark ones held; and the flare in the great storm, when dark ones fell too.
+    const x9 = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /The X9.0 flare of 3 October 2024/ }) });
+    await expect(x9).toContainText('As expected');
+    const storm = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /An X5.8 flare in the storm of May 2024/ }) });
+    await expect(storm).toContainText('As expected');
+    await expect(storm).toContainText('Dark reports fell too');
+    await x9.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await shot8(page, 'fusion-fade-replays', info.project.name);
+    await x9.getByRole('button', { name: /Corroborated \(2 kinds\)/ }).click();
+    const fade = page.getByRole('dialog');
+    await expect(fade).toContainText('Shortwave fade on the sunlit side, X9.0 flare');
+    await expect(fade).toContainText('X-ray flare X9.0 measured by GOES-16, peaking at 12:18 UTC');
+    await expect(fade).toContainText('Short-wave reports on sunlit paths fell to 8% of their usual level on 3.5 to 10 MHz (12:20 UTC), while reports on dark paths held at 112%');
+    await expect(fade).not.toContainText(/callsign/i);
+    await shot8(page, 'fusion-fade-replay', info.project.name);
+    await page.keyboard.press('Escape');
 
     await ship.getByRole('button', { name: 'Open the finding' }).click();
     const stopped = page.getByRole('dialog');

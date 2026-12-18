@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "goes-xrs",
+  "endpoint": "file",
+  "url": "https://noaa-goes18.s3.amazonaws.com/EXIS-L1b-SFXR/2026/352/16/OR_EXIS-L1b-SFXR_G18_s20263521600295_e20263521600590_c20263521600593.nc",
+  "capturedAt": "2026-12-18T17:29:43.766Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "file.zip",
+  "storedEncoding": "identity",
+  "sha256": "4479ae5ff77464822cf001bf0a8bc0f236ec2a9823ad1e89d5da5a62db2d003b",
+  "bytes": 22527,
+  "truncation": null,
+  "dataTime": "2026-12-18T16:00:59.000Z",
+  "notes": "OR_EXIS-L1b-SFXR_G18_s20263521600295_e20263521600590_c20263521600593.nc as received (196,292 bytes), in a zip."
+}

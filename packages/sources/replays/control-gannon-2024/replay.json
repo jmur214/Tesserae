@@ -1,0 +1,25 @@
+{
+ "id": "control-gannon-2024",
+ "title": "An X5.8 flare in the storm of May 2024",
+ "summary": "A control. An X5.8 flare peaked at 01:23 UTC on 11 May 2024, during the strongest geomagnetic storm since 1989 (G5, Extreme). Such a storm can stop short-wave radio over wide areas, by night as well as by day: from the evening of 10 May, WSPR’s reports fell to about a third of the day before. At the flare, reports on dark paths fell as far as those on sunlit ones, so the flare can't be told apart from the storm, and the rule should start from none.",
+ "reference": {
+  "label": "NOAA SWPC: G5 conditions reached yet again (early Saturday 11 May 2024)",
+  "url": "https://www.swpc.noaa.gov/news/g5-conditions-reached-yet-again"
+ },
+ "time": "2024-05-11T01:23:00.000Z",
+ "place": "The sunlit side of the Earth, centred over the western Pacific",
+ "control": true,
+ "expected": null,
+ "rule": "shortwave-fade",
+ "inputs": [],
+ "fade": {
+  "file": "fade.json.gz",
+  "index": "fade-files.json",
+  "from": "2024-05-04",
+  "to": "2024-05-11",
+  "satellite": 16,
+  "hoursFrom": "2024-05-11T00:00:00.000Z",
+  "hoursTo": "2024-05-11T02:00:00.000Z"
+ },
+ "news": null
+}

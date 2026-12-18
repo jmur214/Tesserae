@@ -2714,6 +2714,136 @@ of the rule at 30 km, with these results and corrections.
   agreement); an event to replay. Next M8 modules: social, propagation and
   financial, each needing a host allowed.
 
+**Propagation: design (2026-12-18)**
+
+You left the order to me. Propagation came next, because Tesserae already
+measures the Sun: NOAA's X-ray flux from GOES is on the Space screen. One
+host was allowed on 18 December: `db1.wspr.live`.
+
+- **What is measured.** A flare's X-rays reach the Earth in 8 minutes and
+  thicken the lowest layer of the ionosphere on the sunlit side. Short-wave
+  radio there is absorbed for tens of minutes: a "shortwave fade". NOAA's
+  scale calls a flare of M5 or more an R2 radio blackout ("limited blackout
+  of HF radio communication on the sunlit side"). The night side is not
+  touched, which gives the rule its own control.
+- **Who measures the ground.** WSPR is an amateur radio mode: thousands of
+  low-power beacons and receivers report every two minutes which signals
+  were heard. Every report goes to WSPRnet, and wspr.live keeps all of them
+  (since 2008) in a public database that answers SQL with no sign-in. One
+  day is about 6.4 million reports. Terms: use for your own research and
+  projects "as long as the results are accessible free of charge for
+  everyone", nothing commercial; about 20 requests a minute at most.
+  Reports name the stations by callsign, which identifies a person: Tesserae
+  never asks for a callsign. Each request returns counts only.
+- **What is kept.** For each UTC day, the reports in each 10-minute slot on
+  each band from 3.5 to 28 MHz, split three ways by the Sun's height at both
+  ends of the path: **sunlit** (the Sun at least 11.5° up at both ends),
+  **dark** (at least 5.7° below the horizon at both ends) and **mixed**. The
+  Sun's place is worked out in the request from the date and time (within
+  about 1° of its true place; the equation of time is left out, up to 4°
+  of longitude). About 120 KB a day; one request of 1 to 5 s.
+- **Measured on 3 October 2024**, the X9.0 flare peaking at 12:18 UTC:
+  sunlit reports on 3.5 to 10 MHz fell to 40%, 8% and 28% of their usual
+  level in the slots from 12:10, and on 14 to 28 MHz to 48%, 26% and 69%,
+  while dark paths held at 95 to 105%. They were back by 13:00. The usual
+  level is the median of the same slot on the 7 days before.
+- **The traps.** Measured over September 2024, sunlit reports also fall
+  below half of usual on most mornings near 06:00 UTC, as the Sun rises over
+  Europe and the season moves on. Such a fall is slow, and a flare's is
+  sudden, so the rule also compares each slot with the half hour before the
+  flare. Network faults (17 September 2024, 08:00 to 11:00) cut both sides
+  at once; the dark side tells them apart. In 2024 the first seven minutes
+  of every hour held about 5% of the usual reports (gone by December 2026),
+  so a fade must last two slots running. In the great storm of 10 and 11
+  May 2024 the dark side had itself fallen to 17%: no fade can be told
+  from the storm then, and the rule says so.
+- **Three fades in September and early October 2024** passed the test with
+  the dark side steady, and each matches an X flare: 14 September (X4.5),
+  1 October (X7.1, over the Pacific) and 3 October (X9.0). Checked again
+  once built, with the rule's own code judging every 10-minute slot from 1
+  September to 10 October 2024 as if a flare had begun there: a fade at
+  those three times only. Of the five smaller X flares then, two came while
+  dark reports fell too (12 September X1.3, 7 October X2.1), two left
+  sunlit reports above the line for two slots running (7 October X1.0, 9
+  October X1.4), and one (9 October X1.8, 01:56 UTC) came when too few
+  reports could be judged. From about 01:00 to 06:00 UTC, with the Sun over
+  East Asia and the western Pacific, no slot could be judged at all: most
+  stations are in Europe and North America.
+- **The flare, measured from space.** Live: NOAA's 1-minute X-ray flux from
+  the primary GOES, 7 days (`xrays-7-day.json`, 4.6 MB, 0.7 MB compressed,
+  on a host already allowed). For a replay: NOAA's own instrument files
+  from GOES-16 on AWS (`EXIS-L1b-SFXR`, a host already read for imagery),
+  120 files an hour of 170 KB, reduced to 1-minute means of the channel the
+  file marks as primary. On 3 October 2024 they give 9.05 × 10⁻⁴ W/m² at
+  12:18, NOAA's X9.0 (NOAA cuts a class to one decimal, not rounds it).
+- **The rule "Shortwave fade", version 1.** It starts from a flare: NOAA's
+  long-wave X-ray flux (0.1 to 0.8 nm) at 5 × 10⁻⁵ W/m² (M5) or more. It
+  looks at the 10-minute slots from 10 minutes before the flux first
+  reached M5 to 30 minutes after it last did. A fade is measured when, in
+  two slots running, sunlit reports on 3.5 to 10 MHz are at most half
+  their usual level and at most half what they were in the half hour
+  before, while dark reports are at least three quarters of theirs. A
+  usual level needs 5 of the 7 days before, at least 500 sunlit and 200
+  dark reports. Two kinds of evidence: the X-rays (physical signatures)
+  and the radio reports (signals). The finding is placed under the Sun at
+  the flare's peak: the middle of the side affected, not a point. It never
+  says what the fade did to anyone's radio.
+- **Replays:** the X9.0 flare of 3 October 2024 (a fade), and as control
+  the X5.8 flare of 11 May 2024 at 01:23 UTC, in the great storm, when the
+  dark side had fallen too.
+- **Not used:** GIRO's ionosondes (`lgdc.uml.edu`): their data may be
+  passed only to people with a GIRO account, so no sample could be
+  bundled. PSK Reporter asks programs not to read it automatically.
+
+**Built, part 12 (2026-12-18): propagation.** As designed above, version 1
+of the rule "Shortwave fade", with these results and corrections.
+
+- **Three sources.** `wspr`: one request a UTC day to `db1.wspr.live`,
+  counts only, every 30 minutes for the day so far (and the day before in
+  its first two hours), kept for 16 days with each request and the size
+  and SHA-256 of its answer. `swpc` gains `xray-week`, NOAA's 7 days of
+  1-minute X-ray flux. `goes-xrs`: GOES's own instrument files on AWS,
+  for replays only (never fetched on a schedule).
+- **On the bundled samples** (WSPR 3 to 18 December 2026, X-ray flux 11 to
+  18 December from GOES-18): a quiet week, the highest minute C9.7 at
+  00:35 UTC on 12 December. No anchor; the Fusion screen says so.
+- **Replays, both pass.** `fade-x9-2024`: the X9.0 flare of 3 October
+  2024, read from GOES-16's files at 9.05 × 10⁻⁴ W/m², at M5 or more for
+  29 minutes; sunlit reports on 3.5 to 10 MHz fell to 8% of usual at 12:20
+  UTC while dark ones held at 112%. A finding, 2 kinds.
+  `control-gannon-2024`: the X5.8 flare at 01:23 UTC on 11 May 2024 starts
+  the rule, but dark reports were at 17% of usual: no finding. WSPR's
+  reports had fallen to about a third of the day before from the evening
+  of 10 May, as the storm began.
+- **Tested again with the rule's own code** over 1 September to 10 October
+  2024, as written in the design above: a fade at the three largest X
+  flares only, and the five smaller ones each with its reason. From about
+  01:00 to 06:00 UTC nothing can be judged. The method on the Fusion
+  screen says so.
+- **Two corrections found by the tests.** A flare's class is cut to one
+  decimal, as NOAA does, and floating point turned 3.0 into 2.9: a small
+  margin fixes it, and the flux beside the class is cut the same way. The
+  brief's "next 48 hours" measured SWPC's forecast from the newest fetch of
+  any SWPC file, so a newer X-ray file pushed the forecast out: it now
+  measures from the forecast's own fetch.
+- **Held only in part.** Live, WSPR counts a slot once it ended 20 minutes
+  before, so a flare in the newest hour is judged on the slots held so
+  far: a fade or a fall of the dark side is said at once, and otherwise
+  the rule says the counts are held only in part and judges again later.
+- **Which flux.** Of GOES's files, NOAA's week and NOAA's day, the one
+  covering the most minutes is read, so the bundled hour of instrument
+  files never hides the week.
+- **Tested:** the query (counts only: a test fails if it names a callsign,
+  locator, power, SNR or frequency), the reduction and its refusals, the
+  16 bundled days, the week of flux, the instrument file and hour; the
+  rule on made-up days (a sudden fall, one slot, the dark side falling,
+  sunrise, too few days, too few reports, not held, held in part,
+  midnight); the bundled samples through fusion; the two replays; the
+  browser.
+- **Not yet:** a WSPR view of its own (the counts show only in a finding);
+  ionosondes (GIRO's terms). Next M8 modules: social and financial, each
+  needing a host allowed.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

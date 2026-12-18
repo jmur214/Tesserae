@@ -5,7 +5,7 @@
  * where a rule asks, not loaded whole.
  */
 import type { ApiBasis, EvidenceKind } from '@tesserae/core';
-import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, odlStationPage, type HotspotDay, type OdlStation, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
+import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, odlStationPage, type WsprDay, type XrsHour, type HotspotDay, type OdlStation, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
 import { cellToLatLng } from 'h3-js';
 import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
@@ -16,6 +16,7 @@ import { MilitaryHistory, type GatheringRule, type MilitaryDayRecord, type Milit
 import { RadarHistory, type RadarGroup } from './radar';
 import { SHIP_STOP, ShipHistory, type ShipDayRecord, type StopAnchor } from './ships';
 import { RadiationHistory, type OdlDayRecord, type RadiationScan, type RainDayRecord, type RaisedGroup } from './radiation';
+import { cutToTenth, flaresIn, highestFlux, subsolar, WsprHistory, type Flare, type FluxMinute } from './propagation';
 
 interface Base {
   /** Stable: the stored event's ID, or one made for a measurement. */
@@ -129,7 +130,13 @@ export interface NewsItem {
   url: string | null;
 }
 
-export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem | ShipStopItem | RadiationItem;
+/** A flare at M5 or more in GOES's X-ray flux, placed under the Sun at its peak. */
+export interface FlareItem extends Base {
+  type: 'flare';
+  flare: Flare;
+}
+
+export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem | ShipStopItem | RadiationItem | FlareItem;
 
 export interface Span {
   from: string;
@@ -160,6 +167,12 @@ export interface FusionData {
   sanctions?: SanctionsIndex | null;
   /** Radiation readings held: their days, the rain days, and how the readings on the days examined were judged. */
   radiation?: { days: string[]; rainDays: string[]; scan: Omit<RadiationScan, 'groups'>; stationsHeld: boolean } | null;
+  /** X-ray flux and WSPR's counts held: what judges a flare's fade, and what a quiet stretch held. */
+  propagation?: {
+    wspr: WsprHistory | null;
+    flux: { sourceId: string; from: string; to: string; satellite: number | null; minutes: number; highest: FluxMinute | null } | null;
+    flares: number;
+  } | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -645,6 +658,21 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     }
   }
 
+  // Shortwave fades: flares at M5 or more in the X-ray flux held start the fade rule, and WSPR's counts judge them.
+  let propagation = null as FusionData['propagation'];
+  const wsprDays = r.days?.<WsprDay>('wspr', 'day') ?? [];
+  const wspr = wsprDays.length ? new WsprHistory(wsprDays.map((d) => d.record())) : null;
+  if (wspr) base('wspr');
+  const flux = fluxHeld(r);
+  if (flux) {
+    base(flux.sourceId);
+    const kind = r.source(flux.sourceId)?.evidenceKind ?? 'signatures';
+    const flares = flaresIn(flux.points, flux.satellite);
+    for (const f of flares) items.push(flareItem(f, flux.sourceId, kind));
+    const times = flux.points.map((p) => p.time).sort();
+    propagation = { wspr, flux: { sourceId: flux.sourceId, from: times[0]!, to: times.at(-1)!, satellite: flux.satellite, minutes: flux.points.length, highest: highestFlux(flux.points) }, flares: flares.length };
+  } else if (wspr) propagation = { wspr, flux: null, flares: 0 };
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -659,6 +687,7 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     ships,
     sanctions,
     radiation,
+    propagation,
     seismicSpan,
     conflictSpan,
     measuredDays,
@@ -666,6 +695,54 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     countriesNear: countriesNearBy(geo),
     countryName: geo.countryName,
     bases,
+  };
+}
+
+/**
+ * The long-wave X-ray flux held, minute by minute: of GOES's instrument
+ * files (what a replay holds), NOAA's week and NOAA's day, the one that
+ * covers the most minutes. A bundled hour of instrument files never hides
+ * the week beside it.
+ */
+function fluxHeld(r: IntelReader): { sourceId: string; satellite: number | null; points: FluxMinute[] } | null {
+  const held: { sourceId: string; satellite: number | null; points: FluxMinute[] }[] = [];
+  const hours = (r.endpoint<XrsHour>('goes-xrs', 'hour')?.records ?? []).filter((h): h is XrsHour => !!h && Array.isArray((h as XrsHour).minutes));
+  if (hours.length) {
+    const points = hours.flatMap((h) => h.minutes.flatMap((v, i) => (v === null ? [] : [{ time: new Date(Date.parse(h.hour) + i * 60_000).toISOString(), flux: v }])));
+    if (points.length) held.push({ sourceId: 'goes-xrs', satellite: hours[0]!.satellite, points });
+  }
+  for (const endpoint of ['xray-week', 'xray']) {
+    const recs = (r.endpoint<{ kind?: string; energy?: string; time: string; flux: number; satellite: number | null }>('swpc', endpoint)?.records ?? []).filter((x) => x?.kind === 'flux' && x.energy === '0.1-0.8nm' && Number.isFinite(x.flux));
+    if (!recs.length) continue;
+    const sats = new Map<number | null, number>();
+    for (const x of recs) sats.set(x.satellite, (sats.get(x.satellite) ?? 0) + 1);
+    const satellite = [...sats].sort((a, b) => b[1] - a[1])[0]![0];
+    // Only the primary satellite's minutes: a second one would double every minute.
+    held.push({ sourceId: 'swpc', satellite, points: recs.filter((x) => x.satellite === satellite).map((x) => ({ time: x.time, flux: x.flux })) });
+  }
+  return held.reduce<(typeof held)[number] | null>((m, h) => (!m || h.points.length > m.points.length ? h : m), null);
+}
+
+const sci = (v: number) => {
+  const e = Math.floor(Math.log10(v));
+  return `${cutToTenth(v / 10 ** e).toFixed(1)} × 10${String(e).replace('-', '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]!)} W/m²`;
+};
+export { sci as fluxText };
+
+/** A flare as evidence: its class, its peak, and how long it stayed at M5 or more. */
+export function flareItem(f: Flare, sourceId: string, kind: EvidenceKind = 'signatures'): FlareItem {
+  return {
+    type: 'flare',
+    id: `flare:${f.peak}`,
+    subjectId: null,
+    sourceId,
+    kind,
+    time: f.start,
+    endTime: f.end,
+    place: subsolar(f.peak),
+    label: `X-ray flare ${f.cls} measured by GOES${f.satellite ? `-${f.satellite}` : ''}, peaking at ${f.peak.slice(11, 16)} UTC (${sci(f.peakFlux)}), at M5 or more for ${f.minutes} ${f.minutes === 1 ? 'minute' : 'minutes'}`,
+    url: null,
+    flare: f,
   };
 }
 

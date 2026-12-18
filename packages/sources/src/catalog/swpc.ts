@@ -131,6 +131,8 @@ export const swpc = defineSource<SwpcRecord>({
     { name: 'wind', description: 'Real-time solar wind plasma, 1-minute.', url: `${B}/json/rtsw/rtsw_wind_1m.json`, format: 'json', sample: 'rtsw_wind_1m.json', newestWithinSeconds: 3_600 },
     { name: 'mag', description: 'Real-time interplanetary magnetic field, 1-minute.', url: `${B}/json/rtsw/rtsw_mag_1m.json`, format: 'json', sample: 'rtsw_mag_1m.json', newestWithinSeconds: 3_600 },
     { name: 'xray', description: 'GOES X-ray flux, last day.', url: `${B}/json/goes/primary/xrays-1-day.json`, format: 'json', sample: 'xrays-1-day.json', newestWithinSeconds: 3_600 },
+    // The shortwave fade rule looks at flares over a week; fetched less often, as it is 4.6 MB.
+    { name: 'xray-week', description: 'GOES X-ray flux, last 7 days, 1-minute.', url: `${B}/json/goes/primary/xrays-7-day.json`, format: 'json', sample: 'xrays-7-day.json', newestWithinSeconds: 3_600, fetchEverySeconds: 1_800 },
     { name: 'protons', description: 'GOES integral proton flux, last day.', url: `${B}/json/goes/primary/integral-protons-1-day.json`, format: 'json', sample: 'integral-protons-1-day.json', newestWithinSeconds: 3_600 },
     { name: 'flares', description: 'Current flare status.', url: `${B}/json/goes/primary/xray-flares-latest.json`, format: 'json', sample: 'xray-flares-latest.json', mayBeEmpty: true },
     { name: 'forecast', description: 'The forecasters’ 3-day forecast, as text.', url: `${B}/text/3-day-forecast.txt`, format: 'text', sample: '3-day-forecast.txt', newestWithinSeconds: 86_400 },
@@ -221,6 +223,7 @@ export const swpc = defineSource<SwpcRecord>({
         return { ...c, dataTime: t, newest: t };
       }
       case 'xray':
+      case 'xray-week':
       case 'protons':
         return result(
           collect(json<Row[]>(body), (r) => {

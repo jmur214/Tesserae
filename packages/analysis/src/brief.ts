@@ -248,10 +248,12 @@ export function upcoming(r: IntelReader): ApiUpcoming {
     const g = r.claim<ScaleBody>('spacewx:G', 'swpc');
     const rr = r.claim<ScaleBody>('spacewx:R', 'swpc');
     const s = r.claim<ScaleBody>('spacewx:S', 'swpc');
-    if (src?.obtainedAt && g) {
-      refs.push(src.obtainedAt);
+    // The forecast's own fetch, not the source's newest: SWPC's other files are fetched far more often.
+    const at = r.endpoint('swpc', 'scales')?.obtainedAt ?? src?.obtainedAt;
+    if (src && at && g) {
+      refs.push(at);
       for (const f of g.body.forecast) {
-        const ahead = -ageSeconds(f.date, src.obtainedAt);
+        const ahead = -ageSeconds(f.date, at);
         // A forecast day that began before the data was obtained still covers the hours ahead.
         if (ahead < -DAY || ahead > 48 * HOUR) continue;
         const rf = rr?.body.forecast.find((x) => x.date === f.date);

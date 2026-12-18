@@ -11,7 +11,9 @@ import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
 import { NAV_STATUS, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
 import { SANCTION_SOURCES, shipName } from '../sanctions';
 import { date, list, plural } from '../text';
-import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type RadiationItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
+import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type FlareItem, type RadiationItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
+import { fluxText } from './evidence';
+import { FADE, flareClass, type SlotView } from './propagation';
 import { km, outside, type Place } from './geo';
 import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
 import { SHIP_EXAMINE_DAYS, SHIP_STOP } from './ships';
@@ -124,6 +126,14 @@ export const RADIATION_RULE = {
   hotspots: { withinKm: 10, fromHours: -12, toHours: 24 },
 };
 
+export const FADE_RULE = {
+  id: 'shortwave-fade',
+  version: 1,
+  title: 'Shortwave fade',
+  examineDays: FADE.examineDays,
+  fade: FADE,
+};
+
 const N = EXPLOSION_RULE.news;
 const RT = EXPLOSION_RULE.routine;
 const HS = EXPLOSION_RULE.hotspots;
@@ -141,6 +151,8 @@ const SS = SHIP_STOP_RULE;
 const SP = SHIP_STOP_RULE.stop;
 const RD = RADIATION_RULE;
 const RR = RADIATION_RULE.raised;
+const FA = FADE_RULE.fade;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -322,6 +334,29 @@ export const FUSION_RULES: ApiFusionRule[] = [
       `Readings on the ${RD.examineDays} newest UTC days held are examined. BfS publishes each hour about 35 minutes after it ends, partly unchecked: a reading BfS later removes as faulty is not seen again. BfS changed how readings are computed on 1 July 2025, so a usual level never spans that day.`,
       `News counts only as a surge, as for explosions, within ${RD.newsKm} km of the highest station. Hotspots count unless the place shows hot on many days. A seismic event is the same kind as the anchor (physical signatures) and would add nothing to the count.`,
       'It never says what the material was or why it was there: a source used to test welds, a patient after nuclear medicine, a passing transport and a probe fault all raise one station. A finding is a reason to look at the station’s page on ODL-Info, not a measured release.',
+    ],
+  },
+  {
+    id: FADE_RULE.id,
+    version: FADE_RULE.version,
+    title: FADE_RULE.title,
+    anchor: `A flare measured by GOES: the Sun’s long-wave X-ray flux (0.1 to 0.8 nm) at 5 × 10⁻⁵ W/m² or more, class M5, which NOAA calls an R2 radio blackout. Minutes at M5 or more no more than ${FA.mergeMinutes} minutes apart are one flare (physical signatures).`,
+    supports: [
+      {
+        kind: 'signals',
+        text: `Short-wave radio reports (WSPR) on sunlit paths falling in ${FA.slotsRunning} ten-minute slots running, between ${FA.leadMinutes} minutes before the flux first reached M5 and ${FA.afterMinutes} minutes after it last did: reports on 3.5 to 10 MHz at most ${pct(FA.fall)} of their usual level and at most ${pct(FA.fallFromBefore)} of what they were in the half hour before, while reports on dark paths stay at ${pct(FA.darkHolds)} of theirs or more.`,
+      },
+    ],
+    says: 'The pieces are consistent with a flare’s X-rays absorbing short-wave radio on the sunlit side of the Earth. They do not say what the fade did to anyone’s radio, and cannot measure it where WSPR’s stations are few.',
+    method: [
+      'Starts from NOAA’s 1-minute X-ray flux from its primary GOES satellite, kept for 7 days. A replay of an older flare reads GOES’s own instrument files on AWS instead, reduced to 1-minute means the same way; NOAA’s published class can differ from it by a tenth or so.',
+      'A flare’s X-rays arrive with its light and thicken the lowest layer of the ionosphere on the sunlit side, where short-wave radio is then absorbed for tens of minutes, lower frequencies most. The night side is not touched, which gives the rule its own control.',
+      'WSPR is an amateur radio mode: thousands of low-power beacons and receivers report every two minutes what was heard, to WSPRnet, and wspr.live keeps every report. Tesserae asks for counts only, per 10-minute slot and band, never a callsign. A path is sunlit when the Sun is at least 11.5° up at both ends, dark when it is at least 5.7° below at both, and mixed otherwise; the Sun’s place is worked out from the date and time, to within about 4° of longitude.',
+      `Each slot is judged against the same slot on the ${FA.usualDays} days before (the median, from at least ${FA.minUsualDays} of them, and only where at least ${FA.minSunlit.toLocaleString('en-GB')} sunlit and ${FA.minDark} dark reports are usual), and against the half hour before the flare. Sunlit reports also fall below half on most mornings as the Sun rises over Europe, but slowly; a flare’s fall is sudden.`,
+      'Measured on 3 October 2024, the X9.0 flare peaking at 12:18 UTC: sunlit reports on 3.5 to 10 MHz fell to 8% of their usual level while dark ones held at about 110%, and were back by 13:00.',
+      'Tested from 1 September to 10 October 2024 by judging every ten-minute slot as if a flare had begun there: the rule found a fade at three times only, each at one of the three largest flares, 14 September (X4.5), 1 October (X7.1) and 3 October (X9.0). It found none at the five smaller X flares of that time: at two, dark reports fell too; at two, sunlit reports did not fall far enough for two slots running; and one, on 9 October at 01:56 UTC, came when too few reports could be judged.',
+      'Most WSPR stations are in Europe and North America. In that test, from about 01:00 to 06:00 UTC, while the Sun is over East Asia and the western Pacific, too few sunlit reports were usual to judge any slot, so a flare then cannot be judged. The rule is a check on the larger flares, not a count of every fade.',
+      'When the dark side falls too, as in the great storm of 10 and 11 May 2024 or when part of the network stops reporting, no fade can be told and the rule says so. Reports are counted once a slot ended 20 minutes before, so a flare in the newest hour is judged again as they arrive. A finding is placed under the Sun at the flare’s peak: the middle of the side affected, not a point.',
     ],
   },
 ];
@@ -1312,6 +1347,66 @@ function radiationIdle(data: FusionData): string | null {
   return `On the days examined (${days}), ${n(sc.usual)} of ${n(sc.placed)} stations had a usual level.${noRain} ${raised ? `${plural(raised, 'station-hour')} read ${RR.factor} times usual or more: ${list(parts)}` : `No station-hour read ${RR.factor} times usual or more`}; ${beyond}.${highest}`;
 }
 
+const clock = (iso: string) => iso.slice(11, 16);
+const slotEnd = (v: SlotView) => new Date(Date.parse(v.start) + 10 * 60_000).toISOString();
+const flareTimes = (f: FlareItem['flare']) => `At M5 or more from ${when(f.start)} to ${clock(f.end)} UTC${f.end.slice(0, 10) !== f.start.slice(0, 10) ? ` on ${dayText(f.end.slice(0, 10))}` : ''} (${plural(f.minutes, 'minute')}), peaking at ${clock(f.peak)} UTC. The X-rays arrive with the Sun’s light, about 8 minutes after it leaves.`;
+
+function fade(a: FlareItem, data: FusionData): Outcome {
+  const f = a.flare;
+  const h = data.propagation?.wspr ?? null;
+  const anchor = {
+    anchorBaseRate: 'NOAA counts about 350 flares of M5 or more in an 11-year solar cycle (R2 and above on its scale), most of them in the years round its peak.',
+    anchorTiming: flareTimes(f),
+    anchorDetail: `${f.cls} by these readings: ${fluxText(f.peakFlux)} in the long-wave channel (0.1 to 0.8 nm) at the peak minute${f.satellite ? `, GOES-${f.satellite}` : ''}. Placed under the Sun at the peak, ${latLon1(a.place!)}: the middle of the sunlit side.`,
+  };
+  if (!h) return { supports: [], reasons: [why('No short-wave radio reports (WSPR) are held, so no fade can be measured.', 'No WSPR reports held')], ...anchor };
+  const j = h.judge(f);
+  const window = `${clock(j.window.from)} to ${clock(new Date(Date.parse(j.window.to) + 10 * 60_000).toISOString())} UTC`;
+  const before = j.before ? `${pct(j.before.ratio)} of usual in the half hour before` : 'too few reports to judge in the half hour before';
+  if (j.verdict === 'fade') {
+    const run = j.run!;
+    const low = run.reduce((m, v) => (v.low!.ratio < m.low!.ratio ? v : m));
+    const piece: Piece = {
+      role: 'support',
+      kind: 'signals',
+      sourceId: 'wspr',
+      label: `Short-wave reports on sunlit paths fell to ${pct(low.low!.ratio)} of their usual level on 3.5 to 10 MHz (${clock(low.start)} UTC), while reports on dark paths held at ${pct(low.dark!.ratio)}`,
+      detail: `${run.map((v) => `${clock(v.start)} UTC: sunlit ${n(v.low!.n)} reports against ${n(Math.round(v.low!.usual))} usual (${pct(v.low!.ratio)}) on 3.5 to 10 MHz${v.high ? `, ${pct(v.high.ratio)} on 14 to 28 MHz` : ''}; dark ${pct(v.dark!.ratio)}`).join('. ')}. Sunlit reports were at ${before}.`,
+      subjectId: null,
+      url: null,
+      time: run[0]!.start,
+      distanceKm: null,
+      offsetSeconds: Math.round((Date.parse(run[0]!.start) - Date.parse(a.time)) / 1000),
+      timing: `${plural(run.length, 'ten-minute slot')} running, ${clock(run[0]!.start)} to ${clock(slotEnd(run.at(-1)!))} UTC, within the slots looked at (${window}).`,
+      baseRate: `Each slot against the same slot on the ${run[0]!.low!.days} days before (the median), and against the half hour before the flare: ${before}.`,
+      location: null,
+      examples: [],
+    };
+    return { supports: [piece], reasons: [], ...anchor };
+  }
+  const d = j.deepest;
+  const reason =
+    j.verdict === 'held'
+      ? why(`Sunlit reports did not fall suddenly: the lowest on 3.5 to 10 MHz in ${window} was ${pct(d!.low!.ratio)} of usual (${clock(d!.start)} UTC), against ${before}.`, 'Sunlit reports held')
+      : j.verdict === 'dark-fell'
+        ? why(`Sunlit reports fell, but dark ones fell too${d?.dark ? ` (${pct(d.dark.ratio)} of usual at ${clock(d.start)} UTC)` : ''}: a storm or part of the network going quiet does that, so no fade can be told.`, 'Dark reports fell too')
+        : j.verdict === 'part-held'
+          ? why(`WSPR’s counts for ${window} are held only in part (${j.window.held} of ${j.window.slots} ten-minute slots${h.newest() && h.newest()! < new Date(Date.parse(j.window.to) + 10 * 60_000).toISOString() ? `, to ${when(h.newest()!)}` : ''}), and no fade shows in them: judged again as more are held.`, 'Reports held only in part')
+          : j.verdict === 'too-few'
+            ? why(`Too few WSPR reports to judge ${window}: a slot needs ${FA.minUsualDays} of the ${FA.usualDays} days before, and at least ${n(FA.minSunlit)} sunlit and ${FA.minDark} dark reports usual, and the half hour before needs two such slots.`, 'Too few reports to judge')
+            : why(`WSPR’s counts are not held for ${window} on ${dayText(j.window.from.slice(0, 10))}.`, 'Reports not held for the flare');
+  return { supports: [], reasons: [reason], ...anchor };
+}
+
+/** Why the fade rule had nothing to examine: what the X-ray flux held reached. */
+function fadeIdle(data: FusionData): string | null {
+  const p = data.propagation;
+  const x = p?.flux;
+  if (!x) return `No X-ray flux from GOES is held, so no flare can be found.${p?.wspr ? '' : ' No short-wave radio reports (WSPR) are held either.'}`;
+  const hi = x.highest;
+  return `No flare reached M5 (NOAA’s R2) in the X-ray flux held, ${when(x.from)} to ${when(x.to)}${x.satellite ? ` from GOES-${x.satellite}` : ''}.${hi ? ` The highest minute was ${flareClass(hi.flux)} (${fluxText(hi.flux)}) at ${when(hi.time)}.` : ''}${p?.wspr ? '' : ' No short-wave radio reports (WSPR) are held either.'}`;
+}
+
 /* ------------------------------------------------------------------ */
 /* Running the rules                                                   */
 /* ------------------------------------------------------------------ */
@@ -1398,6 +1493,14 @@ const RUNS: RuleRun[] = [
     headline: (a) => `Raised radiation, ${(a as RadiationItem).group.stations[0]!.name}`,
     dateBy: 'anchor',
     idle: radiationIdle,
+  },
+  {
+    rule: FUSION_RULES[8]!,
+    anchors: (d) => d.items.filter((x) => x.type === 'flare'),
+    evaluate: (a, d) => fade(a as FlareItem, d),
+    headline: (a) => `Shortwave fade on the sunlit side, ${(a as FlareItem).flare.cls} flare`,
+    dateBy: 'anchor',
+    idle: fadeIdle,
   },
 ];
 
@@ -1519,6 +1622,7 @@ function placeOf(a: Evidence, data: FusionData): string | null {
     return off ? `Off ${off}, ${at}` : at;
   }
   if (a.type === 'radiation') return `${a.group.stations[0]!.name}, Germany, ${latLon1(a.place!)}`;
+  if (a.type === 'flare') return `The sunlit side, centred under the Sun at ${latLon1(a.place!)}`;
   if (a.type === 'radar' || a.type === 'military') {
     // To 0.1°: the centre of cells about 45 km across, not a transmitter's place.
     const c = countryAt(a.place!, data);
@@ -1577,6 +1681,15 @@ function dataNotes(data: FusionData): string[] {
     const share = sc.stationHours ? Math.round((sc.dryHours / sc.stationHours) * 100) : 0;
     notes.push(
       `Radiation readings from Germany are held for ${days}, and ${rain}. On the ${plural(Math.min(RD.examineDays, rad.days.length), 'newest day', 'newest days')}, ${n(sc.usual)} of ${n(sc.placed)} stations had a usual level, and ${n(sc.dryHours)} of ${n(sc.stationHours)} station-hours (${share}%) had no rain near and could be judged below ${RR.beyondRain} times usual.`,
+    );
+  }
+  const pr = data.propagation;
+  const ws = pr?.wspr;
+  if (!ws?.days.length) notes.push('No short-wave radio reports (WSPR) are held, so no shortwave fade can be measured.');
+  else {
+    const first = ws.days.length > FA.minUsualDays ? ws.days[FA.minUsualDays]! : null;
+    notes.push(
+      `Short-wave radio reports (WSPR) are counted for ${plural(ws.days.length, 'day')} (${dayText(ws.days[0]!)} to ${dayText(ws.days.at(-1)!)}), to ${when(ws.newest()!)}. ${first ? `A flare can be judged from ${dayText(first)}: each slot needs ${FA.minUsualDays} of the ${FA.usualDays} days before.` : `No flare can be judged yet: each slot needs ${FA.minUsualDays} of the ${FA.usualDays} days before.`}${pr?.flux ? ` X-ray flux${pr.flux.satellite ? ` from GOES-${pr.flux.satellite}` : ''} is held from ${when(pr.flux.from)} to ${when(pr.flux.to)}.` : ' No X-ray flux is held, so no flare can be found.'}`,
     );
   }
   if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');

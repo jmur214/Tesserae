@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "goes-xrs",
+  "endpoint": "hour",
+  "url": "https://noaa-goes18.s3.amazonaws.com/?list-type=2&prefix=EXIS-L1b-SFXR/2026/352/16/",
+  "capturedAt": "2026-12-18T17:29:06.438Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "hour.json",
+  "storedEncoding": "identity",
+  "sha256": "30bdc6537ec319df71a13629b952bcccdc5bc806decef6ba2fe2f9bbea29dcc6",
+  "bytes": 22704,
+  "truncation": null,
+  "dataTime": "2026-12-18T17:00:00.000Z",
+  "notes": "Reduced by Tesserae (reduction 1) from 121 files of GOES-18: 60 of 60 minutes held, 0 of 3,600 readings left out by the files’ flags."
+}

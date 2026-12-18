@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "sourceId": "wspr",
+  "endpoint": "day",
+  "url": "https://db1.wspr.live/?query=SELECT%20intDiv(toHour(time)%20*%2060%20%2B%20toMinute(time)%2C%2010)%20AS%20slot%2C%20band%2C%20multiIf(least(ct%2C%20cr)%20%3E%3D%200.2%2C%20'sunlit'%2C%20greatest(ct%2C%20cr)%20%3C%3D%20-0.1%2C%20'dark'%2C%20'mixed')%20AS%20side%2C%20count()%20AS%20n%20FROM%20(SELECT%20time%2C%20band%2C%20radians(-23.44%20*%20cos(2%20*%20pi()%20*%20(toDayOfYear(time)%20%2B%2010)%20%2F%20365))%20AS%20dec%2C%20-15%20*%20(toHour(time)%20%2B%20toMinute(time)%20%2F%2060%20-%2012)%20AS%20lons%2C%20sin(radians(tx_lat))%20*%20sin(dec)%20%2B%20cos(radians(tx_lat))%20*%20cos(dec)%20*%20cos(radians(tx_lon%20-%20lons))%20AS%20ct%2C%20sin(radians(rx_lat))%20*%20sin(dec)%20%2B%20cos(radians(rx_lat))%20*%20cos(dec)%20*%20cos(radians(rx_lon%20-%20lons))%20AS%20cr%20FROM%20wspr.rx%20WHERE%20time%20%3E%3D%20'2026-12-16%2000%3A00%3A00'%20AND%20time%20%3C%20'2026-12-17%2000%3A00%3A00'%20AND%20band%20IN%20(3%2C%205%2C%207%2C%2010%2C%2014%2C%2018%2C%2021%2C%2024%2C%2028))%20GROUP%20BY%20slot%2C%20band%2C%20side%20ORDER%20BY%20slot%2C%20band%2C%20side%20FORMAT%20TSV",
+  "capturedAt": "2026-12-18T17:28:04.097Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "day.json@20261218T172804Z",
+  "storedEncoding": "identity",
+  "sha256": "83b81b496967670f4c4ea4920c6237966a64dbf24cca4eb78c98f00da112e654",
+  "bytes": 17140,
+  "truncation": null,
+  "dataTime": "2026-12-17T00:00:00.000Z",
+  "pastDay": "2026-12-16",
+  "notes": "Counted by wspr.live at Tesserae’s request (counting 1): 2026-12-16, 6,755,095 reports in 144 slots. No callsign was asked for."
+}

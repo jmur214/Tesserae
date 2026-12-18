@@ -1,0 +1,14 @@
+{"wspr":[
+{"day":"2024-09-26","reports":4760175,"bytes":59667,"sha256":"aedd8d1efb842fa1e2b2af95bbbd268f3e8bdde0be65dcee1c606872d2371e8a"},
+{"day":"2024-09-27","reports":5051029,"bytes":59756,"sha256":"ca6c127517b06f2c99ccb233fd58ca1d363e98bbf7da8358cbdd7e4cc4e9e5be"},
+{"day":"2024-09-28","reports":5213905,"bytes":59819,"sha256":"7bdc136e3c019311ad2e7cdef8abda489636ed6d977892bb64ee3529eb99fc94"},
+{"day":"2024-09-29","reports":5077632,"bytes":59813,"sha256":"8dfa7625aa04bbedebc912d4989e3fcdb2a62b5254139db68702ebbf8775bd1c"},
+{"day":"2024-09-30","reports":5567764,"bytes":59855,"sha256":"6ef79e0564b970b49b9f97914d7754114f777fce8b98d5469b6e510094d13aa3"},
+{"day":"2024-10-01","reports":6144986,"bytes":60234,"sha256":"9b0addff22107490a1967c4eb1d3e71bb93caabe3d02cd5410a4af5d4e6ba472"},
+{"day":"2024-10-02","reports":6573996,"bytes":60389,"sha256":"22fa99c60370977caddfbb987b7558586f7315caf621d05a59daba10c23e7d38"},
+{"day":"2024-10-03","reports":6825988,"bytes":60477,"sha256":"a4ccc91861861d653277787dab58a38319e28f4b068a0dfe71e96beaf30ade7c"}
+],"xrs":[
+{"hour":"2024-10-03T11:00:00.000Z","satellite":16,"files":121,"minutes":60,"flagged":0},
+{"hour":"2024-10-03T12:00:00.000Z","satellite":16,"files":121,"minutes":60,"flagged":0},
+{"hour":"2024-10-03T13:00:00.000Z","satellite":16,"files":121,"minutes":60,"flagged":0}
+]}

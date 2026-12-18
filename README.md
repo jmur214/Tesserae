@@ -64,9 +64,19 @@ radar beside it, because rain and snow wash natural radon's decay products
 to the ground and raise readings up to about three times. An eighth rule,
 "Raised radiation", starts only from a station raised for two hours with
 no rain within 30 km, or at three times usual whatever the weather; it is
-tested on two wet days in December 2026 as controls. Next are M7 and M9.
+tested on two wet days in December 2026 as controls. Its sixth,
+propagation, watches short-wave radio fade when the Sun flares: a flare's
+X-rays reach the Earth in 8 minutes and absorb short-wave radio on the
+sunlit side for tens of minutes. A ninth rule, "Shortwave fade", starts
+from a flare of class M5 or more in NOAA's X-ray flux and counts amateur
+WSPR reports, sunlit paths against dark ones, each against the same ten
+minutes on the week before. Only counts are read, never a callsign. It
+finds the X9.0 flare of 3 October 2024, when sunlit reports fell to 8% of
+usual while dark ones held, and makes no finding at the X5.8 flare in the
+great storm of May 2024, when dark reports fell too. Next are the social
+and financial modules, then M7 and M9.
 
-**The Brief** answers the main questions from 65 sources across cyber,
+**The Brief** answers the main questions from 69 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -435,8 +445,11 @@ explosion and a surge of news-coded conflict or thermal hotspots nearby, a
 fire new to its place seen from orbit with news, researched conflict or a
 seismic event beside it, a strong earthquake with an internet outage
 close by, radar interference new to a place with a surge of news-coded
-conflict or researched conflict there, and more military-flagged aircraft
-in one place than in the week before with the same. A finding lists every piece with its distance,
+conflict or researched conflict there, more military-flagged aircraft
+in one place than in the week before with the same, a listed ship stopped
+where ships seldom stop, a radiation station raised with no rain near and
+news or fire beside it, and a solar flare with short-wave reports falling
+on the sunlit side only. A finding lists every piece with its distance,
 its time from the first, and what it was judged against, and says the
 pieces are consistent, never that one caused another. Kinds are counted
 once: GDACS computes its earthquake alert from the seismic reading, so the
@@ -511,6 +524,26 @@ OFAC gives no date, so the lists held cannot show it was listed then. Yi Peng 3 
 19:33 UTC on 19 November 2024, after two Baltic cables were cut, and is on
 no list held. The finding says the pieces are consistent with a listed
 ship stopping where ships seldom stop, never why it stopped.
+
+The shortwave fade rule starts from a flare at M5 or more (NOAA's R2 radio
+blackout) and looks at the ten-minute slots from just before the flux
+reached M5 to half an hour after. A fade is two slots running in which
+reports on sunlit paths on 3.5 to 10 MHz are at most half their usual level
+and at most half of the half hour before, while reports on dark paths stay
+at three quarters of theirs or more: the night side is the rule's own
+control. The half hour before keeps sunrise out, when sunlit reports fall
+slowly every morning. Judging every ten minutes from 1 September to 10
+October 2024 as if a flare had begun there, it found a fade three times,
+each at one of the three largest flares (X4.5, X7.1 and X9.0); of the five
+smaller X flares, it says why each made none. Most WSPR stations are in
+Europe and North America, so from about 01:00 to 06:00 UTC, with the Sun
+over East Asia and the western Pacific, it cannot judge at all. The
+finding is placed under the Sun at the flare's peak, and never says what
+the fade did to anyone's radio.
+
+![The X9.0 flare of 3 October 2024, replayed beside the earlier replays](docs/screenshots/m8/fusion-fade-replays-desktop.png)
+
+![The fade at the X9.0 flare: the X-rays from GOES-16 and the sunlit reports falling while dark ones held](docs/screenshots/m8/fusion-fade-replay-desktop.png)
 
 ![The radar rule's replay near Jammu and its control, beside the earlier replays](docs/screenshots/m8/fusion-radar-replays-desktop.png)
 
@@ -657,6 +690,14 @@ reduced to hourly values by station. Rain: Source: Deutscher Wetterdienst,
 CC BY 4.0 ([terms](https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt)),
 reduced by Tesserae to the most rain in each 5 km square: not the original
 data.
+
+Short-wave reports: WSPR data: wspr.live, from the reports sent to WSPRnet
+(wsprnet.org), counted by Tesserae per ten minutes, band and side of the
+Earth; no callsign is read or kept. wspr.live's terms allow use for one's
+own research and projects with the results free of charge for everyone,
+and nothing commercial. X-ray flux: NOAA's Space Weather Prediction Center
+and NOAA's GOES-R instrument files on AWS (NOAA Open Data Dissemination
+Program), US government works, reduced by Tesserae to 1-minute means.
 
 The receiver sample in `assets/receiver-sample` is a separate work, not
 under Apache 2.0: one pass decoded with SatDump by carbform, from

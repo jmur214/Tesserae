@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { BFS_WFS, DK_BUCKET, HotspotReducer, MILITARY_RULE, RAIN_REDUCTION, REPO_ROOT, RW_BASE, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkOdlDay, checkRainDay, checkShipDay, fetchContext, loadSample, militaryNear, odlDayNear, parseGdeltRows, rainDayNear, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type OdlDay, type OdlStation, type RainDay, type RfiDay, type ShipDay } from '@tesserae/sources';
+import { BFS_WFS, DK_BUCKET, HotspotReducer, MILITARY_RULE, RAIN_REDUCTION, REPO_ROOT, RW_BASE, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkOdlDay, checkRainDay, checkShipDay, checkWsprDay, checkXrsHour, fetchContext, readXrsHour, WSPR_COUNTING, WSPR_DB, XRS_REDUCTION, xrsBucketUrl, loadSample, militaryNear, odlDayNear, parseGdeltRows, rainDayNear, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type OdlDay, type OdlStation, type RainDay, type RfiDay, type ShipDay, type WsprDay, type XrsHour } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -126,6 +126,26 @@ interface RadiationInput {
   rainKm: number;
 }
 
+/**
+ * A flare and the short-wave reports round it: WSPR's counts for each UTC
+ * day (the flare's and the 7 before), and GOES's X-ray instrument files for
+ * the hours given, reduced to 1-minute means. Each day's request and each
+ * file's size and SHA-256 are kept.
+ */
+interface FadeInput {
+  /** WSPR's days and GOES's hours, gzip JSON. */
+  file: string;
+  /** What was read, day by day and hour by hour. */
+  index: string;
+  /** UTC days of WSPR counts, inclusive. */
+  from: string;
+  to: string;
+  /** The GOES satellite read, and the first and last UTC hour of its files, inclusive. */
+  satellite: number;
+  hoursFrom: string;
+  hoursTo: string;
+}
+
 /** The sanctions lists a replay reads: the samples bundled with Tesserae, which keep every ship. */
 const SANCTION_SAMPLES = [
   { sourceId: 'ofac-sdn', endpoint: 'sdn' },
@@ -162,6 +182,7 @@ export interface ReplaySpec {
   aircraft?: AircraftInput;
   ships?: ShipsInput;
   radiation?: RadiationInput;
+  fade?: FadeInput;
   /** Read the sanctions lists bundled with Tesserae: lists as they stand now, with their own dates. */
   sanctions?: boolean;
   news: NewsInput | null;
@@ -466,6 +487,38 @@ async function captureRadiation(dir: string, a: RadiationInput, gateway: EgressG
   ];
 }
 
+/** Read WSPR's counts for the days and GOES's X-ray files for the hours, with every request and file read. */
+async function captureFade(dir: string, a: FadeInput, gateway: EgressGateway, log: (s: string) => void): Promise<Captured[]> {
+  const w = need('wspr');
+  const x = need('goes-xrs');
+  const days: WsprDay[] = [];
+  for (let d = a.from; d <= a.to; d = nextDay(d)) {
+    const got = await w.endpoints.find((e) => e.name === 'day')!.assemble!({ ...fetchContext(gateway, w, new Date()), pastDay: d });
+    const day = (w.parse('day', got.body, { obtainedAt: new Date(), lastModified: null }).records as WsprDay[])[0]!;
+    checkWsprDay(day);
+    days.push(day);
+    log(`  ✓ ${d}: ${day.totals.reports.toLocaleString('en-GB')} reports`);
+  }
+  const hours: XrsHour[] = [];
+  const ctx = fetchContext(gateway, x, new Date()) as unknown as { fetchBytes(url: string): Promise<Uint8Array> };
+  for (let t = Date.parse(a.hoursFrom); t <= Date.parse(a.hoursTo); t += 3_600_000) {
+    const h = await readXrsHour(ctx, a.satellite, new Date(t));
+    hours.push(h);
+    log(`  ✓ GOES-${a.satellite} ${h.hour.slice(0, 13)}: ${h.counts.files} files, ${h.counts.minutes} minutes`);
+  }
+  const body = gzipSync(Buffer.from(JSON.stringify({ wspr: days, xrs: hours })));
+  const indexBody = Buffer.from(
+    `{"wspr":[\n${days.map((d) => JSON.stringify({ day: d.day, reports: d.totals.reports, bytes: d.file.bytes, sha256: d.file.sha256 })).join(',\n')}\n],"xrs":[\n${hours.map((h) => JSON.stringify({ hour: h.hour, satellite: h.satellite, files: h.counts.files, minutes: h.counts.minutes, flagged: h.counts.flagged })).join(',\n')}\n]}\n`,
+  );
+  writeFileSync(join(dir, a.file), body);
+  writeFileSync(join(dir, a.index), indexBody);
+  const at = new Date().toISOString();
+  return [
+    { file: a.file, url: WSPR_DB, bytes: body.length, sha256: sha256(body), obtainedAt: at },
+    { file: a.index, url: xrsBucketUrl(a.satellite), bytes: indexBody.length, sha256: sha256(indexBody), obtainedAt: at },
+  ];
+}
+
 /** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
 export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
   const spec = readSpec(id);
@@ -500,6 +553,7 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
   if (spec.aircraft) captured.push(...(await captureAircraft(dir, spec.aircraft, gateway, log)));
   if (spec.ships) captured.push(...(await captureShips(dir, spec.ships, gateway, log)));
   if (spec.radiation) captured.push(...(await captureRadiation(dir, spec.radiation, gateway, log)));
+  if (spec.fade) captured.push(...(await captureFade(dir, spec.fade, gateway, log)));
   const news = spec.news;
   if (news) {
     const files: NewsFile[] = [];
@@ -713,6 +767,42 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     });
   }
 
+  const fd = spec.fade;
+  let fadeData: { wspr: WsprDay[]; xrs: XrsHour[]; at: string } | null = null;
+  if (fd) {
+    const got = cap.files.find((f) => f.file === fd.file);
+    const kept = JSON.parse(gunzipSync(checked(fd.file)).toString('utf8')) as { wspr: WsprDay[]; xrs: XrsHour[] };
+    for (const d of kept.wspr) {
+      if (d.counting.version !== WSPR_COUNTING.version) throw new Error(`${id}/${fd.file}: ${d.day} was counted by version ${d.counting.version}, this reader is version ${WSPR_COUNTING.version}`);
+      checkWsprDay(d);
+    }
+    for (const h of kept.xrs) {
+      if (h.reduction.version !== XRS_REDUCTION.version) throw new Error(`${id}/${fd.file}: ${h.hour} was reduced by version ${h.reduction.version}, this reader is version ${XRS_REDUCTION.version}`);
+      checkXrsHour(h);
+    }
+    const at = got?.obtainedAt ?? cap.capturedAt;
+    fadeData = { wspr: kept.wspr, xrs: kept.xrs, at };
+    const w = need('wspr');
+    const x = need('goes-xrs');
+    const lastHour = kept.xrs.at(-1)!;
+    sources.set('wspr', info(w, `${nextDay(kept.wspr.at(-1)!.day)}T00:00:00.000Z`, at));
+    sources.set('goes-xrs', info(x, new Date(Date.parse(lastHour.hour) + 3_600_000).toISOString(), at));
+    const reports = kept.wspr.reduce((t, d) => t + d.totals.reports, 0);
+    provenance.push({
+      sourceId: 'wspr',
+      sourceName: w.manifest.name,
+      text: `${n(kept.wspr.length)} UTC days, ${kept.wspr[0]!.day} to ${kept.wspr.at(-1)!.day}, each counted by wspr.live in one request (${n(reports)} reports): per 10-minute slot, band and side of the Earth, never a callsign. Each request and the size and SHA-256 of its answer are kept beside them`,
+      url: WSPR_DB,
+    });
+    const files = kept.xrs.reduce((t, h) => t + h.counts.files, 0);
+    provenance.push({
+      sourceId: 'goes-xrs',
+      sourceName: x.manifest.name,
+      text: `${n(kept.xrs.length)} hours of GOES-${fd.satellite}’s X-ray instrument files, ${kept.xrs[0]!.hour.slice(0, 13)}:00 to ${new Date(Date.parse(lastHour.hour) + 3_600_000).toISOString().slice(11, 16)} UTC (${n(files)} files, a reading a second), reduced to 1-minute means of the long-wave channel from the detector each reading marks as primary. The size and SHA-256 of each file are kept beside them`,
+      url: xrsBucketUrl(fd.satellite),
+    });
+  }
+
   const sanctionStates: { sourceId: string; endpoint: string; records: unknown[]; dataTime: string | null; obtainedAt: string }[] = [];
   if (spec.sanctions) {
     for (const x of SANCTION_SAMPLES) {
@@ -768,6 +858,11 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     reader.setEndpoint('bfs-odl', 'stations', { records: radiation.stations, mode: 'sample', dataTime: null, obtainedAt: radiation.at, stale: false });
     reader.setDays('bfs-odl', 'day', radiation.days, { mode: 'sample', obtainedAt: radiation.at });
     reader.setDays('dwd-rain', 'day', radiation.rain, { mode: 'sample', obtainedAt: radiation.at });
+  }
+  if (fadeData) {
+    reader.setDays('wspr', 'day', fadeData.wspr, { mode: 'sample', obtainedAt: fadeData.at });
+    const last = fadeData.xrs.at(-1)!;
+    reader.setEndpoint('goes-xrs', 'hour', { records: fadeData.xrs, mode: 'sample', dataTime: new Date(Date.parse(last.hour) + 3_600_000).toISOString(), obtainedAt: fadeData.at, stale: false });
   }
   for (const x of sanctionStates) reader.setEndpoint(x.sourceId, x.endpoint, { records: x.records, mode: 'sample', dataTime: x.dataTime, obtainedAt: x.obtainedAt, stale: false });
   return { reader, provenance };
