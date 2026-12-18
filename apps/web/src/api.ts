@@ -425,4 +425,4 @@ export function useCaseActions() {
   };
 }
 
-export const caseExportUrl = (id: string, format: 'stix' | 'misp') => `${caseUrl(id)}/export/${format}`;
+export const caseExportUrl = (id: string, format: 'stix' | 'misp' | 'csv') => `${caseUrl(id)}/export/${format}`;

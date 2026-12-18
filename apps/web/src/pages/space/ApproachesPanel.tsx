@@ -1,12 +1,37 @@
-import type { ApiSocratesApproach } from '@tesserae/core';
+import type { ApiBasis, ApiSocratesApproach } from '@tesserae/core';
 import { useApproaches } from '../../api';
 import { Basis } from '../../components/Basis';
+import { ExportMenu } from '../../components/ExportMenu';
 import { Panel } from '../../components/Panel';
+import type { Row } from '../../export';
 import { Link } from '../../router';
 import { dayTime, km, TYPE_LABEL } from '../../orbit/format';
 import s from './Space.module.css';
 
 const WHY: Record<ApiSocratesApproach['why'], string> = { crewed: 'Crewed station', watched: 'Watched', radio: 'Radio satellite', closest: 'Closest in the list' };
+
+/** CelesTrak's list as held, every pair, with Tesserae's own figure beside each where it has one. */
+const approachRows = (items: ApiSocratesApproach[], basis: ApiBasis): Row[] =>
+  items.map((x) => ({
+    why: WHY[x.why],
+    object_a: x.a.name,
+    norad_a: x.a.noradId,
+    elements_epoch_a: x.a.elementsEpoch,
+    object_b: x.b.name,
+    norad_b: x.b.noradId,
+    type_b: x.b.type,
+    elements_epoch_b: x.b.elementsEpoch,
+    celestrak_tca: x.tca,
+    celestrak_range_km: x.rangeKm,
+    speed_km_s: x.speedKmS,
+    tesserae_tca: x.ours?.tca,
+    tesserae_miss_km: x.ours ? Math.round(x.ours.missKm * 1000) / 1000 : null,
+    tesserae_lacks_elements_for: x.oursMissing.join(' '),
+    source: basis.sourceName,
+    mode: basis.mode,
+    data_time: basis.dataTime,
+    obtained_at: basis.obtainedAt,
+  }));
 
 export function ApproachesPanel() {
   const q = useApproaches();
@@ -23,6 +48,11 @@ export function ApproachesPanel() {
       error={q.error?.message}
       onRetry={() => void q.refetch()}
       footer={soc && <Basis basis={soc.basis} />}
+      actions={
+        soc && soc.items.length ? (
+          <ExportMenu name="close-approaches" rows={() => approachRows(soc.items, soc.basis)} meta={{ note: 'Screening figures from public elements: good to about a kilometre at best. No collision probability.' }} />
+        ) : null
+      }
     >
       <ul className={s.approaches}>
         {items.map((x) => {

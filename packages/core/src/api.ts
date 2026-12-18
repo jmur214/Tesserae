@@ -1305,6 +1305,14 @@ export interface ApiCaseExchange {
   mappedSoftware?: string[];
   /** ATT&CK relationships stated from this object, for links between pinned objects. */
   relationships?: { stixId: string; type: string; target: string; description: string | null; created: string | null; modified: string | null }[];
+  /** A sanctions listing: the list, its own ID, what it lists and the names it gives. Never a date of birth, document number or address. */
+  listing?: { list: string; listName: string; listId: string; subject: 'individual' | 'entity' | 'vessel' | 'aircraft'; name: string; aliases: string[]; imo: string[]; url: string | null };
+  /** A company in GLEIF's register, by its LEI. */
+  company?: { lei: string; name: string; nameLatin: string | null; jurisdiction: string | null; status: string | null };
+  /** A digital-currency address, with the currency codes the lists that name it give. */
+  wallet?: { address: string; currencies: string[] };
+  /** A ship, by the numbers that identify it, and the names the lists give it. */
+  vessel?: { imo: string | null; mmsi: string | null; names: string[] };
 }
 
 export interface ApiCaseSnapshot {
@@ -1320,14 +1328,20 @@ export interface ApiCaseSnapshot {
   exchange: ApiCaseExchange;
 }
 
+export type ApiCaseCarry = 'object' | 'note';
+
 export interface ApiCaseItem {
   subjectId: string;
   kind: string;
   note: string;
   pinnedAt: string;
   snapshot: ApiCaseSnapshot;
-  /** Which exchange formats can carry it. Only cyber objects go to STIX and MISP in this version. */
-  exports: { stix: boolean; misp: boolean };
+  /**
+   * How each exchange format carries it: as its own kind of object, or, where
+   * the format has none for this kind (a satellite, a launch), as a note
+   * (STIX) or an annotation (MISP) that gives its identifier and sources.
+   */
+  exports: { stix: ApiCaseCarry; misp: ApiCaseCarry };
 }
 
 export interface ApiCaseSummary {

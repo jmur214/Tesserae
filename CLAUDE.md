@@ -21,13 +21,12 @@ licence.
   earthquake" version 2), and part 14, financial (GLEIF's register joined
   to the sanctions lists by the identifiers they state; company pages in
   Investigate). M7 part 1: alerts. M7 part 2: brief export (web page,
-  Markdown, PDF by printing).
-- **Next:** M7 is under way. Part 1, alerts (five standing rules over the
-  change journal, the Alerts screen, words you watch), and part 2, brief
-  export (`/api/brief/export`, the Brief's "Save brief" menu), were built
-  on 2026-12-18. Still to do in M7: STIX, MISP and CSV across all domains;
-  webhook and email delivery wait for the account holder (an address and
-  its host, or a mail account's sign-in). Then M9. Cloud at a live finding waits: a live fire finding
+  Markdown, PDF by printing). M7 part 3: cases export every domain as
+  STIX, MISP or CSV (an object where the standard has one, else a note).
+- **Next:** M7 is built (2026-12-18) except webhook and email delivery,
+  which wait for the account holder (an address and its host, or a mail
+  account's sign-in). Then M9: a profile of what's yours, an optional
+  analyst summary, a public demo. Cloud at a live finding waits: a live fire finding
   needs 30 of 60 days of collected hotspots first; when built, read the
   archive when asked, using held scans first.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The

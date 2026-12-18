@@ -1,7 +1,9 @@
-import type { ApiLaunch } from '@tesserae/core';
+import type { ApiLaunch, ApiLaunches } from '@tesserae/core';
 import { useLaunches } from '../../api';
 import { Basis } from '../../components/Basis';
+import { ExportMenu } from '../../components/ExportMenu';
 import { Panel } from '../../components/Panel';
+import type { Row } from '../../export';
 import { usePrefs } from '../../prefs';
 import { setParam } from '../../router';
 import { formatDate, formatTime } from '../../time';
@@ -66,6 +68,34 @@ function Launch({ l, zone, upcoming }: { l: ApiLaunch; zone: 'utc' | 'local'; up
   );
 }
 
+/** Every launch held, next and recent, with the time to the precision Launch Library gives and the list it came from. */
+const launchRows = (d: ApiLaunches): Row[] =>
+  (['upcoming', 'recent'] as const).flatMap((list) =>
+    d[list].map((l) => {
+      const b = list === 'upcoming' ? d.upcomingBasis : d.recentBasis;
+      return {
+        list: list === 'upcoming' ? 'next' : 'recent',
+        name: l.name,
+        net: l.net,
+        net_precision: l.netPrecision,
+        status: l.status.name,
+        provider: l.provider,
+        rocket: l.rocket,
+        mission_type: l.mission.type,
+        orbit: l.mission.orbit,
+        pad: l.pad.name,
+        location: l.pad.location,
+        country: l.pad.countryCode,
+        launch_library_id: l.id,
+        last_updated: l.lastUpdated,
+        source: b?.sourceName,
+        mode: b?.mode,
+        data_time: b?.dataTime,
+        obtained_at: b?.obtainedAt,
+      };
+    }),
+  );
+
 export function LaunchesPanel() {
   const q = useLaunches();
   const { zone } = usePrefs();
@@ -81,6 +111,7 @@ export function LaunchesPanel() {
       error={q.error?.message}
       onRetry={() => void q.refetch()}
       footer={d?.upcomingBasis && <Basis basis={d.upcomingBasis} />}
+      actions={d && (d.upcoming.length || d.recent.length) ? <ExportMenu name="launches" rows={() => launchRows(d)} meta={{ notes: d.notes }} /> : null}
     >
       {d && (
         <div className={s.launchCols}>

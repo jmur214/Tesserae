@@ -289,7 +289,7 @@ export function listingDossier(idx: SanctionsIndex, id: string): Part {
   if (idx.lists.find((l) => l.list === rec.list)?.subset) notes.push(SAMPLE_NOTE);
   return {
     verdict:
-      `${rec.name}: ${subject === 'entity' ? 'an entity' : `a ${subject}`} on the ${SANCTION_LIST_NAME[rec.list]}${programmes}, ${listedWhen(rec)}.` +
+      `${rec.name}: ${subject === 'entity' ? 'an entity' : subject === 'aircraft' ? 'an aircraft' : `a ${subject}`} on the ${SANCTION_LIST_NAME[rec.list]}${programmes}, ${listedWhen(rec)}.` +
       (unHeld ? ' It implements a UN listing, which is held.' : '') +
       (shared ? ` ${shared === 1 ? 'One other stored list names' : `${shared} entries on other stored lists name`} the same ${rec.imo.length ? 'ship' : 'UN listing'}.` : ''),
     verdictLevel: 'listed',

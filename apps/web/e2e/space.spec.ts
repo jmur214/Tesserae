@@ -55,6 +55,28 @@ test.describe('space', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('launches and close approaches export as CSV with their source and data time', async ({ page, baseURL }, info) => {
+    test.skip(info.project.name === 'phone', 'Downloads are the same on every screen size');
+    const w = await watch(page, baseURL!);
+    await page.goto('/space');
+    const read = async (panel: string, name: string) => {
+      const box = page.locator(panel);
+      await box.getByText('Export').click();
+      const [download] = await Promise.all([page.waitForEvent('download'), box.getByRole('menuitem', { name: /CSV/ }).click()]);
+      expect(download.suggestedFilename()).toMatch(new RegExp(`^tesserae-${name}-.*\\.csv$`));
+      return (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8').trim().split('\r\n'));
+    };
+    const launches = await read('#launches', 'launches');
+    expect(launches[0]).toBe('list,name,net,net_precision,status,provider,rocket,mission_type,orbit,pad,location,country,launch_library_id,last_updated,source,mode,data_time,obtained_at');
+    expect(launches.slice(1).some((l) => l.startsWith('next,'))).toBe(true);
+    expect(launches.slice(1).some((l) => l.startsWith('recent,'))).toBe(true);
+    const approaches = await read('#approaches', 'close-approaches');
+    expect(approaches[0]).toMatch(/^why,object_a,norad_a,elements_epoch_a,object_b,norad_b,type_b,elements_epoch_b,celestrak_tca,celestrak_range_km,speed_km_s,/);
+    expect(approaches.length).toBeGreaterThan(1);
+    expect(approaches.slice(1).every((l) => l.includes('sample'))).toBe(true);
+    expect(w.external).toEqual([]);
+  });
+
   test('the pass planner works from an example or this device’s location, which is never sent anywhere', async ({ page, baseURL, context }, info) => {
     const w = await watch(page, baseURL!);
     const requests = sent(page);

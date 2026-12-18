@@ -47,7 +47,8 @@ export const KIND_LABEL: Record<string, string> = {
   wallet: 'Digital-currency address',
 };
 
-const SANCTION_PAGE: Record<string, string> = {
+/** Each sanctions list's own page, by source. */
+export const SANCTION_PAGE: Record<string, string> = {
   'ofac-sdn': 'https://sanctionslist.ofac.treas.gov/',
   'uk-sanctions': 'https://www.gov.uk/government/publications/the-uk-sanctions-list',
   'eu-sanctions': 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions',

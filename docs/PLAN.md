@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 under way (alerts and brief export built); then M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; then M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1610,6 +1610,49 @@ standing rules and alerts inside the app; nothing in it needs a sign-in.
   menu, checks that PDF opens the print dialog on the brief and not on the
   screen, and prints the page to A4. Making the brief records no visit, so
   "since you last looked" is not reset by it.
+
+**Built, part 3 (2026-12-18): STIX, MISP and CSV across all domains**
+
+- **Everything pinned goes out.** Before, a case exported its cyber objects
+  and listed the rest as skipped. Now every item goes, in one of two ways,
+  and the case says which for each ("goes to STIX and MISP as a note").
+- **As an object, where the standard has one.**
+  - STIX 2.1: a country as a `location`; a company as an organisation
+    `identity` with its LEI as an external reference; an individual or
+    entity on a sanctions list as an `identity`; a file hash as a `file`
+    observable, its ID made from the hash so two exports agree.
+  - MISP: `geolocation`, `legal-entity`, `organization`, `person`,
+    `coin-address` and `ais` objects, from MISP's own templates (CC0); a
+    file hash as an md5, sha1 or sha256 attribute, never marked for
+    detection.
+  - A person on a list keeps only the name, other names and the listing:
+    no date of birth, document number or address, as agreed.
+- **As a note, where it has none.** A satellite, a launch, an advisory, a
+  space-weather scale, a breach, a leak-site group and a ship in STIX go as
+  a STIX `note` on the case, or a MISP `annotation` object. Each carries
+  its identifier as the register gives it (catalogue number or COSPAR ID,
+  Launch Library ID, CISA ID, IMO number, the list and entry) and its
+  sources, and says it is a note because the standard has no object for
+  it. A ship goes to MISP's `ais` object only when it was pinned by its
+  MMSI, which the template needs; one pinned by IMO number is an annotation.
+- **CSV.** One row per item: kind, ID, label, register ID, summary, note,
+  pin time, sources, how each was obtained, data times, fetch time, raw
+  hash, and how it goes to STIX and MISP. A cell that a spreadsheet would
+  run as a formula is quoted.
+- **Lists.** The Geo country list (one row per country and signal), the
+  launches and the close approaches gained the CSV and JSON menu the other
+  lists have. The sanctions panel's recent listings did not: it holds only
+  the newest three per list, too few to be worth a file.
+- **Tested.** The server test pins one item of every kind and checks every
+  STIX object against the OASIS schemas (`location` added to the held
+  copy), every MISP object against its template and every attribute's type
+  and category against MISP's own table (from PyMISP, BSD-2), and the CSV
+  row by row. The browser test pins a satellite, a ship on the EU list, a
+  company and a country, reads each item's export line and the note count,
+  and downloads the CSV; it and the Geo and Space tests download the new
+  list files.
+- **Not yet.** Webhook and email delivery of alerts wait for the account
+  holder. M7 is otherwise built; M9 comes next.
 
 ### M8 · All-source modules
 

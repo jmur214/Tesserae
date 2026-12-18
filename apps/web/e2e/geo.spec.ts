@@ -60,6 +60,24 @@ test.describe('geo', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('the country list exports as CSV, one row per country and signal, with each signal’s period and sources', async ({ page, baseURL }, info) => {
+    test.skip(info.project.name === 'phone', 'Downloads are the same on every screen size');
+    const w = await watch(page, baseURL!);
+    await page.goto('/geo');
+    const list = page.getByRole('region', { name: 'Countries with a signal' });
+    await list.getByLabel('Filter countries').fill('ukraine');
+    await list.getByText('Export').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('menuitem', { name: /CSV/ }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^tesserae-countries-.*\.csv$/);
+    const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
+    const lines = text.trim().split('\r\n');
+    expect(lines[0]).toBe('iso2,country,signal,value,text,unit,period,sources,modes,data_times');
+    expect(lines.length).toBeGreaterThan(1);
+    for (const l of lines.slice(1)) expect(l).toMatch(/^UA,Ukraine,/);
+    expect(text).toContain('sample');
+    expect(w.external).toEqual([]);
+  });
+
   test('a country page counts by the source’s own coding, says where positions disagree, and opens the map on its layer', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/geo?country=UA');

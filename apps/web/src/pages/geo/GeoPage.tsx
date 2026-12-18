@@ -7,7 +7,9 @@ import type { ApiGeoKind, ApiGeoOverview } from '@tesserae/core';
 import { useState } from 'react';
 import { useGeo } from '../../api';
 import { BasisList } from '../../components/Basis';
+import { ExportMenu } from '../../components/ExportMenu';
 import { Panel } from '../../components/Panel';
+import type { Row } from '../../export';
 import { Link, useLocation } from '../../router';
 import { CountryFinder, countryHref } from './CountryFinder';
 import { CountryView } from './CountryView';
@@ -66,6 +68,26 @@ function KindCard({ kind }: { kind: ApiGeoKind }) {
   );
 }
 
+/** One row per country and signal, with the signal's period and its sources beside it. */
+const countryRows = (countries: ApiGeoOverview['countries'], kinds: ApiGeoKind[]): Row[] =>
+  countries.flatMap((c) =>
+    c.signals.map((x) => {
+      const k = kinds.find((kk) => kk.id === x.id);
+      return {
+        iso2: c.iso2,
+        country: c.name,
+        signal: x.label,
+        value: x.value,
+        text: x.text,
+        unit: k?.unit,
+        period: k?.period,
+        sources: k?.bases.map((b) => b.sourceName).join('; '),
+        modes: k?.bases.map((b) => b.mode).join('; '),
+        data_times: k?.bases.map((b) => b.dataTime ?? '').join('; '),
+      };
+    }),
+  );
+
 function CountryList({ data }: { data: ApiGeoOverview }) {
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
@@ -77,7 +99,10 @@ function CountryList({ data }: { data: ApiGeoOverview }) {
       title="Countries with a signal"
       subtitle={`${num(data.countries.length)} countries, by name. Each kind’s period is given above.`}
       actions={
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter countries" className={s.filter} />
+        <span className={s.actions}>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter countries" className={s.filter} />
+          {matched.length > 0 && <ExportMenu name="countries" rows={() => countryRows(matched, data.kinds)} meta={{ filter: q.trim() || null, countries: matched.length }} />}
+        </span>
       }
       state={matched.length ? 'ready' : 'empty'}
       emptyText={`No country with a signal matches “${q.trim()}”. Every country still has a page: open it above.`}

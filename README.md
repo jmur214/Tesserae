@@ -109,12 +109,28 @@ Markdown for notes. Each holds the same sections as the screen, names the
 source, how it was obtained and the data time of every statement, says
 plainly when the sources are stored samples, and ends with a table of
 every source it cites, with its licence and credit. The page runs no
-script and loads nothing. Next come STIX, MISP and CSV across all domains,
-and then M9.
+script and loads nothing.
+
+A case now exports everything pinned to it, from every domain, as STIX 2.1,
+a MISP event or CSV. Where the standard has an object for the thing, it
+goes as that object: a country as a location, a company as an organisation
+with its LEI, a person or entity on a sanctions list as an identity, a
+file hash as a file, a currency address and a ship known by its MMSI as
+MISP's own objects. A satellite, a launch or a ship in STIX has no object
+of its own, so it goes as a note with its identifier (catalogue number,
+Launch Library ID, IMO number) and its sources, and the case says which
+items go that way. Every object is checked against the published schemas
+and MISP's own templates. A person on a list keeps only their name, other
+names and the listing: no date of birth, document or address. The Geo
+country list, launches and close approaches gained CSV and JSON export
+like the other lists. Webhook and email delivery of alerts wait for you;
+then M9.
 
 ![The Alerts screen: CISA's eight Mitel additions of 18 December 2026 as one alert for a watch on "Mitel" (the server's own output for that change, from its test; the rest of the screen runs from stored samples)](docs/screenshots/m7/alerts-desktop.png)
 
 ![The brief saved as a web page, from the stored samples: each statement with its source and data time](docs/screenshots/m7/brief-export-desktop.png)
+
+![A case across domains, from the stored samples: a satellite, a ship on the EU list, a company and a country, each saying how it exports](docs/screenshots/m7/case-domains-desktop.png)
 
 **The Brief** answers the main questions from 71 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -631,8 +647,8 @@ stands as last checked, and the page says when that was.
 ![Thermal hotspots on the map, in their own hue beside GNSS interference](docs/screenshots/m6/map-hotspots-desktop.png)
 
 **Cases** keep what you pin, frozen as each source stated it with its data
-time and a hash of the raw response, with your notes. Cyber objects export as
-STIX 2.1 and MISP, checked against the official schemas.
+time and a hash of the raw response, with your notes. A case exports as
+STIX 2.1, a MISP event or CSV, checked against the official schemas.
 
 **The analyst tool** so far:
 

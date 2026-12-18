@@ -575,3 +575,9 @@
   color: var(--text-faint);
   max-width: 90ch;
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

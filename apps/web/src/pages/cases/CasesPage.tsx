@@ -1,6 +1,6 @@
 /**
  * Cases: what you pin, frozen as the sources stated it, with your notes,
- * and the cyber objects out as STIX 2.1 or a MISP event.
+ * and all of it out as STIX 2.1, a MISP event or CSV.
  */
 import type { ApiCase, ApiCaseItem } from '@tesserae/core';
 import { Archive, Download, Search } from 'lucide-react';
@@ -53,7 +53,7 @@ function CaseList() {
         </h1>
         <p className={p.intro}>
           A case holds what you pin to it. A pin freezes what each source said at that moment, with the hash of the raw response it came from, so the evidence
-          stays even if the stored data is rebuilt. Cyber objects export as STIX 2.1 or a MISP event.
+          stays even if the stored data is rebuilt. A case exports as STIX 2.1, a MISP event or CSV.
         </p>
       </header>
 
@@ -91,7 +91,7 @@ function CaseList() {
           <ol className={s.steps}>
             <li>Open anything: a vulnerability, a group, a technique, an address, a satellite.</li>
             <li>Choose “Add to case”, then a case or “New case”.</li>
-            <li>Add notes here, and export the cyber objects for another tool.</li>
+            <li>Add notes here, and export the case for another tool.</li>
           </ol>
         </Panel>
       )}
@@ -124,7 +124,7 @@ function CaseView({ id }: { id: string }) {
 }
 
 function CaseBody({ c }: { c: ApiCase }) {
-  const stix = c.pinned.filter((i) => i.exports.stix).length;
+  const asNotes = c.pinned.filter((i) => i.exports.stix === 'note' || i.exports.misp === 'note').length;
   const fromSample = c.pinned.some((i) => i.snapshot.provenance.some((x) => x.mode === 'sample'));
   return (
     <div className={p.stack}>
@@ -155,15 +155,17 @@ function CaseBody({ c }: { c: ApiCase }) {
           )}
         </div>
         <aside className={s.side} aria-label="Notes and export">
-          <Panel title="Export" subtitle="Cyber objects only, in this version.">
-            <ExportButtons c={c} count={stix} />
-            <p className={s.small}>
-              {stix === c.pinned.length
-                ? `All ${plural(stix, 'item goes', 'items go')} out.`
-                : `${stix.toLocaleString('en-GB')} of ${plural(c.pinned.length, 'item goes', 'items go')} out; the rest are not cyber objects.`}{' '}
-              An address, domain or URL becomes an indicator only if a stored list named it when it was pinned. Otherwise it goes out as a plain observable:
-              being in a case is not evidence of being hostile.
-            </p>
+          <Panel title="Export" subtitle="Everything pinned, as it was when pinned, with its sources.">
+            <ExportButtons c={c} />
+            {c.pinned.length > 0 && (
+              <p className={s.small}>
+                {asNotes === 1 && '1 item has no object of its kind in STIX or MISP (a satellite, a launch, a ship in STIX), so it goes as a note with its identifier and sources. '}
+                {asNotes > 1 &&
+                  `${asNotes.toLocaleString('en-GB')} items have no object of their kind in STIX or MISP (a satellite, a launch, a ship in STIX), so each goes as a note with its identifier and sources. `}
+                An address, domain or URL becomes an indicator only if a stored list named it when it was pinned. Otherwise it goes out as a plain observable:
+                being in a case is not evidence of being hostile.
+              </p>
+            )}
             {fromSample && (
               <p className={s.sampleNote}>
                 <Archive size={15} aria-hidden /> Some of this came from stored samples. Every exported note and comment says so.
@@ -213,9 +215,9 @@ function TitleEditor({ c }: { c: ApiCase }) {
   );
 }
 
-function ExportButtons({ c, count }: { c: ApiCase; count: number }) {
-  if (!count) {
-    return <p className={p.muted}>Nothing here is a cyber object these formats carry yet.</p>;
+function ExportButtons({ c }: { c: ApiCase }) {
+  if (!c.pinned.length) {
+    return <p className={p.muted}>Nothing is pinned yet.</p>;
   }
   return (
     <div className={s.exportButtons}>
@@ -225,8 +227,18 @@ function ExportButtons({ c, count }: { c: ApiCase; count: number }) {
       <a className={s.secondary} href={caseExportUrl(c.id, 'misp')} download>
         <Download size={15} aria-hidden /> MISP event
       </a>
+      <a className={s.secondary} href={caseExportUrl(c.id, 'csv')} download>
+        <Download size={15} aria-hidden /> CSV
+      </a>
     </div>
   );
+}
+
+/** How the exchange formats carry an item, when either has no object of its kind. */
+function carryText(e: ApiCaseItem['exports']): string | null {
+  if (e.stix === 'object' && e.misp === 'object') return null;
+  if (e.stix === 'note' && e.misp === 'note') return 'goes to STIX and MISP as a note';
+  return e.stix === 'note' ? 'goes to STIX as a note' : 'goes to MISP as an annotation';
 }
 
 function NotesEditor({ c }: { c: ApiCase }) {
@@ -287,7 +299,7 @@ function PinnedItem({ caseId, item }: { caseId: string; item: ApiCaseItem }) {
       {snap.summary && <p className={s.summary}>{snap.summary}</p>}
       <p className={s.small}>
         Pinned <TimeText iso={item.pinnedAt} />
-        {!item.exports.stix && ' · not exported: not a cyber object'}
+        {carryText(item.exports) && ` · ${carryText(item.exports)}`}
       </p>
       {snap.provenance.length > 0 ? (
         <details className={s.evidence}>
