@@ -2517,6 +2517,51 @@ found on the bundled days.
   Norway's live AIS (needs an account); and cloud at a live finding's place
   (part 8, deferred).
 
+**Built, part 10 (2026-12-18): the EU's list of banned ships.** Annex XLII
+of Regulation 833/2014: the ships Article 3s closes EU ports, anchorages
+and locks to, and bars from being bought, crewed, flagged, insured or
+served. Each entry gives a name, an IMO number, the grounds (a point of
+Article 3s(2), (a) to (i)) and the date the listing applies from.
+
+- **Where it is read.** `eur-lex.europa.eu` was allowed, but it answers any
+  program with an AWS challenge (HTTP 202, no body): it serves browsers
+  only, and passing the challenge would mean posing as one. The
+  Publications Office serves the same law to programs from its repository,
+  CELLAR, at `publications.europa.eu` (allowed the same day): a query finds
+  the newest consolidated text (under a second), and each document comes by
+  CELEX number. Its redirect points to plain http; the same address is
+  asked for over https.
+- **Why the acts too.** The consolidated text lags. On 18 December the
+  newest was of 27 November (10.4 MB), and Regulation 2026/2846 of
+  17 December, in force on the 18th, deleted 11 entries and added 74 ships.
+  So every act amending the regulation from 14 days before the consolidated
+  text is read, and its changes to Annex XLII applied in date order by
+  entry number. A deleted number is never reused, so reading an act the
+  consolidated text already holds changes nothing. The three forms acts
+  use (deleted; replaced by the following; the following entries are
+  added) were checked on Regulations 2025/2033, 2026/1848 and 2026/2846.
+  Any other form is reported and not applied.
+- **What is kept.** Annex XLII of each text, bytes unchanged (0.7 MB and
+  0.1 MB), with each whole document's size and SHA-256 and the two
+  catalogue answers: 24 KB zipped. The whole list, not a subset.
+- **The list on 18 December 2026.** 737 entries, 735 ships: MIKHAIL
+  ULYANOV and SANRAYZ are each listed twice, and are shown once, from the
+  earlier date. Every IMO number passes its check digit. Entry 648 is
+  written without its full stop; the first reading by script missed it.
+- **What it changes.** ANATOLY KOLODKIN's finding gains a third support,
+  dated: on the list from 25 February 2025. Eventin is listed from the same
+  day, after its stop in January 2025, so its control still makes no
+  finding. Kiwala (Boracay) is listed, but made no stop. In the Finnish
+  list, 22 of the 480 ships are now on a list held, 4 of them on this one
+  alone. The Geo screen shows its 74 newest ships; it names no flag or
+  country, so it places none.
+- **Tested** on the captured texts (counts, deletions, the act's ships, a
+  ship listed twice, former names) and on each form of change in the acts'
+  own markup, including a table with no header row and a form not read.
+- **Not yet:** Norway's live AIS (needs an account); cloud at a live
+  finding's place (part 8, deferred). Next M8 modules: radiation, social,
+  propagation and financial, each needing a host allowed.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

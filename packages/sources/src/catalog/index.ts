@@ -19,6 +19,7 @@ import { hibpBreaches } from './breaches';
 import { ransomlook } from './ransomware';
 import { ripestat } from './ripestat';
 import { euSanctions, ofacSdn, ukSanctions, unSanctions } from './sanctions';
+import { euShips } from './eu-ships';
 import { ngaWarnings } from './nav-warnings';
 import { faaTfr } from './faa-tfr';
 import { ucdpCandidate } from './ucdp';
@@ -83,6 +84,7 @@ export const SOURCES: DefinedSource[] = [
   ukSanctions,
   euSanctions,
   unSanctions,
+  euShips,
   ngaWarnings,
   faaTfr,
   adsbHistory,
@@ -130,6 +132,7 @@ export {
   ukSanctions,
   euSanctions,
   unSanctions,
+  euShips,
   hibpBreaches,
   ripestat,
   ransomlook,
@@ -175,6 +178,7 @@ export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';
 export type { SanctionList, SanctionPlace, SanctionPlaceRole, SanctionRecord, SanctionSubject } from './sanctions';
 export { canonicalUnRef, imoNumbers, listingId, parseUn, SANCTION_LIST_NAME, vesselId, walletId } from './sanctions';
+export { EU_SHIP_GROUNDS, readEuShips, type EuShipsList, type EuShipsRead } from './eu-ships';
 export type { NavWarning, TextShape, WarningCategory } from './nav-warnings';
 export { LAUNCH_CATEGORIES, SEA_HAZARD_CATEGORIES, WARNING_CATEGORY_LABEL, inSentence, navWarningId, readShapes, regionName } from './nav-warnings';
 export type { TfrArea, TfrNotam, TfrShape } from './faa-tfr';

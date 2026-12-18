@@ -108,6 +108,7 @@ const SANCTION_SAMPLES = [
   { sourceId: 'ofac-sdn', endpoint: 'sdn' },
   { sourceId: 'uk-sanctions', endpoint: 'list' },
   { sourceId: 'eu-sanctions', endpoint: 'list' },
+  { sourceId: 'eu-ships', endpoint: 'list' },
 ] as const;
 
 interface NewsInput {

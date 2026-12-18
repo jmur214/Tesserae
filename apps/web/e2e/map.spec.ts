@@ -225,7 +225,7 @@ test.describe('map', () => {
     await expect(stops).not.toBeChecked();
 
     await now.check();
-    await expect(layers).toContainText('List of 02:51 UTC, 18 Dec 2026: 480 ships heard in the last hour, kept by IMO number; 18 named on a sanctions list held, most of them tankers.');
+    await expect(layers).toContainText('List of 02:51 UTC, 18 Dec 2026: 480 ships heard in the last hour, kept by IMO number; 22 named on a sanctions list held, most of them tankers.');
     await expect(page.getByText('Tint: cells of about 40 km where ships were heard. Blank: no coverage')).toBeVisible();
     await shot8(page, 'map-ships', info.project.name);
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -235,7 +235,7 @@ test.describe('map', () => {
     const ship = page.getByRole('region', { name: 'Selected: DORRY · Tanker' });
     await expect(ship).toContainText('9298595, as broadcast: the ship’s identity, if the broadcast is true');
     await expect(ship).toContainText('GIBRALTAR FOR ORDERS, as the crew set it');
-    await expect(ship).toContainText('Named on UK Sanctions List (listed 17 Jun 2025)');
+    await expect(ship).toContainText('Named on UK Sanctions List (listed 17 Jun 2025) and EU list of banned ships (listed 24 Apr 2026)');
     await expect(ship.getByRole('link', { name: /IMO 9298595/ })).toHaveAttribute('href', '/investigate?q=vessel%3Aimo%3A9298595');
 
     await page.getByRole('button', { name: 'Map', exact: true }).click();
@@ -250,7 +250,7 @@ test.describe('map', () => {
     const card = page.getByRole('region', { name: 'Selected: ANATOLY KOLODKIN · Tanker, 2.2 h' });
     await expect(card).toContainText('Under 1 knot from 05:10 to 07:24 UTC (2.2 hours)');
     await expect(card).toContainText('Where ships seldom stop: no stop within 50 km on the 7 days before, its own earlier visits included');
-    await expect(card).toContainText('Named on OFAC SDN list (OFAC gives no listing date) and UK Sanctions List (listed 25 Nov 2024)');
+    await expect(card).toContainText('Named on OFAC SDN list (OFAC gives no listing date), UK Sanctions List (listed 25 Nov 2024) and EU list of banned ships (listed 25 Feb 2025)');
     await card.scrollIntoViewIfNeeded();
     await shot8(page, 'map-ship-stops-card', info.project.name);
     // A ship that is often privately owned is never named: no fishing vessel or pleasure craft is in the list.

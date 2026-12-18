@@ -54,12 +54,12 @@ before the first hotspots: a pass that saw nothing under cold cloud is not
 evidence that nothing burned. Its fourth, ships, maps the merchant ships
 Finland's coastal stations hear now and where ships stopped in Danish
 waters each day, joined to the sanctions lists by the IMO number each ship
-broadcasts. A seventh rule, "Ship stopped at sea", looks for a listed ship
+broadcasts, the EU's list of banned ships among them. A seventh rule, "Ship stopped at sea", looks for a listed ship
 stopped where ships seldom stop; it is tested on the tanker Eventin adrift
 off Rügen and on Yi Peng 3 at anchor after the Baltic cable cuts, as
 controls. Next are M7 and M9.
 
-**The Brief** answers the main questions from 64 sources across cyber,
+**The Brief** answers the main questions from 65 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -121,16 +121,28 @@ never links, names are never resolved, and the one lookup service
 is on.
 
 Investigate also reads the sanctions lists (OFAC's SDN list, the UK
-Sanctions List, the EU's financial sanctions list and the UN Security
-Council Consolidated List): a listing, a ship by its IMO number, a
-digital-currency address or a website a listing names. Lists are joined only
-where both state the same IMO number or UN reference, never by name, so a UK
-or EU entry leads to the UN listing it implements. People's dates of birth,
+Sanctions List, the EU's financial sanctions list, the UN Security Council
+Consolidated List and the EU's list of banned ships): a listing, a ship by
+its IMO number, a digital-currency address or a website a listing names.
+Lists are joined only where both state the same IMO number or UN reference,
+never by name, so a UK or EU entry leads to the UN listing it implements. People's dates of birth,
 document numbers and addresses are not stored, and the bundled samples keep
 no individuals at all. The UN's terms allow personal, non-commercial use
 only, so its list is fetched into a copy on your machine (`pnpm capture
 un-sanctions`) and never bundled; without that copy, the app says it is not
 held.
+
+The EU's list of banned ships is Annex XLII of Regulation 833/2014: the
+ships closed out of EU ports and services, each with its IMO number, the
+grounds and the date its listing applies from. Tesserae reads it from the
+EU Publications Office, which serves the law to programs (EUR-Lex's own
+site turns programs away). The consolidated text lags new listings by
+weeks, so every act since is read too and its changes applied by entry
+number. On 18 December 2026 that gave 735 ships: the consolidated text of
+27 November, with the act of 17 December applied (11 entries deleted, 74
+ships added from 18 December). Two ships are listed twice and shown once.
+A change written in a form Tesserae does not read is reported, never
+guessed.
 
 ![A pivot from a listed address in Investigate](docs/screenshots/m4/investigate-address-desktop.png)
 
@@ -232,8 +244,9 @@ small craft are counted, never named: they are often privately owned, and
 the Danish terms forbid using the data to identify people. "Ships now,
 Finnish waters" marks each ship Fintraffic's coastal stations heard in the
 last hour, larger when a held list names it: in the bundled list of 02:51
-UTC on 18 December 2026, 480 ships, 18 of them listed: 10 tankers, and 13
-that broadcast a Russian port as their destination. "Ships stopped,
+UTC on 18 December 2026, 480 ships, 22 of them listed: 14 tankers, and 17
+that broadcast a Russian port as their destination. Four of the 22 are on
+the EU's list of banned ships alone. "Ships stopped,
 Danish waters" reads a whole day of the Danish Maritime Authority's archive
 (500 to 650 MB, 14 to 21 million reports, published three days later) and
 marks each stop of two hours or more outside a port, saying how the rule
@@ -465,12 +478,13 @@ of the stop. On the two newest bundled days, 812 stops of two hours or more
 by named ships: 729 by a port, 51 where ships had stopped before, 3 by
 working ships, 21 not judged for want of the week before, and 8 where ships
 seldom stop. One of the 8 makes a finding: ANATOLY KOLODKIN, a tanker on
-the UK's list since 25 November 2024 and on OFAC's, 2.2 hours under 1 knot
+the UK's list since 25 November 2024, the EU's list of banned ships since
+25 February 2025, and OFAC's, 2.2 hours under 1 knot
 in the North Sea on 15 December with no stop within 50 km on the week
 before. Both controls start the rule and make no finding. Eventin drifted
-without power north of Rügen on the night of 9 to 10 January 2025; the UK
-listed it only in July 2025 and OFAC gives no date, so the lists held
-cannot show it was listed then. Yi Peng 3 anchored in the Kattegat at
+without power north of Rügen on the night of 9 to 10 January 2025; the EU
+listed it from 25 February 2025 and the UK in July 2025, both after, and
+OFAC gives no date, so the lists held cannot show it was listed then. Yi Peng 3 anchored in the Kattegat at
 19:33 UTC on 19 November 2024, after two Baltic cables were cut, and is on
 no list held. The finding says the pieces are consistent with a listed
 ship stopping where ships seldom stop, never why it stopped.
@@ -609,6 +623,10 @@ Ships: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY
 only the ships it names and changes nothing in them. Contains AIS data from
 the Danish Maritime Authority, reduced by Tesserae; the Authority gives no
 guarantee of its correctness.
+
+The EU's list of banned ships: © European Union, https://eur-lex.europa.eu/,
+1998–2026, reused under Decision 2011/833/EU. Tesserae keeps only Annex XLII
+of each text, unchanged. Only the Official Journal is authentic.
 
 The receiver sample in `assets/receiver-sample` is a separate work, not
 under Apache 2.0: one pass decoded with SatDump by carbform, from

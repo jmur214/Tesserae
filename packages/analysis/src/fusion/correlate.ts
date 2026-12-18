@@ -1172,7 +1172,8 @@ function shipStop(a: ShipStopItem, data: FusionData): Outcome {
         else if (after > SS.undatedDays) derived = `${SANCTION_LIST_NAME[rec.list]} gives no listing date, and the list held is from ${plural(Math.round(after), 'day')} after the stop: the ship may have been listed after it.`;
         else timing += after > 0 ? `, ${plural(Math.max(1, Math.round(after)), 'day')} after the stop: listed by then` : ', before the stop ended';
       }
-      const programmes = rec.programmes.length ? ` (${list(rec.programmes.slice(0, 3))})` : '';
+      // The EU's list of banned ships has one legal basis, Article 3s of Regulation 833/2014: the listing's own panel gives it.
+      const programmes = rec.programmes.length && rec.list !== 'eu-ships' ? ` (${list(rec.programmes.slice(0, 3))})` : '';
       supports.push({
         role: 'support',
         kind: 'financial',

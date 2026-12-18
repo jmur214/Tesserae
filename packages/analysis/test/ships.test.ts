@@ -115,7 +115,7 @@ describe('a ship stopped at sea', () => {
 /* ------------------------------------------------------------------ */
 
 const basis = (sourceId: string, dataTime: string): ApiBasis => ({ sourceId, sourceName: sourceId, mode: 'sample', dataTime, obtainedAt: dataTime, stale: false });
-const SOURCE: Record<SanctionList, string> = { ofac: 'ofac-sdn', uk: 'uk-sanctions', eu: 'eu-sanctions', un: 'un-sanctions' };
+const SOURCE: Record<SanctionList, string> = { ofac: 'ofac-sdn', uk: 'uk-sanctions', eu: 'eu-sanctions', un: 'un-sanctions', 'eu-ships': 'eu-ships' };
 
 function listing(list: SanctionList, designated: string | null): SanctionRecord {
   return { list, listId: `${list}-1`, subject: 'vessel', name: 'TEST TANKER', aliases: [], programmes: ['RUSSIA'], designated, updated: null, countries: [], countryCodes: [], places: [], unRef: null, imo: [IMO], companyImo: [], wallets: [], websites: [], measures: null, origin: null, legalAct: null, reason: null };

@@ -159,13 +159,14 @@ describe('findings from the bundled samples', () => {
     expect(out.notes).toContain(
       'Military-flagged aircraft are held for 9 days (7 Dec 2026 to 15 Dec 2026). On the 2 newest days, 8 or more were heard in a cell within one six-hour block 796 times: 795 usual for the place and hours, 0 put down to a change of coverage, 0 not judged for want of the 7 days before, and 1 unusual.',
     );
-    // Ships: 9 Danish days bundled; of the stops on the 2 newest, 8 were where ships seldom stop, and one tanker is on two lists.
+    // Ships: 9 Danish days bundled; of the stops on the 2 newest, 8 were where ships seldom stop, and one tanker is on three lists.
     const ship = out.findings[0]!;
     expect([ship.headline, ship.kinds, ship.place]).toEqual(['Ship stopped at sea: ANATOLY KOLODKIN', ['signals', 'financial'], '56.14° N, 6.39° E']);
     expect(ship.pieces[0]!.label).toBe('ANATOLY KOLODKIN (IMO 9610808, tanker) under 1 knot for 2.2 hours from 05:10 UTC, where no ship had stopped within 3 km on the 7 days before');
     expect(ship.pieces.slice(1).map((p) => [p.label, p.counted, p.timing])).toEqual([
       ['ANATOLY KOLODKIN, IMO 9610808: a ship on the OFAC SDN list (RUSSIA-EO14024)', true, 'OFAC SDN list gives no listing date; the list held is from 16 Dec 2026, 1 day after the stop: listed by then'],
       ['ANATOLY KOLODKIN, IMO 9610808: a ship on the UK Sanctions List (The Russia (Sanctions) (EU Exit) Regulations 2019)', true, 'Listed 25 Nov 2024, as the list dates it'],
+      ['Anatoly Kolodkin, IMO 9610808: a ship on the EU list of banned ships', true, 'Listed 25 Feb 2025, as the list dates it'],
     ]);
     expect(out.examined[6]!.reasons).toEqual([{ text: 'On no sanctions list held.', count: 7 }]);
     expect(out.notes).toContain(
@@ -305,7 +306,7 @@ describe('replays of documented events and controls', () => {
 
   it('starts from Eventin adrift and Yi Peng 3 at anchor, and finds nothing: one listed only later, the other on no list', async () => {
     const out = await get<ApiReplays>('/api/replays');
-    // Eventin: the stop after its blackout starts the rule; the UK listed it in July 2025 and OFAC gives no date, so neither listing counts.
+    // Eventin: the stop after its blackout starts the rule; the EU listed it in February 2025, the UK in July 2025, and OFAC gives no date, so no listing counts.
     const eventin = out.replays.find((r) => r.id === 'control-eventin-2025')!;
     expect([eventin.passed, eventin.findings]).toEqual([true, []]);
     const ev = eventin.examined.find((e) => e.rule === 'ship-stop')!;
@@ -313,7 +314,7 @@ describe('replays of documented events and controls', () => {
     expect(ev.without.map((w) => [w.label, w.time, w.reasons])).toEqual([
       ['EVENTIN (IMO 9308065, tanker) under 1 knot for 4.8 hours from 00:02 UTC, where no ship had stopped within 3 km on the 7 days before', '2025-01-10T00:02:10.000Z', ['The listings of IMO 9308065 cannot be shown to come before the stop.']],
     ]);
-    expect(eventin.provenance.map((p) => p.sourceId).sort()).toEqual(['ais-denmark', 'eu-sanctions', 'ofac-sdn', 'uk-sanctions']);
+    expect(eventin.provenance.map((p) => p.sourceId).sort()).toEqual(['ais-denmark', 'eu-sanctions', 'eu-ships', 'ofac-sdn', 'uk-sanctions']);
 
     // Yi Peng 3: at anchor in the Kattegat from the evening of 19 November 2024, to the end of the days held; on no list held.
     const yipeng = out.replays.find((r) => r.id === 'control-yipeng3-2024')!;

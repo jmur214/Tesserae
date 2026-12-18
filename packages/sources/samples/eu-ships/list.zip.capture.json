@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "eu-ships",
+  "endpoint": "list",
+  "url": "https://publications.europa.eu/resource/celex/",
+  "capturedAt": "2026-12-18T04:06:35.384Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "list.zip",
+  "storedEncoding": "identity",
+  "sha256": "55fbf0bcd3b934fc266e053261af3d6336ed0c72ef336462336914f555207dab",
+  "bytes": 24637,
+  "truncation": null,
+  "dataTime": "2026-12-18T04:06:35.384Z",
+  "notes": "Annex XLII of the consolidated text 02014R0833-20261127 and the changes to it in each act amending the regulation since 2026-11-13, cut from the documents as received (the size and SHA-256 of each whole document are in read.json), with the catalogue's two answers, in a zip container made by Tesserae."
+}

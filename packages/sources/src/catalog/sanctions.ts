@@ -26,7 +26,7 @@ import type { EntityClaim, Subset } from '../framework/types';
 import { collect, text } from '../formats';
 import { OFAC_COUNTRY, UK_COUNTRY, UN_COUNTRY } from './sanction-countries';
 
-export type SanctionList = 'ofac' | 'uk' | 'eu' | 'un';
+export type SanctionList = 'ofac' | 'uk' | 'eu' | 'un' | 'eu-ships';
 export type SanctionSubject = 'individual' | 'entity' | 'vessel' | 'aircraft';
 
 /** How a listing names a country: where it is, whose national it is, or whose flag a ship flies. */
@@ -85,6 +85,7 @@ export const SANCTION_LIST_NAME: Record<SanctionList, string> = {
   uk: 'UK Sanctions List',
   eu: 'EU financial sanctions list',
   un: 'UN Security Council Consolidated List',
+  'eu-ships': 'EU list of banned ships',
 };
 
 /** listing:ofac:36, listing:uk:RUS3811, listing:eu:EU.21976, listing:un:QDe.004 */

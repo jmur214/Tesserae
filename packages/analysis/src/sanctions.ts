@@ -12,13 +12,17 @@ import { canonicalUnRef, listingId, SANCTION_LIST_NAME, vesselId, walletId } fro
 import { basisOf, type EndpointState, type IntelReader } from './reader';
 import { date as day, list } from './text';
 
-/** bundled: whether a stored sample of the list ships with Tesserae (a subset, with no individuals) or stays on this machine (the whole list). */
-export const SANCTION_SOURCES: { list: SanctionList; sourceId: string; endpoint: string; homepage: string; bundled: boolean }[] = [
-  { list: 'ofac', sourceId: 'ofac-sdn', endpoint: 'sdn', homepage: 'https://sanctionslist.ofac.treas.gov/', bundled: true },
-  { list: 'uk', sourceId: 'uk-sanctions', endpoint: 'list', homepage: 'https://www.gov.uk/government/publications/the-uk-sanctions-list', bundled: true },
-  { list: 'eu', sourceId: 'eu-sanctions', endpoint: 'list', homepage: 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions', bundled: true },
+/**
+ * bundled: whether a stored sample of the list ships with Tesserae or stays on this machine.
+ * subset: whether a bundled sample holds only part of the list (with no individuals); the EU's list of ships is bundled whole.
+ */
+export const SANCTION_SOURCES: { list: SanctionList; sourceId: string; endpoint: string; homepage: string; bundled: boolean; subset: boolean }[] = [
+  { list: 'ofac', sourceId: 'ofac-sdn', endpoint: 'sdn', homepage: 'https://sanctionslist.ofac.treas.gov/', bundled: true, subset: true },
+  { list: 'uk', sourceId: 'uk-sanctions', endpoint: 'list', homepage: 'https://www.gov.uk/government/publications/the-uk-sanctions-list', bundled: true, subset: true },
+  { list: 'eu', sourceId: 'eu-sanctions', endpoint: 'list', homepage: 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions', bundled: true, subset: true },
   // The UN's terms allow personal, non-commercial use only: it is fetched for a local copy and never bundled.
-  { list: 'un', sourceId: 'un-sanctions', endpoint: 'list', homepage: 'https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list', bundled: false },
+  { list: 'un', sourceId: 'un-sanctions', endpoint: 'list', homepage: 'https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list', bundled: false, subset: false },
+  { list: 'eu-ships', sourceId: 'eu-ships', endpoint: 'list', homepage: 'https://eur-lex.europa.eu/eli/reg/2014/833/oj', bundled: true, subset: false },
 ];
 
 export const LISTING_LABEL = 'Sanctions listing';
@@ -71,7 +75,7 @@ export function buildSanctionsIndex(r: IntelReader): SanctionsIndex {
       if (rec.unRef) push(idx.byUnRef, rec.unRef, rec);
     }
     const sample = st.mode === 'sample';
-    idx.lists.push({ list: s.list, sourceId: s.sourceId, name: SANCTION_LIST_NAME[s.list], basis, total: st.records.length, bySubject, sample, subset: sample && s.bundled });
+    idx.lists.push({ list: s.list, sourceId: s.sourceId, name: SANCTION_LIST_NAME[s.list], basis, total: st.records.length, bySubject, sample, subset: sample && s.subset });
   }
   idx.basis = (l) => bases.get(l) ?? null;
   return idx;
@@ -101,7 +105,8 @@ export function walletNode(address: string, currency?: string): ApiNode {
 }
 
 function listRef(rec: SanctionRecord): ApiThreatRef {
-  if (rec.legalAct?.url) return { name: `Official Journal: ${rec.legalAct.title}`, url: rec.legalAct.url };
+  // The EU's list of ships is read from the consolidated text, which is not the Official Journal, and the acts since.
+  if (rec.legalAct?.url) return { name: `${rec.list === 'eu-ships' ? 'EUR-Lex' : 'Official Journal'}: ${rec.legalAct.title}`, url: rec.legalAct.url };
   const s = SANCTION_SOURCES.find((x) => x.list === rec.list)!;
   return { name: `${SANCTION_LIST_NAME[rec.list]}: the official list`, url: s.homepage };
 }

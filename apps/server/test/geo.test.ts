@@ -168,7 +168,11 @@ describe('the Geo overview', () => {
       { sourceId: 'uk-sanctions', named: 41, flagged: 118 },
       { sourceId: 'eu-sanctions', named: 845, flagged: 0 },
     ]);
-    for (const l of s.lists) expect(l.sampleNote, l.sourceId).toMatch(/stored subset/);
+    // The EU's list of ships is bundled whole; it gives no flag or country, so it places no ship, and its newest ships are its recent listings.
+    for (const l of s.lists) expect(l.sampleNote, l.sourceId).toMatch(l.sourceId === 'eu-ships' ? /^The whole list/ : /stored subset/);
+    const ships = s.lists.find((l) => l.sourceId === 'eu-ships')!;
+    expect([ships.entries, ships.placed, ships.subset, ships.recentCount]).toEqual([735, 0, false, 74]);
+    expect(ships.recent[0]).toMatchObject({ detail: 'ship · Regulation (EU) No 833/2014, Article 3s', time: '2026-12-18T00:00:00Z' });
     expect(s.lists.find((l) => l.sourceId === 'ofac-sdn')!.recentCount).toBeNull();
     expect(s.notes.join(' ')).toMatch(/counts overlap/);
   });

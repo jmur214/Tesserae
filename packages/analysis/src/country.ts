@@ -648,7 +648,7 @@ type SanctionRow = { rec: SanctionRecord; sourceId: string; named: boolean; flag
 const programmesOf = (rec: SanctionRecord) => (rec.list === 'eu' ? rec.programmes.map((p) => `EU programme ${p}`) : rec.programmes);
 
 /** A stored sample that ships with Tesserae is a subset of its list; a local-only list's sample is the whole list, kept on this machine. */
-const isSubset = (b: ApiBasis) => b.mode === 'sample' && (SANCTION_SOURCES.find((x) => x.sourceId === b.sourceId)?.bundled ?? true);
+const isSubset = (b: ApiBasis) => b.mode === 'sample' && (SANCTION_SOURCES.find((x) => x.sourceId === b.sourceId)?.subset ?? true);
 
 /** What each stored sample holds, from its capture: counts of a bundled sample describe the subset, not the list. */
 const SAMPLE_SUBSET: Record<string, string> = {
@@ -656,6 +656,7 @@ const SAMPLE_SUBSET: Record<string, string> = {
   'uk-sanctions': 'A stored subset with no individuals: every ship, every entity with a UN reference, and every entity designated or updated in the 90 days before the file’s date, so recent listings are in it by design.',
   'eu-sanctions': 'A stored subset with no persons: every entry with an IMO number or a UN reference, and every enterprise designated in the 90 days before the file’s date, so recent listings are in it by design.',
   'un-sanctions': 'A copy of the whole list, kept on this machine only: the UN’s terms do not allow it to be redistributed, so none is bundled.',
+  'eu-ships': 'The whole list as the law stood when captured: Annex XLII of the consolidated text, with the acts since applied. The annex gives no flag or country, so it places no ship.',
 };
 
 const sanctions: FactDef<SanctionRow> = {
@@ -663,7 +664,7 @@ const sanctions: FactDef<SanctionRow> = {
   domain: 'geo',
   title: 'Sanctions listings',
   method:
-    'Listings on OFAC’s SDN list, the UK Sanctions List, the EU consolidated list and, where a copy is held on this machine, the UN Security Council list, that name the country: an entity’s address, a person’s nationality, or a ship’s flag. Counted by each list’s own country words, through a table per list; the EU gives its own codes. Individuals’ addresses are not kept, so they never place a person.',
+    'Listings on OFAC’s SDN list, the UK Sanctions List, the EU consolidated list and, where a copy is held on this machine, the UN Security Council list, that name the country: an entity’s address, a person’s nationality, or a ship’s flag. Counted by each list’s own country words, through a table per list; the EU gives its own codes. Individuals’ addresses are not kept, so they never place a person. The EU’s list of banned ships gives no flag or country, so it names no country here.',
   signal: null,
   prepare(ctx) {
     const idx = ctx.sanctions();
@@ -1128,7 +1129,9 @@ function sanctionsPanel(roll: CountryRollup, names: Names): ApiSanctionsPanel {
       name: names(iso2),
       named: rows.filter((r) => r.named).length,
       flagged: rows.filter((r) => r.flagged).length,
-      byList: s.bases.map((b) => ({ sourceId: b.sourceId, named: rows.filter((r) => r.sourceId === b.sourceId && r.named).length, flagged: rows.filter((r) => r.sourceId === b.sourceId && r.flagged).length })),
+      byList: s.bases
+        .map((b) => ({ sourceId: b.sourceId, named: rows.filter((r) => r.sourceId === b.sourceId && r.named).length, flagged: rows.filter((r) => r.sourceId === b.sourceId && r.flagged).length }))
+        .filter((x) => x.named || x.flagged),
     }))
     .sort((a, b) => b.named + b.flagged - (a.named + a.flagged) || a.name.localeCompare(b.name))
     .slice(0, 8);
