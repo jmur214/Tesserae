@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "sourceId": "gleif",
+  "endpoint": "companies",
+  "url": "https://api.gleif.org/api/v1/lei-records",
+  "capturedAt": "2026-12-18T19:56:47.274Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "companies.json",
+  "storedEncoding": "identity",
+  "sha256": "a2ab775ec8f2c541730cd04afa2bd82d75725af71bd18993c0eb8afc48ef6d29",
+  "bytes": 255411,
+  "truncation": null,
+  "dataTime": "2026-12-18T08:00:00Z",
+  "notes": "154 companies found from 102 LEIs, 173 SWIFT/BIC codes and 1731 register numbers the held lists state, and 48 of their parents and children; 336 requests. Reduced to what Tesserae shows: no street lines, no sole proprietor's name."
+}

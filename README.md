@@ -80,9 +80,19 @@ keeps counts only, never a post, a name or an account. The rule "Strong
 earthquake" now counts a rise in a language spoken near the earthquake as
 a second kind of evidence. After the magnitude 7.1 east of Hokkaido on 18
 December 2026, 786 accounts wrote in Japanese in five minutes, where about
-3 would be usual. Next is the financial module, then M7 and M9.
+3 would be usual. Its last, financial, reads GLEIF's register of Legal
+Entity Identifiers for the companies the sanctions lists name by an LEI, a
+SWIFT/BIC code or a register number: how the company's home register
+records it, the parent it reports or its reason for naming none, and the
+companies it consolidates, each marked as listed or not. A list reaches a
+company only by an identifier it states, never by name. Two lists' entries
+that reach the same company are shown together, and "Ship stopped at sea"
+names the company OFAC links a listed ship to (Sovcomflot, for the tanker
+ANATOLY KOLODKIN), shown and not counted. A parent in GLEIF consolidates a
+company's accounts; GLEIF states no share, so Tesserae never says a
+company is owned 50% or more. Next are M7 and M9.
 
-**The Brief** answers the main questions from 70 sources across cyber,
+**The Brief** answers the main questions from 71 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -568,6 +578,18 @@ person to read; Tesserae never searches.
 
 ![The X9.0 flare of 3 October 2024, replayed beside the earlier replays](docs/screenshots/m8/fusion-fade-replays-desktop.png)
 
+Companies on the sanctions lists are looked up in GLEIF's register of
+Legal Entity Identifiers, but only by an identifier a list states: an LEI,
+a SWIFT/BIC code, or a register number in the country the list gives,
+where one company there has it. Investigate shows how the company's home
+register records it, the changes it reported (marking those after its
+listing), the parent it reports or its reason for naming none, and the
+companies it consolidates, those on a list first. Typing an LEI opens its
+company. Many listed companies stopped renewing their LEI: their record
+stands as last checked, and the page says when that was.
+
+![VTB Bank by its LEI: on OFAC's list, no parent named, eight companies it consolidates](docs/screenshots/m8/investigate-company-desktop.png)
+
 ![The fade at the X9.0 flare: the X-rays from GOES-16 and the sunlit reports falling while dark ones held](docs/screenshots/m8/fusion-fade-replay-desktop.png)
 
 ![The radar rule's replay near Jammu and its control, beside the earlier replays](docs/screenshots/m8/fusion-radar-replays-desktop.png)
@@ -730,6 +752,11 @@ Guidelines. Only counts per five minutes and language are kept; no post,
 text, account or name. Which languages are spoken in each country comes
 from Unicode CLDR (`cldr-core`, © Unicode, Inc., Unicode License v3),
 reduced by `scripts/languages.py` to `packages/analysis/src/gazetteer/languages.json`.
+
+Companies: Source: Global Legal Entity Identifier Foundation (GLEIF), LEI
+data under CC0 1.0 ([terms](https://www.gleif.org/en/meta/lei-data-terms-of-use)),
+reduced by Tesserae to the companies the held lists reach and their
+parents and children, with no street lines.
 
 The receiver sample in `assets/receiver-sample` is a separate work, not
 under Apache 2.0: one pass decoded with SatDump by carbform, from

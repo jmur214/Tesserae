@@ -3,7 +3,7 @@
  *
  *   TESSERAE_OFFLINE=1 (or --offline)   never contact any source
  */
-import { buildVulnIndex, conjunctionObjectsWanted, postMomentsWanted, recordsWanted } from '@tesserae/analysis';
+import { buildVulnIndex, companiesWanted, conjunctionObjectsWanted, postMomentsWanted, recordsWanted } from '@tesserae/analysis';
 import { PINNED_IDS, SOURCES, useSecretKeeper } from '@tesserae/sources';
 import { buildApp } from './app';
 import { ingestSamples } from './collector';
@@ -38,6 +38,7 @@ const interest = () => {
     objects: conjunctionObjectsWanted(r, repos.user.watchedIds()),
     areas: repos.user.gnssAreas().areas,
     moments: postMomentsWanted(r, new Date()),
+    companies: companiesWanted(r),
   };
 };
 const scheduler = gateway ? new Scheduler(gateway, repos, SOURCES, { log: (m) => console.log(m), interest }) : null;

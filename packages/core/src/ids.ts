@@ -41,6 +41,8 @@ export const ENTITY_KINDS = [
   'listing',
   /** A digital-currency address, as written: wallet:TLyRLCNwBhaXkYak1bTFUYTj72crbgN5Vy. Hex addresses are lower-cased. */
   'wallet',
+  /** A company, by its Legal Entity Identifier (ISO 17442): company:253400V1H6ART1UQ0N98. */
+  'company',
 ] as const;
 
 export type EntityKind = (typeof ENTITY_KINDS)[number];
@@ -66,6 +68,7 @@ function normaliseValue(kind: EntityKind, value: string): string {
     case 'cve':
     case 'attack':
     case 'country':
+    case 'company':
     case 'advisory':
     case 'spacewx':
     case 'sparta':
@@ -223,10 +226,26 @@ export function recognise(query: string): Recognised[] {
   if (MMSI.test(raw)) push('vessel', 'mmsi:' + raw, 'Vessel (MMSI)', 'likely');
   if (WALLET_HEX.test(raw) || WALLET_BECH32.test(raw)) push('wallet', raw, 'Digital-currency address', 'exact');
   else if (WALLET_BASE58.test(raw) && !DOMAIN.test(raw)) push('wallet', raw, 'Digital-currency address', 'likely');
+  if (isValidLei(raw.toUpperCase())) push('company', raw, 'Company (LEI)', 'exact');
   if (ICAO24.test(raw) && !MD5.test(raw)) push('aircraft', 'icao24:' + raw.toLowerCase(), 'Aircraft (ICAO address)', 'likely');
   if (DOMAIN.test(raw) && !IPV4.test(raw)) push('domain', raw, 'Domain', 'likely');
 
   return out.sort((a, b) => (a.confidence === b.confidence ? 0 : a.confidence === 'exact' ? -1 : 1));
+}
+
+/* ------------------------------------------------------------------ */
+/* Legal Entity Identifiers                                            */
+/* ------------------------------------------------------------------ */
+
+/** ISO 17442: 18 letters or digits, then two check digits (ISO 7064 mod 97-10). */
+export function isValidLei(v: string): boolean {
+  if (!/^[0-9A-Z]{18}[0-9]{2}$/.test(v)) return false;
+  let r = 0;
+  for (const ch of v) {
+    const d = ch <= '9' ? ch : String(ch.charCodeAt(0) - 55);
+    for (const c of d) r = (r * 10 + Number(c)) % 97;
+  }
+  return r === 1;
 }
 
 /* ------------------------------------------------------------------ */

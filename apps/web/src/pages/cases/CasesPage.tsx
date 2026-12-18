@@ -15,9 +15,11 @@ import p from '../Page.module.css';
 import s from './Cases.module.css';
 
 const INDICATOR_KINDS = new Set(['ip', 'domain', 'url']);
-const INVESTIGABLE = new Set(['ip', 'domain', 'url', 'asn', 'cve', 'attack', 'actor', 'sparta', 'country']);
+/** Sanctions listings, ships, wallets and companies: known only from the lists and registers joined in Investigate. */
+const DOSSIER_ONLY = new Set(['listing', 'vessel', 'wallet', 'company']);
+const INVESTIGABLE = new Set(['ip', 'domain', 'url', 'asn', 'cve', 'attack', 'actor', 'sparta', 'country', ...DOSSIER_ONLY]);
 /** Kinds with an item of their own in the detail panel; addresses and networks are investigated instead. */
-const HAS_ITEM = (kind: string) => !INDICATOR_KINDS.has(kind) && kind !== 'asn';
+const HAS_ITEM = (kind: string) => !INDICATOR_KINDS.has(kind) && kind !== 'asn' && !DOSSIER_ONLY.has(kind);
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 

@@ -2939,6 +2939,125 @@ December: `jetstream.us-east.bsky.network`.
   anything but earthquakes; a view of the counts of its own. Next M8
   module: financial (`api.gleif.org` allowed on 18 December).
 
+**Financial: design (2026-12-18)**
+
+You left the order to me. Financial came last of the M8 modules. One host
+was allowed on 18 December: `api.gleif.org`.
+
+- **What GLEIF is.** The Global Legal Entity Identifier Foundation keeps
+  the register of Legal Entity Identifiers (LEIs): for each company, its
+  legal name in its own script, its home register and number there, its
+  legal form and status, the changes it reported (mergers, absorptions,
+  new addresses), and the parent and children it reports. The API needs no
+  key and the data is CC0. A filter takes a comma-separated list, 200
+  records a page. GLEIF asks programs to keep to about 60 requests a
+  minute.
+- **How the lists reach it.** Only by identifiers the lists state, never by
+  name. On 18 December 2026 OFAC's full list stated 188 LEIs (8 malformed:
+  the wrong length, or a character missing), 227 SWIFT/BIC codes and about
+  10,000 register and tax numbers. GLEIF found 179 of the 180 well-formed
+  LEIs in one request. BICs are looked up in their 11-character form
+  (GLEIF's filter ignores 8-character codes).
+- **Register numbers, with the country.** The same digits are used by
+  registers in different countries, so a number joins only a company
+  registered in the country the list gives for it, and only where exactly
+  one company there has it. Measured on OFAC's list: 282 entries reached
+  one company that way. 125 of those also state an LEI, and 124 agree; the
+  125th is OFAC's mistyped LEI, which GLEIF's record corrects. 114 numbers
+  matched only companies in other countries, and 5 matched two companies
+  in the same country: both are refused. Tax numbers are not joined (in
+  Russia GLEIF records the OGRN, not the INN). In all, 346 companies on
+  OFAC's list are in GLEIF.
+- **Many listed companies stopped renewing.** Of the 179 found by LEI, 89
+  were active and kept up to date, 80 active but lapsed (not renewed, so
+  the record stands as last checked), and 10 no longer active.
+- **Parents are about accounts, not shares.** A parent in GLEIF is the
+  company whose accounts consolidate this one, as the company reports it.
+  That usually means control and often majority ownership, but GLEIF states
+  no share. OFAC blocks any company owned 50% or more by listed ones even
+  when it is not listed itself; GLEIF cannot show that, and Tesserae never
+  says it. A company may also decline to name a parent, with a reason:
+  VTB Bank says no person or company controls it.
+- **The EU's list stopped answering programs.** Since 17 December 2026 its
+  download sends programs to an EU Login page (other projects report the
+  same). Tesserae keeps the copy it holds and shows it as stale. The EU
+  figures here are from the bundled sample.
+- **No new kind.** Registers and sanctions lists are both financial
+  evidence. A finding needs two kinds, so GLEIF can neither start one nor
+  count in one. It is used where it changes what you see:
+  1. **Investigate.** A listing that states an LEI, BIC or register number
+     leads to its company: how its home register records it, the changes
+     it reported (and which came after the listing date), its parent or
+     its reason for naming none, and the companies it consolidates, each
+     marked as listed or not. A company has a page of its own
+     (`company:<LEI>`), and typing an LEI finds it.
+  2. **Lists joined through it.** Entries on two lists that reach the same
+     company are shown together, as one company, and never merged.
+  3. **"Ship stopped at sea".** Where OFAC links a listed ship to a company
+     on its own list ("Linked To", followed only where one entry has that
+     name), the finding names the company and how GLEIF records it. Shown,
+     not counted; the rule's counting is unchanged.
+- **Kept, and not kept.** Names, country, city, register entries, status,
+  events, parents and children. Never street lines. A sole proprietor is a
+  person: no name or city is kept for one.
+- **Not this step.** Public ledgers (the digital-currency addresses on
+  OFAC's list) need a ledger host, and a company's own filings need a
+  register's host.
+
+**Built, part 14 (2026-12-18): financial.** As designed above.
+
+- **Identifiers on listings.** Each listed entity now carries the company
+  identifiers its list states: OFAC's "Legal Entity Number", "SWIFT/BIC"
+  and register numbers (registration, company, commercial registry and
+  similar numbers, never tax numbers), each with the country OFAC gives for
+  it or the entity's only address country; the UK's business registration
+  numbers ("1027700070518 (Russia)", "OGRN: …", "USCC: …"); the EU's
+  register numbers and SWIFT/BIC codes. A number with no country is kept
+  but never joined. OFAC's "Linked To: …" names are kept for ships and
+  entities, and followed only to one entry of that exact name on the same
+  list. In the bundled samples: OFAC 829 entities with identifiers, the
+  EU 844, the UK 5.
+- **The source `gleif`.** It asks GLEIF for every identifier the held
+  lists state, in batches (200 LEIs, 100 BICs or 80 register numbers a
+  request), then for each company found its direct and ultimate parent, or
+  its reason for naming none, and the companies it consolidates (up to 200;
+  the rest are counted), then those relatives' own records. Weekly, at
+  about one request a second. The sample, from the bundled lists on 18
+  December 2026: 336 requests, 154 companies reached (102 by LEI, 82 by
+  BIC, 129 by register number; a company may be reached more than one way)
+  and 48 of their parents and children; 31 register numbers found only in
+  other countries and 1 held by two companies, refused.
+- **Investigate.** An LEI, typed bare or after "LEI", opens the company
+  (`company:<LEI>`), only when its check digits hold. A listing that
+  reaches a company shows it, the parent it reports (or its reason for
+  naming none), the companies it consolidates with the listed ones first,
+  its record and the changes it reported, marking those after the listing
+  date. An LEI the list states is preferred to a register number. A parent
+  or child on no list shows its links to the companies the lists reach.
+  VTB Bank: 8 companies report it as their direct parent, 4 of them on
+  OFAC's list. Cases now offer Investigate, not Open, for listings, ships,
+  wallets and companies, which have no item of their own.
+- **"Ship stopped at sea".** The OFAC piece of the tanker ANATOLY KOLODKIN
+  now says OFAC links it to Sovcomflot and how GLEIF records Sovcomflot
+  (PAO SCF, its LEI not renewed since 2021), with the date of GLEIF's copy.
+  Shown, not counted: the rule stays version 1 and its findings are
+  unchanged.
+- **Measured, not shown.** No company in the bundled samples is reached
+  from two lists: the EU's sample reaches one company, and none of 60 of
+  its Russian register numbers tried by hand has an LEI. The join of two
+  lists is tested on made-up listings. The EU's download has answered
+  programs with a sign-in page since 17 December, so the full EU list
+  could not be measured.
+- **Tested:** the LEI check, BICs in 11 characters, the identifiers of
+  each list's entries, the reading of GLEIF's records (no street lines, a
+  sole proprietor's name withheld), the batched read with a refused
+  other-country number, a shared number, an invalid LEI and an error that
+  is not a 404; on the real samples, VTB Bank's page, a listing reached by
+  its BIC, a parent and a child on no list, the ship-stop line; the join
+  of two lists and the words for countries on made-up data.
+- **Not yet:** public ledgers and company filings (see above); a cross-list
+  figure for the full lists until the EU's download answers again.
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

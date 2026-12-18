@@ -42,6 +42,7 @@ export const KIND_LABEL: Record<string, string> = {
   cidr: 'Address range',
   breach: 'Data breach',
   listing: 'Sanctions listing',
+  company: 'Company (LEI)',
   vessel: 'Ship',
   wallet: 'Digital-currency address',
 };

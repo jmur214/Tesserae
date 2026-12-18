@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiBasis } from '@tesserae/core';
 import { SHIP_RULE, type SanctionList, type SanctionRecord, type ShipDay, type ShipStop } from '@tesserae/sources';
-import { correlate, SHIP_STOP, ShipHistory, shipStopItem, type DayRecord, type FusionData, type SanctionsIndex } from '../src';
+import { correlate, emptyCompanyIndex, SHIP_STOP, ShipHistory, shipStopItem, type DayRecord, type FusionData, type SanctionsIndex } from '../src';
 
 const PLACE = { lat: 56.45, lon: 11.7 };
 const IMO = '9358010';
@@ -118,7 +118,7 @@ const basis = (sourceId: string, dataTime: string): ApiBasis => ({ sourceId, sou
 const SOURCE: Record<SanctionList, string> = { ofac: 'ofac-sdn', uk: 'uk-sanctions', eu: 'eu-sanctions', un: 'un-sanctions', 'eu-ships': 'eu-ships' };
 
 function listing(list: SanctionList, designated: string | null): SanctionRecord {
-  return { list, listId: `${list}-1`, subject: 'vessel', name: 'TEST TANKER', aliases: [], programmes: ['RUSSIA'], designated, updated: null, countries: [], countryCodes: [], places: [], unRef: null, imo: [IMO], companyImo: [], wallets: [], websites: [], measures: null, origin: null, legalAct: null, reason: null };
+  return { list, listId: `${list}-1`, subject: 'vessel', name: 'TEST TANKER', aliases: [], programmes: ['RUSSIA'], designated, updated: null, countries: [], countryCodes: [], places: [], unRef: null, imo: [IMO], companyImo: [], companyIds: [], links: [], wallets: [], websites: [], measures: null, origin: null, legalAct: null, reason: null };
 }
 
 function sanctions(recs: SanctionRecord[], heldAt: string): SanctionsIndex {
@@ -130,6 +130,8 @@ function sanctions(recs: SanctionRecord[], heldAt: string): SanctionsIndex {
     byWallet: new Map(),
     byWebsite: new Map(),
     byUnRef: new Map(),
+    byListName: new Map(),
+    companies: emptyCompanyIndex(),
     basis: (l) => (lists.includes(l) ? basis(SOURCE[l], heldAt) : null),
   };
 }

@@ -19,7 +19,7 @@ import type {
   ApiThreatRefTo,
   ApiTier,
 } from '@tesserae/core';
-import { cidrRange, compareCveIds, defang, entityId, extractCveMentions, intToIpv4, ipv4ToInt, isIpv4, parseEntityId, refang } from '@tesserae/core';
+import { cidrRange, compareCveIds, defang, entityId, extractCveMentions, intToIpv4, ipv4ToInt, isIpv4, isValidLei, parseEntityId, refang } from '@tesserae/core';
 import type { AttackObject, AttackRelationship, BreachRecord, ClaimRecord } from '@tesserae/sources';
 import { attackCitations, attackPlainText, breachId, familyOf, groupId, victimDomain } from '@tesserae/sources';
 import { attackKindLabel, KIND_LABEL } from './describe';
@@ -29,7 +29,8 @@ import { BREACH_LABEL, CLAIM_LABEL, RANSOM_GROUP_LABEL, successorOf, techniqueLa
 import { date as day, list } from './text';
 import { TIER_LABEL } from './vulns';
 import { shipHeard } from './map-ships';
-import { listingDossier, listingNode, shipName, vesselDossier, vesselNode, walletDossier, walletNode, websiteGroup, type SanctionsIndex } from './sanctions';
+import { companyDossierFor, listingDossier, listingNode, shipName, vesselDossier, vesselNode, walletDossier, walletNode, websiteGroup, type SanctionsIndex } from './sanctions';
+import { companyNode } from './companies';
 
 export interface PivotContext {
   r: IntelReader;
@@ -199,6 +200,8 @@ export function nodeFor(ctx: PivotContext, id: string): ApiNode | null {
       const rec = ctx.sanctions.byImo.get(m[1]!)?.[0];
       return vesselNode(m[1]!, rec ? shipName(rec) : null);
     }
+    case 'company':
+      return companyNode(p.value, ctx.sanctions.companies.byLei.get(p.value));
     case 'wallet': {
       const rec = ctx.sanctions.byWallet.get(/^0x/i.test(p.value) ? p.value.toLowerCase() : p.value)?.[0];
       return walletNode(p.value, rec?.wallets.find((w) => w.address.toLowerCase() === p.value.toLowerCase())?.currency);
@@ -306,6 +309,8 @@ export function idForQuery(query: string): string | null {
   if (parseEntityId(q) && /^[a-z]+:/.test(q)) return q;
   const imo = /^IMO\s?(\d{7})$/i.exec(q);
   if (imo) return entityId('vessel', `imo:${imo[1]}`);
+  const lei = /^(?:LEI:?\s?)?([0-9A-Z]{20})$/i.exec(q);
+  if (lei && isValidLei(lei[1]!.toUpperCase())) return entityId('company', lei[1]!.toUpperCase());
   if (/^0x[0-9a-f]{40}$/i.test(q) || /^(bc|ltc)1[02-9ac-hj-np-z]{25,87}$/.test(q) || /^[13LMT][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(q)) return entityId('wallet', q);
   if (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(q)) {
     const c = canonicalCidr(q);
@@ -383,6 +388,8 @@ export function dossier(ctx: PivotContext, input: DossierInput): Omit<ApiDossier
       return { ...base, ...(vesselDossier(ctx.sanctions, p.value, /^imo:\d{7}$/.test(p.value) ? shipHeard(ctx.r, p.value.slice(4)) : []) ?? { verdict: 'Tesserae holds no ship data keyed by MMSI yet: ships are joined by IMO number.', verdictLevel: 'unlisted' as const, pivots: [] }) };
     case 'wallet':
       return { ...base, ...walletDossier(ctx.sanctions, p.value) };
+    case 'company':
+      return { ...base, ...companyDossierFor(ctx.sanctions, p.value) };
     case 'hash':
       return {
         ...base,

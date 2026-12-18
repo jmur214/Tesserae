@@ -8,9 +8,10 @@
  */
 import type { ApiBasis, ApiCorroboration, ApiFinding, ApiFindings, ApiFusionExamined, ApiFusionPiece, ApiFusionRule, EvidenceKind } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
-import { EARTHQUAKE_WORDS, JETSTREAM_LOOKBACK_MS, NAV_STATUS, type PostMoment, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
+import { EARTHQUAKE_WORDS, JETSTREAM_LOOKBACK_MS, NAV_STATUS, type PostMoment, type SanctionRecord, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
 import type { IntelReader } from '../reader';
-import { SANCTION_SOURCES, shipName } from '../sanctions';
+import { linkedEntries, SANCTION_SOURCES, shipName } from '../sanctions';
+import { companyName, inCountry } from '../companies';
 import { date, list, plural } from '../text';
 import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type FlareItem, type RadiationItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
 import { fluxText } from './evidence';
@@ -325,6 +326,7 @@ export const FUSION_RULES: ApiFusionRule[] = [
       `A stop is a run of positions under ${SHIP_RULE.stop.maxKnots} knot with no gap over ${SHIP_RULE.stop.maxGapSeconds / 60} minutes; one that runs across midnight UTC is joined into one. Stops ending on the ${SS.examineDays} newest days held are examined. Ports, anchorages and waiting areas are where ships stop every day, so a stop near a moored ship or any ship’s stop on the ${SP.daysBefore} days before, its own included, starts nothing: a ferry resting each night at its own berth is not unusual. The ship’s own stop counts only when it ended ${SP.ownApartSeconds / 3600} hours or more before: a shorter break is the same wait, split by a drift or a gap in reception. With any of the ${SP.daysBefore} days before not held, a stop is not judged.`,
       'The IMO number is what the ship broadcasts, and the only thing joined to the lists: names never join. A ship can broadcast a false number, and is then not joined. Shore stations hear only so far out to sea (the map’s “Ships stopped” layer tints where ships were heard): a ship beyond them, or one that switches off, is not heard, and a silence is not read as anything.',
       'News is not a support: Tesserae keeps only news-coded material conflict, and incidents at sea are coded otherwise. Denmark publishes each day three days later: a stop is found three days after at best.',
+      'Where OFAC links a listed ship to a company on its own list (its “Linked To” note, followed only where one entry has that name), the finding names the company and, where the list states its LEI, SWIFT/BIC code or register number, how GLEIF’s register records it. That is shown, not counted: the lists and the register are both financial evidence.',
     ],
   },
   {
@@ -1353,7 +1355,7 @@ function shipStop(a: ShipStopItem, data: FusionData): Outcome {
         role: 'support',
         kind: 'financial',
         label: `${shipName(rec)}, IMO ${st.imo}: a ship on the ${SANCTION_LIST_NAME[rec.list]}${programmes}`,
-        detail: 'Joined by the IMO number the ship broadcast, which the list states. A ship can broadcast another ship’s number; the list says nothing of where the ship was.',
+        detail: `Joined by the IMO number the ship broadcast, which the list states. A ship can broadcast another ship’s number; the list says nothing of where the ship was.${linkedText(idx, rec)}`,
         subjectId: null,
         url: rec.legalAct?.url ?? s.homepage,
         sourceId: s.sourceId,
@@ -1396,6 +1398,22 @@ function shipStopIdle(data: FusionData): string | null {
   if (!sh.examined) return `No cargo ship, tanker or passenger ship known by IMO number stayed under ${SHIP_RULE.stop.maxKnots} knot for ${SP.minSeconds / 3600} hours or more on the days examined (${days})${sh.region ? `, within ${sh.region.km} km` : ''}.`;
   const parts = [`${n(sh.port)} in or by a port`, `${n(sh.usual)} where ships stopped on the days before`, ...(sh.working ? [`${n(sh.working)} saying they were working`] : []), ...(sh.unknown ? [`${n(sh.unknown)} not judged for want of the ${SP.daysBefore} days before`] : [])];
   return `${plural(sh.examined, 'stop')} of ${SP.minSeconds / 3600} hours or more by merchant ships known by IMO number ended on the days examined (${days}): ${list(parts)}, and none elsewhere.`;
+}
+
+/** The companies a list links a ship to, and how GLEIF's register records them: shown, never counted. */
+function linkedText(idx: FusionData['sanctions'], rec: SanctionRecord): string {
+  if (!idx) return '';
+  const linked = linkedEntries(idx, rec).slice(0, 2);
+  return linked
+    .map(({ rec: co, company: c }) => {
+      const head = ` ${rec.list === 'ofac' ? 'OFAC' : 'The list'} links the ship to ${co.name}, also on its list`;
+      if (!c) return `${head}; GLEIF’s register, as held, has no company for it.`;
+      const parent = c.parent?.ultimate?.lei ? idx.companies.byLei.get(c.parent.ultimate.lei) : null;
+      const b = idx.companies.basis;
+      const asOf = b?.dataTime ? ` (${b.mode === 'sample' ? 'a stored sample' : 'as held'}, ${date(b.dataTime)})` : '';
+      return `${head}. GLEIF’s register${asOf} records it as ${companyName(c)}, registered ${inCountry(c.jurisdiction ?? c.country)}, LEI ${c.lei}${parent ? `, with ${parent.nameLatin ?? parent.name} at the top of its group` : ''}.`;
+    })
+    .join('');
 }
 
 /* ------------------------------------------------------------------ */

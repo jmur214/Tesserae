@@ -6,9 +6,10 @@
  * people and companies share names and transliterations vary.
  */
 import type { ApiBasis, ApiNode, ApiPivotEdge, ApiPivotGroup, ApiDossier, ApiThreatRef } from '@tesserae/core';
-import { defang, entityId, isValidImo } from '@tesserae/core';
-import type { SanctionList, SanctionRecord, SanctionSubject } from '@tesserae/sources';
+import { defang, entityId, isValidImo, isValidLei } from '@tesserae/core';
+import type { CompanyKey, GleifCompany, SanctionList, SanctionRecord, SanctionSubject } from '@tesserae/sources';
 import { canonicalUnRef, listingId, SANCTION_LIST_NAME, vesselId, walletId } from '@tesserae/sources';
+import { buildCompanyIndex, companyDossier, companyKeysWanted, emptyCompanyIndex, companyGroups, companyNode, companyNotes, joinText, type CompanyIndex, type CompanyJoin } from './companies';
 import { basisOf, type EndpointState, type IntelReader } from './reader';
 import { date as day, list } from './text';
 
@@ -36,6 +37,10 @@ export interface SanctionsIndex {
   byWallet: Map<string, SanctionRecord[]>;
   byWebsite: Map<string, SanctionRecord[]>;
   byUnRef: Map<string, SanctionRecord[]>;
+  /** Entities, ships and aircraft by list and name in capitals, to follow a list's own links ("Linked To") within that list. */
+  byListName: Map<string, SanctionRecord[]>;
+  /** GLEIF's companies, joined to the listings by the identifiers they state. */
+  companies: CompanyIndex;
   basis(list: SanctionList): ApiBasis | null;
 }
 
@@ -56,6 +61,8 @@ export function buildSanctionsIndex(r: IntelReader): SanctionsIndex {
     byWallet: new Map(),
     byWebsite: new Map(),
     byUnRef: new Map(),
+    byListName: new Map(),
+    companies: emptyCompanyIndex(),
     basis: () => null,
   };
   const bases = new Map<SanctionList, ApiBasis>();
@@ -73,11 +80,13 @@ export function buildSanctionsIndex(r: IntelReader): SanctionsIndex {
       for (const w of rec.wallets) push(idx.byWallet, walletKey(w.address), rec);
       for (const h of rec.websites) push(idx.byWebsite, h, rec);
       if (rec.unRef) push(idx.byUnRef, rec.unRef, rec);
+      if (rec.subject !== 'individual') push(idx.byListName, `${rec.list}|${rec.name.toUpperCase()}`, rec);
     }
     const sample = st.mode === 'sample';
     idx.lists.push({ list: s.list, sourceId: s.sourceId, name: SANCTION_LIST_NAME[s.list], basis, total: st.records.length, bySubject, sample, subset: sample && s.subset });
   }
   idx.basis = (l) => bases.get(l) ?? null;
+  idx.companies = buildCompanyIndex(r, idx.byId.values());
   return idx;
 }
 
@@ -141,7 +150,49 @@ function listingEdge(idx: SanctionsIndex, rec: SanctionRecord, statement: string
 }
 
 const NO_NAME_MATCH =
-  'Lists are joined only where both state the same IMO number or UN reference. Names never join entries: unrelated people and companies share names, and spellings differ between lists.';
+  'Lists are joined only where both state the same IMO number or UN reference, or identifiers that lead to the same company in GLEIF’s register. Names never join entries: unrelated people and companies share names, and spellings differ between lists.';
+
+/** Why a listing that states company identifiers reached no company. */
+function companyIdsNote(idx: SanctionsIndex, rec: SanctionRecord): string {
+  const ids = rec.companyIds.map((i) => `${i.label} ${i.value}${i.country ? ` (${i.country})` : ''}`);
+  const bad = rec.companyIds.filter((i) => i.type === 'lei' && !isValidLei(i.value));
+  const head = `The list states ${list(ids.slice(0, 4))}${ids.length > 4 ? ` and ${ids.length - 4} more` : ''}.`;
+  if (!idx.companies.basis) return `${head} GLEIF’s register is not held, so they lead nowhere yet.`;
+  return `${head} None leads to a company in GLEIF’s register as held${bad.length ? `: ${bad.map((b) => b.value).join(', ')} fails the LEI check digits` : ''}. A company without an LEI is not in it, and a register number is joined only where the list gives its country.`;
+}
+
+function companyEdgeFor(idx: SanctionsIndex, lei: string, statement: string): ApiPivotEdge | null {
+  const basis = idx.companies.basis;
+  if (!basis) return null;
+  const c = idx.companies.byLei.get(lei);
+  return { node: companyNode(lei, c), statement, refs: [{ name: 'GLEIF: the LEI record', url: `https://search.gleif.org/#/record/${lei}` }], basis, strength: 'stated' };
+}
+
+/**
+ * The entries a listing links to on its own list (OFAC's "Linked To"),
+ * followed only where exactly one entry of the list has that name, with
+ * the company GLEIF's register holds for each, if any.
+ */
+export function linkedEntries(idx: SanctionsIndex, rec: SanctionRecord): { rec: SanctionRecord; company: GleifCompany | null }[] {
+  const out: { rec: SanctionRecord; company: GleifCompany | null }[] = [];
+  for (const name of rec.links) {
+    const hits = idx.byListName.get(`${rec.list}|${name.toUpperCase()}`) ?? [];
+    if (hits.length !== 1 || hits[0] === rec) continue;
+    const lei = idx.companies.ofListing.get(listingId(hits[0]!.list, hits[0]!.listId))?.lei;
+    out.push({ rec: hits[0]!, company: lei ? (idx.companies.byLei.get(lei) ?? null) : null });
+  }
+  return out;
+}
+
+/** The company identifiers the held lists state, for GLEIF's source. */
+export function companiesWanted(r: IntelReader): CompanyKey[] {
+  return companyKeysWanted(buildSanctionsIndex(r).byId.values());
+}
+
+/** The dossier for company:<LEI>, with the listings that reach it. */
+export function companyDossierFor(idx: SanctionsIndex, lei: string): Part {
+  return companyDossier(idx.companies, lei, (j: CompanyJoin) => listingEdge(idx, j.rec, joinText(j.by)));
+}
 
 const UN_NOT_HELD =
   'The UN list itself is not held here. Its terms allow personal, non-commercial use only, so Tesserae fetches it only into a copy on your machine and never bundles it.';
@@ -211,6 +262,12 @@ export function listingDossier(idx: SanctionsIndex, id: string): Part {
       ),
     );
   }
+  const company = idx.companies.ofListing.get(listingId(rec.list, rec.listId)) ?? null;
+  if (company) {
+    const edge = companyEdgeFor(idx, company.lei, joinText(company.by));
+    if (edge) pivots.push(group('company', 'The company, in GLEIF’s register', 'stated', 'GLEIF’s register of Legal Entity Identifiers: the company as its home register records it, reached by an identifier the list states, never by name.', [edge]));
+    pivots.push(...companyGroups(idx.companies, company.lei, rec, (j) => listingEdge(idx, j.rec, joinText(j.by))));
+  }
   const subject = SUBJECT_LABEL[rec.subject].toLowerCase();
   const programmes = rec.programmes.length ? ` under ${list(rec.programmes.slice(0, 3))}${rec.programmes.length > 3 ? ` and ${rec.programmes.length - 3} more` : ''}` : '';
   // The UN listing an entry implements is counted apart: it is not another list naming the same thing.
@@ -226,6 +283,8 @@ export function listingDossier(idx: SanctionsIndex, id: string): Part {
   if (rec.companyImo.length) notes.push(`The list gives IMO ${list(rec.companyImo)} for this company. IMO numbers shipowners and managers as well as ships, so a company’s number is never joined to a ship.`);
   if (rec.aliases.length) notes.push(`Other names the list gives: ${rec.aliases.slice(0, 12).join('; ')}${rec.aliases.length > 12 ? `; and ${rec.aliases.length - 12} more` : ''}.`);
   if (rec.subject === 'individual') notes.push('Tesserae does not store dates of birth, document numbers or addresses for people. The official list has them.');
+  if (company) notes.push(...companyNotes(idx.companies, company.lei, rec.designated));
+  else if (rec.companyIds.length) notes.push(companyIdsNote(idx, rec));
   notes.push(NO_NAME_MATCH);
   if (idx.lists.find((l) => l.list === rec.list)?.subset) notes.push(SAMPLE_NOTE);
   return {

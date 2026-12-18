@@ -53,7 +53,7 @@ import {
 } from '@tesserae/sources';
 import { cidrRange, extractCveIds, intToIpv4 } from '@tesserae/core';
 import { gzipSync } from 'node:zlib';
-import { buildVulnIndex, conjunctionObjectsWanted, postMomentsWanted, recordsWanted } from '@tesserae/analysis';
+import { buildVulnIndex, companiesWanted, conjunctionObjectsWanted, postMomentsWanted, recordsWanted } from '@tesserae/analysis';
 import { ingestSamples } from './collector';
 import { loadDotEnv } from './config';
 import { memoryStores } from './db';
@@ -204,7 +204,7 @@ function interestFromSamples(): CveInterest {
   const repos = reposFor(stores);
   ingestSamples(repos, SOURCES);
   const r = new StoreReader(repos, SOURCES, null, new Date(), true);
-  wanted = { focus: recordsWanted(buildVulnIndex(r), PINNED_IDS), objects: conjunctionObjectsWanted(r, new Set()), moments: momentsAsked() ?? postMomentsWanted(r, new Date()) };
+  wanted = { focus: recordsWanted(buildVulnIndex(r), PINNED_IDS), objects: conjunctionObjectsWanted(r, new Set()), moments: momentsAsked() ?? postMomentsWanted(r, new Date()), companies: companiesWanted(r) };
   stores.close();
   return wanted;
 }

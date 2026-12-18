@@ -276,6 +276,8 @@ export function shipRecords(rows: Iterable<EuShipEntry>, read: EuShipsRead): San
       unRef: null,
       imo: [imo],
       companyImo: [],
+      companyIds: [],
+      links: [],
       wallets: [],
       websites: [],
       measures: MEASURES,

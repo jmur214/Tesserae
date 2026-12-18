@@ -32,6 +32,7 @@ import { bfsOdl } from './bfs-odl';
 import { dwdRain } from './dwd-rain';
 import { wspr } from './wspr';
 import { bluesky } from './bluesky';
+import { gleif } from './gleif';
 import { goesXrs } from './goes-xrs';
 import { nvd } from './nvd';
 import { osv } from './osv';
@@ -103,6 +104,7 @@ export const SOURCES: DefinedSource[] = [
   wspr,
   goesXrs,
   bluesky,
+  gleif,
   goesEastIr,
   goesWestIr,
   meteosatIr,
@@ -140,6 +142,7 @@ export {
   wspr,
   goesXrs,
   bluesky,
+  gleif,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -191,8 +194,9 @@ export type { AsnRange, C2Host, CountryRange, ListedIp } from './infrastructure'
 export type { DropNetwork, DropRange, DropRecord, TorExit } from './network-lists';
 export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';
-export type { SanctionList, SanctionPlace, SanctionPlaceRole, SanctionRecord, SanctionSubject } from './sanctions';
-export { canonicalUnRef, imoNumbers, listingId, parseUn, SANCTION_LIST_NAME, vesselId, walletId } from './sanctions';
+export type { CompanyId, SanctionList, SanctionPlace, SanctionPlaceRole, SanctionRecord, SanctionSubject } from './sanctions';
+export { bic11, canonicalUnRef, imoNumbers, listingId, parseUn, SANCTION_LIST_NAME, vesselId, walletId } from './sanctions';
+export { GLEIF_API, GLEIF_CHILDREN_MAX, GLEIF_HOST, checkGleifDoc, gleifCompany, readGleif, type GleifChild, type GleifCompany, type GleifDoc, type GleifEvent, type GleifParent } from './gleif';
 export { EU_SHIP_GROUNDS, readEuShips, type EuShipsList, type EuShipsRead } from './eu-ships';
 export { BFS_WFS, STATIONS_URL, checkOdlDay, liveOdlDays, newestOdlHour, odlDayNear, odlDayUrl, odlStationPage, reduceOdlCsv, type OdlDay, type OdlRecord, type OdlStation } from './bfs-odl';
 export { RAIN_CAP, RAIN_GRID, RAIN_REDUCTION, RAIN_SQUARE, RAIN_UNKNOWN, RW_BASE, RW_CELLS, checkRainDay, decodeRw, newestRainHour, packSquares, radolanXY, rainDayNear, rainSquares, readRwHeader, rwFileName, type RainDay, type RwDecoded, type RwHeader } from './dwd-rain';

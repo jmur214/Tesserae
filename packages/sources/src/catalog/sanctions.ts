@@ -22,7 +22,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { entityId, isValidImo, latest } from '@tesserae/core';
 import { defineSource } from '../framework/define';
 import { note } from '../framework/normalise';
-import type { EntityClaim, Subset } from '../framework/types';
+import type { CompanyKey, EntityClaim, Subset } from '../framework/types';
 import { collect, text } from '../formats';
 import { OFAC_COUNTRY, UK_COUNTRY, UN_COUNTRY } from './sanction-countries';
 
@@ -66,6 +66,10 @@ export interface SanctionRecord {
   imo: string[];
   /** IMO numbers stated on a company's entry: IMO also numbers shipowners and managers. Never joined to a ship. */
   companyImo: string[];
+  /** For entities only: the company identifiers the list states (an LEI, a SWIFT/BIC code, a company-register number), which join it to GLEIF's register. */
+  companyIds: CompanyId[];
+  /** Entries this one is linked to, by the name the list gives them (OFAC's "Linked To"). Followed only within the same list, and only to a name one entry has. */
+  links: string[];
   /** Digital-currency addresses OFAC names, with OFAC's currency code. */
   wallets: { currency: string; address: string }[];
   /** Websites the list names, lower-cased host names. Never contacted. */
@@ -78,6 +82,62 @@ export interface SanctionRecord {
   legalAct: { title: string; url: string | null; date: string | null } | null;
   /** The list's own statement of reasons or remark, for entities, ships and aircraft only. */
   reason: string | null;
+}
+
+/**
+ * A company identifier a list states: the value as written (trimmed; a BIC
+ * in capitals), and for a register number the country the list gives for
+ * it, or else the entity's only address country.
+ */
+export interface CompanyId extends CompanyKey {
+  /** The list's own name for it ("Registration Number"). */
+  label: string;
+}
+
+/** A SWIFT/BIC code in its 11-character form ("VTBRRUMM" is "VTBRRUMMXXX"), or null. */
+export function bic11(v: string): string | null {
+  const b = v.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(b)) return null;
+  return b.length === 8 ? `${b}XXX` : b;
+}
+
+/** A register number worth joining: at least six letters or digits, and no words. */
+function registerValue(v: string | null): string | null {
+  const n = v?.replace(/\s+/g, ' ').trim();
+  if (!n || /:/.test(n) || !/^[0-9A-Za-z][0-9A-Za-z ./-]*$/.test(n)) return null;
+  return n.replace(/[^0-9A-Za-z]/g, '').length >= 6 ? n : null;
+}
+
+/** OFAC's id types that name a company register. "UK Company Number" is Companies House's. */
+const OFAC_REGISTER = new Set([
+  'Registration Number',
+  'Business Registration Number',
+  'Company Number',
+  'Commercial Registry Number',
+  'UK Company Number',
+  'Registration ID',
+  'Business Number',
+  'Enterprise Number',
+  'Public Registration Number',
+  'Certificate of Incorporation Number',
+  'Chamber of Commerce Number',
+  'Business Registration Document #',
+]);
+
+/** The one address country of an entity, when the list gives exactly one code. */
+function onlyAddress(ps: SanctionPlace[]): string | null {
+  const codes = [...new Set(ps.filter((p) => p.role === 'address' && p.code).map((p) => p.code!))];
+  return codes.length === 1 ? codes[0]! : null;
+}
+
+function uniqIds(ids: CompanyId[]): CompanyId[] {
+  const seen = new Set<string>();
+  return ids.filter((i) => {
+    const k = `${i.type}|${i.value}|${i.country ?? ''}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 export const SANCTION_LIST_NAME: Record<SanctionList, string> = {
@@ -229,6 +289,24 @@ function ofacName(e: Node): string | null {
   return uniq([txt(e.firstName), txt(e.lastName)]).join(' ') || null;
 }
 
+function ofacCompanyIds(ids: Node[], pl: SanctionPlace[]): CompanyId[] {
+  const out: CompanyId[] = [];
+  for (const i of ids) {
+    const label = txt(i.idType);
+    const value = txt(i.idNumber)?.trim();
+    if (!label || !value) continue;
+    if (label === 'Legal Entity Number') out.push({ type: 'lei', value: value.toUpperCase(), country: null, label });
+    else if (label === 'SWIFT/BIC') out.push({ type: 'bic', value: value.replace(/\s+/g, '').toUpperCase(), country: null, label });
+    else if (OFAC_REGISTER.has(label)) {
+      const v = registerValue(value);
+      const named = txt(i.idCountry);
+      const country = label === 'UK Company Number' ? 'GB' : named ? (OFAC_COUNTRY[named] ?? null) : onlyAddress(pl);
+      if (v) out.push({ type: 'register', value: v, country, label });
+    }
+  }
+  return uniqIds(out);
+}
+
 export function parseOfac(body: Uint8Array, lastModified: Date | null) {
   const root = (parser.parse(text(body)) as Node).sdnList as Node | undefined;
   const info = (root?.publshInformation ?? {}) as Node;
@@ -243,6 +321,11 @@ export function parseOfac(body: Uint8Array, lastModified: Date | null) {
     const typed = (t: string) => ids.filter((i) => txt(i.idType) === t).map((i) => txt(i.idNumber));
     const vessel = (e.vesselInfo ?? {}) as Node;
     const personal = subject === 'individual';
+    const pl = places(OFAC_COUNTRY, [
+      ['address', personal ? [] : arr((e.addressList as Node | undefined)?.address).map((a) => txt(a.country))],
+      ['nationality', [...arr((e.nationalityList as Node | undefined)?.nationality), ...arr((e.citizenshipList as Node | undefined)?.citizenship)].map((n) => txt(n.country))],
+      ['flag', [txt(vessel.vesselFlag)]],
+    ]);
     return {
       list: 'ofac',
       listId: uid,
@@ -259,11 +342,7 @@ export function parseOfac(body: Uint8Array, lastModified: Date | null) {
         txt(vessel.vesselFlag),
       ]),
       countryCodes: [],
-      places: places(OFAC_COUNTRY, [
-        ['address', personal ? [] : arr((e.addressList as Node | undefined)?.address).map((a) => txt(a.country))],
-        ['nationality', [...arr((e.nationalityList as Node | undefined)?.nationality), ...arr((e.citizenshipList as Node | undefined)?.citizenship)].map((n) => txt(n.country))],
-        ['flag', [txt(vessel.vesselFlag)]],
-      ]),
+      places: pl,
       unRef: null,
       imo: subject === 'vessel' ? uniq(typed('Vessel Registration Identification').flatMap(imoNumbers)) : [],
       companyImo: subject === 'vessel' ? [] : uniq(typed('Vessel Registration Identification').flatMap(imoNumbers)),
@@ -272,6 +351,8 @@ export function parseOfac(body: Uint8Array, lastModified: Date | null) {
         .filter((w): w is { m: RegExpExecArray; address: string } => !!w.m && !!w.address)
         .map((w) => ({ currency: w.m[1]!, address: w.address })),
       websites: uniq(typed('Website').map(host)),
+      companyIds: subject === 'entity' ? ofacCompanyIds(ids, pl) : [],
+      links: personal ? [] : uniq([...(txt(e.remarks) ?? '').matchAll(/Linked To: ([^)]+)\)/g)].map((m) => m[1]!.trim())),
       measures: null,
       origin: null,
       legalAct: null,
@@ -322,6 +403,48 @@ function ukName(n: Node): string | null {
   return txt(n.Name6) ?? (uniq([1, 2, 3, 4, 5].map((i) => txt(n[`Name${i}`]))).join(' ') || null);
 }
 
+/** Tax and other numbers the UK writes in the same field: not company-register numbers, so never joined. */
+const UK_NOT_REGISTER = /\b(INN|KPP|TIN|VAT|CFE|Revenue Agency|Tax)\b/i;
+/** Register names the UK writes before a number, and the country each belongs to. */
+const UK_REGISTER_WORD: [RegExp, string | null][] = [
+  [/\bOGRN\b/i, 'RU'],
+  [/\bUSCC\b/i, 'CN'],
+  [/\bThai\b/i, 'TH'],
+  [/\bregist(ration|ry)\b/i, null],
+];
+
+/**
+ * The UK's business registration numbers are free text: "1534407 (BVI)",
+ * "OGRN: 1021603067683", "INN - 5410108110". Register numbers are kept,
+ * with the country the text or the address gives; tax numbers are not.
+ */
+function ukCompanyIds(raw: (string | null)[], pl: SanctionPlace[]): CompanyId[] {
+  const out: CompanyId[] = [];
+  for (const r of raw) {
+    let t = r?.trim();
+    if (!t || UK_NOT_REGISTER.test(t)) continue;
+    let country: string | null = null;
+    const paren = /^(.*?)\s*\(([^)]+)\)$/.exec(t);
+    if (paren) {
+      const where = paren[2]!.trim();
+      country = UK_COUNTRY[where] ?? (where === 'BVI' ? 'VG' : null);
+      if (!country) continue;
+      t = paren[1]!;
+    }
+    const labelled = /^(.*?)\s*[:–-]\s+(.+)$/.exec(t) ?? /^([A-Za-z][A-Za-z ]*?)\s+(\d[\d ]+)$/.exec(t);
+    if (labelled) {
+      const word = UK_REGISTER_WORD.find(([re]) => re.test(labelled[1]!));
+      if (!word) continue;
+      country ??= word[1];
+      t = labelled[2]!;
+      if (word[1]) t = t.replace(/\s+/g, '');
+    }
+    const v = registerValue(t);
+    if (v) out.push({ type: 'register', value: v, country: country ?? onlyAddress(pl), label: 'Business Registration Number' });
+  }
+  return uniqIds(out);
+}
+
 export function parseUk(body: Uint8Array, lastModified: Date | null) {
   const root = (parser.parse(text(body)) as Node).Designations as Node | undefined;
   const generated = dmy(txt(root?.DateGenerated), 'dmy');
@@ -336,6 +459,12 @@ export function parseUk(body: Uint8Array, lastModified: Date | null) {
     const personal = subject === 'individual';
     const ship = ((d.ShipDetails as Node | undefined)?.Ship ?? {}) as Node;
     const individual = ((d.IndividualDetails as Node | undefined)?.Individual ?? {}) as Node;
+    const entity = ((d.EntityDetails as Node | undefined)?.Entity ?? {}) as Node;
+    const pl = places(UK_COUNTRY, [
+      ['address', personal ? [] : arr((d.Addresses as Node | undefined)?.Address).map((a) => txt(a.AddressCountry))],
+      ['nationality', arr((individual.Nationalities as Node | undefined)?.Nationality).map(txt)],
+      ['flag', arr((ship.CurrentBelievedFlagOfShips as Node | undefined)?.CurrentBelievedFlagOfShip).map(txt)],
+    ]);
     return {
       list: 'uk',
       listId: id,
@@ -351,11 +480,7 @@ export function parseUk(body: Uint8Array, lastModified: Date | null) {
         ...arr((ship.CurrentBelievedFlagOfShips as Node | undefined)?.CurrentBelievedFlagOfShip).map(txt),
       ]),
       countryCodes: [],
-      places: places(UK_COUNTRY, [
-        ['address', personal ? [] : arr((d.Addresses as Node | undefined)?.Address).map((a) => txt(a.AddressCountry))],
-        ['nationality', arr((individual.Nationalities as Node | undefined)?.Nationality).map(txt)],
-        ['flag', arr((ship.CurrentBelievedFlagOfShips as Node | undefined)?.CurrentBelievedFlagOfShip).map(txt)],
-      ]),
+      places: pl,
       unRef: canonicalUnRef(txt(d.UNReferenceNumber)),
       imo: uniq([
         ...arr((ship.IMONumbers as Node | undefined)?.IMONumber).flatMap((n) => imoNumbers(txt(n))),
@@ -365,6 +490,8 @@ export function parseUk(body: Uint8Array, lastModified: Date | null) {
       companyImo: [],
       wallets: [],
       websites: uniq(arr((d.Websites as Node | undefined)?.Website).map((w) => host(txt(w)))),
+      companyIds: subject === 'entity' ? ukCompanyIds(arr((entity.BusinessRegistrationNumbers as Node | undefined)?.BusinessRegistrationNumber).map(txt), pl) : [],
+      links: [],
       measures: txt(d.SanctionsImposed)?.replace(/\s*\|\s*/g, '; ') ?? null,
       origin: txt(d.DesignationSource),
       legalAct: null,
@@ -415,6 +542,22 @@ function euPlaces(groups: [SanctionPlaceRole, Node[]][]): SanctionPlace[] {
   return out;
 }
 
+/** The EU's register numbers, with the country it gives for each (or the entity's only address country). Tax numbers are not joined. */
+function euCompanyIds(ids: Node[], pl: SanctionPlace[]): CompanyId[] {
+  const out: CompanyId[] = [];
+  for (const i of ids) {
+    const code = txt(i['@_identificationTypeCode']);
+    const value = txt(i['@_number']);
+    if (!value) continue;
+    if (code === 'regnumber') {
+      const v = registerValue(value);
+      const c = txt(i['@_countryIso2Code']);
+      if (v) out.push({ type: 'register', value: v, country: c && EU_ISO.test(c) && c !== '00' && !EU_FORMER.has(c) ? c : onlyAddress(pl), label: 'Registration Number' });
+    } else if (code === 'swiftbic') out.push({ type: 'bic', value: value.replace(/\s+/g, '').toUpperCase(), country: null, label: 'SWIFT/BIC' });
+  }
+  return uniqIds(out);
+}
+
 export function parseEu(body: Uint8Array) {
   const root = (parser.parse(text(body)) as Node).export as Node | undefined;
   const generated = txt(root?.['@_generationDate']);
@@ -432,10 +575,15 @@ export function parseEu(body: Uint8Array) {
     const imoAll = uniq(ids.filter((i) => txt(i['@_identificationTypeCode']) === 'imo').flatMap((i) => imoNumbers(txt(i['@_number']))));
     const imo = imoAll.filter(isValidImo);
     const places = [...arr(e.citizenship), ...(personal ? [] : arr(e.address))];
+    const pl = euPlaces([
+      ['nationality', arr(e.citizenship)],
+      ['address', personal ? [] : arr(e.address)],
+    ]);
+    const subject: SanctionSubject = personal ? 'individual' : imo.length ? 'vessel' : 'entity';
     return {
       list: 'eu',
       listId: ref,
-      subject: personal ? 'individual' : imo.length ? 'vessel' : 'entity',
+      subject,
       name,
       aliases: uniq(aliases).filter((a) => a !== name),
       programmes: uniq(arr(e.regulation).map((r) => txt(r['@_programme']))),
@@ -443,15 +591,14 @@ export function parseEu(body: Uint8Array) {
       updated: reg ? txt(reg['@_publicationDate']) : null,
       countries: uniq(places.map((p) => txt(p['@_countryDescription']))).filter((n) => n !== 'UNKNOWN'),
       countryCodes: uniq(places.map((p) => txt(p['@_countryIso2Code']))).filter((x) => EU_ISO.test(x) && x !== '00'),
-      places: euPlaces([
-        ['nationality', arr(e.citizenship)],
-        ['address', personal ? [] : arr(e.address)],
-      ]),
+      places: pl,
       unRef: canonicalUnRef(txt(e['@_unitedNationId'])),
       imo,
       companyImo: imoAll.filter((n) => !isValidImo(n)),
       wallets: [],
       websites: [],
+      companyIds: subject === 'entity' ? euCompanyIds(ids, pl) : [],
+      links: [],
       measures: null,
       origin: null,
       legalAct: reg ? { title: txt(reg['@_numberTitle']) ?? 'Legal act', url: txt(reg.publicationUrl), date: txt(reg['@_publicationDate']) } : null,
@@ -577,6 +724,8 @@ export function parseUn(body: Uint8Array) {
       unRef: null,
       imo: shipImo,
       companyImo: uniq([...(remark ?? '').matchAll(UN_ANY_IMO)].map((m) => m[1])).filter((n) => !shipImo.includes(n)),
+      companyIds: [],
+      links: [],
       wallets: [],
       websites: [],
       measures: null,

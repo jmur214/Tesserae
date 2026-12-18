@@ -9,22 +9,23 @@ licence.
 
 ## Where things stand (2026-12-18)
 
-- **Done:** M0 to M6. M8, parts 1 to 13: the radar finder, military
+- **Done:** M0 to M6. M8, parts 1 to 14: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
   and 45.5° E), Sentinel-2 looks, the own receiver, cloud at a finding's
   place for the two fire replays, ships (Finland now, Denmark by day,
   the rule "Ship stopped at sea"), the EU's list of banned ships (Annex
   XLII), radiation (BfS's stations in Germany, DWD's rain radar beside
   them, the rule "Raised radiation"), propagation (WSPR's short-wave
-  reports counted, GOES's X-ray flux, the rule "Shortwave fade"), and part
-  13, social (Bluesky's posts counted round strong earthquakes, the rule
-  "Strong earthquake" version 2).
+  reports counted, GOES's X-ray flux, the rule "Shortwave fade"), social
+  (Bluesky's posts counted round strong earthquakes, the rule "Strong
+  earthquake" version 2), and part 14, financial (GLEIF's register joined
+  to the sanctions lists by the identifiers they state; company pages in
+  Investigate).
 - **Next:** the account holder left the order to Claude (2026-12-18).
   Cloud at a live finding waits: a live fire finding needs 30 of 60 days
   of collected hotspots first; when built, read the archive when asked,
-  using held scans first. Next M8 module: financial (`api.gleif.org`
-  allowed on 2026-12-18). The agreed
-  order is M8 before M7 or M9.
+  using held scans first. Every M8 module is built; the agreed order was
+  M8 before M7 or M9, so M7 (watch, alert, cases, export) comes next.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
   Danish AIS archive is read at `s3.eu-central-1.amazonaws.com`,
   path-style (`/aisdata.ais.dk/...`), already allowed. The EU's list of
@@ -33,6 +34,12 @@ licence.
   with a browser challenge: never try to pass it.
 - **Radiation hosts.** `www.imis.bfs.de` (BfS) and `opendata.dwd.de`
   (rain) were allowed on 2026-12-18. The bare `imis.bfs.de` answers 404.
+- **Company host.** `api.gleif.org` was allowed on 2026-12-18. GLEIF asks
+  for about 60 requests a minute at most; the source waits a second.
+- **EU list outage.** Since 2026-12-17 the EU's sanctions download sends
+  programs to an EU Login page (401). The held copy is kept and shown as
+  stale. `data.europa.eu` is not an allowed host; don't try to get round
+  the sign-in page.
 - **Social host.** `jetstream.us-east.bsky.network` was allowed on
   2026-12-18. It reaches back 36 hours only: a replay must be captured
   within 36 hours of its event.
@@ -89,6 +96,11 @@ licence.
     used to identify.
   - No tracks of privately owned aircraft bundled. GPSJam has no licence:
     don't bundle it.
+- Companies (GLEIF, CC0): a listing reaches a company only by an LEI, a
+  SWIFT/BIC code, or a register number in the country the list gives
+  (and only where one company there has it). Names never join. A GLEIF
+  parent consolidates accounts: never say a company is owned 50% or more.
+  Keep no street lines, and no name or city for a sole proprietor.
 - Ships:
   - The IMO number a ship broadcasts is the only thing joined to the
     sanctions lists. Names never join.

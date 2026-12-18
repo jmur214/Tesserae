@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { screenshotter, watch } from './support';
 
 const shot = screenshotter('m4');
+const shotM8 = screenshotter('m8');
 
 /** No link on the page may point at an indicator, refanged or not. */
 async function noIndicatorLinks(page: Page, indicators: string[]) {
@@ -85,6 +86,31 @@ test.describe('investigate', () => {
     // Address, software, group, technique, vulnerability: the step back to the address cut the network from the path.
     await expect(page.getByRole('navigation', { name: 'Your path' }).getByRole('listitem')).toHaveCount(5);
     await shot(page, 'investigate-vulnerability', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors, including content-policy violations').toEqual([]);
+  });
+
+  test('a sanctioned bank by its LEI: its record, its reason for naming no parent, and the companies it consolidates', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/investigate?q=253400V1H6ART1UQ0N98');
+    const verdict = page.getByRole('heading', { level: 1 });
+    await expect(verdict).toHaveText(/^VTB Bank \(PJSC\): a company registered in Russia\. On the OFAC SDN list, joined by an identifier the list states\.$/);
+    const box = (await verdict.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(page.viewportSize()!.height);
+    const parents = page.getByRole('region', { name: /Its parent companies/ });
+    await expect(parents).toContainText('It names no parent, direct or ultimate: it says no person or company controls it.');
+    await expect(parents).toContainText('it does not show that a company is owned 50% or more');
+    const children = page.getByRole('region', { name: /Companies it consolidates/ });
+    await expect(children).toContainText('8 companies report it as their direct parent; 4 of them on no held list by any identifier.');
+    await shotM8(page, 'investigate-company', info.project.name);
+
+    // To a child on the list, then to the listing that reaches it by its SWIFT/BIC code.
+    await pivot(page, 'Companies it consolidates', /^Pivot to "VTB Bank \(Armenia\)"/);
+    await expect(verdict).toHaveText(/^"VTB Bank \(Armenia\)" Closed Joint-Stock Company: a company registered in Armenia\. On the OFAC SDN list/);
+    await pivot(page, 'Sanctions listings that reach it', /^Pivot to VTB BANK ARMENIA/);
+    await expect(verdict).toHaveText(/^VTB BANK ARMENIA CLOSED JOINT STOCK COMPANY: an entity on the OFAC SDN list/);
+    await expect(page.getByRole('region', { name: /The company, in GLEIF’s register/ })).toContainText('The list states its SWIFT/BIC code ARMJAM22, which GLEIF maps to this LEI.');
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors, including content-policy violations').toEqual([]);

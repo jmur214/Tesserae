@@ -185,6 +185,21 @@ export interface CveInterest {
    * last 36 hours, from the catalogue held.
    */
   moments?: readonly PostMoment[];
+  /**
+   * Company identifiers the held sanctions lists state, for GLEIF's
+   * register: LEIs, SWIFT/BIC codes, and register numbers with the country
+   * of the register.
+   */
+  companies?: readonly CompanyKey[];
+}
+
+/** A company identifier to look up: joined only by these, never by name. */
+export interface CompanyKey {
+  /** lei: a Legal Entity Identifier; bic: a SWIFT/BIC code; register: a number in a national company register. */
+  type: 'lei' | 'bic' | 'register';
+  value: string;
+  /** ISO 3166-1 alpha-2 of the register, for register numbers; a number with no country is never looked up. */
+  country: string | null;
 }
 
 /** A moment to read the post stream round, and what it is. */
