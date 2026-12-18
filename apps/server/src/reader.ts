@@ -191,6 +191,7 @@ export class StoreReader implements IntelReader {
       sourceId: j.source_id,
       mode: j.mode,
       field: j.field,
+      after: j.after,
       summary: j.summary,
       significance: j.significance,
     }));

@@ -221,6 +221,55 @@ const USER_MIGRATIONS: string[] = [
     PRIMARY KEY (case_id, subject_id)
   );
   `,
+  `
+  -- v4 (M7): standing rules and the alerts they raise. An alert holds what one rule found for one
+  -- thing within six hours; each entry keeps its source and times, so it survives a rebuild of intel.db.
+  CREATE TABLE alert_rules (
+    rule_id       TEXT PRIMARY KEY,
+    enabled       INTEGER NOT NULL,
+    updated_at    TEXT NOT NULL
+  );
+  CREATE TABLE watch_words (
+    word          TEXT PRIMARY KEY COLLATE NOCASE,
+    added_at      TEXT NOT NULL
+  );
+  CREATE TABLE alerts (
+    id            INTEGER PRIMARY KEY,
+    rule_id       TEXT NOT NULL,
+    rule_version  INTEGER NOT NULL,
+    group_key     TEXT NOT NULL,
+    title         TEXT NOT NULL,
+    subject_id    TEXT,
+    first_at      TEXT NOT NULL,
+    last_at       TEXT NOT NULL,
+    read_at       TEXT
+  );
+  CREATE INDEX alerts_by_group ON alerts (rule_id, group_key, first_at DESC);
+  CREATE INDEX alerts_by_time ON alerts (last_at DESC);
+  CREATE TABLE alert_entries (
+    alert_id      INTEGER NOT NULL REFERENCES alerts (id) ON DELETE CASCADE,
+    entry_key     TEXT NOT NULL,
+    at            TEXT NOT NULL,
+    subject_id    TEXT NOT NULL,
+    label         TEXT NOT NULL,
+    summary       TEXT NOT NULL,
+    significance  TEXT NOT NULL,
+    source_id     TEXT NOT NULL,
+    source_name   TEXT NOT NULL,
+    mode          TEXT NOT NULL,
+    data_time     TEXT,
+    data_day      INTEGER NOT NULL DEFAULT 0,
+    obtained_at   TEXT,
+    PRIMARY KEY (alert_id, entry_key)
+  );
+  -- Findings already known: each alerts once at most, and those held at the first start never.
+  CREATE TABLE alert_seen (
+    rule_id       TEXT NOT NULL,
+    key           TEXT NOT NULL,
+    at            TEXT NOT NULL,
+    PRIMARY KEY (rule_id, key)
+  );
+  `,
 ];
 
 function migrate(db: DB, steps: string[]): void {

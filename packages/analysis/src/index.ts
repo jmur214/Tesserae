@@ -30,3 +30,4 @@ export * from './companies';
 export * from './country';
 export { DISPUTED_PARTIES, FIPS_ADDED, GW_TO_ISO2 } from './gazetteer/gleditsch-ward';
 export * from './fusion';
+export * from './alerts';

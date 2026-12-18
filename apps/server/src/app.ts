@@ -10,6 +10,7 @@ import type { Config } from './config';
 import type { Stores } from './db';
 import { issueNonce, passphraseGate, sameOriginWrites, securityHeaders } from './security';
 import type { Repos } from './repos';
+import { alertService, type AlertService } from './alerts';
 import { briefRoutes } from './routes';
 import { describeSource, describeSourceDetail } from './status';
 
@@ -22,6 +23,8 @@ export interface AppDeps {
   gateway: EgressGateway | null;
   now?: () => Date;
   version?: string;
+  /** The standing rules, started; made here when not given. */
+  alerts?: AlertService;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -63,7 +66,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return describeSourceDetail(source, intel, gateway, now(), config.offline);
   });
 
-  briefRoutes(app, { repos, sources, gateway, config, now });
+  let alerts = deps.alerts;
+  if (!alerts) {
+    alerts = alertService({ repos, sources, gateway, offline: config.offline, now });
+    alerts.start();
+  }
+  briefRoutes(app, { repos, sources, gateway, config, now, alerts });
 
   if (existsSync(config.webDist)) {
     // The page is sent by hand so each response carries its own style nonce.

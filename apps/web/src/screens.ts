@@ -1,4 +1,4 @@
-import { BookOpen, CloudSun, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { Bell, BookOpen, CloudSun, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
 import type { Domain } from '@tesserae/core';
 
 export interface Screen {
@@ -14,6 +14,7 @@ export interface Screen {
 
 export const SCREENS: Screen[] = [
   { path: '/', label: 'Brief', icon: Newspaper, group: 'overview', purpose: 'Overall posture, what needs attention, and what changed since you last looked.' },
+  { path: '/alerts', label: 'Alerts', icon: Bell, group: 'overview', purpose: 'What the standing rules found in the changes collected live: things you watch, words you watch, space weather warnings and new findings.' },
   { path: '/map', label: 'Map', icon: Map, group: 'overview', purpose: 'What the brief raises on a map, with earthquakes, disaster alerts, news-coded conflict, launches, outages and attacker infrastructure as switchable layers, each with its source and data time.', domains: ['geo', 'cyber'] },
   { path: '/orbit', label: 'Orbit', icon: Orbit, group: 'overview', purpose: 'A 3D globe of tracked objects with one clock, close approaches and their replay.', domains: ['space'] },
   { path: '/imagery', label: 'Imagery', icon: CloudSun, group: 'overview', purpose: 'The Earth in infrared now, as each weather satellite held sees it, with the temperature and place under the pointer and the scans held as a loop.', domains: ['geo', 'space'] },

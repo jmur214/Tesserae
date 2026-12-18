@@ -1,5 +1,5 @@
 /** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
-import { KIND_LABEL, NEWS_METHOD, NEWS_SOURCES, RULES, attackKindLabel, internetHealth, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import { ALERT_METHOD, KIND_LABEL, NEWS_METHOD, NEWS_SOURCES, RULES, attackKindLabel, internetHealth, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
 import type { ApiAttentionList, ApiChanges, ApiInternetHealth, ApiItem, ApiLaunches, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiSpaceWeather, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
 import { defang, recognise } from '@tesserae/core';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
@@ -20,12 +20,13 @@ import { ImageryService, imageryRoutes } from './imagery';
 import { cloudRoutes } from './cloud';
 import { LookService, lookRoutes } from './look';
 import { ReceiverService, receiverRoutes } from './receiver';
+import { alertRoutes, type AlertService } from './alerts';
 
 export function briefRoutes(
   app: FastifyInstance,
-  deps: { repos: Repos; sources: readonly DefinedSource[]; gateway: EgressGateway | null; config: Config; now: () => Date },
+  deps: { repos: Repos; sources: readonly DefinedSource[]; gateway: EgressGateway | null; config: Config; now: () => Date; alerts: AlertService },
 ): void {
-  const { repos, sources, gateway, config, now } = deps;
+  const { repos, sources, gateway, config, now, alerts } = deps;
   const reader = (t = now()) => new StoreReader(repos, sources, gateway, t, config.offline);
   const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO });
   const vulns = new VulnCache(repos);
@@ -47,6 +48,7 @@ export function briefRoutes(
   lookRoutes(app, { service: looks, learns: sources.find((s) => s.manifest.id === 'sentinel2-look')?.manifest.lookup?.learns ?? '' });
   cloudRoutes(app);
   receiverRoutes(app, { service: new ReceiverService(config.receiverDir) });
+  alertRoutes(app, { alerts });
   const itemOf = (r: StoreReader, t: Date, id: string) =>
     id.startsWith('finding:') || id.startsWith('replay:')
       ? findingDetail({ r, watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO }, id)
@@ -132,6 +134,8 @@ export function briefRoutes(
     vulnSources: VULN_SOURCES.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
     newsMethod: NEWS_METHOD,
     newsSources: NEWS_SOURCES.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
+    alertRules: alerts.rules(),
+    alertMethod: [...ALERT_METHOD],
   }));
 
   app.get('/api/watches', async (): Promise<ApiWatches> => {

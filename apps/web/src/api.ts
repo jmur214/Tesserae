@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ApiAlertRuleId,
+  ApiAlerts,
   ApiApproaches,
   ApiReceiver,
   ApiReceiverPass,
@@ -331,8 +333,28 @@ export function useWatchToggle(id: string) {
       void qc.invalidateQueries({ queryKey: ['watches'] });
       void qc.invalidateQueries({ queryKey: ['item', id] });
       void qc.invalidateQueries({ queryKey: ['brief'] });
+      void qc.invalidateQueries({ queryKey: ['alerts'] });
     },
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Alerts                                                              */
+/* ------------------------------------------------------------------ */
+
+export const useAlerts = () => useQuery({ queryKey: ['alerts', 'list'], queryFn: () => get<ApiAlerts>('/api/alerts'), refetchInterval: 60_000 });
+/** The count in the navigation: small, so it can be asked for every minute on every screen. */
+export const useUnreadAlerts = () => useQuery({ queryKey: ['alerts', 'unread'], queryFn: () => get<{ unread: number }>('/api/alerts/unread'), refetchInterval: 60_000 });
+
+export function useAlertActions() {
+  const qc = useQueryClient();
+  const settle = () => void qc.invalidateQueries({ queryKey: ['alerts'] });
+  return {
+    read: useMutation({ mutationFn: (ids?: number[]) => sendJson<{ unread: number }>('POST', '/api/alerts/read', ids ? { ids } : {}), onSettled: settle }),
+    rule: useMutation({ mutationFn: ({ id, on }: { id: ApiAlertRuleId; on: boolean }) => sendJson<unknown>('PUT', `/api/alerts/rules/${id}`, { on }), onSettled: settle }),
+    addWord: useMutation({ mutationFn: (word: string) => sendJson<unknown>('POST', '/api/alerts/words', { word }), onSettled: settle }),
+    removeWord: useMutation({ mutationFn: (word: string) => sendJson<unknown>('DELETE', `/api/alerts/words/${encodeURIComponent(word)}`), onSettled: settle }),
+  };
 }
 
 export async function signIn(passphrase: string): Promise<boolean> {

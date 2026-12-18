@@ -163,7 +163,7 @@ export function posture(r: IntelReader, runs: DomainRun[]): ApiPosture {
 /* ------------------------------------------------------------------ */
 
 /** Links by which a change names something you watch without being about it: a claim or a breach naming your domain. */
-const NAMES_RELATIONS = ['names-victim', 'breach-of'];
+export const NAMES_RELATIONS = ['names-victim', 'breach-of'];
 
 export function changes(r: IntelReader, opts: { since: string | null; watched: ReadonlySet<string> }): ApiChanges {
   const via = new Map<string, string>();

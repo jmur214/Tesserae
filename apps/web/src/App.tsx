@@ -4,6 +4,7 @@ import { ApiError, signIn, useItem, useSources } from './api';
 import { DetailPanel } from './components/DetailPanel';
 import { ItemDetail } from './components/ItemDetail';
 import { Shell } from './components/Shell';
+import { AlertsPage } from './pages/alerts/AlertsPage';
 import { BriefPage } from './pages/BriefPage';
 import { CasesPage } from './pages/cases/CasesPage';
 import { CyberPage } from './pages/cyber/CyberPage';
@@ -86,6 +87,7 @@ function Route({ path }: { path: string }) {
   if (path === '/fusion') return <FusionPage />;
   if (path === '/investigate') return <InvestigatePage />;
   if (path === '/cases') return <CasesPage />;
+  if (path === '/alerts') return <AlertsPage />;
   const screen = screenFor(path);
   if (screen) return <ScreenPage screen={screen} />;
   return (

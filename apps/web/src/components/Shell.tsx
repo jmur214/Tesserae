@@ -1,5 +1,6 @@
 import { Ellipsis, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useUnreadAlerts } from '../api';
 import { usePrefs } from '../prefs';
 import { Link, useLocation } from '../router';
 import { SCREENS, type Screen } from '../screens';
@@ -12,13 +13,25 @@ import s from './Shell.module.css';
 const GROUP_LABEL: Record<Screen['group'], string> = { overview: 'Overview', domains: 'Domains', work: 'Work', reference: 'Reference' };
 const PHONE_TABS = ['/', '/map', '/orbit', '/sources'];
 
-function NavItem({ screen, current, onNavigate }: { screen: Screen; current: boolean; onNavigate?: () => void }) {
+/** Unread alerts, for the navigation. Zero when they cannot be read: the screen itself says why. */
+function useUnread(): number {
+  return useUnreadAlerts().data?.unread ?? 0;
+}
+
+function NavItem({ screen, current, onNavigate, unread = 0 }: { screen: Screen; current: boolean; onNavigate?: () => void; unread?: number }) {
   const Icon = screen.icon;
+  const badge = screen.path === '/alerts' && unread > 0;
   return (
     <Link to={screen.path} className={s.navLink} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
       <Icon size={18} aria-hidden />
       {screen.label}
       {screen.arrives && <span className={s.soon}>{screen.arrives}</span>}
+      {badge && (
+        <span className={s.count}>
+          {unread > 99 ? '99+' : unread}
+          <span className={s.visuallyHidden}> unread</span>
+        </span>
+      )}
     </Link>
   );
 }
@@ -50,6 +63,7 @@ function ThemeToggle() {
 export function Shell({ children }: { children: ReactNode }) {
   const { path } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const unread = useUnread();
   const isCurrent = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
   const groups = (['overview', 'domains', 'work', 'reference'] as const).map((g) => ({ g, items: SCREENS.filter((x) => x.group === g) }));
   const top = useRef<HTMLElement>(null);
@@ -82,7 +96,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div key={g} className={s.group}>
               <p className={s.groupLabel}>{GROUP_LABEL[g]}</p>
               {items.map((x) => (
-                <NavItem key={x.path} screen={x} current={isCurrent(x.path)} />
+                <NavItem key={x.path} screen={x} current={isCurrent(x.path)} unread={unread} />
               ))}
             </div>
           ))}
@@ -121,8 +135,11 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
-        <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog">
-          <Ellipsis size={20} aria-hidden />
+        <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog" aria-label={unread > 0 ? `More, ${unread} unread ${unread === 1 ? 'alert' : 'alerts'}` : undefined}>
+          <span className={s.moreIcon}>
+            <Ellipsis size={20} aria-hidden />
+            {unread > 0 && <span className={s.dot} aria-hidden />}
+          </span>
           More
         </button>
       </nav>
@@ -131,7 +148,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <ul className={s.moreList}>
           {SCREENS.map((x) => (
             <li key={x.path}>
-              <NavItem screen={x} current={isCurrent(x.path)} onNavigate={() => setMoreOpen(false)} />
+              <NavItem screen={x} current={isCurrent(x.path)} onNavigate={() => setMoreOpen(false)} unread={unread} />
             </li>
           ))}
         </ul>

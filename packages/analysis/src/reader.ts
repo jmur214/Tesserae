@@ -78,6 +78,8 @@ export interface JournalEntry {
   sourceId: string;
   mode: 'live' | 'sample';
   field: string;
+  /** The new value as journaled (JSON), when the source states one. */
+  after?: string | null;
   summary: string;
   significance: Severity;
 }

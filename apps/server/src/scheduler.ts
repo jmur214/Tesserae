@@ -17,6 +17,8 @@ export interface SchedulerOptions {
   log?: (msg: string) => void;
   /** CVE IDs the app tracks, for endpoints that fetch per vulnerability. */
   interest?: () => CveInterest;
+  /** Called after each run, however it ended: the standing rules read what it recorded. */
+  afterRun?: () => void;
 }
 
 const everyMs = (source: DefinedSource, endpoint: Endpoint) => (endpoint.fetchEverySeconds ?? source.manifest.cadence.fetchEverySeconds) * 1000;
@@ -38,6 +40,7 @@ export class Scheduler {
   private readonly log: (msg: string) => void;
   private readonly tickMs: number;
   private readonly interest: (() => CveInterest) | undefined;
+  private readonly afterRun: (() => void) | undefined;
 
   constructor(
     private readonly gateway: EgressGateway,
@@ -49,6 +52,7 @@ export class Scheduler {
     this.log = opts.log ?? (() => {});
     this.tickMs = opts.tickMs ?? 30_000;
     this.interest = opts.interest;
+    this.afterRun = opts.afterRun;
     for (const h of stores.intel.haltedHosts()) gateway.halt(h.host, h.reason);
     for (const source of sources) {
       if (source.manifest.status === 'dead' || !credentialsPresent(source.manifest)) continue;
@@ -103,6 +107,7 @@ export class Scheduler {
           } finally {
             // Even after a throw: a failing job waits a whole cadence, never a tick.
             job.dueAt = this.now().getTime() + everyMs(job.source, job.endpoint);
+            this.afterRun?.();
           }
         };
         ran++;

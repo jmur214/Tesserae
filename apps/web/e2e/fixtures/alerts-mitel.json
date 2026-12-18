@@ -1,0 +1,231 @@
+{
+  "alerts": [
+    {
+      "id": 1,
+      "rule": {
+        "id": "word",
+        "version": 1,
+        "title": "A word you watch"
+      },
+      "title": "Mitel",
+      "subjectId": null,
+      "firstAt": "2026-12-18T20:42:06.000Z",
+      "lastAt": "2026-12-18T20:42:06.000Z",
+      "read": false,
+      "level": "elevated",
+      "entries": [
+        {
+          "key": "journal:3",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-146888",
+          "label": "Mitel MiCollab OS Command Injection Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:4",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-146879",
+          "label": "Mitel MiCollab Use of Hard-coded Credentials Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:5",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-146868",
+          "label": "Mitel MiCollab and MiVoice Unrestricted Upload of File with Dangerous Type Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab and MiVoice.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:6",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-146859",
+          "label": "Mitel MiCollab OS Command Injection Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:7",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-146857",
+          "label": "Mitel MiCollab SQL Injection Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:8",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-155117",
+          "label": "Mitel MiCollab Untrusted Search Path Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:9",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-155111",
+          "label": "Mitel MiCollab Initialization of a Resource with an Insecure Default Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        },
+        {
+          "key": "journal:10",
+          "at": "2026-12-18T20:42:06.000Z",
+          "subjectId": "cve:CVE-2026-155112",
+          "label": "Mitel MiCollab OS Command Injection Vulnerability",
+          "summary": "Added to CISA’s exploited list: Mitel MiCollab.",
+          "significance": "elevated",
+          "basis": {
+            "sourceId": "cisa-kev",
+            "sourceName": "Known Exploited Vulnerabilities",
+            "mode": "live",
+            "dataTime": "2026-12-18T19:46:51.561Z",
+            "obtainedAt": "2026-12-18T20:42:06.000Z",
+            "stale": false
+          }
+        }
+      ]
+    }
+  ],
+  "unread": 1,
+  "rules": [
+    {
+      "id": "watched",
+      "version": 1,
+      "title": "Something you watch",
+      "fires": "A change to an item you watch, or a change that names it.",
+      "method": [
+        "Fires on a change recorded about an item you watch, and on one that names it without being about it: a leak site’s claim naming your domain, or a breach of it.",
+        "One alert per watched item within six hours."
+      ],
+      "on": true,
+      "onByDefault": true,
+      "why": "On: you chose these items yourself.",
+      "idle": "You watch nothing yet: use Watch on any item."
+    },
+    {
+      "id": "word",
+      "version": 1,
+      "title": "A word you watch",
+      "fires": "A change whose item or summary holds a word you watch, as a whole word, in any case.",
+      "method": [
+        "A word matches as a whole word or phrase, in any case: “Mitel” matches “Mitel MiCollab” but not “Mitelco”. Words of two to 60 characters.",
+        "A word only brings a change to your attention. It never joins records: two things with the same name are not taken to be one.",
+        "One alert per word within six hours."
+      ],
+      "on": true,
+      "onByDefault": true,
+      "why": "On: it fires once you add a word.",
+      "idle": null
+    },
+    {
+      "id": "exploited",
+      "version": 1,
+      "title": "Newly exploited",
+      "fires": "Every addition to CISA’s list of exploited vulnerabilities, and every CVE record CISA newly assesses as actively exploited.",
+      "method": [
+        "Reads additions to CISA’s Known Exploited Vulnerabilities list, and CVE records whose CISA assessment (SSVC) turns to active exploitation.",
+        "One alert within six hours, whatever the vendor."
+      ],
+      "on": false,
+      "onByDefault": false,
+      "why": "Off: CISA added 38 entries to its list between 10 and 18 December 2026, about five a day. Watching a vendor’s name is the narrow form.",
+      "idle": null
+    },
+    {
+      "id": "space-weather",
+      "version": 1,
+      "title": "Space weather warning",
+      "fires": "A NOAA scale rising to level 3 or more (G3, S3 or R3), or a NOAA alert at that level.",
+      "method": [
+        "Reads the changes in NOAA’s Space Weather Prediction Center data noted at high significance or more: a scale rising to level 3 or above, or an alert, warning or watch NOAA issues at that level.",
+        "One alert within six hours."
+      ],
+      "on": true,
+      "onByDefault": true,
+      "why": "On: level 3 is where NOAA’s scales begin to call an event strong.",
+      "idle": null
+    },
+    {
+      "id": "finding",
+      "version": 1,
+      "title": "A finding",
+      "fires": "A new fusion finding made from live data, with the kinds of evidence behind it.",
+      "method": [
+        "Fires once for each new finding the fusion rules make. A finding with a stored sample among its counted evidence never fires.",
+        "A finding whose newest evidence was obtained before the rules first started is taken as known and never fires."
+      ],
+      "on": true,
+      "onByDefault": true,
+      "why": "On: a finding needs two independent kinds of evidence, so there are few.",
+      "idle": null
+    }
+  ],
+  "words": [
+    {
+      "word": "Mitel",
+      "addedAt": "2026-12-18T20:42:06.000Z"
+    }
+  ],
+  "since": "2026-12-18T20:42:06.000Z",
+  "checkedAt": "2026-12-18T20:42:06.000Z",
+  "sampleOnly": false
+}

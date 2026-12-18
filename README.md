@@ -90,7 +90,21 @@ that reach the same company are shown together, and "Ship stopped at sea"
 names the company OFAC links a listed ship to (Sovcomflot, for the tanker
 ANATOLY KOLODKIN), shown and not counted. A parent in GLEIF consolidates a
 company's accounts; GLEIF states no share, so Tesserae never says a
-company is owned 50% or more. Next are M7 and M9.
+company is owned 50% or more. Every M8 module is now built.
+
+M7 is under way. Its first part, alerts, runs five standing rules over the
+changes the sources record from live fetches: something you watch, a word
+you watch (a vendor's name, say), newly exploited vulnerabilities (off at
+first: about five a day), space weather at level 3 or more, and new fusion
+findings. A stored sample never raises an alert. What one rule finds for
+one thing within six hours is one alert: when CISA added eight Mitel
+vulnerabilities on 18 December 2026, a watch on "Mitel" made one alert
+with eight entries, each with its source, data time and fetch time. Alerts
+show in the app, with the unread count in the navigation; a message by
+webhook or email waits for an address and a sign-in from you. Next come
+the rest of M7 (exports) and M9.
+
+![The Alerts screen: CISA's eight Mitel additions of 18 December 2026 as one alert for a watch on "Mitel" (the server's own output for that change, from its test; the rest of the screen runs from stored samples)](docs/screenshots/m7/alerts-desktop.png)
 
 **The Brief** answers the main questions from 71 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):

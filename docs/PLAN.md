@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; M8 under way (radar finder, military aircraft, geostationary infrared with Meteosat, Sentinel-2 looks, your own receiver, and cloud at a finding's place built; EUMETSAT signs in by itself); then M7 and M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 under way (alerts built); then M9*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1498,6 +1498,90 @@ the fire rule and its replays and control.
 - A replayed real change fires an alert end to end.
 - STIX and MISP output validates against the published schemas.
 - An exported brief is readable offline and carries every source and data time.
+
+**Watch and alert: design (2026-12-18)**
+
+Every M8 module is built, so M7 comes next, as agreed. Its first part is
+standing rules and alerts inside the app; nothing in it needs a sign-in.
+
+- **What already exists.** Watching an item, "since you last looked" from
+  the change journal, cases with STIX and MISP export, CSV for lists.
+- **Rules read the change journal.** Every change a source makes worth
+  noting is already journaled, with its source, its significance and
+  whether it came from a sample. A rule reads only changes from live or
+  cached fetches: **a sample never raises an alert**. Rules are data, have
+  versions, and are listed on the Methods page. Five to start:
+  1. **Something I watch** (on): a change to a watched item, or one naming
+     it (a leak-site claim naming a watched domain).
+  2. **A word I watch** (on once a word is added): a change whose subject or
+     summary holds the word, as a whole word in any case: "Mitel",
+     "Tomcat", a company's name.
+  3. **Newly exploited** (off): every addition to CISA's exploited list and
+     every CVE record whose exploitation turns active. From 10 to 18
+     December 2026 CISA added 38: about five a day, too many to be on by
+     default. Watching a vendor's name with rule 2 is the narrow form.
+  4. **Space weather warning** (on): a NOAA scale rising to level 3 or more
+     (G3, S3, R3), or a NOAA alert at that level.
+  5. **A finding** (on): a new fusion finding from live data, with the
+     kinds of evidence it was made from.
+- **Grouped, not repeated.** An alert holds what one rule found for one
+  thing (the watched item, the word, the finding) within six hours. When
+  CISA added eight Mitel vulnerabilities on 18 December 2026, a watch on
+  "Mitel" makes one alert with eight entries, not eight alerts. A match
+  after six hours starts a new alert.
+- **Each entry says where it came from.** Its summary as journaled, its
+  source, its data time and when it was fetched, and a link to the item.
+- **In the app.** An Alerts screen, newest first, unread marked, with the
+  rules and their switches beside them. The count of unread alerts shows
+  in the navigation.
+- **Beyond the app, later.** A webhook needs an address you choose and
+  that host allowed; email needs a mail account's sign-in in the
+  environment settings. Both wait for you.
+- **Tested on a real change.** CISA's list as bundled is of 10 December;
+  its copy of 18 December 2026 is kept as a test fixture and served as a
+  live fetch. Between them: 38 additions, 2 entries removed and 2 changed.
+  A watch on "Mitel" fires one alert with eight entries; the bundled
+  samples alone fire nothing.
+
+**Built, part 1 (2026-12-18): alerts**
+
+- **Rules.** `packages/analysis/src/alerts.ts` holds the five rules as data,
+  each with a version, what it fires on, how it works and why it is on or
+  off at first; the Methods page and the Alerts screen show that text.
+  Matching is pure: a change from a sample matches nothing, and a change
+  goes to the first rule it meets, so it never shows twice. A word matches
+  as a whole word or phrase in any case ("Mitel" is not "Mitelco"), and
+  never joins records.
+- **Reading.** `apps/server/src/alerts.ts` reads the journal after every
+  collection run, from a cursor kept in user.db (the change's ID and time,
+  so a rebuilt intel.db is noticed and the rules start again from its
+  newest change). It reads the fusion findings at most every ten minutes;
+  each finding alerts once, and one whose newest evidence was obtained
+  before the rules first started is taken as known. A finding with a
+  sample among its counted evidence never alerts.
+- **Keeping.** user.db v4: the rules' switches, the watched words, the
+  alerts and their entries, and the findings already seen. An entry keeps
+  its summary, source, data time (the run's) and fetch time, so it
+  survives a rebuild of intel.db. An alert holds one rule's matches for one
+  thing within six hours of its first entry; a new entry marks it unread.
+- **Screen.** Alerts, after the Brief in the navigation, with the unread
+  count beside it (a dot on the phone's More). Each alert shows its level,
+  its rule, its entries with the CVE number or name that tells them apart,
+  and each entry's source, data time and fetch time. The words and the
+  rules' switches sit beside the alerts.
+- **Tested on a real change.** CISA's catalog as fetched at 20:42 UTC on
+  18 December 2026 is kept as a test fixture (213 KB gzipped, its hash and
+  headers beside it) and served as a live fetch after the bundled sample of
+  10 December: a watch on "Mitel" makes one alert with exactly the eight
+  Mitel CVEs; with "Newly exploited" on and one of them watched, the 38
+  additions split 1, 7 and 30 across the three rules; every rule on over
+  the whole journal of the bundled samples fires nothing. The browser test
+  shows the server's own output for that change, kept by the server test
+  as a file snapshot, so the two cannot drift.
+- **Not yet.** Webhook and email delivery wait for the account holder: a
+  webhook needs an address and its host allowed, email a mail account's
+  sign-in in the environment settings. Exports of the brief (web page,
+  Markdown, PDF) and STIX, MISP and CSV across all domains are next.
 
 ### M8 · All-source modules
 

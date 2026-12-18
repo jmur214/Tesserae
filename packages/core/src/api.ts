@@ -492,6 +492,71 @@ export interface ApiWatches {
 }
 
 /* ------------------------------------------------------------------ */
+/* Alerts: standing rules over the change journal                      */
+/* ------------------------------------------------------------------ */
+
+export type ApiAlertRuleId = 'watched' | 'word' | 'exploited' | 'space-weather' | 'finding';
+
+/** A standing rule as the Alerts screen and the Methods page show it: the same text the rule carries in code. */
+export interface ApiAlertRule {
+  id: ApiAlertRuleId;
+  version: number;
+  title: string;
+  /** What it fires on, in one sentence. */
+  fires: string;
+  /** How it works, paragraph by paragraph. */
+  method: string[];
+  on: boolean;
+  onByDefault: boolean;
+  /** Why it is on or off when first installed. */
+  why: string;
+  /** Set when it is on but cannot fire: "No word is watched yet." */
+  idle: string | null;
+}
+
+/** One change or finding an alert holds. */
+export interface ApiAlertEntry {
+  key: string;
+  /** When the change was recorded: the time of the fetch that showed it. */
+  at: string;
+  subjectId: string;
+  label: string;
+  summary: string;
+  significance: Severity;
+  basis: ApiBasis;
+}
+
+/** What one rule found for one thing (a watched item, a word, a finding) within six hours. */
+export interface ApiAlert {
+  id: number;
+  rule: { id: ApiAlertRuleId; version: number; title: string };
+  /** What it is about: the watched item's name, the word, the finding's headline. */
+  title: string;
+  /** What opens in the detail panel for the alert as a whole, when one thing does. */
+  subjectId: string | null;
+  firstAt: string;
+  lastAt: string;
+  read: boolean;
+  /** The highest significance among its entries. */
+  level: Severity;
+  entries: ApiAlertEntry[];
+}
+
+export interface ApiAlerts {
+  /** Newest first, at most 100. */
+  alerts: ApiAlert[];
+  unread: number;
+  rules: ApiAlertRule[];
+  words: { word: string; addedAt: string }[];
+  /** When the rules began to read the journal: nothing recorded before it alerts. Null until the first start. */
+  since: string | null;
+  /** When the rules last read it. */
+  checkedAt: string | null;
+  /** True when no source has been collected live: samples never alert. */
+  sampleOnly: boolean;
+}
+
+/* ------------------------------------------------------------------ */
 /* Methods                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -514,6 +579,9 @@ export interface ApiMethods {
   /** How security headlines are matched to the things they name. */
   newsMethod: string[];
   newsSources: { id: string; name: string }[];
+  /** The standing rules that raise alerts, and how they read the change journal. */
+  alertRules: ApiAlertRule[];
+  alertMethod: string[];
 }
 
 /* ------------------------------------------------------------------ */

@@ -20,12 +20,15 @@ licence.
   (Bluesky's posts counted round strong earthquakes, the rule "Strong
   earthquake" version 2), and part 14, financial (GLEIF's register joined
   to the sanctions lists by the identifiers they state; company pages in
-  Investigate).
-- **Next:** the account holder left the order to Claude (2026-12-18).
-  Cloud at a live finding waits: a live fire finding needs 30 of 60 days
-  of collected hotspots first; when built, read the archive when asked,
-  using held scans first. Every M8 module is built; the agreed order was
-  M8 before M7 or M9, so M7 (watch, alert, cases, export) comes next.
+  Investigate). M7 part 1: alerts.
+- **Next:** M7 is under way. Part 1, alerts (five standing rules over the
+  change journal, the Alerts screen, words you watch), was built on
+  2026-12-18. Still to do in M7: brief export (web page, Markdown, PDF) and
+  STIX, MISP and CSV across all domains; webhook and email delivery wait for
+  the account holder (an address and its host, or a mail account's
+  sign-in). Then M9. Cloud at a live finding waits: a live fire finding
+  needs 30 of 60 days of collected hotspots first; when built, read the
+  archive when asked, using held scans first.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
   Danish AIS archive is read at `s3.eu-central-1.amazonaws.com`,
   path-style (`/aisdata.ais.dk/...`), already allowed. The EU's list of
@@ -96,6 +99,8 @@ licence.
     used to identify.
   - No tracks of privately owned aircraft bundled. GPSJam has no licence:
     don't bundle it.
+- Alerts: a stored sample never raises an alert, and a word never joins
+  records. Changes recorded before the rules first started never alert.
 - Companies (GLEIF, CC0): a listing reaches a company only by an LEI, a
   SWIFT/BIC code, or a register number in the country the list gives
   (and only where one company there has it). Names never join. A GLEIF

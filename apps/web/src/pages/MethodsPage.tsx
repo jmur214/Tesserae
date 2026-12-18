@@ -120,6 +120,7 @@ export function MethodsPage() {
       <RulesPanel />
       <TiersPanel />
       <NewsPanel />
+      <AlertsPanel />
 
       <MapPanel />
 
@@ -288,6 +289,43 @@ function MapPanel() {
           </section>
         ))}
         {q.data && <p className={s.body}>{q.data.basemap.notes.join(' ')}</p>}
+      </div>
+    </Panel>
+  );
+}
+
+/** The standing rules behind the Alerts screen, from the text each carries in code. */
+function AlertsPanel() {
+  const q = useMethods();
+  return (
+    <Panel
+      title="Alerts"
+      subtitle="How the standing rules read the changes the sources record, and what each one fires on."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+      id="alerts"
+    >
+      <div className={s.body}>
+        {q.data?.alertMethod.map((m) => (
+          <p key={m}>{m}</p>
+        ))}
+      </div>
+      <div className={s.rules}>
+        {q.data?.alertRules.map((r) => (
+          <article key={r.id} className={s.rule} id={`alert-rule-${r.id}`}>
+            <h3 className={s.ruleTitle}>
+              {r.title} <span className={s.ruleSources}>version {r.version}</span>
+            </h3>
+            <div className={s.body}>
+              <p>{r.fires}</p>
+              {r.method.map((m) => (
+                <p key={m}>{m}</p>
+              ))}
+              <p>{r.why}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </Panel>
   );
