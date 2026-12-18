@@ -8,11 +8,13 @@
  */
 import type { ApiBasis, ApiCorroboration, ApiFinding, ApiFindings, ApiFusionExamined, ApiFusionPiece, ApiFusionRule, EvidenceKind } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL } from '@tesserae/core';
-import { notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
+import { NAV_STATUS, SANCTION_LIST_NAME, SHIP_GROUP_LABEL, SHIP_RULE, notEarthquake, regionName, stateOfAddress } from '@tesserae/sources';
+import { SANCTION_SOURCES, shipName } from '../sanctions';
 import { date, list, plural } from '../text';
-import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type SeismicItem, type SpoofItem, type WarningItem } from './evidence';
+import { FIRE_EXAMINE_DAYS, FIRE_MIN_DETECTIONS, GATHERING, GATHERING_EXAMINE_DAYS, isExplosion, MEASURED, missionOf, RADAR_EXAMINE_DAYS, RADAR_QUIET, type AlertItem, type CellItem, type ConflictItem, type Evidence, type FusionData, type HotspotItem, type MilitaryItem, type NewsItem, type OutageItem, type RadarItem, type SeismicItem, type ShipStopItem, type SpoofItem, type WarningItem } from './evidence';
 import { km, outside, type Place } from './geo';
 import { addDay, cellPlace, dayOf, type HotspotHistory } from './hotspots';
+import { SHIP_EXAMINE_DAYS, SHIP_STOP } from './ships';
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -99,6 +101,16 @@ export const GATHERING_RULE = {
   conflict: { withinKm: 150, days: 30, minDays: 7, maxShare: 0.1 },
 };
 
+export const SHIP_STOP_RULE = {
+  id: 'ship-stop',
+  version: 1,
+  title: 'Ship stopped at sea',
+  examineDays: SHIP_EXAMINE_DAYS,
+  stop: SHIP_STOP,
+  /** A list that gives no listing date counts only when the list held is from no later than this after the stop: the ship was listed by then. */
+  undatedDays: 7,
+};
+
 const N = EXPLOSION_RULE.news;
 const RT = EXPLOSION_RULE.routine;
 const HS = EXPLOSION_RULE.hotspots;
@@ -112,6 +124,8 @@ const RC = RADAR_RULE.conflict;
 const G = GATHERING_RULE;
 const GG = GATHERING_RULE.gathering;
 const GC = GATHERING_RULE.conflict;
+const SS = SHIP_STOP_RULE;
+const SP = SHIP_STOP_RULE.stop;
 
 export const FUSION_RULES: ApiFusionRule[] = [
   {
@@ -249,6 +263,25 @@ export const FUSION_RULES: ApiFusionRule[] = [
       `A new receiver can make a place look busier: where other aircraft heard in the cell and block were more than ${GG.coverageFactor} times their median on the days before, and more than ${GG.coverageSlack} above it, the change is put down to coverage and starts nothing.`,
       'Many military aircraft fly unheard, with no position broadcast or none at all, and the flag is the database’s, kept by its maintainers: a count is a floor, not the number flying. The callsign is never used.',
       `News counts only as a surge, as for explosions, within ${G.newsKm} km of the gathering’s centre, from ${G.newsLeadHours} hours before its first aircraft. UCDP’s events count unless fighting within ${GC.withinKm} km is routine.`,
+    ],
+  },
+  {
+    id: SS.id,
+    version: SS.version,
+    title: SS.title,
+    anchor: `A cargo ship, tanker or passenger ship known by a valid IMO number, heard by Denmark’s shore stations under ${SHIP_RULE.stop.maxKnots} knot for at least ${SP.minSeconds / 3600} hours, with no gap over ${SHIP_RULE.stop.maxGapSeconds / 60} minutes; not where a ship reported being moored within about 2 km on that day or the ${SP.daysBefore} days before; not saying it was restricted in its ability to manoeuvre; and where no ship stopped for half an hour or more within ${SP.usualKm} km on any of the ${SP.daysBefore} days before, itself included when that stop ended ${SP.ownApartSeconds / 3600} hours or more before this one began (signals).`,
+    supports: [
+      {
+        kind: 'financial',
+        text: `A sanctions list held names the IMO number the ship broadcast: counted when the list dates the listing before the stop ended, or, for a list that gives no date (OFAC’s), when the list held is from no more than ${SS.undatedDays} days after the stop.`,
+      },
+    ],
+    says: 'The pieces are consistent with a ship on a sanctions list stopping at sea where ships seldom stop. They do not say why it stopped: ships wait at sea for orders, a berth or the weather, and they break down.',
+    method: [
+      'Starts from the Danish Maritime Authority’s AIS archive, one UTC day at a time, read whole (500 to 650 MB zipped, 14 to 21 million reports) and reduced: where ships were heard, the merchant and state ships kept by their IMO number with a position each hour, every ship’s stops of half an hour or more, and the places ships reported being moored. Fishing vessels, pleasure craft, sailing vessels, small craft and ships with no valid IMO number are never kept by identity.',
+      `A stop is a run of positions under ${SHIP_RULE.stop.maxKnots} knot with no gap over ${SHIP_RULE.stop.maxGapSeconds / 60} minutes; one that runs across midnight UTC is joined into one. Stops ending on the ${SS.examineDays} newest days held are examined. Ports, anchorages and waiting areas are where ships stop every day, so a stop near a moored ship or any ship’s stop on the ${SP.daysBefore} days before, its own included, starts nothing: a ferry resting each night at its own berth is not unusual. The ship’s own stop counts only when it ended ${SP.ownApartSeconds / 3600} hours or more before: a shorter break is the same wait, split by a drift or a gap in reception. With any of the ${SP.daysBefore} days before not held, a stop is not judged.`,
+      'The IMO number is what the ship broadcasts, and the only thing joined to the lists: names never join. A ship can broadcast a false number, and is then not joined. Shore stations hear only so far out to sea (the map’s “Ships stopped” layer tints where ships were heard): a ship beyond them, or one that switches off, is not heard, and a silence is not read as anything.',
+      'News is not a support: Tesserae keeps only news-coded material conflict, and incidents at sea are coded otherwise. Denmark publishes each day three days later: a stop is found three days after at best.',
     ],
   },
 ];
@@ -1100,6 +1133,96 @@ function gathering(a: MilitaryItem, data: FusionData): Outcome {
 }
 
 /* ------------------------------------------------------------------ */
+/* Ship stopped at sea                                                 */
+/* ------------------------------------------------------------------ */
+
+const hmOf = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
+const hoursText = (seconds: number) => {
+  const m = Math.round(seconds / 60);
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
+};
+
+function shipStop(a: ShipStopItem, data: FusionData): Outcome {
+  const st = a.stop;
+  const T = st.from * 1000;
+  const end = st.to * 1000;
+  const supports: Piece[] = [];
+  const reasons: Reason[] = [];
+  const idx = data.sanctions;
+  if (!idx?.lists.length) {
+    reasons.push(why('No sanctions list is held.'));
+  } else {
+    const recs = idx.byImo.get(st.imo) ?? [];
+    if (!recs.length) reasons.push(why(`No sanctions list held names IMO ${st.imo}: ${list(idx.lists.map((l) => l.name))}${idx.lists.some((l) => l.subset) ? ' (bundled samples, which keep every ship)' : ''}.`, 'On no sanctions list held.'));
+    for (const rec of recs) {
+      const s = SANCTION_SOURCES.find((x) => x.list === rec.list)!;
+      const held = idx.basis(rec.list)?.dataTime ?? null;
+      let derived: string | undefined;
+      let timing: string;
+      let time: string;
+      if (rec.designated) {
+        time = `${rec.designated.slice(0, 10)}T00:00:00.000Z`;
+        timing = `Listed ${dayText(rec.designated.slice(0, 10))}, as the list dates it`;
+        if (Date.parse(time) > end) derived = `Listed ${dayText(rec.designated.slice(0, 10))}, after the stop: the list could not have named it then.`;
+      } else {
+        time = held ?? new Date(end).toISOString();
+        const after = held ? (Date.parse(held) - end) / DAY : null;
+        timing = held ? `${SANCTION_LIST_NAME[rec.list]} gives no listing date; the list held is from ${dayText(held.slice(0, 10))}` : `${SANCTION_LIST_NAME[rec.list]} gives no listing date`;
+        if (after === null) derived = `${SANCTION_LIST_NAME[rec.list]} gives no listing date, and the time of the list held is not known.`;
+        else if (after > SS.undatedDays) derived = `${SANCTION_LIST_NAME[rec.list]} gives no listing date, and the list held is from ${plural(Math.round(after), 'day')} after the stop: the ship may have been listed after it.`;
+        else timing += after > 0 ? `, ${plural(Math.max(1, Math.round(after)), 'day')} after the stop: listed by then` : ', before the stop ended';
+      }
+      const programmes = rec.programmes.length ? ` (${list(rec.programmes.slice(0, 3))})` : '';
+      supports.push({
+        role: 'support',
+        kind: 'financial',
+        label: `${shipName(rec)}, IMO ${st.imo}: a ship on the ${SANCTION_LIST_NAME[rec.list]}${programmes}`,
+        detail: 'Joined by the IMO number the ship broadcast, which the list states. A ship can broadcast another ship’s number; the list says nothing of where the ship was.',
+        subjectId: null,
+        url: rec.legalAct?.url ?? s.homepage,
+        sourceId: s.sourceId,
+        time,
+        distanceKm: null,
+        offsetSeconds: Math.round((Date.parse(time) - T) / 1000),
+        timing,
+        baseRate: null,
+        location: null,
+        examples: [],
+        ...(derived ? { derived } : {}),
+      });
+    }
+    if (recs.length && supports.every((p) => p.derived)) reasons.unshift(why(`The ${recs.length === 1 ? 'listing' : 'listings'} of IMO ${st.imo} cannot be shown to come before the stop.`, 'Listed, but not shown to be listed before the stop.'));
+  }
+  const nb = st.nearestBefore;
+  const days = st.daysBefore;
+  const ship = st.ship;
+  const facts = [
+    `${SHIP_GROUP_LABEL[st.group]}${ship.lengthM ? `, ${ship.lengthM} m long` : ''}, as broadcast`,
+    `MMSI ${ship.mmsi} (its radio identity, a label, not proof of who it is)`,
+    ship.destination ? `destination “${ship.destination}”, as the crew set it` : null,
+    st.nav !== null ? `status “${NAV_STATUS[st.nav] ?? `code ${st.nav}`}” for most of the stop` : 'no navigational status set',
+  ].filter((x): x is string => !!x);
+  return {
+    supports,
+    reasons,
+    anchorBaseRate: `On the ${days.length} days before (${dayText(days[0]!)} to ${dayText(days.at(-1)!)}), no other ship stopped for half an hour or more within ${SP.usualKm} km, nor this one on an earlier visit${nb ? `; the nearest stop was ${nb.km.toLocaleString('en-GB')} km away, on ${dayText(nb.day)}` : ', nor within 50 km'}. No ship reported being moored within about 2 km on those days.`,
+    anchorTiming: `Under ${SHIP_RULE.stop.maxKnots} knot from ${when(new Date(T).toISOString())} to ${hmOf(st.to)} UTC${dayOf(new Date(end).toISOString()) !== dayOf(new Date(T).toISOString()) ? ` on ${dayText(dayOf(new Date(end).toISOString()))}` : ''}, ${hoursText(st.to - st.from)}${st.open ? '; still stopped at the end of the newest day held, so it may have stayed longer' : ''}. Denmark publishes each day three days later.`,
+    anchorDetail: `${ship.name ?? 'No name broadcast'}: ${list(facts)}. Placed at the mean of its positions while stopped (${Math.abs(st.lat).toFixed(3)}° N, ${Math.abs(st.lon).toFixed(3)}° E).`,
+  };
+}
+
+/** Why the ship-stop rule had nothing to examine: how the stops on the days examined were judged. */
+function shipStopIdle(data: FusionData): string | null {
+  const sh = data.ships;
+  if (!sh) return 'No day of ships in Danish waters is held.';
+  const examined = sh.days.slice(-SS.examineDays);
+  const days = examined.length === 1 ? dayText(examined[0]!) : `${dayText(examined[0]!)} to ${dayText(examined.at(-1)!)}`;
+  if (!sh.examined) return `No cargo ship, tanker or passenger ship known by IMO number stayed under ${SHIP_RULE.stop.maxKnots} knot for ${SP.minSeconds / 3600} hours or more on the days examined (${days})${sh.region ? `, within ${sh.region.km} km` : ''}.`;
+  const parts = [`${n(sh.port)} in or by a port`, `${n(sh.usual)} where ships stopped on the days before`, ...(sh.working ? [`${n(sh.working)} saying they were working`] : []), ...(sh.unknown ? [`${n(sh.unknown)} not judged for want of the ${SP.daysBefore} days before`] : [])];
+  return `${plural(sh.examined, 'stop')} of ${SP.minSeconds / 3600} hours or more by merchant ships known by IMO number ended on the days examined (${days}): ${list(parts)}, and none elsewhere.`;
+}
+
+/* ------------------------------------------------------------------ */
 /* Running the rules                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -1166,7 +1289,30 @@ const RUNS: RuleRun[] = [
     dateBy: 'anchor',
     idle: gatheringIdle,
   },
+  {
+    rule: FUSION_RULES[6]!,
+    anchors: (d) => d.items.filter((x) => x.type === 'ship-stop'),
+    evaluate: (a, d) => shipStop(a as ShipStopItem, d),
+    headline: (a, d) => {
+      const s = (a as ShipStopItem).stop;
+      const off = offCoast(a.place!, d);
+      return `Ship stopped at sea: ${s.ship.name ?? `IMO ${s.imo}`}${off ? `, off ${off}` : ''}`;
+    },
+    dateBy: 'anchor',
+    idle: shipStopIdle,
+  },
 ];
+
+/** The country whose coast is nearest a place at sea, within 50 km, by name. */
+function offCoast(p: Place, data: FusionData): string | null {
+  const on = countryAt(p, data);
+  if (on) return on;
+  for (const k of [10, 25, 50]) {
+    const iso2 = data.countriesNear(p, k)[0];
+    if (iso2) return data.countryName(iso2) ?? iso2;
+  }
+  return null;
+}
 
 /** Why the gathering rule had nothing to examine: how close the days examined came. */
 function gatheringIdle(data: FusionData): string | null {
@@ -1269,6 +1415,11 @@ function placeOf(a: Evidence, data: FusionData): string | null {
     return c ? `${c}, ${at}` : at;
   }
   if (a.type === 'gnss-warning') return a.regions.length ? list(a.regions.slice(0, 2).map(regionName)) : null;
+  if (a.type === 'ship-stop') {
+    const off = offCoast(a.place!, data);
+    const at = `${Math.abs(a.place!.lat).toFixed(2)}° N, ${Math.abs(a.place!.lon).toFixed(2)}° E`;
+    return off ? `Off ${off}, ${at}` : at;
+  }
   if (a.type === 'radar' || a.type === 'military') {
     // To 0.1°: the centre of cells about 45 km across, not a transmitter's place.
     const c = countryAt(a.place!, data);
@@ -1307,6 +1458,15 @@ function dataNotes(data: FusionData): string[] {
     const where = ml.region ? `, only the cells within ${ml.region.km} km of one place` : '';
     notes.push(
       `Military-flagged aircraft are held for ${days}${where}. On the ${plural(Math.min(G.examineDays, ml.days.length), 'newest day', 'newest days')}, ${GG.min} or more were heard in a cell within one six-hour block ${plural(ml.judged, 'time')}: ${n(ml.usual)} usual for the place and hours, ${n(ml.coverage)} put down to a change of coverage, ${n(ml.unknown)} not judged for want of the ${GG.daysBefore} days before, and ${n(ml.judged - ml.usual - ml.coverage - ml.unknown)} unusual.`,
+    );
+  }
+  const sh = data.ships;
+  if (!sh) notes.push('No day of ships in Danish waters is held, so no ship stopped at sea can be found.');
+  else {
+    const days = `${plural(sh.days.length, 'day')} (${dayText(sh.days[0]!)} to ${dayText(sh.days.at(-1)!)})`;
+    const where = sh.region ? `, only what was heard within ${sh.region.km} km of one place` : '';
+    notes.push(
+      `Ships in Danish waters are held for ${days}${where}. On the ${plural(Math.min(SS.examineDays, sh.days.length), 'newest day', 'newest days')}, ${plural(sh.examined, 'stop')} of ${SP.minSeconds / 3600} hours or more by merchant ships known by IMO number ended: ${n(sh.port)} in or by a port, ${n(sh.usual)} where ships stopped on the days before, ${n(sh.working)} saying they were working, ${n(sh.unknown)} not judged for want of the ${SP.daysBefore} days before, and ${n(sh.examined - sh.port - sh.usual - sh.working - sh.unknown)} elsewhere.`,
     );
   }
   if (!data.seismicSpan) notes.push('No seismic catalogue from EMSC is held, so fires are judged without seismic events.');

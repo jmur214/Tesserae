@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "sourceId": "ais-denmark",
+  "endpoint": "day",
+  "url": "https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/aisdk-2026-12-13.zip",
+  "capturedAt": "2026-12-18T02:56:50.355Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/json",
+  "lastModified": null,
+  "route": "direct",
+  "file": "day.json@20261218T025650Z.gz",
+  "storedEncoding": "gzip",
+  "sha256": "bff5b4569a474794805ee0a3e6749ae5bb6aba2114acb12fda1f1136c30a4007",
+  "bytes": 1058852,
+  "truncation": null,
+  "dataTime": "2026-12-13T00:00:00.000Z",
+  "pastDay": "2026-12-13",
+  "notes": "Computed by Tesserae (ship rule 1) from aisdk-2026-12-13.zip: 578 MB, 16,022,426 reports, 1,115 ships kept by IMO number, 2,655 stops."
+}

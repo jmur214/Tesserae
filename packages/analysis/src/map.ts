@@ -17,6 +17,7 @@ import { gnss } from './map-gnss';
 import { gnssLive } from './map-gnss-live';
 import { hotspots } from './map-hotspots';
 import { militaryDay, militaryLive } from './map-military';
+import { shipStops, shipsNow } from './map-ships';
 import { RFI_MIN_HEARD, RFI_MIN_PASSES, RFI_WINDOW_DAYS, rfi } from './map-rfi';
 import { spoofing } from './map-spoof';
 import { violence } from './map-violence';
@@ -232,6 +233,38 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     ],
   },
   {
+    id: 'ships',
+    title: 'Ships now, Finnish waters',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'triangle',
+    defaultOn: false,
+    mark: 'A cargo ship, tanker, passenger ship or state ship Finland’s coastal stations heard in the last hour, known by the IMO number it broadcasts. Larger: named on a sanctions list held.',
+    scale: 'Larger: on a sanctions list held, joined by IMO number.',
+    method: [
+      'Fintraffic’s open AIS service (Digitraffic) gives the latest position of every ship Finland’s coastal stations heard in the last day, and what each ship broadcasts about itself: name, IMO number, type, destination. Both lists are read every 10 minutes while collecting and joined by the ship’s radio identity (MMSI).',
+      'Only merchant and state ships with a valid IMO number are kept by that number. Fishing vessels, pleasure craft, sailing vessels and ships with no valid number are counted, never named: they are often owned by private people.',
+      'A ship is marked as on a sanctions list only when a held list states the IMO number it broadcasts. Names never join. A ship can broadcast a false number, and is then not matched.',
+      'The stations hear the Gulf of Finland, the Archipelago Sea, the Gulf of Bothnia and the northern Baltic; a faint tint marks the cells where ships were heard in the last hour, and blank is no coverage. Not raised in the brief.',
+    ],
+  },
+  {
+    id: 'ship-stops',
+    title: 'Ships stopped, Danish waters',
+    domain: 'geo',
+    kind: 'points',
+    glyph: 'diamond',
+    defaultOn: false,
+    mark: 'A merchant or state ship known by IMO number that stayed under 1 knot for 2 hours or more outside a port, over the newest UTC day of the Danish archive held.',
+    scale: 'Larger: where ships seldom stop, as the rule “Ship stopped at sea” judges it; larger again: named on a sanctions list held.',
+    method: [
+      'Tesserae reads one UTC day of the Danish Maritime Authority’s AIS archive whole (500 to 650 MB zipped, 14 to 21 million reports from Denmark’s shore stations) and keeps where ships were heard, the merchant and state ships by IMO number with a position each hour, every stop of half an hour or more, and the places ships reported being moored.',
+      'A stop is a run of positions under 1 knot with no gap over 30 minutes; one that runs across midnight UTC is joined into one. Stops within about 2 km of a place where some ship reported being moored, on that day or the 7 before, are ports and are not drawn.',
+      'Each stop says how the rule judged it: where ships seldom stop (no other ship stopped within 3 km on the 7 days before, nor this one on an earlier visit), a usual place to stop, or not examined, with why. Fishing vessels, pleasure craft, sailing vessels and small craft are never named.',
+      'Denmark publishes each day three days later. A faint tint marks the cells where ships were heard that day; blank is no coverage. Not raised in the brief.',
+    ],
+  },
+  {
     id: 'rfi',
     title: 'Radar interference, from Sentinel-1',
     domain: 'geo',
@@ -366,7 +399,7 @@ export const MAP_LAYER_IDS = LAYERS.map((l) => l.id);
 
 export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
   const ids: Record<ApiMapLayerId, string[]> = {
-    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'firms', 'emsc', 'ucdp-candidate'],
+    findings: ['nga-warnings', 'adsb-history', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'firms', 'emsc', 'ucdp-candidate', 'sentinel1-rfi', 'ais-denmark'],
     quakes: ['usgs-earthquakes'],
     hazards: ['gdacs'],
     'hazards-year': ['gdacs'],
@@ -377,6 +410,8 @@ export function mapLayers(r: IntelReader): ApiMapLayerInfo[] {
     'gnss-live': ['adsb-live'],
     military: ['adsb-history'],
     'military-live': ['adsb-mil'],
+    ships: ['ais-finland', 'ofac-sdn', 'uk-sanctions', 'eu-sanctions', 'un-sanctions'],
+    'ship-stops': ['ais-denmark', 'ofac-sdn', 'uk-sanctions', 'eu-sanctions', 'un-sanctions'],
     spoofing: ['adsb-history'],
     rfi: ['sentinel1-rfi'],
     clouds: ['goes-west-ir', 'goes-east-ir', 'meteosat-0-ir', 'meteosat-iodc-ir', 'himawari-ir'],
@@ -451,6 +486,8 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   spoofing: (ctx) => spoofing(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   military: (ctx) => militaryDay(ctx.r, (iso2) => ctx.countryName(iso2), (lat, lon) => ctx.countryAt(lat, lon)),
   'military-live': (ctx) => militaryLive(ctx.r, (iso2) => ctx.countryName(iso2), (lat, lon) => ctx.countryAt(lat, lon)),
+  ships: (ctx) => shipsNow(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
+  'ship-stops': (ctx) => shipStops(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   airspace: (ctx) => airspace(ctx.r),
   quakes(ctx) {
     const s = ctx.r.source('usgs-earthquakes');

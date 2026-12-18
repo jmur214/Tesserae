@@ -32,7 +32,7 @@ export const fusionRule: Rule = {
     ...FUSION_RULES.map((r) => `${r.title} (version ${r.version}): ${r.anchor} ${r.says}`),
     'The Fusion page lists each rule with its distances, windows and base rates, what every item examined made or why it made nothing, and the replays of past events and controls that test the rules.',
   ],
-  sources: ['nga-warnings', 'adsb-history', 'adsb-live', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'cloudflare-radar', 'firms', 'emsc', 'ucdp-candidate', 'sentinel1-rfi'],
+  sources: ['nga-warnings', 'adsb-history', 'adsb-live', 'usgs-earthquakes', 'gdelt-events', 'gdacs', 'ioda', 'cloudflare-radar', 'firms', 'emsc', 'ucdp-candidate', 'sentinel1-rfi', 'ais-denmark', 'ofac-sdn', 'uk-sanctions', 'eu-sanctions', 'un-sanctions'],
   run(ctx) {
     return findings(ctx).findings.map(
       (f): ApiAttention =>

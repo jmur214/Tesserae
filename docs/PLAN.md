@@ -2355,6 +2355,168 @@ the two fire replays, now inside Meteosat's view.
   need a host allowed first (ships, radiation, social, propagation,
   financial). Your order.
 
+**Ships: design (2026-12-18)**
+
+You left the next step to me (18 December). The live cloud check waits: a
+live fire finding needs at least 30 of 60 days of collected hotspots
+first. Ships started instead. `meri.digitraffic.fi` was allowed on
+18 December; the Danish archive was reachable already, through
+`s3.eu-central-1.amazonaws.com`.
+
+- **Two sources.**
+  - **Finland, now.** Fintraffic's Digitraffic (CC BY 4.0, no key): the
+    latest position of every ship heard in the last day (894 at 01:50 UTC
+    on 18 December) and what each broadcasts about itself (837). Two
+    requests of about 40 KB compressed, every 10 minutes. Heard from
+    57.7° to 65.8° N and 17.1° to 32.5° E. Its history query gives only the
+    newest position, not a track, so it serves "now" only.
+  - **Denmark, by day.** The Danish Maritime Authority's archive: one zip
+    per UTC day, 500 to 650 MB (about 3 GB of text, 14 to 21 million reports),
+    published three days later at about 00:17 UTC. It is read as it
+    arrives and never stored; the reduction is kept with the file's size
+    and SHA-256. 15 December 2026: 17.8 million reports read in 49 s;
+    2,402 class A and 683 class B ships; 1,245 kept by IMO number; 3,195
+    stops of half an hour or more. Coverage 53° to 59° N, 3° to 16° E.
+- **Who is kept by identity.** Only class A ships with a valid IMO number
+  (its check digit holds), and not fishing vessels, pleasure craft or
+  sailing vessels, which are often privately owned. The Danish terms
+  forbid combining the data to identify people. The rest are counted per
+  cell; their stops are kept with no identity and their place to 0.01°.
+  Class B transponders (small craft) are never kept by identity.
+- **What joins a ship to a list.** The IMO number it broadcasts, against
+  the IMO numbers the sanctions lists state. Names never join. At 01:50 UTC
+  on 18 December, 34 of the 621 ships Finland heard with a valid IMO number
+  were named on a held list: nearly all tankers to or from Ust-Luga,
+  Primorsk and St Petersburg. A ship can broadcast a false number. Tavian
+  (January 2026) broadcast 1095337, which passes the check digit but
+  belongs to no ship; its real number, 9147447, has been on OFAC's list
+  since 2021. Such a ship is not joined, and the app says so.
+- **No "going dark".** On 13 to 15 December there were 193 silences of
+  three hours or more at sea, with at least five other ships heard nearby.
+  Nearly all were ships leaving coverage and coming back. With shore
+  stations only, switching off cannot be told from leaving range, so no
+  rule claims it.
+
+**The rule "Ship stopped at sea", version 1.**
+
+- **Anchor (signals):** a cargo ship, tanker or passenger ship kept by IMO
+  number, under 1 knot for at least 2 hours (gaps of up to 30 minutes; a
+  stop across midnight is one stop). Not where any ship reported being
+  moored within about 2 km (0.02° cells and their neighbours) that day or
+  on the 7 days before. Not saying "restricted in its ability to
+  manoeuvre" (working: dredging, laying cable). And no class A ship
+  stopped for half an hour or more within 3 km on any of the 7 days
+  before. Each of those 7 days must be held, or it is not judged.
+- **Support (financial):** a held sanctions list names its IMO number. A
+  listing dated before the stop ends counts. OFAC gives no listing date:
+  its listing counts only when the list held is from no more than 7 days
+  after the stop. Otherwise it is shown, not counted: the ship may have
+  been listed after.
+- **News is not a support.** The store keeps only news-coded material
+  conflict, and incidents at sea are coded otherwise: the 8 rows GDELT
+  placed at Arkona for Eventin were coded as cooperation and statements.
+- **Says:** consistent with a ship on a sanctions list stopping at sea where
+  ships seldom stop. Not why: ships anchor to wait for orders, a berth or
+  the weather, and they break down.
+- **How often it starts**, on real days. 8 to 15 December 2026: 4, 4, 0, 4,
+  5, 5, 4, 5 a day. Two were listed: MAIA-1 (OFAC), 7.3 hours at anchor in
+  the Kattegat on 9 December, and ANATOLY KOLODKIN (UK, 25 November 2024;
+  and OFAC), 2.2 hours in the North Sea on 15 December. 22 to 25 September
+  2025: 4, 3, 5, 3. 10 to 12 January 2026: 15, 9, 3 (winter storms: ships
+  shelter). None listed in those.
+- **Checked on documented cases:**
+  - **Eventin** (IMO 9308065), 9 to 10 January 2025. At 21:45 UTC it
+    switched to "not under command" north of Rügen and drifted. Stopped
+    22:08 to 23:53, then 00:02 to 04:38, so the anchor starts on
+    10 January. The UK listed it on 21 July 2025, after; OFAC's listing has
+    no date. So no finding, by design: the lists held now cannot show it
+    was listed then.
+  - **Yi Peng 3** (IMO 9224984), 18 to 19 November 2024, the Baltic cable
+    cuts. Stopped 1.1 hours east of Bornholm on 18 November (under 2
+    hours), then anchored 4.4 hours in the Kattegat on 19 November: the
+    anchor starts. On no held list, and no news placed within 60 km. No
+    finding.
+  - **Boracay** (IMO 9332810), 22 to 25 September 2025: passed through at
+    9 to 11 knots with no stop, so nothing starts. It is on the EU's
+    vessel list only (Annex XLII of Regulation 833/2014, as Kiwala), which
+    is not held: its site is not yet allowed.
+  - **Tavian**, 10 to 12 January 2026: turned back south of the Great Belt
+    at 8 knots. No stop, and a false IMO number.
+- **What it cannot see:** ships out of range (east of Bornholm, the open
+  North Sea), a ship that switches off, a false number, and stops under
+  two hours. A stop at a usual anchorage is never unusual, even for a
+  listed ship: transfers between ships off Skagen are not found.
+- **Map:** "Ships now" (Finland: every ship kept, those on a held list
+  larger and named; and the cells where ships were heard in the last
+  hour). "Ships stopped, by day" (Denmark: stops of two hours or more
+  outside ports by ships kept, judged as the rule judges them).
+- **Not yet:** the EU's vessel list (needs `eur-lex.europa.eu`); Norway's
+  live AIS (needs an account).
+
+**Built, part 9 (2026-12-18): ships.** As designed above, with two changes
+found on the bundled days.
+
+- **Two sources.** `ais-finland`, "Ships now, Finnish waters": both lists
+  every 10 minutes, joined by MMSI. Its sample is the list of 02:52 UTC on
+  18 December, cut to the 605 of 904 ships it names, each row unchanged
+  (57 KB). `ais-denmark`, "Ships in Danish waters, by day": the newest day
+  once a day, read as it arrives and reduced; 15 days kept. Its sample is
+  9 days, 7 to 15 December 2026, about 300 KB each (2.6 MB).
+- **Reading 600 MB without keeping it.** A small zip reader (deflated
+  entries only) fed by the download, a line splitter, and CSV fields with
+  quotes. A day takes about a minute. The zip's size and SHA-256 are kept
+  with the reduction, so anyone can check it against the archive.
+- **What a day keeps.** Cells of about 40 km where ships were heard; the
+  places ships reported being moored (0.02° cells); every stop of half an
+  hour or more (named ships to 5 decimals, about 1 m; others with no
+  identity, to 0.01°); and each named ship with its first position in each
+  hour and its last. Everything else is counted.
+- **Two changes from the design.**
+  1. A ship's own earlier stops now make a place usual, as the design said
+     ("no class A ship stopped"). The first build left them out, and 14 of
+     the 22 stops it judged unusual on 14 and 15 December were small Danish
+     ferries resting overnight at their own berths. Now 8.
+  2. Except its own stop that ended under 6 hours before: Eventin's drift
+     was split into two stops 9 minutes apart. Had the halves lain within
+     3 km, the first would have hidden the second.
+- **The rule on the sample.** On 14 and 15 December, 812 stops of two hours
+  or more by named ships: 729 by a port, 51 where ships had stopped on the
+  days before, 3 by ships saying they were working, 21 not judged (they
+  began before 14 December, so their week before is not all held), and 8
+  where ships seldom stop (the design's script counted 9). One finding:
+  ANATOLY KOLODKIN (IMO 9610808), a tanker, 2.2 hours under 1 knot from
+  05:10 UTC on 15 December at 56.14° N, 6.39° E in the North Sea, with no
+  stop within 50 km on the week before. Supports: the UK's list (25 November
+  2024) and OFAC's (no date; the list held is from a day after). The other
+  7 are on no list held.
+- **Controls.** Eventin: 4.8 hours from 00:02 UTC on 10 January 2025; on
+  both lists, but the UK's is dated July 2025 and OFAC's has no date, so
+  neither counts: no finding. Yi Peng 3: from 19:33 UTC on 19 November 2024,
+  still stopped at the end of the days held (28.4 hours); on no list held:
+  no finding. Each replay keeps its 9 days within 60 km (440 and 408 KB).
+- **Map.** Both layers off at first. "Ships now": 480 ships heard in the
+  last hour of the sample list, 18 listed (10 tankers; 13 broadcast a
+  Russian port as destination). "Ships stopped": on 15 December, 95 stops
+  outside ports, 4 where ships seldom stop, 1 by a listed ship. Each mark
+  opens to the ship's IMO number, which investigates it.
+- **Investigate.** An IMO number's page now says where Tesserae heard the
+  ship: Finland's list, and the Danish days with its stops.
+- **Fixed on the way.** A speed of 102.2 knots ("102.2 or more") is read as
+  no value, like 102.3: a tanker at anchor sent it. The stored rule said a
+  track kept a position every 600 s; it was always hourly. The figure is
+  corrected in the sample and replay files (their hashes recomputed), and
+  the reducer now takes it from the rule.
+- **Cost.** The first findings run on the bundled samples takes about a
+  second more (5.4 s alone): the sanctions lists are read once a stop
+  starts the rule.
+- **Tested** on the real samples and replays: the zip reader in any split,
+  the reducer, privacy (no unnamed ship placed finer than 0.01°), the rule
+  thresholds one at a time, joining across midnight, the sanctions timing,
+  the sample finding, both controls, the map layers, and in the browser.
+- **Not yet:** the EU's vessel list (`eur-lex.europa.eu` not allowed);
+  Norway's live AIS (needs an account); and cloud at a live finding's place
+  (part 8, deferred).
+
 ### M9 · What's mine, analyst summary, public demo
 
 **Build**

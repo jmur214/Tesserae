@@ -25,6 +25,8 @@ import { ucdpCandidate } from './ucdp';
 import { adsbHistory } from './adsb-history';
 import { adsbLive } from './adsb-live';
 import { adsbMil } from './adsb-mil';
+import { aisDenmark } from './ais-denmark';
+import { aisFinland } from './ais-finland';
 import { nvd } from './nvd';
 import { osv } from './osv';
 import { satnogsDb, satnogsNetwork } from './satnogs';
@@ -87,6 +89,8 @@ export const SOURCES: DefinedSource[] = [
   adsbLive,
   sentinel1Rfi,
   adsbMil,
+  aisFinland,
+  aisDenmark,
   goesEastIr,
   goesWestIr,
   meteosatIr,
@@ -117,6 +121,8 @@ export {
   adsbHistory,
   adsbLive,
   adsbMil,
+  aisFinland,
+  aisDenmark,
   ucdpCandidate,
   ngaWarnings,
   faaTfr,
@@ -220,6 +226,12 @@ export { DayReducer, INTERFERENCE_RULE, MILITARY_RULE, checkMilitary, militaryNe
 export { ICAO_BLOCKS, ICAO_BLOCKS_SOURCE, stateOfAddress } from './icao-blocks';
 export type { MilNow, MilSnapshot } from './adsb-mil';
 export { MIL_EVERY_SECONDS, MIL_POSITION_FRESH_SECONDS, readMilList } from './adsb-mil';
+export type { ShipNow, ShipsNow } from './ais-finland';
+export { FINLAND_COVERAGE_SECONDS, FINLAND_EVERY_SECONDS, FINLAND_FRESH_SECONDS, finlandSubset, readShipsNow } from './ais-finland';
+export type { DayShip, ShipDay, ShipStop } from './ais-denmark';
+export { DK_BUCKET, ShipDayReducer, checkShipDay, dayKey, newestListedDay, shipDayNear } from './ais-denmark';
+export type { ShipGroup } from './ships';
+export { NAV_STATUS, NOT_KEPT_GROUPS, SHIP_GROUP_LABEL, SHIP_RULE, TRADE_GROUPS, groupOfCode, groupOfWords, keptByIdentity, knots, navOfWords, placed } from './ships';
 export type { AreaRun, LiveAircraft, LiveSnapshot, SampledRun } from './adsb-live';
 export { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, pointUrl, reduceRun, requestsPerDay } from './adsb-live';
 export { OFAC_COUNTRY, UK_COUNTRY } from './sanction-countries';

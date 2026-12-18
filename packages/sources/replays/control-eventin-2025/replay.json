@@ -1,0 +1,26 @@
+{
+ "id": "control-eventin-2025",
+ "title": "Eventin adrift north of Rügen",
+ "summary": "The tanker Eventin, carrying about 99,000 tonnes of oil from Ust-Luga to Port Said, lost all power overnight on 9 to 10 January 2025 and drifted north of Rügen until tugs held it. Germany linked it to Russia’s shadow fleet. The stop is one the rule should start from. The UK listed the ship only on 21 July 2025, and OFAC’s listing has no date, so the lists held cannot show it was listed then: no finding.",
+ "reference": {
+  "label": "BBC News: Germany says Russian 'shadow' oil tanker stuck in Baltic Sea",
+  "url": "https://www.bbc.co.uk/news/articles/czdlp67rvd1o"
+ },
+ "time": "2025-01-09T21:45:00.000Z",
+ "place": "Baltic Sea north of Rügen, Germany",
+ "control": true,
+ "expected": null,
+ "rule": "ship-stop",
+ "inputs": [],
+ "ships": {
+  "file": "dk-near.json.gz",
+  "index": "dk-files.json",
+  "from": "2025-01-02",
+  "to": "2025-01-10",
+  "lat": 54.87,
+  "lon": 13.18,
+  "km": 60
+ },
+ "sanctions": true,
+ "news": null
+}

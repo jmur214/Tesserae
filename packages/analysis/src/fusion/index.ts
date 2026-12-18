@@ -6,3 +6,4 @@ export * from './findings';
 export * from './hotspots';
 export * from './radar';
 export * from './military';
+export * from './ships';

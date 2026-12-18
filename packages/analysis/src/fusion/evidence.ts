@@ -5,14 +5,16 @@
  * where a rule asks, not loaded whole.
  */
 import type { ApiBasis, EvidenceKind } from '@tesserae/core';
-import { EXPLOSION_TYPES, type HotspotDay, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
+import { EXPLOSION_TYPES, SHIP_GROUP_LABEL, type HotspotDay, type InterferenceDay, type RfiDay, type SampledRun, type TextShape } from '@tesserae/sources';
 import { cellToLatLng } from 'h3-js';
 import { gnssShare } from '../map-gnss';
 import { basisOf, type IntelReader, type StoredEvent } from '../reader';
+import { buildSanctionsIndex, type SanctionsIndex } from '../sanctions';
 import { destination as destinationOf, km, type Place } from './geo';
 import { clustersOf, HotspotHistory, type Cluster } from './hotspots';
 import { MilitaryHistory, type GatheringRule, type MilitaryDayRecord, type MilitaryGroup } from './military';
 import { RadarHistory, type RadarGroup } from './radar';
+import { SHIP_STOP, ShipHistory, type ShipDayRecord, type StopAnchor } from './ships';
 
 interface Base {
   /** Stable: the stored event's ID, or one made for a measurement. */
@@ -67,6 +69,11 @@ export interface MilitaryItem extends Base {
   group: MilitaryGroup;
 }
 
+export interface ShipStopItem extends Base {
+  type: 'ship-stop';
+  stop: StopAnchor;
+}
+
 export interface WarningItem extends Base {
   type: 'gnss-warning';
   warningId: string;
@@ -115,7 +122,7 @@ export interface NewsItem {
   url: string | null;
 }
 
-export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem;
+export type Evidence = SeismicItem | WarningItem | CellItem | SpoofItem | OutageItem | AlertItem | HotspotItem | ConflictItem | RadarItem | MilitaryItem | ShipStopItem;
 
 export interface Span {
   from: string;
@@ -140,6 +147,10 @@ export interface FusionData {
   radar?: { days: string[]; fresh: number; recurring: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
   /** Military-flagged aircraft held: their days, and what the cell-blocks with enough of them on the days examined were judged. */
   military?: { days: string[]; judged: number; usual: number; coverage: number; unknown: number; region: { lat: number; lon: number; km: number } | null; most: { day: string; block: number; cell: string; count: number; place: { lat: number; lon: number } } | null } | null;
+  /** Ships in Danish waters held: their days, and how the long stops on the days examined were judged. */
+  ships?: { days: string[]; examined: number; port: number; usual: number; working: number; unknown: number; region: { lat: number; lon: number; km: number } | null } | null;
+  /** The sanctions lists held, by IMO number: read only when a ship's stop is examined. */
+  sanctions?: SanctionsIndex | null;
   /** The span EMSC's catalogue covers, for a seismic base rate. */
   seismicSpan?: Span | null;
   /** The span UCDP's researched conflict covers. */
@@ -589,6 +600,25 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     }
   }
 
+  // Ships in Danish waters: long stops by merchant ships where ships seldom stop start the ship-stop rule.
+  let ships = null as FusionData['ships'];
+  let sanctions = null as SanctionsIndex | null;
+  const shipDays = (r.days?.('ais-denmark', 'day') ?? []) as ShipDayRecord[];
+  if (shipDays.length) {
+    const h = new ShipHistory('ais-denmark', shipDays);
+    if (h.days.length) {
+      base('ais-denmark');
+      const got = h.stops();
+      const kind = r.source('ais-denmark')?.evidenceKind ?? 'signals';
+      for (const a of got.anchors) items.push(shipStopItem(a, kind));
+      ships = { days: h.days, examined: got.examined, port: got.port, usual: got.usual, working: got.working, unknown: got.unknown, region: h.region };
+      if (got.anchors.length) {
+        sanctions = buildSanctionsIndex(r);
+        for (const l of sanctions.lists) base(l.sourceId);
+      }
+    }
+  }
+
   const news = newsFrom(r);
   if (news.newsSpan) base('gdelt-events');
 
@@ -600,6 +630,8 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     hotspots,
     radar,
     military,
+    ships,
+    sanctions,
     seismicSpan,
     conflictSpan,
     measuredDays,
@@ -607,6 +639,27 @@ export function fusionData(r: IntelReader, geo: GeoLookup): FusionData {
     countriesNear: countriesNearBy(geo),
     countryName: geo.countryName,
     bases,
+  };
+}
+
+const hm = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
+
+/** A long stop as evidence: what the ship broadcast, where, and for how long. */
+export function shipStopItem(a: StopAnchor, kind: EvidenceKind = 'signals'): ShipStopItem {
+  const h = (a.to - a.from) / 3600;
+  const name = a.ship.name ?? `IMO ${a.imo}`;
+  return {
+    type: 'ship-stop',
+    id: `ship-stop:${a.imo}:${a.from}`,
+    subjectId: null,
+    sourceId: 'ais-denmark',
+    kind,
+    time: new Date(a.from * 1000).toISOString(),
+    endTime: new Date(a.to * 1000).toISOString(),
+    place: { lat: a.lat, lon: a.lon },
+    label: `${name} (IMO ${a.imo}, ${SHIP_GROUP_LABEL[a.group].toLowerCase()}) under 1 knot for ${h.toFixed(1)} hours from ${hm(a.from)} UTC${a.open ? ', to the end of the newest day held' : ''}, where no ship had stopped within ${SHIP_STOP.usualKm} km on the ${a.daysBefore.length} days before`,
+    url: null,
+    stop: a,
   };
 }
 

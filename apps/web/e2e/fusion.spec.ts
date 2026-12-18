@@ -12,16 +12,20 @@ const shot = screenshotter('m6');
 const shot8 = screenshotter('m8');
 
 test.describe('fusion', () => {
-  test('leads with the finding, opens its pieces, and shows the replays that test the rules', async ({ page, baseURL }, info) => {
+  test('leads with the findings, opens their pieces, and shows the replays that test the rules', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/fusion');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 corroborated finding');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 corroborated findings');
 
     const findings = page.getByRole('region', { name: 'Findings' });
-    await expect(findings).toContainText('From 20,216 items examined by 6 rules');
+    await expect(findings).toContainText('From 20,224 items examined by 7 rules');
     await expect(findings).toContainText('Corroborated (2 kinds)');
     await expect(findings).toContainText('81% of 21 aircraft reported position accuracy dropping from good to poor');
     await expect(findings).toContainText('consistent with');
+    // A tanker on two sanctions lists, stopped in the North Sea where no ship stopped on the week before.
+    const ship = findings.getByRole('article').filter({ has: page.getByRole('heading', { name: /Ship stopped at sea/ }) });
+    await expect(ship).toContainText('ANATOLY KOLODKIN (IMO 9610808, tanker) under 1 knot for 2.2 hours from 05:10 UTC');
+    await expect(ship).toContainText('Listed 25 Nov 2024, as the list dates it');
     await shot(page, 'fusion', info.project.name);
 
     const examined = page.getByRole('region', { name: 'What was examined' });
@@ -35,7 +39,7 @@ test.describe('fusion', () => {
     await expect(examined).toContainText('A news surge cannot be judged: fewer than 7 days of news-coded events are held before it.');
 
     const replays = page.getByRole('region', { name: 'Replays and controls' });
-    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(9);
+    await expect(replays.getByText('As expected', { exact: true })).toHaveCount(11);
     await expect(replays.getByText('Not as expected', { exact: true })).toHaveCount(1);
     await expect(replays).toContainText('Beirut port explosion');
     await replays.getByRole('heading', { name: 'Beirut port explosion' }).scrollIntoViewIfNeeded();
@@ -75,7 +79,25 @@ test.describe('fusion', () => {
     await expect(delrio).toContainText('As expected');
     await expect(delrio).toContainText('No news surge: news-coded conflict near it stayed at its usual level.');
 
-    await findings.getByRole('button', { name: 'Open the finding' }).click();
+    // Ships: Eventin adrift starts the rule, but was listed only later; Yi Peng 3 at anchor is on no list.
+    const eventin = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Eventin adrift/ }) });
+    await expect(eventin).toContainText('As expected');
+    await expect(eventin).toContainText('Listed, but not shown to be listed before the stop.');
+    const yipeng = replays.getByRole('article').filter({ has: page.getByRole('heading', { name: /Yi Peng 3/ }) });
+    await expect(yipeng).toContainText('As expected');
+    await expect(yipeng).toContainText('On no sanctions list held.');
+    await yipeng.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await shot8(page, 'fusion-ship-replays', info.project.name);
+
+    await ship.getByRole('button', { name: 'Open the finding' }).click();
+    const stopped = page.getByRole('dialog');
+    await expect(stopped).toContainText('no other ship stopped for half an hour or more within 3 km, nor this one on an earlier visit');
+    await expect(stopped).toContainText('A ship can broadcast another ship’s number');
+    await shot8(page, 'fusion-ship-finding', info.project.name);
+    await page.keyboard.press('Escape');
+
+    const gnss = findings.getByRole('article').filter({ has: page.getByRole('heading', { name: /GNSS interference/ }) });
+    await gnss.getByRole('button', { name: 'Open the finding' }).click();
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: 'How the pieces were linked' })).toBeVisible();
     await expect(panel).toContainText('Started from · Published reporting');
@@ -84,7 +106,7 @@ test.describe('fusion', () => {
     await shot(page, 'fusion-finding', info.project.name);
 
     await page.goto('/map');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 thing on the map is raised in the brief');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 things on the map are raised in the brief');
 
     expect(w.external).toEqual([]);
     expect(w.problems).toEqual([]);

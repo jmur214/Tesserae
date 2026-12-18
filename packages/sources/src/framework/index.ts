@@ -7,3 +7,4 @@ export * from './capture';
 export * from './checks';
 export * from './normalise';
 export * from './tar';
+export * from './zipstream';

@@ -256,7 +256,8 @@ function unPivots(idx: SanctionsIndex, ref: string, self: SanctionRecord | null)
   return [group('un', `UN reference ${canon}`, 'stated', note, edges)];
 }
 
-export function vesselDossier(idx: SanctionsIndex, value: string): Part | null {
+/** `heard`: where the ship data held heard it, in sentences. */
+export function vesselDossier(idx: SanctionsIndex, value: string, heard: string[] = []): Part | null {
   const m = /^imo:(\d{7})$/.exec(value);
   if (!m) return null;
   const n = m[1]!;
@@ -266,7 +267,7 @@ export function vesselDossier(idx: SanctionsIndex, value: string): Part | null {
       verdict: `No stored sanctions list names IMO ${n}.`,
       verdictLevel: 'unlisted',
       pivots: [],
-      notes: [`Being absent from the lists held is not clearance: Tesserae holds ${idx.lists.length === 1 ? 'one list' : `${idx.lists.length} lists`}, not every authority’s.`, ...(idx.lists.some((l) => l.subset) ? [SAMPLE_NOTE] : [])],
+      notes: [`Being absent from the lists held is not clearance: Tesserae holds ${idx.lists.length === 1 ? 'one list' : `${idx.lists.length} lists`}, not every authority’s.`, ...(idx.lists.some((l) => l.subset) ? [SAMPLE_NOTE] : []), ...heard],
     };
   }
   const names = [...new Set(recs.map(shipName))];
@@ -285,7 +286,7 @@ export function vesselDossier(idx: SanctionsIndex, value: string): Part | null {
     ],
     notes: [
       ...(names.length > 1 ? [`The lists name it ${list(names.map((x) => `“${x}”`))}. Ships are renamed and reflagged, which is why the number is what joins them.`] : []),
-      'Tesserae holds no ship positions yet, so it cannot say where the ship is.',
+      ...(heard.length ? heard : ['Tesserae holds no ship positions, so it cannot say where the ship is.']),
     ],
   };
 }

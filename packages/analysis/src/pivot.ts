@@ -28,6 +28,7 @@ import type { IntelReader } from './reader';
 import { BREACH_LABEL, CLAIM_LABEL, RANSOM_GROUP_LABEL, successorOf, techniqueLabel, THREAT_TYPE_LABEL, type ThreatIndex } from './threat';
 import { date as day, list } from './text';
 import { TIER_LABEL } from './vulns';
+import { shipHeard } from './map-ships';
 import { listingDossier, listingNode, shipName, vesselDossier, vesselNode, walletDossier, walletNode, websiteGroup, type SanctionsIndex } from './sanctions';
 
 export interface PivotContext {
@@ -379,7 +380,7 @@ export function dossier(ctx: PivotContext, input: DossierInput): Omit<ApiDossier
     case 'listing':
       return { ...base, ...listingDossier(ctx.sanctions, id) };
     case 'vessel':
-      return { ...base, ...(vesselDossier(ctx.sanctions, p.value) ?? { verdict: 'Tesserae holds no ship data keyed by MMSI yet: ships are joined by IMO number.', verdictLevel: 'unlisted' as const, pivots: [] }) };
+      return { ...base, ...(vesselDossier(ctx.sanctions, p.value, /^imo:\d{7}$/.test(p.value) ? shipHeard(ctx.r, p.value.slice(4)) : []) ?? { verdict: 'Tesserae holds no ship data keyed by MMSI yet: ships are joined by IMO number.', verdictLevel: 'unlisted' as const, pivots: [] }) };
     case 'wallet':
       return { ...base, ...walletDossier(ctx.sanctions, p.value) };
     case 'hash':

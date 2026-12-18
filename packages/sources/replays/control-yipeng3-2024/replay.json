@@ -1,0 +1,26 @@
+{
+ "id": "control-yipeng3-2024",
+ "title": "Yi Peng 3 anchors in the Kattegat",
+ "summary": "The bulk carrier Yi Peng 3 sailed from Ust-Luga as two Baltic data cables were cut on 17 and 18 November 2024, and was suspected of dragging its anchor across them. On 19 November it anchored in the Kattegat, where it stayed for weeks. The anchoring is a stop the rule should start from. The ship is on no sanctions list held, and nothing of another kind is near it: no finding. Its slowing east of Bornholm on 18 November lasted about an hour, under the two the rule asks for.",
+ "reference": {
+  "label": "Wikipedia: 2024 Baltic Sea submarine cable disruptions",
+  "url": "https://en.wikipedia.org/wiki/2024_Baltic_Sea_submarine_cable_disruptions"
+ },
+ "time": "2024-11-19T19:39:00.000Z",
+ "place": "Kattegat, Denmark",
+ "control": true,
+ "expected": null,
+ "rule": "ship-stop",
+ "inputs": [],
+ "ships": {
+  "file": "dk-near.json.gz",
+  "index": "dk-files.json",
+  "from": "2024-11-12",
+  "to": "2024-11-20",
+  "lat": 56.41,
+  "lon": 11.65,
+  "km": 60
+ },
+ "sanctions": true,
+ "news": null
+}

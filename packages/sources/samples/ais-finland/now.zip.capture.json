@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "sourceId": "ais-finland",
+  "endpoint": "now",
+  "url": "https://meri.digitraffic.fi/api/ais/v1/",
+  "capturedAt": "2026-12-18T02:52:29.900Z",
+  "serverDate": null,
+  "httpStatus": 200,
+  "contentType": "application/zip",
+  "lastModified": null,
+  "route": "direct",
+  "file": "now.zip",
+  "storedEncoding": "identity",
+  "sha256": "f857296eb569ab007be867a957d6ec14130cb7881b503d93e6dba6f9717ba830",
+  "bytes": 58459,
+  "truncation": {
+    "kept": "605 of 904 positions and 605 of 843 ship details, each row unchanged: the ships kept by a valid IMO number. Fishing vessels, pleasure craft, sailing vessels and ships with no valid IMO number are left out, as the app never keeps them.",
+    "original": "904 positions (376,977 bytes) and 843 ship details (275,294 bytes)"
+  },
+  "dataTime": "2026-12-18T02:51:51.000Z",
+  "notes": "The position list and the ship details list as received, put in a zip container by Tesserae."
+}

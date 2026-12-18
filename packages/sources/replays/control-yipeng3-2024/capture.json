@@ -1,0 +1,19 @@
+{
+ "capturedAt": "2026-12-18T03:14:04.088Z",
+ "files": [
+  {
+   "file": "dk-near.json.gz",
+   "url": "https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/",
+   "bytes": 398265,
+   "sha256": "b37865a19b47f8b4a864b3e2fdab57be32606026b61215f2c674c830708d47d7",
+   "obtainedAt": "2026-12-18T03:14:04.088Z"
+  },
+  {
+   "file": "dk-files.json",
+   "url": "https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/",
+   "bytes": 2665,
+   "sha256": "1890cc4005019cc9559a47f15f57e10d94108ccce5061c7f7bc3f1bc8bcf4e01",
+   "obtainedAt": "2026-12-18T03:14:04.088Z"
+  }
+ ]
+}

@@ -16,7 +16,7 @@ test.describe('map', () => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');
     const lead = page.getByRole('heading', { level: 1 });
-    await expect(lead).toHaveText('1 thing on the map is raised in the brief');
+    await expect(lead).toHaveText('2 things on the map are raised in the brief');
     // The finding off Fujairah: two kinds of evidence, raised on the brief, so coloured and listed here.
     await expect(page.getByRole('button', { name: 'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured', exact: true })).toBeVisible();
     // The two-second check: the headline and the map are on the first screen.
@@ -34,12 +34,12 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
-    // 1 finding, 121 earthquakes, 4 disaster alerts, 90 places of coded conflict and 11 spoofing places, 36 launch and re-entry hazard areas, and 1,082 interference cells.
+    // 2 findings, 121 earthquakes, 4 disaster alerts, 90 places of coded conflict and 11 spoofing places, 36 launch and re-entry hazard areas, and 1,082 interference cells.
     await expect(layers.getByLabel('Launch and re-entry hazard areas')).toBeChecked();
     await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
-    await expect(map.locator('g[data-tip]')).toHaveCount(263);
+    await expect(map.locator('g[data-tip]')).toHaveCount(264);
     await expect(map.locator('path[data-tip*="% of aircraft, centre"]')).toHaveCount(1082);
-    await expect(page.getByText('227 marks, 36 areas and 1,082 shaded cells from 7 layers.')).toBeVisible();
+    await expect(page.getByText('228 marks, 36 areas and 1,082 shaded cells from 7 layers.')).toBeVisible();
     await shot(page, 'map', info.project.name);
 
     // Zoom works, and returns to the whole world.
@@ -116,7 +116,7 @@ test.describe('map', () => {
     await toggle.check();
     await expect(layers).toContainText('15 Dec 2026, UTC day: 109,320 thermal hotspots in 60,358 places of about 1 km, in 2,906 cells; 450 with 50 or more.');
     await expect(layers).toContainText('1 to 49 hotspots');
-    await expect(page.getByText('227 marks, 36 areas and 3,988 shaded cells from 8 layers.')).toBeVisible();
+    await expect(page.getByText('228 marks, 36 areas and 3,988 shaded cells from 8 layers.')).toBeVisible();
     await shot6(page, 'map-hotspots', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -146,7 +146,7 @@ test.describe('map', () => {
     await expect(layers).toContainText('Heard on 2 or more passes');
     await expect(layers).toContainText('Half or more, of 4+ passes');
     await expect(page.getByText('Tint: measured, heard on fewer than 2 passes. Blank: not measured')).toBeVisible();
-    await expect(page.getByText('227 marks, 36 areas and 6,953 shaded cells from 8 layers.')).toBeVisible();
+    await expect(page.getByText('228 marks, 36 areas and 6,953 shaded cells from 8 layers.')).toBeVisible();
     await shot8(page, 'map-rfi', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -177,10 +177,10 @@ test.describe('map', () => {
     await expect(layers).toContainText('1 to 4 aircraft');
     await expect(layers).toContainText('20 or more');
     await expect(page.getByText('Tint: aircraft heard, none flagged. Blank: none heard')).toBeVisible();
-    await expect(page.getByText('227 marks, 36 areas and 3,219 shaded cells from 8 layers.')).toBeVisible();
+    await expect(page.getByText('228 marks, 36 areas and 3,219 shaded cells from 8 layers.')).toBeVisible();
     // GNSS interference is on at first, with a grey tint of its own: off, so the grey counts read alone.
     await layers.getByLabel('GNSS interference, from aircraft').uncheck();
-    await expect(page.getByText('227 marks, 36 areas and 2,137 shaded cells from 7 layers.')).toBeVisible();
+    await expect(page.getByText('228 marks, 36 areas and 2,137 shaded cells from 7 layers.')).toBeVisible();
     await shot8(page, 'map-military', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -215,6 +215,51 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('ships are off at first, named only by the IMO number they broadcast, and each stop says how the rule judged it', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const now = layers.getByLabel('Ships now, Finnish waters');
+    const stops = layers.getByLabel('Ships stopped, Danish waters');
+    await expect(now).not.toBeChecked();
+    await expect(stops).not.toBeChecked();
+
+    await now.check();
+    await expect(layers).toContainText('List of 02:51 UTC, 18 Dec 2026: 480 ships heard in the last hour, kept by IMO number; 18 named on a sanctions list held, most of them tankers.');
+    await expect(page.getByText('Tint: cells of about 40 km where ships were heard. Blank: no coverage')).toBeVisible();
+    await shot8(page, 'map-ships', info.project.name);
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const heard = page.getByRole('region', { name: 'Ships now, Finnish waters' });
+    await heard.getByRole('button', { name: 'Show all 480' }).click();
+    await heard.getByRole('button', { name: 'DORRY · Tanker' }).click();
+    const ship = page.getByRole('region', { name: 'Selected: DORRY · Tanker' });
+    await expect(ship).toContainText('9298595, as broadcast: the ship’s identity, if the broadcast is true');
+    await expect(ship).toContainText('GIBRALTAR FOR ORDERS, as the crew set it');
+    await expect(ship).toContainText('Named on UK Sanctions List (listed 17 Jun 2025)');
+    await expect(ship.getByRole('link', { name: /IMO 9298595/ })).toHaveAttribute('href', '/investigate?q=vessel%3Aimo%3A9298595');
+
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+    await now.uncheck();
+    await stops.check();
+    await expect(layers).toContainText('15 Dec 2026, UTC day: 95 stops of 2 hours or more outside ports by ships kept by IMO number; 4 where ships seldom stop; 1 by a ship on a sanctions list held.');
+    await shot8(page, 'map-ship-stops', info.project.name);
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    const stopped = page.getByRole('region', { name: 'Ships stopped, Danish waters' });
+    await stopped.getByRole('button', { name: 'Show all 95' }).click();
+    await stopped.getByRole('button', { name: 'ANATOLY KOLODKIN · Tanker, 2.2 h' }).click();
+    const card = page.getByRole('region', { name: 'Selected: ANATOLY KOLODKIN · Tanker, 2.2 h' });
+    await expect(card).toContainText('Under 1 knot from 05:10 to 07:24 UTC (2.2 hours)');
+    await expect(card).toContainText('Where ships seldom stop: no stop within 50 km on the 7 days before, its own earlier visits included');
+    await expect(card).toContainText('Named on OFAC SDN list (OFAC gives no listing date) and UK Sanctions List (listed 25 Nov 2024)');
+    await card.scrollIntoViewIfNeeded();
+    await shot8(page, 'map-ship-stops-card', info.project.name);
+    // A ship that is often privately owned is never named: no fishing vessel or pleasure craft is in the list.
+    await expect(stopped).not.toContainText(/Fishing|Pleasure craft|Sailing vessel/);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
   test('researched conflict events are off at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');
@@ -223,7 +268,7 @@ test.describe('map', () => {
     await expect(toggle).not.toBeChecked();
     await toggle.check();
     await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
-    await expect(page.getByText('1,674 marks, 36 areas and 1,082 shaded cells from 8 layers.')).toBeVisible();
+    await expect(page.getByText('1,675 marks, 36 areas and 1,082 shaded cells from 8 layers.')).toBeVisible();
     // A monthly release dated by its events' days: shown as a date, never as midnight UTC.
     await expect(layers).toContainText('data 31 October 2026');
 

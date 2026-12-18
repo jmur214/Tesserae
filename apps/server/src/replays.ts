@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MemoryReader, correlate, fusionData, km, type GeoLookup, type MemoryEvent, type SourceInfo } from '@tesserae/analysis';
 import type { ApiFinding, ApiReplay, ApiReplays, EvidenceKind } from '@tesserae/core';
-import { HotspotReducer, MILITARY_RULE, REPO_ROOT, S1_BUCKET, SOURCES, checkMilitary, fetchContext, militaryNear, parseGdeltRows, readDay, readRfiDay, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type RfiDay } from '@tesserae/sources';
+import { DK_BUCKET, HotspotReducer, MILITARY_RULE, REPO_ROOT, S1_BUCKET, SHIP_RULE, SOURCES, checkMilitary, checkShipDay, fetchContext, loadSample, militaryNear, parseGdeltRows, readDay, readRfiDay, shipDayNear, unzip, type DefinedSource, type EgressGateway, type GdeltEvent, type HotspotDay, type InterferenceDay, type MilitaryRegionDay, type RfiDay, type ShipDay } from '@tesserae/sources';
 
 export const REPLAYS_DIR = join(REPO_ROOT, 'packages/sources/replays');
 
@@ -84,6 +84,32 @@ interface AircraftInput {
   km: number;
 }
 
+/**
+ * The Danish Maritime Authority's AIS archive near the place: each UTC day
+ * read whole (about 600 MB zipped, streamed and never stored), reduced as
+ * the store reduces it, then only what lies within the distance kept. The
+ * size and SHA-256 of each day's file are kept.
+ */
+interface ShipsInput {
+  /** The days kept, gzip JSON. */
+  file: string;
+  /** Each day's file and counts. */
+  index: string;
+  /** UTC days, inclusive. */
+  from: string;
+  to: string;
+  lat: number;
+  lon: number;
+  km: number;
+}
+
+/** The sanctions lists a replay reads: the samples bundled with Tesserae, which keep every ship. */
+const SANCTION_SAMPLES = [
+  { sourceId: 'ofac-sdn', endpoint: 'sdn' },
+  { sourceId: 'uk-sanctions', endpoint: 'list' },
+  { sourceId: 'eu-sanctions', endpoint: 'list' },
+] as const;
+
 interface NewsInput {
   file: string;
   index: string;
@@ -110,6 +136,9 @@ export interface ReplaySpec {
   archives?: ArchiveInput[];
   radar?: RadarInput;
   aircraft?: AircraftInput;
+  ships?: ShipsInput;
+  /** Read the sanctions lists bundled with Tesserae: lists as they stand now, with their own dates. */
+  sanctions?: boolean;
   news: NewsInput | null;
 }
 
@@ -327,6 +356,39 @@ async function captureAircraft(dir: string, a: AircraftInput, gateway: EgressGat
   ];
 }
 
+/** Read the archive's days whole and keep what lies near the place, with each day's file and counts. */
+async function captureShips(dir: string, a: ShipsInput, gateway: EgressGateway, log: (s: string) => void): Promise<Captured[]> {
+  const source = need('ais-denmark');
+  const endpoint = source.endpoints.find((e) => e.name === 'day')!;
+  const days: ShipDay[] = [];
+  const counts: { day: string; url: string; bytes: number; sha256: string; rows: number; shipsA: number; kept: number; stops: number; nearStops: number; nearShips: number }[] = [];
+  for (let d = a.from; d <= a.to; d = nextDay(d)) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const got = await endpoint.assemble!({ ...fetchContext(gateway, source, new Date()), pastDay: d });
+        const whole = source.parse('day', got.body, { obtainedAt: new Date(), lastModified: null }).records[0] as ShipDay;
+        const near = shipDayNear(whole, { lat: a.lat, lon: a.lon, km: a.km });
+        days.push(near);
+        counts.push({ day: d, url: whole.file.url, bytes: whole.file.bytes, sha256: whole.file.sha256, rows: whole.counts.rows, shipsA: whole.counts.shipsA, kept: whole.counts.kept, stops: whole.stops.length, nearStops: near.stops.length, nearShips: near.ships.length });
+        log(`  ✓ ${d}: ${near.ships.length} of ${whole.ships.length} ships kept and ${near.stops.length} of ${whole.stops.length} stops within ${a.km} km`);
+        break;
+      } catch (e) {
+        if (attempt >= 3) throw new Error(`${d}: ${(e as Error).message}`, { cause: e });
+        log(`  … ${d}: ${(e as Error).message}; trying again`);
+      }
+    }
+  }
+  const body = gzipSync(Buffer.from(JSON.stringify(days)));
+  const index = Buffer.from(`{"within":${JSON.stringify({ lat: a.lat, lon: a.lon, km: a.km })},"days":[\n${counts.map((c) => JSON.stringify(c)).join(',\n')}\n]}\n`);
+  writeFileSync(join(dir, a.file), body);
+  writeFileSync(join(dir, a.index), index);
+  const at = new Date().toISOString();
+  return [
+    { file: a.file, url: DK_BUCKET, bytes: body.length, sha256: sha256(body), obtainedAt: at },
+    { file: a.index, url: DK_BUCKET, bytes: index.length, sha256: sha256(index), obtainedAt: at },
+  ];
+}
+
 /** Fetch every input of a replay through the egress gateway and write the files beside its spec. */
 export async function captureReplay(id: string, gateway: EgressGateway, log: (s: string) => void = () => {}): Promise<void> {
   const spec = readSpec(id);
@@ -359,6 +421,7 @@ export async function captureReplay(id: string, gateway: EgressGateway, log: (s:
   }
   if (spec.radar) captured.push(...(await captureRadar(dir, spec.radar, gateway, log)));
   if (spec.aircraft) captured.push(...(await captureAircraft(dir, spec.aircraft, gateway, log)));
+  if (spec.ships) captured.push(...(await captureShips(dir, spec.ships, gateway, log)));
   const news = spec.news;
   if (news) {
     const files: NewsFile[] = [];
@@ -509,6 +572,49 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
     });
   }
 
+  let shipDays: ShipDay[] = [];
+  const sh = spec.ships;
+  if (sh) {
+    const s = need('ais-denmark');
+    const got = cap.files.find((f) => f.file === sh.file);
+    shipDays = JSON.parse(gunzipSync(checked(sh.file)).toString('utf8')) as ShipDay[];
+    for (const d of shipDays) {
+      if (d.rule.version !== SHIP_RULE.version) throw new Error(`${id}/${sh.file}: ${d.day} was reduced by ship rule ${d.rule.version}, this reader is rule ${SHIP_RULE.version}`);
+      if (!d.region) throw new Error(`${id}/${sh.file}: ${d.day} does not say what place it was limited to`);
+      checkShipDay(d);
+    }
+    const index = JSON.parse(checked(sh.index).toString('utf8')) as { days: { rows: number; bytes: number }[] };
+    sources.set(s.manifest.id, info(s, shipDays.length ? `${shipDays.at(-1)!.day}T00:00:00.000Z` : null, got?.obtainedAt ?? cap.capturedAt));
+    const rows = index.days.reduce((x, d) => x + d.rows, 0);
+    const gb = index.days.reduce((x, d) => x + d.bytes, 0) / 1e9;
+    provenance.push({
+      sourceId: s.manifest.id,
+      sourceName: s.manifest.name,
+      text: `${n(shipDays.length)} UTC days, ${shipDays[0]!.day} to ${shipDays.at(-1)!.day}, each read whole from the Danish Maritime Authority’s archive (${n(rows)} reports, ${gb.toFixed(1)} GB zipped) and reduced as the store reduces it: kept here, the stops, moored places and ships kept by IMO number within ${sh.km} km. The size and SHA-256 of each day’s file are listed beside them`,
+      url: `${DK_BUCKET}?list-type=2`,
+    });
+  }
+
+  const sanctionStates: { sourceId: string; endpoint: string; records: unknown[]; dataTime: string | null; obtainedAt: string }[] = [];
+  if (spec.sanctions) {
+    for (const x of SANCTION_SAMPLES) {
+      const s = need(x.sourceId);
+      const sample = loadSample(x.sourceId, x.endpoint);
+      if (!sample) throw new Error(`${id} reads the bundled ${x.sourceId} sample, which is missing`);
+      const parsed = s.parse(x.endpoint, sample.body, { obtainedAt: new Date(sample.meta.capturedAt), lastModified: sample.meta.lastModified ? new Date(sample.meta.lastModified) : null });
+      const dataTime = sample.meta.dataTime ?? parsed.dataTime;
+      sanctionStates.push({ sourceId: x.sourceId, endpoint: x.endpoint, records: parsed.records, dataTime, obtainedAt: sample.meta.capturedAt });
+      sources.set(x.sourceId, info(s, dataTime, sample.meta.capturedAt));
+      const ships = (parsed.records as { subject?: string }[]).filter((r) => r.subject === 'vessel').length;
+      provenance.push({
+        sourceId: x.sourceId,
+        sourceName: s.manifest.name,
+        text: `The list as bundled with Tesserae, ${dataTime ? `dated ${dataTime.slice(0, 10)}` : 'undated'}: ${n(parsed.records.length)} entries, of which ${n(ships)} ships, every ship the list names. A list as it stands now, not as it stood at the time: each listing is counted only if the list dates it before the stop`,
+        url: s.manifest.homepage,
+      });
+    }
+  }
+
   let tally: { time: string; count: number }[] = [];
   const news = spec.news;
   if (news) {
@@ -539,6 +645,8 @@ export function replayReader(id: string): { reader: MemoryReader; provenance: Ap
   for (const d of dayInputs) reader.setDays(d.sourceId, d.endpoint, d.days, { mode: 'sample', obtainedAt: cap.capturedAt });
   if (radarDays.length) reader.setDays('sentinel1-rfi', 'reports', radarDays, { mode: 'sample', obtainedAt: cap.capturedAt });
   if (aircraftDays.length) reader.setDays('adsb-history', 'day', aircraftDays, { mode: 'sample', obtainedAt: cap.capturedAt });
+  if (shipDays.length) reader.setDays('ais-denmark', 'day', shipDays, { mode: 'sample', obtainedAt: cap.capturedAt });
+  for (const x of sanctionStates) reader.setEndpoint(x.sourceId, x.endpoint, { records: x.records, mode: 'sample', dataTime: x.dataTime, obtainedAt: x.obtainedAt, stale: false });
   return { reader, provenance };
 }
 

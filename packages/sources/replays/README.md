@@ -17,6 +17,8 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
 | `control-haarlem-2026` | New radar interference on the Dutch coast by Haarlem, 14 December 2026, with nothing unusual reported | radar | no finding: the interference is new to its cells, and nothing of another kind is near it |
 | `poland-drones-2025` | Russian drones over Poland, and the aircraft scrambled against them, night of 9 to 10 September 2025 | military-gathering | a finding counting signals and published reporting. **Not met:** the fighters were not heard, and no cell within 300 km held more than 5 flagged aircraft in any six hours, short of the 8 the rule starts from. Kept as a miss, not tuned away. |
 | `control-delrio-2026` | Twelve military trainers over Del Rio, Texas, by Laughlin Air Force Base, 8 December 2026 00:00 to 06:00 UTC, against at most one in the same hours of the 7 days before | military-gathering | no finding: busier than usual, with no surge of news near it |
+| `control-eventin-2025` | The tanker Eventin adrift without power north of Rügen, night of 9 to 10 January 2025 | ship-stop | no finding: the stop starts the rule, but the lists held cannot show the ship was listed then (the UK listed it on 21 July 2025; OFAC's list gives no date) |
+| `control-yipeng3-2024` | The bulk carrier Yi Peng 3 at anchor in the Kattegat on 19 November 2024, after the Baltic cable cuts | ship-stop | no finding: the stop starts the rule, and no list held names the ship |
 
 ## What a folder holds
 
@@ -53,6 +55,16 @@ result, and `apps/server/test/fusion.test.ts` fails if any stops passing.
   how many aircraft and flagged aircraft the whole day held, how many were
   left out for privacy, and each archive part read with its size and
   SHA-256.
+- Ships likewise: the Danish Maritime Authority publishes one zip of about
+  500 to 650 MB a day, so each day is read whole, reduced as the store
+  reduces it, and only what lies within the stated distance is kept: the
+  cells where ships were heard, the places ships reported being moored,
+  every stop, and the ships kept by IMO number that stopped or were heard
+  there, each with its hourly track, in `dk-near.json.gz`. `dk-files.json`
+  records for each day the zip's size and SHA-256, its reports, ships and
+  stops, and how many were near. The sanctions lists are the bundled
+  samples as they stand now: a listing they date after the stop, or one
+  they cannot date, is shown and not counted.
 - `capture.json`: when each file was fetched, from where, its size and its
   SHA-256. A replay whose files no longer match refuses to run.
 - `look/` (Beirut, Shahid Rajaee, Toropets): Sentinel-2 before and after

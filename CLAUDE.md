@@ -9,14 +9,21 @@ licence.
 
 ## Where things stand (2026-12-18)
 
-- **Done:** M0 to M6. M8, parts 1 to 8: the radar finder, military
+- **Done:** M0 to M6. M8, parts 1 to 9: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
-  and 45.5° E), Sentinel-2 looks, the own receiver, and cloud at a
-  finding's place for the two fire replays.
-- **Next:** waits on a choice by the account holder (PLAN.md, M8 part 8,
-  "Not yet"): for cloud at a live finding, keep scans about 30 hours or
-  read the archive when asked; or start the M8 modules that need a host
-  allowed first. The agreed order is M8 before M7 or M9.
+  and 45.5° E), Sentinel-2 looks, the own receiver, cloud at a finding's
+  place for the two fire replays, and ships (Finland now, Denmark by day,
+  the rule "Ship stopped at sea").
+- **Next:** the account holder left the order to Claude (2026-12-18).
+  Cloud at a live finding waits: a live fire finding needs 30 of 60 days
+  of collected hotspots first; when built, read the archive when asked,
+  using held scans first. Next M8 modules: the EU's vessel list for ships
+  once `eur-lex.europa.eu` is allowed, then radiation, social,
+  propagation and financial, each needing a host allowed. The agreed
+  order is M8 before M7 or M9.
+- **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
+  Danish AIS archive is read at `s3.eu-central-1.amazonaws.com`,
+  path-style (`/aisdata.ais.dk/...`), already allowed.
 - **EUMETSAT sign-in.** The app signs in by itself with
   `EUMETSAT_USERNAME` and `EUMETSAT_PASSWORD` from the environment
   settings, through EUMETSAT's login page (added 2026-12-18; first real
@@ -66,6 +73,16 @@ licence.
     used to identify.
   - No tracks of privately owned aircraft bundled. GPSJam has no licence:
     don't bundle it.
+- Ships:
+  - The IMO number a ship broadcasts is the only thing joined to the
+    sanctions lists. Names never join.
+  - Never keep fishing vessels, pleasure craft, sailing vessels, class B
+    transponders or ships with no valid IMO number by identity: the
+    Danish terms forbid using the data to identify people. Their stops
+    are kept with no identity, placed to 0.01°.
+  - The `Digitraffic-User` header names the software only.
+  - Credits: "Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY."
+    and "Contains AIS data from the Danish Maritime Authority."
 - The radar finder never names what transmitted.
 - Imagery credits are in the README's Licence section. For Meteosat:
   - Bundle only the hourly scans, which are Core data under CC BY 4.0.

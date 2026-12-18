@@ -51,9 +51,15 @@ each on the map from the orbit and the scan, and checks the placing
 against the coastlines in the picture. And for a fire finding, it shows
 what stood over the place each time a thermal satellite passed in the day
 before the first hotspots: a pass that saw nothing under cold cloud is not
-evidence that nothing burned. Next are M7 and M9.
+evidence that nothing burned. Its fourth, ships, maps the merchant ships
+Finland's coastal stations hear now and where ships stopped in Danish
+waters each day, joined to the sanctions lists by the IMO number each ship
+broadcasts. A seventh rule, "Ship stopped at sea", looks for a listed ship
+stopped where ships seldom stop; it is tested on the tanker Eventin adrift
+off Rügen and on Yi Peng 3 at anchor after the Baltic cable cuts, as
+controls. Next are M7 and M9.
 
-**The Brief** answers the main questions from 55 sources across cyber,
+**The Brief** answers the main questions from 64 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
 
 - Posture overall and per domain, with the items that drive it.
@@ -217,6 +223,29 @@ before. Blank is no data: only where volunteer receivers hear aircraft is
 tinted, and many military aircraft fly unheard, so every count is a floor.
 
 ![Military-flagged aircraft per cell on 15 December 2026, in grey](docs/screenshots/m8/map-military-desktop.png)
+
+**Ships** (two layers, off at first) are known by the IMO number they
+broadcast, the one thing joined to the sanctions lists; names never join.
+Only cargo ships, tankers, passenger ships and state ships with a valid
+number are named. Fishing vessels, pleasure craft, sailing vessels and
+small craft are counted, never named: they are often privately owned, and
+the Danish terms forbid using the data to identify people. "Ships now,
+Finnish waters" marks each ship Fintraffic's coastal stations heard in the
+last hour, larger when a held list names it: in the bundled list of 02:51
+UTC on 18 December 2026, 480 ships, 18 of them listed: 10 tankers, and 13
+that broadcast a Russian port as their destination. "Ships stopped,
+Danish waters" reads a whole day of the Danish Maritime Authority's archive
+(500 to 650 MB, 14 to 21 million reports, published three days later) and
+marks each stop of two hours or more outside a port, saying how the rule
+judged it. On 15 December 2026, 95 such stops; 4 where ships seldom stop;
+1 by a listed ship. Only what shore stations hear is held: Finland's reach the northern
+Baltic, Denmark's the North Sea to about 3° E and the Baltic to east of
+Bornholm. A ship beyond them, or one that switches off, falls silent, so a
+silence is never read as anything.
+
+![Ships stopped in Danish waters on 15 December 2026, the unusual ones larger](docs/screenshots/m8/map-ship-stops-desktop.png)
+
+![A listed tanker stopped in the North Sea, with how the rule judged the stop](docs/screenshots/m8/map-ship-stops-card-desktop.png)
 
 **The Imagery screen** shows the Earth in infrared as each geostationary
 weather satellite held sees it: GOES-West and GOES-East (NOAA) and Himawari
@@ -425,6 +454,27 @@ Its control, twelve trainers over Del Rio, Texas, on 8 December 2026
 against at most one before, starts the rule and makes no finding: 1
 news-coded event nearby against up to 11 a day before.
 
+The ship rule starts from a cargo ship, tanker or passenger ship under 1
+knot for two hours or more, away from any place a ship reported being
+moored, and where no other ship stopped within 3 km on the 7 days before
+(nor this one on an earlier visit: a ferry's own berth is a usual place).
+Its support is a held sanctions list naming the IMO number, counted only
+when the list dates the listing before the stop; OFAC's list gives no
+dates, so its listing counts only when the list held is from within 7 days
+of the stop. On the two newest bundled days, 812 stops of two hours or more
+by named ships: 729 by a port, 51 where ships had stopped before, 3 by
+working ships, 21 not judged for want of the week before, and 8 where ships
+seldom stop. One of the 8 makes a finding: ANATOLY KOLODKIN, a tanker on
+the UK's list since 25 November 2024 and on OFAC's, 2.2 hours under 1 knot
+in the North Sea on 15 December with no stop within 50 km on the week
+before. Both controls start the rule and make no finding. Eventin drifted
+without power north of Rügen on the night of 9 to 10 January 2025; the UK
+listed it only in July 2025 and OFAC gives no date, so the lists held
+cannot show it was listed then. Yi Peng 3 anchored in the Kattegat at
+19:33 UTC on 19 November 2024, after two Baltic cables were cut, and is on
+no list held. The finding says the pieces are consistent with a listed
+ship stopping where ships seldom stop, never why it stopped.
+
 ![The radar rule's replay near Jammu and its control, beside the earlier replays](docs/screenshots/m8/fusion-radar-replays-desktop.png)
 
 ![The drones over Poland, missed and said why, beside the Del Rio control](docs/screenshots/m8/fusion-military-replays-desktop.png)
@@ -553,6 +603,12 @@ the passes come from NASA's Common Metadata Repository. Pictures from
 Sentinel-2 contain modified Copernicus Sentinel data (2020 to 2025 in the
 stored looks), processed by ESA, read from Element 84's cloud-optimised
 archive on AWS.
+
+Ships: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY
+([licence](https://creativecommons.org/licenses/by/4.0/)); Tesserae keeps
+only the ships it names and changes nothing in them. Contains AIS data from
+the Danish Maritime Authority, reduced by Tesserae; the Authority gives no
+guarantee of its correctness.
 
 The receiver sample in `assets/receiver-sample` is a separate work, not
 under Apache 2.0: one pass decoded with SatDump by carbform, from

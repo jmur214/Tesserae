@@ -1,7 +1,7 @@
 /**
  * M6 fusion on the real bundled samples, and the replays of documented
- * events from their captured files. The one finding the samples hold was
- * worked out by hand: NGA's HYDROPAC 627/26 warns of GNSS interference in
+ * events from their captured files. The first of the two findings the
+ * samples hold was worked out by hand: NGA's HYDROPAC 627/26 warns of GNSS interference in
  * the Arabian Sea and Gulf of Oman, in force from 3 March 2026 and still
  * listed on 15 December; adsb.lol's archive for 15 December has three
  * cells over 10% of at least 10 aircraft within 25 km of its area's edge
@@ -46,6 +46,16 @@
  * GDELT rows fetched apart from the replay gives 1 news-coded conflict
  * event within 150 km in the 24 hours from 6 hours before the first,
  * against 11, 3, 0, 7, 11, 7 and 3 before: no surge.
+ *
+ * The second finding was found first by a separate Python script over the
+ * Danish archive's whole days of 8 to 15 December 2026: ANATOLY KOLODKIN
+ * (IMO 9610808) under 1 knot for 2.2 hours from 05:10 UTC on 15 December
+ * at 56.144° N, 6.394° E, in the North Sea, with no stop by any ship
+ * within 50 km on the 7 days before; the UK listed it on 25 November 2024,
+ * and OFAC's list names it with no date. For the Eventin control, the same
+ * script has it stopped from 00:02 UTC on 10 January 2025, after its
+ * blackout north of Rügen; Yi Peng 3, at anchor in the Kattegat from the
+ * evening of 19 November 2024, as reported at the time.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -60,6 +70,7 @@ import { createGateway } from '../src/gateway';
 import { reposFor } from '../src/repos';
 
 const FINDING = 'finding:gnss-warning:event:nga-warnings:HYDROPAC-627-26';
+const SHIP = 'finding:ship-stop:ship-stop:9610808:1797311407';
 const previousLocal = process.env.TESSERAE_LOCAL_SAMPLES;
 let app: Awaited<ReturnType<typeof buildApp>>;
 let stores: ReturnType<typeof memoryStores>;
@@ -95,10 +106,10 @@ async function get<T>(url: string): Promise<T> {
 }
 
 describe('findings from the bundled samples', () => {
-  it('finds the warned interference off Fujairah, and only that', async () => {
+  it('finds the warned interference off Fujairah and a listed tanker stopped in the North Sea, and only those', async () => {
     const out = await get<ApiFindings>('/api/findings');
-    expect(out.findings.map((f) => f.id)).toEqual([FINDING]);
-    const f = out.findings[0]!;
+    expect(out.findings.map((f) => f.id)).toEqual([SHIP, FINDING]);
+    const f = out.findings[1]!;
     expect(f.label).toBe('Corroborated (2 kinds)');
     expect(f.kinds).toEqual(['published', 'signals']);
     expect(f.says).toMatch(/consistent with/);
@@ -118,6 +129,7 @@ describe('findings from the bundled samples', () => {
       ['fire', 19_739, 0],
       ['radar', 405, 0],
       ['military-gathering', 1, 0],
+      ['ship-stop', 8, 1],
     ]);
     expect(out.examined[2]!.reasons).toEqual([{ text: 'No internet outage data is held.', count: 11 }]);
     // Two days of hotspots are bundled: too few to tell a new fire from one that recurs.
@@ -147,11 +159,23 @@ describe('findings from the bundled samples', () => {
     expect(out.notes).toContain(
       'Military-flagged aircraft are held for 9 days (7 Dec 2026 to 15 Dec 2026). On the 2 newest days, 8 or more were heard in a cell within one six-hour block 796 times: 795 usual for the place and hours, 0 put down to a change of coverage, 0 not judged for want of the 7 days before, and 1 unusual.',
     );
-    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1']);
+    // Ships: 9 Danish days bundled; of the stops on the 2 newest, 8 were where ships seldom stop, and one tanker is on two lists.
+    const ship = out.findings[0]!;
+    expect([ship.headline, ship.kinds, ship.place]).toEqual(['Ship stopped at sea: ANATOLY KOLODKIN', ['signals', 'financial'], '56.14° N, 6.39° E']);
+    expect(ship.pieces[0]!.label).toBe('ANATOLY KOLODKIN (IMO 9610808, tanker) under 1 knot for 2.2 hours from 05:10 UTC, where no ship had stopped within 3 km on the 7 days before');
+    expect(ship.pieces.slice(1).map((p) => [p.label, p.counted, p.timing])).toEqual([
+      ['ANATOLY KOLODKIN, IMO 9610808: a ship on the OFAC SDN list (RUSSIA-EO14024)', true, 'OFAC SDN list gives no listing date; the list held is from 16 Dec 2026, 1 day after the stop: listed by then'],
+      ['ANATOLY KOLODKIN, IMO 9610808: a ship on the UK Sanctions List (The Russia (Sanctions) (EU Exit) Regulations 2019)', true, 'Listed 25 Nov 2024, as the list dates it'],
+    ]);
+    expect(out.examined[6]!.reasons).toEqual([{ text: 'On no sanctions list held.', count: 7 }]);
+    expect(out.notes).toContain(
+      'Ships in Danish waters are held for 9 days (7 Dec 2026 to 15 Dec 2026). On the 2 newest days, 812 stops of 2 hours or more by merchant ships known by IMO number ended: 729 in or by a port, 51 where ships stopped on the days before, 3 saying they were working, 21 not judged for want of the 7 days before, and 8 elsewhere.',
+    );
+    expect(out.rules.map((r) => `${r.id} v${r.version}`)).toEqual(['gnss-warning v1', 'explosion v2', 'strong-earthquake v1', 'fire v1', 'radar v1', 'military-gathering v1', 'ship-stop v1']);
     expect(out.bases.every((b) => b.mode === 'sample')).toBe(true);
   });
 
-  it('opens the finding as an item, and puts it on the brief and the map', async () => {
+  it('opens a finding as an item, and puts the findings on the brief and the map', async () => {
     const item = await get<ApiItem>(`/api/items/${encodeURIComponent(FINDING)}`);
     expect(item.kind).toBe('finding');
     expect(item.finding!.id).toBe(FINDING);
@@ -159,13 +183,15 @@ describe('findings from the bundled samples', () => {
     expect((await app.inject(`/api/items/${encodeURIComponent('finding:gnss-warning:nope')}`)).statusCode).toBe(404);
 
     const brief = await get<ApiAttentionList>('/api/brief/attention');
-    const raised = brief.items.find((i) => i.rule === 'fusion')!;
-    expect(raised.headline).toBe('GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured: corroborated (2 kinds)');
-    expect(raised.evidenceKinds).toEqual(['published', 'signals']);
+    const raised = brief.items.filter((i) => i.rule === 'fusion');
+    expect(raised.map((i) => [i.headline, i.evidenceKinds])).toEqual([
+      ['Ship stopped at sea: ANATOLY KOLODKIN: corroborated (2 kinds)', ['signals', 'financial']],
+      ['GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured: corroborated (2 kinds)', ['published', 'signals']],
+    ]);
 
     const layer = await get<ApiMapLayer>('/api/map/layers/findings');
     expect(layer.state).toBe('shown');
-    expect(layer.points.map((p) => p.open)).toEqual([FINDING]);
+    expect(layer.points.map((p) => p.open)).toEqual([SHIP, FINDING]);
 
     const methods = await get<ApiMethods>('/api/methods');
     expect(methods.rules.some((r) => r.id === 'fusion')).toBe(true);
@@ -182,6 +208,8 @@ describe('replays of documented events and controls', () => {
       ['bandar-abbas-2025', true],
       ['india-pakistan-2025', true],
       ['poland-drones-2025', false],
+      ['control-yipeng3-2024', true],
+      ['control-eventin-2025', true],
       ['control-punjab-2025', true],
       ['control-vanuatu-2026', true],
       ['control-delrio-2026', true],
@@ -273,6 +301,26 @@ describe('replays of documented events and controls', () => {
       'No researched conflict from UCDP is held.',
     ]);
     expect(JSON.stringify(delrio)).not.toMatch(/\b(fighter|bomber|exercise|operation|deploy)/i);
+  });
+
+  it('starts from Eventin adrift and Yi Peng 3 at anchor, and finds nothing: one listed only later, the other on no list', async () => {
+    const out = await get<ApiReplays>('/api/replays');
+    // Eventin: the stop after its blackout starts the rule; the UK listed it in July 2025 and OFAC gives no date, so neither listing counts.
+    const eventin = out.replays.find((r) => r.id === 'control-eventin-2025')!;
+    expect([eventin.passed, eventin.findings]).toEqual([true, []]);
+    const ev = eventin.examined.find((e) => e.rule === 'ship-stop')!;
+    expect([ev.anchors, ev.reasons]).toEqual([1, [{ text: 'Listed, but not shown to be listed before the stop.', count: 1 }]]);
+    expect(ev.without.map((w) => [w.label, w.time, w.reasons])).toEqual([
+      ['EVENTIN (IMO 9308065, tanker) under 1 knot for 4.8 hours from 00:02 UTC, where no ship had stopped within 3 km on the 7 days before', '2025-01-10T00:02:10.000Z', ['The listings of IMO 9308065 cannot be shown to come before the stop.']],
+    ]);
+    expect(eventin.provenance.map((p) => p.sourceId).sort()).toEqual(['ais-denmark', 'eu-sanctions', 'ofac-sdn', 'uk-sanctions']);
+
+    // Yi Peng 3: at anchor in the Kattegat from the evening of 19 November 2024, to the end of the days held; on no list held.
+    const yipeng = out.replays.find((r) => r.id === 'control-yipeng3-2024')!;
+    expect([yipeng.passed, yipeng.findings]).toEqual([true, []]);
+    const yp = yipeng.examined.find((e) => e.rule === 'ship-stop')!;
+    expect([yp.anchors, yp.reasons]).toEqual([2, [{ text: 'On no sanctions list held.', count: 2 }]]);
+    expect(yp.without.find((w) => w.label.startsWith('YI PENG 3'))!.label).toBe('YI PENG 3 (IMO 9224984, cargo ship) under 1 knot for 28.4 hours from 19:33 UTC, to the end of the newest day held, where no ship had stopped within 3 km on the 7 days before');
   });
 
   it('contacts nothing', () => {
