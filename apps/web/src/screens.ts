@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CloudSun, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { Bell, BookOpen, CloudSun, Combine, Database, Earth, FolderOpen, Map, Newspaper, Orbit, Package, Satellite, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
 import type { Domain } from '@tesserae/core';
 
 export interface Screen {
@@ -23,7 +23,8 @@ export const SCREENS: Screen[] = [
   { path: '/space', label: 'Space', icon: Satellite, group: 'domains', purpose: 'Space weather with NOAA’s stated effects, radio passes over your receiver, close approaches, launches, re-entries and space software.', domains: ['space'] },
   { path: '/fusion', label: 'Fusion', icon: Combine, group: 'work', purpose: 'Findings where two or more independent kinds of evidence agree, by written rules tested on past events and on controls.', domains: ['geo'] },
   { path: '/investigate', label: 'Investigate', icon: Search, group: 'work', purpose: 'A dossier for any indicator, built from stored sources only. Nothing contacts the thing being investigated.' },
-  { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', purpose: 'What you pin, frozen as the sources stated it, with your notes and STIX or MISP export.' },
+  { path: '/cases', label: 'Cases', icon: FolderOpen, group: 'work', purpose: 'What you pin, frozen as the sources stated it, with your notes, exported as STIX, MISP or CSV.' },
+  { path: '/yours', label: 'Yours', icon: Package, group: 'work', purpose: 'The software you run: vulnerabilities in it come first in the brief and on the Cyber screen, each saying which record named it.' },
   { path: '/sources', label: 'Sources', icon: Database, group: 'reference', purpose: 'Health, mode, data time and licence of every source.' },
   { path: '/methods', label: 'Methods', icon: BookOpen, group: 'reference', purpose: 'How every figure, level and ranking is worked out.' },
 ];

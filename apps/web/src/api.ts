@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ApiProfile,
+  ApiSoftwareSpelling,
   ApiAlertRuleId,
   ApiAlerts,
   ApiApproaches,
@@ -101,6 +103,8 @@ export interface VulnQuery {
   q?: string;
   vendor?: string;
   space?: boolean;
+  /** Only vulnerabilities in software you run. */
+  mine?: boolean;
   days?: number;
   limit: number;
 }
@@ -110,6 +114,7 @@ const vulnParams = (v: VulnQuery) => {
   if (v.q) p.set('q', v.q);
   if (v.vendor) p.set('vendor', v.vendor);
   if (v.space) p.set('space', '1');
+  if (v.mine) p.set('mine', '1');
   if (v.days) p.set('days', String(v.days));
   return p.toString();
 };
@@ -345,6 +350,34 @@ export function useWatchToggle(id: string) {
 export const useAlerts = () => useQuery({ queryKey: ['alerts', 'list'], queryFn: () => get<ApiAlerts>('/api/alerts'), refetchInterval: 60_000 });
 /** The count in the navigation: small, so it can be asked for every minute on every screen. */
 export const useUnreadAlerts = () => useQuery({ queryKey: ['alerts', 'unread'], queryFn: () => get<{ unread: number }>('/api/alerts/unread'), refetchInterval: 60_000 });
+
+export const useProfile = () => useQuery({ queryKey: ['profile'], queryFn: () => get<ApiProfile>('/api/profile') });
+export const useSpellings = (q: string) =>
+  useQuery({
+    queryKey: ['profile', 'spellings', q],
+    queryFn: () => get<{ spellings: ApiSoftwareSpelling[]; total: number }>(`/api/profile/spellings?${new URLSearchParams({ q })}`),
+    placeholderData: (prev) => prev,
+  });
+
+/** Adding or removing software reorders the brief, the Cyber lists and the item panels. */
+export function useProfileActions() {
+  const qc = useQueryClient();
+  const settle = () => {
+    for (const key of ['profile', 'brief', 'vulns', 'item']) void qc.invalidateQueries({ queryKey: [key] });
+  };
+  return {
+    add: useMutation({
+      mutationFn: (e: { kind: 'product'; vendor: string; product: string } | { kind: 'repo'; repo: string }) => sendJson<ApiProfile>('POST', '/api/profile/software', e),
+      onSuccess: (d) => qc.setQueryData(['profile'], d),
+      onSettled: settle,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => sendJson<ApiProfile>('DELETE', `/api/profile/software?${new URLSearchParams({ id })}`),
+      onSuccess: (d) => qc.setQueryData(['profile'], d),
+      onSettled: settle,
+    }),
+  };
+}
 
 export function useAlertActions() {
   const qc = useQueryClient();

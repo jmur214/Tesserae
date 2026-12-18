@@ -1,6 +1,7 @@
 /** What only you make: visits, watches, settings and cases. Kept in user.db, never rebuilt. */
 import type { DB } from './db';
 import { checkGnssAreas, DEFAULT_GNSS_AREAS, type GnssArea } from '@tesserae/sources';
+import { SoftwareMatcher, softwareId, softwareLabel, type ProfileSoftware } from '@tesserae/analysis';
 
 /** A visit ends after this long without opening the brief. */
 export const VISIT_GAP_MS = 30 * 60_000;
@@ -170,6 +171,42 @@ export class UserStore {
     const n = this.db.prepare('UPDATE case_items SET note = ? WHERE case_id = ? AND subject_id = ?').run(note, caseId, subjectId).changes;
     if (n) this.db.prepare('UPDATE cases SET updated_at = ? WHERE id = ?').run(at, caseId);
     return n > 0;
+  }
+
+  /** The software you run, oldest first. */
+  software(): ProfileSoftware[] {
+    return (
+      this.db.prepare('SELECT id, kind, vendor, product, repo, label, added_at FROM profile_software ORDER BY added_at, rowid').all() as {
+        id: string;
+        kind: 'product' | 'repo';
+        vendor: string | null;
+        product: string | null;
+        repo: string | null;
+        label: string;
+        added_at: string;
+      }[]
+    ).map((r) => ({ id: r.id, kind: r.kind, vendor: r.vendor, product: r.product, repo: r.repo, label: r.label, addedAt: r.added_at }));
+  }
+
+  softwareMatcher(): SoftwareMatcher {
+    return new SoftwareMatcher(this.software());
+  }
+
+  /** Add a spelling. Stored case-folded; the label keeps it as the source wrote it. Adding it again changes nothing. */
+  addSoftware(e: { kind: 'product'; vendor: string; product: string } | { kind: 'repo'; repo: string }, at: string): ProfileSoftware {
+    const id = softwareId(e);
+    const row =
+      e.kind === 'product'
+        ? { kind: 'product', vendor: e.vendor.trim().toLowerCase(), product: e.product.trim().toLowerCase(), repo: null, label: softwareLabel(e.vendor, e.product) }
+        : { kind: 'repo', vendor: null, product: null, repo: e.repo.trim().toLowerCase(), label: e.repo.trim().toLowerCase() };
+    this.db
+      .prepare('INSERT INTO profile_software (id, kind, vendor, product, repo, label, added_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
+      .run(id, row.kind, row.vendor, row.product, row.repo, row.label, at);
+    return this.software().find((s) => s.id === id)!;
+  }
+
+  removeSoftware(id: string): boolean {
+    return this.db.prepare('DELETE FROM profile_software WHERE id = ?').run(id).changes > 0;
   }
 
   unpin(caseId: string, subjectId: string, at: string): boolean {

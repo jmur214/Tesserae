@@ -1,5 +1,5 @@
 import { EVIDENCE_KIND_LABEL, type ApiAttention } from '@tesserae/core';
-import { Star } from 'lucide-react';
+import { Package, Star } from 'lucide-react';
 import { useState } from 'react';
 import { useAttention, useMethods } from '../../api';
 import { Basis } from '../../components/Basis';
@@ -53,12 +53,22 @@ function Item({ item, ruleTitle }: { item: ApiAttention; ruleTitle: string }) {
               <Star size={13} aria-hidden fill="currentColor" /> Watching
             </span>
           )}
+          {item.yours.length > 0 && (
+            <span className={s.watched}>
+              <Package size={13} aria-hidden /> In software you run
+            </span>
+          )}
         </p>
         <h3 className={s.itemTitle}>
           <button type="button" className={`linklike ${s.itemLink}`} onClick={() => open(item.subjectId)}>
             {item.headline}
           </button>
         </h3>
+        {item.yours.map((y) => (
+          <p key={y.entryId} className={s.yours}>
+            Yours: {y.entry}. {y.why.join(' ')}
+          </p>
+        ))}
         <ul className={s.reasons}>
           {reasons.map((r, i) => (
             <li key={i}>
@@ -101,7 +111,7 @@ function Item({ item, ruleTitle }: { item: ApiAttention; ruleTitle: string }) {
   );
 }
 
-/** Ranked by severity, then what you watch, then what is new, with domains taking turns within a level. */
+/** Ranked by severity, then what you watch, then your software, then what is new, with domains taking turns within a level. */
 export function AttentionList() {
   const q = useAttention();
   const methods = useMethods();

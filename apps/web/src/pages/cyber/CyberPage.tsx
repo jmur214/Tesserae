@@ -1,7 +1,7 @@
 import type { ApiTier, ApiTierInfo, ApiVulnSummary } from '@tesserae/core';
-import { Satellite, X } from 'lucide-react';
+import { Package, Satellite, X } from 'lucide-react';
 import { useState } from 'react';
-import { useMethods, useVulns, useVulnTrending } from '../../api';
+import { useMethods, useProfile, useVulns, useVulnTrending } from '../../api';
 import { BasisList } from '../../components/Basis';
 import { ExportMenu } from '../../components/ExportMenu';
 import { Panel } from '../../components/Panel';
@@ -76,17 +76,20 @@ export function CyberPage() {
   const tier: ApiTier = tierParam && TIER_ORDER.includes(tierParam) ? tierParam : 'exploited';
   const vendor = search.get('vendor') ?? undefined;
   const space = search.get('space') === '1';
+  const mine = search.get('mine') === '1';
+  const profile = useProfile();
+  const hasSoftware = (profile.data?.software.length ?? 0) > 0;
   const [q, setQ] = useState('');
   const [days, setDays] = useState(0);
   const [limit, setLimit] = useState(PAGE);
-  const list = useVulns({ tier, q: q.trim() || undefined, vendor, space, days: days || undefined, limit });
+  const list = useVulns({ tier, q: q.trim() || undefined, vendor, space, mine, days: days || undefined, limit });
   const methods = useMethods();
   const trending = useVulnTrending();
   const data = list.data;
   const info = data?.tiers.find((t) => t.tier === tier);
   const added = trending.data?.items.filter((x) => x.moved.startsWith('Added to CISA')).length ?? null;
   const exploited = data?.tiers.find((t) => t.tier === 'exploited')?.count;
-  const filtered = !!(q.trim() || vendor || space || days);
+  const filtered = !!(q.trim() || vendor || space || mine || days);
   const reset = () => setLimit(PAGE);
 
   return (
@@ -125,7 +128,7 @@ export function CyberPage() {
                 <ExportMenu
                   name={`vulnerabilities-${tier}`}
                   rows={() => rowsFor(data.items)}
-                  meta={{ tier, rule: info?.rule, filters: { q, vendor, space, days }, shown: data.items.length, total: data.total, method: methods.data?.vulnMethod }}
+                  meta={{ tier, rule: info?.rule, filters: { q, vendor, space, mine, days }, shown: data.items.length, total: data.total, method: methods.data?.vulnMethod }}
                 />
               ) : null
             }
@@ -169,6 +172,19 @@ export function CyberPage() {
                 />
                 <Satellite size={14} aria-hidden /> Space software only
               </label>
+              {(hasSoftware || mine) && (
+                <label className={s.check}>
+                  <input
+                    type="checkbox"
+                    checked={mine}
+                    onChange={(e) => {
+                      setParam('mine', e.target.checked ? '1' : null, { replace: true });
+                      reset();
+                    }}
+                  />
+                  <Package size={14} aria-hidden /> Your software only
+                </label>
+              )}
               {vendor && (
                 <button type="button" className={s.chip} onClick={() => setParam('vendor', null, { replace: true })}>
                   Vendor: {vendor} <X size={14} aria-label="Clear vendor filter" />
@@ -185,6 +201,7 @@ export function CyberPage() {
               <>
                 <p className={s.count} aria-live="polite">
                   {data ? `Showing ${num(data.items.length)} of ${num(data.total)}` : ''}
+                  {hasSoftware && !mine ? ', your software first' : ''}
                   {tier !== 'routine' && tier !== 'not-assessed' ? ', most recent first' : ''}
                   {tier === 'exploited' ? ', known ransomware use before the rest' : ''}.
                 </p>

@@ -121,6 +121,7 @@ export function MethodsPage() {
       <TiersPanel />
       <NewsPanel />
       <AlertsPanel />
+      <YoursPanel />
 
       <MapPanel />
 
@@ -289,6 +290,27 @@ function MapPanel() {
           </section>
         ))}
         {q.data && <p className={s.body}>{q.data.basemap.notes.join(' ')}</p>}
+      </div>
+    </Panel>
+  );
+}
+
+/** How the software you run is matched, from the text the matcher carries in code. */
+function YoursPanel() {
+  const q = useMethods();
+  return (
+    <Panel
+      title="What’s yours"
+      subtitle="How the software you run is matched to vulnerabilities, and what it changes in the order."
+      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
+      error={q.error?.message}
+      onRetry={() => void q.refetch()}
+      id="yours"
+    >
+      <div className={s.body}>
+        {q.data?.profileMethod.map((m) => (
+          <p key={m}>{m}</p>
+        ))}
       </div>
     </Panel>
   );

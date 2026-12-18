@@ -316,6 +316,7 @@ describe('the rollup', () => {
       watched: false,
       rule: 'quake-impact',
       children: [],
+      yours: [],
     });
     const roll = rollup();
     // The M6.7 earthquake near Yelizovo, from the USGS sample, has its epicentre in Russia.

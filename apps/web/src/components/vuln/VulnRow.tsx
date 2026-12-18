@@ -1,5 +1,5 @@
 import type { ApiVulnSummary } from '@tesserae/core';
-import { Satellite } from 'lucide-react';
+import { Package, Satellite } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { setParam } from '../../router';
 import { Basis } from '../Basis';
@@ -38,6 +38,11 @@ export function VulnRow({ v, showTier = false, extra, compact = false }: { v: Ap
         {v.space.length > 0 && (
           <span className={s.space}>
             <Satellite size={13} aria-hidden /> {v.space.map((p) => p.product).join(', ')}
+          </span>
+        )}
+        {v.yours.length > 0 && (
+          <span className={s.yours} title={v.yours.flatMap((y) => y.why).join(' ')}>
+            <Package size={13} aria-hidden /> Yours: {v.yours.map((y) => y.entry).join(', ')}
           </span>
         )}
       </div>

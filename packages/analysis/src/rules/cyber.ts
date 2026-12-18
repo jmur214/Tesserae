@@ -91,7 +91,7 @@ export const kevAdditions: Rule = {
   method: [
     'Reads CISA’s Known Exploited Vulnerabilities list. A vulnerability is on it only when CISA has evidence of exploitation in the wild.',
     'Raises each addition in the 7 days before the list was obtained. High when CISA lists known ransomware use, or when the CVE record scores it critical (CVSS 9.0 or more) and CISA assesses it as automatable. Elevated otherwise.',
-    'High additions are listed one by one; the rest are grouped. Ransomware use “Unknown” means not known, not “no”.',
+    'High additions are listed one by one; the rest are grouped, except one in software you run, which is listed on its own at the same severity. Ransomware use “Unknown” means not known, not “no”.',
     'Severity is never set by CVSS alone, and EPSS (an estimate) only adds context.',
   ],
   run(ctx) {
@@ -108,11 +108,12 @@ export const kevAdditions: Rule = {
       const c = cveContext(ctx.r, id, { skipKev: true });
       const ransomware = k.ransomwareUse === 'known';
       const severity: Severity = ransomware || (c.critical && c.automatable) ? 'high' : 'elevated';
-      if (severity !== 'high') {
+      const yours = severity !== 'high' && !!ctx.software?.matchSubject(ctx.r, id).length;
+      if (severity !== 'high' && !yours) {
         grouped.push(k);
         continue;
       }
-      const why = ransomware ? 'known ransomware use' : 'critical and automatable';
+      const why = ransomware ? 'known ransomware use' : severity === 'high' ? 'critical and automatable' : 'in software you run';
       out.push(
         finish(ctx, {
           key: `kev-additions:${k.cveId}`,

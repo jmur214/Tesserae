@@ -129,6 +129,7 @@ describe('ranking', () => {
     watched: false,
     rule: 'test',
     children: [],
+    yours: [],
     ...extra,
   });
 
@@ -144,6 +145,20 @@ describe('ranking', () => {
       item('c5', 'cyber', 'high', { watched: true }),
     ]).map((i) => i.key);
     expect(ranked).toEqual(['s1', 'c5', 'c1', 'g1', 'c2', 'c3', 'g2', 'c4']);
+  });
+
+  it('puts yours after watched and before the rest of their level, without changing any level', () => {
+    const mine = [{ entry: 'JetBrains TeamCity', entryId: 'x', why: ['The CVE record names vendor “JetBrains” and product “TeamCity”.'] }];
+    const ranked = rank([
+      item('c1', 'cyber', 'high', { isNew: true }),
+      item('g1', 'geo', 'high'),
+      item('c2', 'cyber', 'high', { yours: mine }),
+      item('c3', 'cyber', 'high', { watched: true }),
+      item('c4', 'cyber', 'elevated', { yours: mine }),
+      item('s1', 'space', 'severe'),
+    ]);
+    expect(ranked.map((i) => i.key)).toEqual(['s1', 'c3', 'c2', 'c1', 'g1', 'c4']);
+    expect(ranked.map((i) => i.severity)).toEqual(['severe', 'high', 'high', 'high', 'high', 'elevated']);
   });
 });
 

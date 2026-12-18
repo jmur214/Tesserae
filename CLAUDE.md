@@ -23,10 +23,14 @@ licence.
   Investigate). M7 part 1: alerts. M7 part 2: brief export (web page,
   Markdown, PDF by printing). M7 part 3: cases export every domain as
   STIX, MISP or CSV (an object where the standard has one, else a note).
+  M9 part 1: what's yours, software you run (the Yours screen; exact
+  vendor/product spellings or a GitHub repository, never names in text;
+  yours rank first within a level and say why).
 - **Next:** M7 is built (2026-12-18) except webhook and email delivery,
   which wait for the account holder (an address and its host, or a mail
-  account's sign-in). Then M9: a profile of what's yours, an optional
-  analyst summary, a public demo. Cloud at a live finding waits: a live fire finding
+  account's sign-in). M9 part 2: places, countries, satellites and
+  organisations of interest. The analyst summary waits for a model key,
+  and the public demo for a host. Cloud at a live finding waits: a live fire finding
   needs 30 of 60 days of collected hotspots first; when built, read the
   archive when asked, using held scans first.
 - **Ship hosts.** `meri.digitraffic.fi` was allowed on 2026-12-18. The
@@ -101,6 +105,10 @@ licence.
     don't bundle it.
 - Alerts: a stored sample never raises an alert, and a word never joins
   records. Changes recorded before the rules first started never alert.
+- What's yours: an entry is a vendor and product exactly as a source
+  spells them, or a GitHub repository. A name in the text never matches,
+  and spellings are never merged for the account holder. The profile
+  never shapes a request to a source and is never exported.
 - Companies (GLEIF, CC0): a listing reaches a company only by an LEI, a
   SWIFT/BIC code, or a register number in the country the list gives
   (and only where one company there has it). Names never join. A GLEIF

@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; then M9*
+*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 part 1 (software you run) built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3226,6 +3226,79 @@ was allowed on 18 December: `api.gleif.org`.
 **Done when**
 - The same data ranks differently, and explicably, with a profile set.
 - The summary is off by default and the app loses nothing without it.
+
+**What's yours, part 1: design (2026-12-18)**
+
+M7 is built apart from delivery, which waits for you, so M9 starts. Its
+first part is the software you run, because vulnerabilities are most of
+what the brief ranks. Places, countries, satellites and organisations come
+in a second part. The analyst summary needs a model and its key, and the
+public demo needs a host: both wait for you.
+
+- **Software you run, by identifier only.** An entry is a vendor and
+  product exactly as a source spells them (the CVE record's affected
+  list, CISA's exploited list, NVD's product identifiers), or a GitHub
+  repository. You pick spellings from the ones the stored records use,
+  with how many records use each; you never type a name that is then
+  searched for. A vulnerability is yours when one of its records names
+  the pair (any of the record's affected entries, not only the first),
+  or OSV or the record names the repository, or the record links into
+  it. A product's name in the text never matches: the same rule as the
+  space-software list.
+- **Spellings differ, and are not merged.** "Microsoft / .NET Framework"
+  in CISA's list is "microsoft:.net_framework" in NVD's. The screen shows,
+  for a spelling you added, the other spellings the same records use, so
+  you can add them too. Nothing joins two spellings for you.
+- **Effect.** Within each severity in the brief, and within each urgency
+  tier on the Cyber screen, yours come first, after anything you watch.
+  Severity and tier never change. An exploited-list addition that is
+  yours is listed on its own, never folded into the group. Each such item
+  says why it is yours, naming the record and the words it used. The
+  Cyber screen gains a "Your software" filter, and a vulnerability's
+  panel says which of your entries it names.
+- **Stays here.** The profile is kept in user.db. No request to a source
+  is ever shaped by it, and it is never exported or sent anywhere.
+
+**Built, part 1 (2026-12-18): what's yours (software you run)**
+
+- **A Yours screen** (in Work). Search finds the spellings the stored
+  records use, never words in a description, and lists each with the
+  record that uses it and how many vulnerabilities do; with nothing typed,
+  the most used come first. A GitHub repository can be added by its
+  address. Each entry says how it matches, how many stored
+  vulnerabilities it reaches by urgency tier, and links to them.
+- **Other spellings, shown and never joined.** An entry lists up to six
+  other spellings found on the same records, each with an Add button.
+  On the samples, CISA's "Microsoft / .NET Framework" sits on four
+  records whose CVE records spell it six other ways, such as "Microsoft
+  .NET Framework 3.5".
+- **The brief.** Within a level, watched items come first, then yours,
+  then new ones. Yours carry the tag "In software you run" and a line
+  that names the record and its words, such as "Yours: Linux Kernel.
+  CISA's exploited list names vendor ‘Linux’ and product ‘Kernel’." An
+  exploited-list addition that is yours is listed on its own with
+  "in software you run" at the end of its title; the rest stay grouped.
+- **Cyber.** Within each tier, yours come first and say so. A "Your
+  software only" box filters to them, and a vulnerability's panel names
+  the entries it matched.
+- **Methods** has a "What's yours" entry: what is matched, what never
+  is, and that no request to a source is shaped by the profile.
+- **Stored** in user.db (version 5, `profile_software`), vendor and
+  product kept in lower case. The profile is in no export: not a case,
+  a saved brief or a list's CSV, so a file you pass on never says what
+  you run. A saved brief is ranked without it and says so.
+- **Tested.** On made-up records: every affected entry and CISA's and
+  NVD's spellings are read and "n/a" is skipped; a name in the text and
+  a near spelling never match; counts and other spellings. On the real
+  samples: CISA's list names the Linux kernel on 33 entries and .NET
+  Framework on 4. Adding both reorders the brief's high items (the .NET
+  one moves from third to first), takes the kernel addition out of the
+  group of eight to lead the elevated items, and leaves every level as it
+  was; the saved brief, which is ranked without it; the Cyber list, its
+  filter, the panel, a repository entry, bad input and the Methods text. The browser test adds the kernel from a
+  search, reads the brief and the filtered Cyber list, and removes it.
+- **Next.** Part 2: places, countries, satellites and organisations. The
+  analyst summary waits for a model key, and the public demo for a host.
 
 ---
 

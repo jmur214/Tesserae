@@ -1,5 +1,5 @@
 /** The brief, items, search and watches. Each panel has its own endpoint, so one failing panel leaves the rest. */
-import { ALERT_METHOD, KIND_LABEL, NEWS_METHOD, NEWS_SOURCES, RULES, attackKindLabel, internetHealth, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
+import { ALERT_METHOD, PROFILE_METHOD, KIND_LABEL, NEWS_METHOD, NEWS_SOURCES, RULES, attackKindLabel, internetHealth, launches, spaceWeather, TIER_LABEL, TIER_ORDER, TIER_RULE, VULN_METHOD, VULN_SOURCES, attention, changes, posture, runRules, trends, upcoming } from '@tesserae/analysis';
 import type { ApiAttentionList, ApiChanges, ApiInternetHealth, ApiItem, ApiLaunches, ApiMethods, ApiPosture, ApiSearch, ApiSearchResult, ApiSpaceWeather, ApiTrends, ApiUpcoming, ApiWatches } from '@tesserae/core';
 import { defang, recognise } from '@tesserae/core';
 import type { DefinedSource, EgressGateway } from '@tesserae/sources';
@@ -13,6 +13,7 @@ import { caseRoutes } from './cases';
 import { Guard, InfraCache, investigateRoutes, SanctionsCache } from './investigate';
 import { ThreatCache, threatRoutes } from './threat';
 import { VulnCache, vulnRoutes } from './vulns';
+import { profileRoutes } from './profile';
 import { CountryRangeCache, mapRoutes } from './map';
 import { geoRoutes } from './geo';
 import { GEO, findingDetail, fusionRoutes } from './fusion';
@@ -30,9 +31,10 @@ export function briefRoutes(
 ): void {
   const { repos, sources, gateway, config, now, alerts } = deps;
   const reader = (t = now()) => new StoreReader(repos, sources, gateway, t, config.offline);
-  const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO });
+  const ruleContext = (t: Date) => ({ r: reader(t), watched: repos.user.watchedIds(), since: repos.user.lastLooked(t), geo: GEO, software: repos.user.softwareMatcher() });
   const vulns = new VulnCache(repos);
   vulnRoutes(app, { repos, cache: vulns, reader, now });
+  profileRoutes(app, { repos, cache: vulns, reader, now });
   const orbits = new OrbitService(repos);
   orbitRoutes(app, { service: orbits, reader });
   const threats = new ThreatCache(repos);
@@ -91,7 +93,9 @@ export function briefRoutes(
     const format = req.query.format ?? 'html';
     if (format !== 'html' && format !== 'md') return reply.code(400).send({ error: 'unknown-format', formats: ['html', 'md'] });
     const t = now();
-    const doc = briefDocument({ ctx: ruleContext(t), alerts: alerts.list(), sources, now: t });
+    // The profile stays on this machine: the file is ranked without it.
+    const ctx = ruleContext(t);
+    const doc = briefDocument({ ctx: { ...ctx, software: undefined }, profileLeftOut: !ctx.software.empty, alerts: alerts.list(), sources, now: t });
     const name = `tesserae-brief-${t.toISOString().slice(0, 16).replace(':', '')}Z.${format}`;
     if (format === 'md') return reply.type('text/markdown; charset=utf-8').header('content-disposition', `attachment; filename="${name}"`).send(briefMarkdown(doc));
     const nonce = exportPolicy(req);
@@ -151,6 +155,7 @@ export function briefRoutes(
     newsSources: NEWS_SOURCES.map((id) => ({ id, name: sources.find((x) => x.manifest.id === id)?.manifest.name ?? id })),
     alertRules: alerts.rules(),
     alertMethod: [...ALERT_METHOD],
+    profileMethod: PROFILE_METHOD,
   }));
 
   app.get('/api/watches', async (): Promise<ApiWatches> => {

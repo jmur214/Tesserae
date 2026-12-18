@@ -158,6 +158,54 @@ export interface ApiAttention {
   rule: string;
   /** Items grouped under this one (for example several additions to one list). */
   children: { subjectId: string; label: string; detail: string | null; time: string }[];
+  /** Your software it is in, each with the records and words that named it. Empty without a profile. */
+  yours: ApiYours[];
+}
+
+/** One entry of your profile that an item names, and how: "The CVE record names vendor “JetBrains” and product “TeamCity”." */
+export interface ApiYours {
+  /** The entry as you chose it. */
+  entry: string;
+  entryId: string;
+  why: string[];
+}
+
+/** An entry of the software you run: a vendor and product as a source spells them, or a GitHub repository. */
+export interface ApiProfileSoftware {
+  id: string;
+  kind: 'product' | 'repo';
+  vendor: string | null;
+  product: string | null;
+  repo: string | null;
+  label: string;
+  addedAt: string;
+  /** Held vulnerabilities it matches, by tier. */
+  total: number;
+  counts: Partial<Record<ApiTier, number>>;
+  /** Other spellings the same records use, with how many of those records use each. Never joined for you. */
+  alsoSpelled: ApiSoftwareSpelling[];
+}
+
+/** A vendor and product as the stored records spell them, with where and how often. */
+export interface ApiSoftwareSpelling {
+  kind: 'product' | 'repo';
+  vendor: string | null;
+  product: string | null;
+  repo: string | null;
+  label: string;
+  /** Where the spelling was read: CVE record, CISA's exploited list, NVD, OSV. */
+  sources: string[];
+  /** Held vulnerabilities whose records use it. */
+  records: number;
+  added: boolean;
+}
+
+export interface ApiProfile {
+  software: ApiProfileSoftware[];
+  /** Held vulnerabilities in your software, by tier. */
+  counts: Partial<Record<ApiTier, number>>;
+  total: number;
+  method: string[];
 }
 
 export interface ApiDomainPosture {
@@ -380,6 +428,8 @@ export interface ApiVulnSummary {
   space: { productId: string; product: string }[];
   /** The time the tier is sorted on: listing date, assessment date or publication. */
   time: string | null;
+  /** Your software it is in. Empty without a profile. */
+  yours: ApiYours[];
 }
 
 export interface ApiSpaceMatch {
@@ -582,6 +632,8 @@ export interface ApiMethods {
   /** The standing rules that raise alerts, and how they read the change journal. */
   alertRules: ApiAlertRule[];
   alertMethod: string[];
+  /** How the software you run is matched and what it changes. */
+  profileMethod: string[];
 }
 
 /* ------------------------------------------------------------------ */

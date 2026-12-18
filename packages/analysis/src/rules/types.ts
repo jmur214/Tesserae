@@ -1,6 +1,7 @@
 import type { ApiAttention, Domain, EvidenceKind } from '@tesserae/core';
 import type { GeoLookup } from '../fusion/evidence';
 import type { IntelReader } from '../reader';
+import type { SoftwareMatcher } from '../profile';
 
 export interface RuleContext {
   r: IntelReader;
@@ -15,6 +16,8 @@ export interface RuleContext {
   note?: (text: string) => void;
   /** Countries from the basemap, for rules that ask which countries lie near a place. */
   geo?: GeoLookup;
+  /** The software you run: yours rank first within their severity. */
+  software?: SoftwareMatcher;
 }
 
 /**
@@ -31,7 +34,7 @@ export interface Rule {
   run(ctx: RuleContext): ApiAttention[];
 }
 
-type Draft = Omit<ApiAttention, 'isNew' | 'watched' | 'firstSeen' | 'children' | 'evidenceKinds'> & {
+type Draft = Omit<ApiAttention, 'isNew' | 'watched' | 'firstSeen' | 'children' | 'evidenceKinds' | 'yours'> & {
   children?: ApiAttention['children'];
   evidenceKinds?: EvidenceKind[];
 };
@@ -51,5 +54,6 @@ export function finish(ctx: RuleContext, d: Draft): ApiAttention {
     firstSeen,
     isNew: !!(firstSeen && ctx.since && firstSeen > ctx.since),
     watched: ids.some((id) => ctx.watched.has(id)),
+    yours: ctx.software ? ctx.software.matchSubject(ctx.r, d.subjectId) : [],
   };
 }

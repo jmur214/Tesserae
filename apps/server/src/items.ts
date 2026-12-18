@@ -3,7 +3,7 @@
  * says about it, or an event as its source reported it. Sources are shown
  * side by side; nothing is averaged.
  */
-import { KIND_LABEL, RULES, attackKindLabel, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader } from '@tesserae/analysis';
+import { KIND_LABEL, RULES, attackKindLabel, basisOf, day, eventFacts, runRules, statementFacts, type IntelReader, type SoftwareMatcher } from '@tesserae/analysis';
 import type { ApiChange, ApiItem, ApiItemLink, ApiOrbitDetail, ApiStatement, ApiThreatDetail, ApiVulnDetail, Severity } from '@tesserae/core';
 import { SEVERITY_ORDER, defang, parseEntityId } from '@tesserae/core';
 import type { CveRecord, KevRecord, LaunchRecord, SatcatRecord } from '@tesserae/sources';
@@ -132,8 +132,8 @@ function linksFor(repos: Repos, id: string): ApiItemLink[] {
     .sort((a, b) => (b.time ?? '').localeCompare(a.time ?? ''));
 }
 
-function attentionFor(r: IntelReader, id: string, watched: ReadonlySet<string>): ApiItem['attention'] {
-  return runRules({ r, watched, since: null }, RULES)
+function attentionFor(r: IntelReader, id: string, watched: ReadonlySet<string>, software: SoftwareMatcher): ApiItem['attention'] {
+  return runRules({ r, watched, since: null, software }, RULES)
     .flatMap((run) => run.items)
     .filter((i) => i.subjectId === id || i.children.some((c) => c.subjectId === id))
     .map((i) => ({ rule: i.rule, severity: i.severity, headline: i.headline }));
@@ -186,7 +186,7 @@ export function buildItem(
     const statement: ApiStatement | null = src
       ? { basis: { ...basisOf(src), mode: e.mode ?? src.mode }, licence: src.licence, url, facts }
       : null;
-    const attention = attentionFor(r, id, watchedIds);
+    const attention = attentionFor(r, id, watchedIds, repos.user.softwareMatcher());
     return {
       id,
       kind: e.type,
@@ -209,7 +209,7 @@ export function buildItem(
   const entity = repos.fused.entity(id);
   if (!entity) return null;
   const { statements, bodies } = statementsWithBodies(repos, r, id);
-  const attention = attentionFor(r, id, watchedIds);
+  const attention = attentionFor(r, id, watchedIds, repos.user.softwareMatcher());
   const launch = bodies.get('launch-library') as unknown as LaunchRecord | undefined;
   const vuln = entity.kind === 'cve' ? vulnOf(id) : null;
   const orbit = entity.kind === 'sat' ? orbitOf(id) : null;

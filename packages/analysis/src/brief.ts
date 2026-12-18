@@ -68,20 +68,22 @@ export function runRules(ctx: RuleContext, rules: Rule[] = RULES): DomainRun[] {
 }
 
 /**
- * Severity first, then what you watch, then what is new since your last
- * visit, then the most recent. Within each severity the domains take turns,
- * so fifty exploited vulnerabilities cannot bury a severe storm.
+ * Severity first, then what you watch, then what is yours (your software),
+ * then what is new since your last visit, then the most recent. Within each
+ * severity the domains take turns, so fifty exploited vulnerabilities cannot
+ * bury a severe storm.
  */
 export function rank(items: ApiAttention[]): ApiAttention[] {
+  const yours = (i: ApiAttention) => Number(i.yours.length > 0);
   const within = (a: ApiAttention, b: ApiAttention) =>
-    Number(b.watched) - Number(a.watched) || Number(b.isNew) - Number(a.isNew) || b.time.localeCompare(a.time) || a.key.localeCompare(b.key);
+    Number(b.watched) - Number(a.watched) || yours(b) - yours(a) || Number(b.isNew) - Number(a.isNew) || b.time.localeCompare(a.time) || a.key.localeCompare(b.key);
   const out: ApiAttention[] = [];
   for (const sev of ['severe', 'high', 'elevated', 'routine'] as Severity[]) {
     const queues = DOMAINS.map((d) => items.filter((i) => i.severity === sev && i.domain === d).sort(within));
-    // Watched items lead their tier whatever their domain.
-    const watched = queues.flatMap((q) => q.filter((i) => i.watched)).sort(within);
-    const rest = queues.map((q) => q.filter((i) => !i.watched));
-    out.push(...watched);
+    // Watched items, then yours, lead their tier whatever their domain.
+    const lead = queues.flatMap((q) => q.filter((i) => i.watched || i.yours.length)).sort(within);
+    const rest = queues.map((q) => q.filter((i) => !i.watched && !i.yours.length));
+    out.push(...lead);
     while (rest.some((q) => q.length)) for (const q of rest) if (q.length) out.push(q.shift()!);
   }
   return out;

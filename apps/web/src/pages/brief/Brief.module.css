@@ -186,6 +186,14 @@
   color: var(--accent);
 }
 
+.yours {
+  margin-top: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--accent);
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+}
+
 .itemTitle {
   font-size: var(--fs-18);
   font-weight: 600;

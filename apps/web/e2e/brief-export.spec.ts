@@ -49,6 +49,7 @@ test.describe('brief export', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/overall, driven by|Routine across/);
     await page.getByLabel('Save the brief as a file').click();
     await expect(page.getByRole('menuitem', { name: /PDF/ })).toBeVisible();
+    await expect(page.getByText(/^(Since your last visit|Everything recorded since|Changes are kept from)/)).toBeVisible();
     await shot(page, 'brief-save', info.project.name);
     await page.getByRole('menuitem', { name: /PDF/ }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { printed?: string[] }).printed)).toEqual(['/api/brief/export?format=html']);

@@ -1,6 +1,7 @@
 import type { ApiVulnDetail, ApiVulnReason } from '@tesserae/core';
-import { Satellite } from 'lucide-react';
+import { Package, Satellite } from 'lucide-react';
 import { useMethods } from '../../api';
+import { Link } from '../../router';
 import { Basis } from '../Basis';
 import { EpssChart } from '../EpssChart';
 import { GRADE_LABEL, TierMark } from '../TierMark';
@@ -43,6 +44,28 @@ export function VulnUrgency({ v }: { v: ApiVulnDetail }) {
               <li key={g}>{g}</li>
             ))}
           </ul>
+        </div>
+      )}
+      {v.yours.length > 0 && (
+        <div>
+          <h4 className={s.subTitle}>
+            <Package size={14} aria-hidden /> In software you run
+          </h4>
+          <ul className={s.reasons}>
+            {v.yours.map((y) => (
+              <li key={y.entryId}>
+                <span className={s.grade}>{y.entry}</span>
+                <span>{y.why.join(' ')}</span>
+              </li>
+            ))}
+          </ul>
+          <p className={s.faint}>
+            From your list on the{' '}
+            <Link to="/yours" className="linklike">
+              Yours
+            </Link>{' '}
+            screen.
+          </p>
         </div>
       )}
       {v.spaceMatches.length > 0 && (

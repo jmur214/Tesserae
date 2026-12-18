@@ -1,0 +1,206 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.faint {
+  color: var(--text-faint);
+  font-size: var(--fs-14);
+}
+
+.entries,
+.spellings,
+.method {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entries {
+  display: grid;
+}
+
+.entry {
+  padding: var(--space-3) 0;
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--border);
+}
+
+.entryHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.entryLabel {
+  font-size: var(--fs-18);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.matches {
+  margin-top: var(--space-2);
+}
+
+.also {
+  margin-top: var(--space-2);
+}
+
+.also summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: var(--fs-14);
+}
+
+.also[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.spellings {
+  display: grid;
+  margin-top: var(--space-2);
+}
+
+.spelling {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.spelling + .spelling {
+  border-top: 1px solid var(--border);
+}
+
+.spellingText {
+  min-width: 0;
+}
+
+.spellingLabel {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.added {
+  color: var(--text-muted);
+  font-size: var(--fs-14);
+  white-space: nowrap;
+}
+
+.method {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  margin-bottom: var(--space-2);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.repoForm {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.repoLabel {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.row .input {
+  margin-bottom: 0;
+}
+
+.error {
+  color: var(--problem);
+  font-size: var(--fs-14);
+  margin-top: var(--space-2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.secondary,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-m);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.secondary {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: var(--surface-hover);
+}
+
+.quiet {
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text-muted);
+}
+
+.quiet:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.secondary:disabled,
+.quiet:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

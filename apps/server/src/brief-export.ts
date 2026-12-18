@@ -13,6 +13,8 @@ export interface BriefInputs {
   alerts: ApiAlerts;
   sources: readonly DefinedSource[];
   now: Date;
+  /** True when you have a list of software you run. The file is ranked without it, so a brief you pass on never says what you run. */
+  profileLeftOut?: boolean;
 }
 
 /** One statement and the sources behind it. */
@@ -109,6 +111,7 @@ export function briefDocument(inp: BriefInputs): BriefDocument {
   sections.push({
     heading: 'Needs attention',
     intro: [
+      ...(inp.profileLeftOut ? ['Ranked without your list of software you run, which is never written to a file. On screen, vulnerabilities in it come first within their level.'] : []),
       ...att.failed.map((f) => `${DOMAIN_LABEL[f.domain]} rules could not run: ${f.error}`),
       ...att.notes.map((n) => `Left out by "${n.rule}": ${n.text}`),
     ],

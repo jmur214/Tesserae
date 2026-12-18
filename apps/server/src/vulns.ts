@@ -3,7 +3,7 @@
  * space-software watchlist. The index reads every vulnerability claim, so it
  * is built once per data version and reused until something new is stored.
  */
-import { buildVulnIndex, filterVulns, tierCounts, trending, vendors, vulnDetail, type IntelReader, type VulnIndex } from '@tesserae/analysis';
+import { buildVulnIndex, filterVulns, tierCounts, trending, vendors, vulnDetail, withYours, type IntelReader, type VulnIndex } from '@tesserae/analysis';
 import type { ApiSpaceSoftware, ApiTier, ApiVendor, ApiVulnDetail, ApiVulnList, ApiVulnTrend } from '@tesserae/core';
 import { SEGMENT_LABEL, SPACE_SOFTWARE } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
@@ -29,7 +29,7 @@ export class VulnCache {
   }
 
   detail(r: IntelReader, now: Date, id: string): ApiVulnDetail | null {
-    return id.startsWith('cve:') ? vulnDetail(this.get(r, now), id) : null;
+    return id.startsWith('cve:') ? vulnDetail(this.get(r, now), id, this.repos.user.softwareMatcher()) : null;
   }
 }
 
@@ -39,6 +39,8 @@ interface ListQuery {
   product?: string;
   q?: string;
   space?: string;
+  /** 1: only vulnerabilities in software you run. */
+  mine?: string;
   days?: string;
   offset?: string;
   limit?: string;
@@ -60,7 +62,9 @@ export function vulnRoutes(app: FastifyInstance, deps: { repos: Repos; cache: Vu
     const q = req.query;
     if (q.tier && !TIERS.has(q.tier as ApiTier)) return reply.code(400).send({ error: 'unknown-tier', tier: q.tier });
     const { idx, t } = index();
-    const scope = filterVulns(idx, { vendor: q.vendor?.toLowerCase(), product: q.product?.toLowerCase(), q: q.q?.slice(0, 200), space: q.space === '1', days: q.days ? int(q.days, 0, 3650) : undefined }, t);
+    const filtered = filterVulns(idx, { vendor: q.vendor?.toLowerCase(), product: q.product?.toLowerCase(), q: q.q?.slice(0, 200), space: q.space === '1', days: q.days ? int(q.days, 0, 3650) : undefined }, t);
+    const marked = withYours(filtered, deps.repos.user.softwareMatcher());
+    const scope = q.mine === '1' ? marked.filter((a) => a.summary.yours.length) : marked;
     const counts = tierCounts(scope);
     const items = q.tier ? scope.filter((a) => a.summary.tier === q.tier) : scope;
     const offset = int(q.offset, 0, 1_000_000);
@@ -76,7 +80,8 @@ export function vulnRoutes(app: FastifyInstance, deps: { repos: Repos; cache: Vu
   app.get<{ Querystring: { days?: string } }>('/api/vulns/trending', async (req): Promise<{ items: ApiVulnTrend[]; days: number }> => {
     const { idx, t } = index();
     const days = int(req.query.days, 7, 30) || 7;
-    return { days, items: trending(idx, t, days).slice(0, 40).map((x) => ({ vuln: x.a.summary, moved: x.moved, at: x.at, basis: x.basis })) };
+    const mine = deps.repos.user.softwareMatcher();
+    return { days, items: trending(idx, t, days).slice(0, 40).map((x) => ({ vuln: { ...x.a.summary, yours: mine.match(x.a.software) }, moved: x.moved, at: x.at, basis: x.basis })) };
   });
 
   app.get<{ Querystring: { limit?: string } }>('/api/vulns/vendors', async (req): Promise<{ vendors: ApiVendor[]; note: string }> => {

@@ -270,6 +270,19 @@ const USER_MIGRATIONS: string[] = [
     PRIMARY KEY (rule_id, key)
   );
   `,
+  `
+  -- v5 (M9): the software you run, by identifier only: a vendor and product exactly as a source
+  -- spells them (case-folded), or a GitHub repository. Never sent anywhere.
+  CREATE TABLE profile_software (
+    id            TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL CHECK (kind IN ('product', 'repo')),
+    vendor        TEXT,
+    product       TEXT,
+    repo          TEXT,
+    label         TEXT NOT NULL,
+    added_at      TEXT NOT NULL
+  );
+  `,
 ];
 
 function migrate(db: DB, steps: string[]): void {

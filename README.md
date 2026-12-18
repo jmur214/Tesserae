@@ -123,14 +123,28 @@ items go that way. Every object is checked against the published schemas
 and MISP's own templates. A person on a list keeps only their name, other
 names and the listing: no date of birth, document or address. The Geo
 country list, launches and close approaches gained CSV and JSON export
-like the other lists. Webhook and email delivery of alerts wait for you;
-then M9.
+like the other lists. Webhook and email delivery of alerts wait for you.
+
+M9 has begun with the software you run. On the Yours screen you pick
+software by the spellings the stored records use (search finds spellings,
+never words in a description), or add a GitHub repository. A
+vulnerability is yours only when one of its records names that exact
+vendor and product, or that repository; a name in the text never counts.
+Sources spell one product in different ways, and these are shown side by
+side but never joined for you. Yours then come first within each level of
+the brief and each tier on the Cyber screen, after anything you watch, and
+each says which record named it. Levels never change. The list stays on
+this machine and is never sent to a source.
 
 ![The Alerts screen: CISA's eight Mitel additions of 18 December 2026 as one alert for a watch on "Mitel" (the server's own output for that change, from its test; the rest of the screen runs from stored samples)](docs/screenshots/m7/alerts-desktop.png)
 
 ![The brief saved as a web page, from the stored samples: each statement with its source and data time](docs/screenshots/m7/brief-export-desktop.png)
 
 ![A case across domains, from the stored samples: a satellite, a ship on the EU list, a company and a country, each saying how it exports](docs/screenshots/m7/case-domains-desktop.png)
+
+![The Yours screen with the Linux kernel added, from the stored samples: CISA's list names it on 33 vulnerabilities](docs/screenshots/m9/yours-desktop.png)
+
+![The brief from the stored samples with the kernel added: its exploited-list addition now leads the elevated items and says why](docs/screenshots/m9/brief-yours-desktop.png)
 
 **The Brief** answers the main questions from 71 sources across cyber,
 geopolitics and space (one, Cloudflare Radar, waits for a token):
@@ -658,6 +672,8 @@ STIX 2.1, a MISP event or CSV, checked against the official schemas.
   A satellite's panel adds its orbit, raw elements to copy, its downlinks
   and its close approaches.
 - A watchlist: a watched item is ranked up.
+- What's yours: software you run, by the exact spellings the records use
+  or a GitHub repository. Vulnerabilities in it are ranked up and say why.
 - CSV and JSON export of any list.
 - Every source has a health page, and every rule its method on the Methods
   page.

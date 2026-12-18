@@ -46,6 +46,7 @@ import {
   type NvdRecord,
   type OsvRecord,
 } from '@tesserae/sources';
+import { NO_SOFTWARE, softwareKeys, type SoftwareKey, type SoftwareMatcher } from './profile';
 import { basisOf, type Claim, type IntelReader, type SourceInfo } from './reader';
 import { firstSentence, type EpssBody } from './rules/cyber';
 import { day, list, plural } from './text';
@@ -86,7 +87,7 @@ export const VULN_METHOD: string[] = [
   'An auxiliary Metasploit module (a scanner or information-gathering tool) is not an exploit and does not count as weaponised.',
   'EPSS is a model estimate. A score change across a model change (EPSS moved to a new model on 2026-06-15 and every score shifted) is not counted as a rise.',
   '"From a vendor on CISA’s exploited list" stands in for "widely deployed", which no source states. Vendor names are compared exactly, after case-folding, so a different spelling of the same vendor is missed.',
-  'Within a tier, known ransomware use comes first, then the most recent listing, assessment or publication, then EPSS.',
+  'Within a tier, vulnerabilities in software you run come first (see What’s yours), then known ransomware use, then the most recent listing, assessment or publication, then EPSS.',
   'Space software is matched by identifiers, most reliable first: the repository OSV maps the record to, the repository the CVE record names, a link into that repository among the record’s references, and the exact vendor and product the record names. A product’s name in the text is never a match on its own: “Satellite” is also Red Hat Satellite and “CryptoLib” is also SAP CommonCryptoLib. Such mentions are listed for review only.',
   'Records are fetched one by one for the pinned test cases, space software, the Weaponised and Watch tiers and the 100 Likely vulnerabilities with the highest EPSS. The rest of the Likely tier is often known from its EPSS score alone, and says so.',
   'Absence is stated, not assumed. "No EPSS score in the data held" can mean EPSS has not scored it yet or, for a stored sample, that the sample does not include it.',
@@ -235,6 +236,8 @@ export interface Assessed {
   context: ApiVulnReason[];
   spaceMatches: ApiSpaceMatch[];
   review: { productId: string; product: string }[];
+  /** Every identifier the records give for the software it is in, for matching your profile. */
+  software: SoftwareKey[];
   /** Sort keys. */
   ransomware: boolean;
   epss: number;
@@ -398,8 +401,10 @@ function assess(i: Inputs, ctx: Context): Assessed {
     },
     space: [...new Map(matches.map((m) => [m.productId, { productId: m.productId, product: m.product }])).values()],
     time,
+    yours: [],
   };
-  return { summary, context, spaceMatches: matches, review, ransomware: summary.facts.ransomware, epss: epss ?? -1 };
+  const software = softwareKeys({ cve: i.cve?.body, kev: i.kev?.body, nvd: i.nvd?.body, osv: i.osv?.body });
+  return { summary, context, spaceMatches: matches, review, software, ransomware: summary.facts.ransomware, epss: epss ?? -1 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -487,6 +492,21 @@ export function buildVulnIndex(r: IntelReader): VulnIndex {
   };
 }
 
+/**
+ * Your software first within each tier, the rest in their order; each
+ * summary says which of your entries its records name. The tier never changes.
+ */
+export function withYours(items: Assessed[], m: SoftwareMatcher): Assessed[] {
+  if (m.empty) return items;
+  const marked = items.map((a) => {
+    const yours = m.match(a.software);
+    return yours.length ? { ...a, summary: { ...a.summary, yours } } : a;
+  });
+  const tier = (a: Assessed) => TIER_ORDER.indexOf(a.summary.tier);
+  // Array.prototype.sort is stable, so the order within "yours" and "not yours" is kept.
+  return marked.sort((a, b) => tier(a) - tier(b) || Number(b.summary.yours.length > 0) - Number(a.summary.yours.length > 0));
+}
+
 /** Tier, then ransomware use, then most recent, then EPSS, then the newer ID. */
 export function compareAssessed(a: Assessed, b: Assessed): number {
   const t = TIER_ORDER.indexOf(a.summary.tier) - TIER_ORDER.indexOf(b.summary.tier);
@@ -499,10 +519,10 @@ export function compareAssessed(a: Assessed, b: Assessed): number {
 }
 
 /** The full assessment of one vulnerability, for the detail panel. */
-export function vulnDetail(index: VulnIndex, id: string): ApiVulnDetail | null {
+export function vulnDetail(index: VulnIndex, id: string, m: SoftwareMatcher = NO_SOFTWARE): ApiVulnDetail | null {
   const a = index.byId.get(id);
   if (!a) return null;
-  return { ...a.summary, context: a.context, epssHistory: epssHistory(index.r, a.summary.cveId), spaceMatches: a.spaceMatches, review: a.review };
+  return { ...a.summary, yours: m.match(a.software), context: a.context, epssHistory: epssHistory(index.r, a.summary.cveId), spaceMatches: a.spaceMatches, review: a.review };
 }
 
 /** EPSS over time, from the history endpoint and today's score, with model changes marked. */
