@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 4 of 7 built*
+*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 5 of 7 built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3609,6 +3609,78 @@ you say otherwise; each step's entry says which it took.
   finding from the list (the map moves to it, its card opens, both in
   view). On a laptop: no Layers button on the map, the same pick, and the
   wheel over a label zooming the map without scrolling the page.
+
+**Built, step 5 (2026-12-21): selecting**
+
+- **The card sits beside the map, never over it.** On a laptop it is at
+  the top of the column beside the map, above the layers, and that column
+  scrolls on its own. On narrower screens and phones it is under the map.
+  Before, it covered 380 of the map's 794 px.
+- **The card names the item's own sources.** A finding names the sources
+  of its pieces: the GNSS finding names the navigational warnings and the
+  aircraft archive, where the card listed all 20 sources the findings
+  layer reads. A ship names its ship report and only the sanctions lists
+  that name it: the stopped tanker names the Danish ship report, OFAC's
+  list, the UK's list and the EU's list of banned ships, and not the EU's
+  financial list. An area names its own source, as before. Where every
+  source of a layer applies to each mark (radiation: BfS's reading, with
+  DWD's rain round it), all are named.
+- **The map moves to what is chosen.** Picking from the list under the
+  map, following a link, or choosing a finding anywhere (its pin too)
+  moves the map to it. A finding is framed with all its pieces that have
+  a place, however far apart, with a third of their spread round them. A
+  mark clicked on the map does not move it: it is already in view. With
+  the reduced-motion setting, the page jumps instead of gliding; the map
+  always jumps.
+- **A finding's evidence is drawn.** A dashed line joins the finding to
+  each piece that has a place, with a ring at the piece (a dashed ring
+  for a piece shown but not counted); everything else on the map fades.
+  The card lists the pieces with their distances, and says how far the
+  farthest is ("up to 137 km from where it started"). A finding whose
+  other pieces have no place draws nothing extra: the tanker's sanctions
+  lists name no place, and its card lists them. **Not done:** the
+  warning's own area and the outlines of the counted cells. A piece
+  carries a position only, so the rings stand at the cells' middles;
+  drawing the area would need each piece to name its mark on the map.
+- **Deeper zoom.** The map now zooms to 32 times, from 16, so the GNSS
+  finding's three cells (about 40 km apart) stay apart even on a phone.
+  "Go to place" still stops at 16 times. The 1:50m outlines are coarse
+  that close, but readable.
+- **State in the address,** so a reload or a link keeps it:
+  - `layers=`: the layers that are on, when they are not the defaults.
+  - `at=`: the middle of the view and its zoom, to two decimals of a
+    degree (about a kilometre).
+  - `sel=`: what is chosen, as layer/kind/id.
+  - `window=`: as before.
+  On a laptop the whole world, where the map opens, leaves `at` out. A
+  phone opens on what is going on, so there the whole world is kept as a
+  view of its own. Nothing from Yours ever goes into the address.
+- **"Show on map" links.** Brief items, Fusion findings and case items
+  that the map places link to `/map?item=<subject>`. The map picks the item
+  as if from its list, and the address then names the chosen mark. Only
+  items the map places get a link: they come from the map's own list of
+  raised items, one request of about 0.1 s that the map makes anyway. An
+  item the map cannot place says so. A country page's "On the map" links
+  open the map framed on the country (`country=UA`), with the layer on.
+  Geo's lists link to the country pages, which link on to the map.
+- **Audit questions:** none new in this step.
+- **Tested.** Unit tests for the address (what is chosen, the view, the
+  layers, and anything else refused), for the box round a finding's
+  pieces, and for the box round an area, either way its rings wind. The
+  server test checks each finding's own sources and placed pieces with
+  their distances (102, 113 and 137 km), and each ship's own lists. The
+  browser test, on a laptop and a phone:
+  - Choosing the GNSS finding draws its three pieces and fades the rest.
+  - The card names its two sources and not Bluesky, and does not cover
+    the map.
+  - The tanker's card names its four sources and none of the others.
+  - A reload keeps the layer turned on, the card and the view.
+  - Closing the card takes it out of the address.
+  - The Brief has two "Show on map" links, and following one opens the
+    finding on the map.
+  - A vulnerability says it is not on the map.
+  - Fusion and a case link the finding, and not the vulnerability.
+  - Ukraine's page opens the map on Ukraine.
 
 ---
 

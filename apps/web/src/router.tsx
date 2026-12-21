@@ -37,6 +37,17 @@ export function setParam(name: string, value: string | null, opts: { replace?: b
   navigate(location.pathname + (q ? `?${q}` : ''), opts);
 }
 
+/** Set or clear several query parameters at once, keeping the path: one entry in the history, or none with replace. */
+export function setParams(changes: Record<string, string | null>, opts: { replace?: boolean } = {}): void {
+  const params = new URLSearchParams(location.search);
+  for (const [name, value] of Object.entries(changes)) {
+    if (value === null) params.delete(name);
+    else params.set(name, value);
+  }
+  const q = params.toString();
+  navigate(location.pathname + (q ? `?${q}` : ''), opts);
+}
+
 export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);

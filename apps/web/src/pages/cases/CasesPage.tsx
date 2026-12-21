@@ -3,13 +3,14 @@
  * and all of it out as STIX 2.1, a MISP event or CSV.
  */
 import type { ApiCase, ApiCaseItem } from '@tesserae/core';
-import { Archive, Download, Search } from 'lucide-react';
+import { Archive, Download, MapPin, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ApiError, caseExportUrl, useCase, useCaseActions, useCases } from '../../api';
 import { Basis } from '../../components/Basis';
 import { Indicator } from '../../components/Indicator';
 import { Panel } from '../../components/Panel';
 import { TimeText } from '../../components/TimeText';
+import { useMapLink } from '../../mapLinks';
 import { Link, navigate, setParam, useLocation } from '../../router';
 import p from '../Page.module.css';
 import s from './Cases.module.css';
@@ -290,6 +291,7 @@ function DeleteCase({ c }: { c: ApiCase }) {
 
 function PinnedItem({ caseId, item }: { caseId: string; item: ApiCaseItem }) {
   const { unpin } = useCaseActions();
+  const mapHref = useMapLink()(item.subjectId);
   const snap = item.snapshot;
   const sha = snap.provenance.filter((x) => x.rawSha256).length;
   return (
@@ -333,6 +335,11 @@ function PinnedItem({ caseId, item }: { caseId: string; item: ApiCaseItem }) {
         {INVESTIGABLE.has(item.kind) && (
           <Link to={`/investigate?q=${encodeURIComponent(item.subjectId)}`} className={s.secondary}>
             <Search size={14} aria-hidden /> Investigate
+          </Link>
+        )}
+        {mapHref && (
+          <Link to={mapHref} className={s.secondary}>
+            <MapPin size={14} aria-hidden /> Show on map
           </Link>
         )}
         <button

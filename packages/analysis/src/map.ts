@@ -506,6 +506,10 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
           { label: 'Rule', value: `${f.rule.title}, version ${f.rule.version}` },
           { label: 'Pieces', value: `${f.pieces.length}, of which ${f.pieces.filter((p) => p.counted).length} counted` },
         ],
+        sources: [...new Set(f.pieces.map((p) => p.basis.sourceId))],
+        evidence: f.pieces.flatMap((p) =>
+          p.location ? [{ role: p.role, kind: p.kind, counted: p.counted, label: p.label, lat: p.location.lat, lon: p.location.lon, distanceKm: p.distanceKm, sourceId: p.basis.sourceId }] : [],
+        ),
       }),
     );
     const well = out.findings.filter((f) => f.corroboration === 'well-corroborated').length;

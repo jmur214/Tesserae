@@ -275,14 +275,20 @@ cells") and the spoofing places with most aircraft. "Go to place" finds a
 country, sea, town or position in the bundled names and frames it. On a
 phone the map comes first, about half the screen, opened on what is going
 on rather than the whole world; the layers wait behind a button on the
-map, and picking an item from the list under it moves the map to it. The
-work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first four
+map. Choosing an item moves the map to it, and its card sits beside the
+map (under it on a phone) and names only the sources it came from. A
+finding's pieces are drawn joined to it, with the rest of the map faded.
+The layers, the view and what is chosen stay in the address, and the
+Brief, Fusion, cases and country pages link to the map ("Show on map").
+The work follows an audit of the screen,
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first five
 are built.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 
 ![Gone to Moscow: towns named round it, and spoofing labelled near Moscow](docs/screenshots/m5/map-goto-moscow-desktop.png)
+
+![The GNSS finding chosen: its three measured cells joined to the warning, the rest faded, and its card beside the map](docs/screenshots/m5/map-picked-desktop.png)
 
 <img src="docs/screenshots/m5/map-phone.png" alt="On a phone: the map first, opened on Europe to the Gulf, with both pins labelled" width="300">
 

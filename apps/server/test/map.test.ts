@@ -630,6 +630,33 @@ describe('map layers', () => {
     expect(contacted).toEqual([]);
   });
 
+  it('gives each finding its own sources and its placed pieces, and each ship its own lists', async () => {
+    const findings = await layer('findings');
+    const bases = new Set(findings.bases.map((b) => b.sourceId));
+    const ship = findings.points.find((p) => p.id.startsWith('finding:ship-stop:'))!;
+    const gnss = findings.points.find((p) => p.id.startsWith('finding:gnss-warning:'))!;
+    // Only the sources its pieces came from, out of the 20 the layer reads; each is one of the layer's own.
+    expect(findings.bases.length).toBe(20);
+    expect(ship.sources).toEqual(['ais-denmark', 'ofac-sdn', 'uk-sanctions', 'eu-ships']);
+    expect(gnss.sources).toEqual(['nga-warnings', 'adsb-history']);
+    for (const p of findings.points) for (const id of p.sources ?? []) expect(bases.has(id), id).toBe(true);
+    // Its pieces that have a place, each where its source places it, with its distance from where the finding started. A list names no place.
+    expect(ship.evidence!.map((e) => [e.role, e.kind, e.distanceKm])).toEqual([['anchor', 'signals', null]]);
+    expect(gnss.evidence!.map((e) => [e.role, e.kind, e.counted, e.distanceKm, e.sourceId])).toEqual([
+      ['anchor', 'published', true, null, 'nga-warnings'],
+      ['support', 'signals', true, 102, 'adsb-history'],
+      ['support', 'signals', true, 113, 'adsb-history'],
+      ['support', 'signals', true, 137, 'adsb-history'],
+    ]);
+    expect([gnss.evidence![0]!.lat, gnss.evidence![0]!.lon]).toEqual([gnss.lat, gnss.lon]);
+    // A ship names the ship report it was heard in and only the lists that name it.
+    const stops = await layer('ship-stops');
+    const kolodkin = stops.points.find((p) => p.label.startsWith('ANATOLY KOLODKIN'))!;
+    expect(kolodkin.sources).toEqual(['ais-denmark', 'ofac-sdn', 'uk-sanctions', 'eu-ships']);
+    expect(stops.points.filter((p) => p.sources!.length === 1).length).toBeGreaterThan(0);
+    for (const p of stops.points) expect(p.sources![0]).toBe('ais-denmark');
+  });
+
   it('shows each layer for a time window, in its own terms, and says what the window left out', async () => {
     // Every source here shows a stored sample, so the window ends at the newest data held by the server's clock (16 Dec 18:30 UTC).
     const o = (await app.inject('/api/map/overview?window=7d')).json<ApiMapOverview>();

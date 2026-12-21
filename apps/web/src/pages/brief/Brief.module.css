@@ -263,6 +263,13 @@
   width: fit-content;
 }
 
+.mapLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
 .showAll {
   margin-top: var(--space-3);
   width: 100%;

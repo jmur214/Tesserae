@@ -5,25 +5,26 @@
  * marks as text.
  */
 import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
-import { SEVERITY_ORDER } from '@tesserae/core';
+import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER, type ApiMapEvidence } from '@tesserae/core';
 import { ExternalLink, X } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapOverview, useMapTowns } from '../../api';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
 import { BasisList } from '../../components/Basis';
 import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
-import { Link, setParam, useLocation } from '../../router';
+import { Link, setParam, setParams, useLocation } from '../../router';
 import p from '../Page.module.css';
 import { GnssAreas } from './GnssAreas';
 import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
-import { GlyphIcon, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Pin, type Selection } from './WorldMap';
+import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Pin, type Selection } from './WorldMap';
 import { GoToPlace, boundsOfCountry } from './GoToPlace';
 import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
 import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
 import { formatUtcDay } from '../../time';
+import { evidenceBounds, formatAt, formatSel, geometryBounds, parseAt, parseLayers, parseSel, type At } from './address';
 import s from './Map.module.css';
 
 const PLACED_LABEL: Record<ApiMapPoint['placed'], string> = {
@@ -54,18 +55,33 @@ const selectionOf = (r: ApiMapRaised): Selection => ({ layer: r.layer, kind: r.m
 
 /** A phone-sized screen: the map gets its own height, opens on what is going on, and the layers wait behind a button. */
 const NARROW = '(max-width: 700px)';
-const onNarrowChange = (fn: () => void) => {
-  const m = matchMedia(NARROW);
-  m.addEventListener('change', fn);
-  return () => m.removeEventListener('change', fn);
-};
-const useNarrow = () => useSyncExternalStore(onNarrowChange, () => matchMedia(NARROW).matches, () => false);
+/** Wide enough for the layers beside the map: the chosen item's card sits there, above them. */
+const WIDE = '(min-width: 1101px)';
+const useMedia = (query: string) =>
+  useSyncExternalStore(
+    useCallback(
+      (fn: () => void) => {
+        const m = matchMedia(query);
+        m.addEventListener('change', fn);
+        return () => m.removeEventListener('change', fn);
+      },
+      [query],
+    ),
+    () => matchMedia(query).matches,
+    () => false,
+  );
+/** Glide when scrolling, unless the reduced-motion setting asks for a jump. */
+const glide = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /** A box round a point, some degrees each way, wider in longitude away from the equator. */
 const around = (lat: number, lon: number, deg: number): [number, number, number, number] => {
   const dLon = Math.min(60, deg / Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
   return [Math.max(-180, lon - dLon), Math.max(-85, lat - deg), Math.min(180, lon + dLon), Math.min(85, lat + deg)];
 };
+
+/** A number for each time the map is asked to move: the same place asked for twice moves it twice. */
+let asks = 0;
+const ask = () => ++asks;
 
 const busySelection = (b: ApiMapBusy): Selection => ({ layer: b.layer, kind: b.mark.kind, id: b.mark.id });
 
@@ -303,12 +319,36 @@ function Facts({ facts }: { facts: { label: string; value: string }[] }) {
   );
 }
 
-function SelectedCard({ layer, info, selection, onClose, inline = false }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; inline?: boolean }) {
-  // Over the map on a wide screen, and above the list in the list view: brought into view there. On a phone it sits under the map: the map comes to the top, with the card under it.
+/** A finding's pieces, each where its source places it, as drawn on the map: how far from where it started, and whether counted. */
+function EvidenceList({ pieces }: { pieces: ApiMapEvidence[] }) {
+  const far = Math.max(0, ...pieces.map((x) => x.distanceKm ?? 0));
+  return (
+    <div className={s.evidenceList}>
+      <p className={s.muted}>
+        Its pieces with a place are drawn on the map, joined to it{far > 0 ? `, up to ${far.toLocaleString('en-GB')} km from where it started` : ''}. The rest of the map is faded.
+      </p>
+      <ul>
+        {pieces.map((x, i) => (
+          <li key={`${x.kind}-${i}`}>
+            <span className={s.evidenceKind}>{x.role === 'anchor' ? 'Started from' : EVIDENCE_KIND_LABEL[x.kind]}</span> {x.label}
+            {(x.distanceKm !== null || !x.counted) && (
+              <span className={s.faint}> · {[x.distanceKm !== null ? `${x.distanceKm.toLocaleString('en-GB')} km away` : null, x.counted ? null : 'shown, not counted'].filter(Boolean).join(', ')}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SelectedCard({ layer, info, selection, onClose, where }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; where: 'side' | 'under' | 'list' }) {
+  // Beside the map on a wide screen, at the top of its column; under the map on a narrower one; above the list in the list view.
+  // On a phone the map comes to the top, with the card under it; elsewhere the card is brought into view.
   const reveal = (el: HTMLElement | null) => {
     if (!el) return;
-    if (inline) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    else if (window.matchMedia(NARROW).matches) el.closest<HTMLElement>('[data-map]')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (where === 'side') el.parentElement?.scrollTo({ top: 0, behavior: glide() });
+    else if (where === 'under' && window.matchMedia(NARROW).matches) el.closest<HTMLElement>('[data-map]')?.scrollIntoView({ block: 'start', behavior: glide() });
+    else el.scrollIntoView({ block: 'nearest', behavior: glide() });
   };
   const point = selection.kind === 'point' ? layer.points.find((x) => x.id === selection.id) : undefined;
   const country = selection.kind === 'country' ? layer.countries.find((x) => x.iso2 === selection.id) : undefined;
@@ -319,8 +359,10 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
   const severity = point?.severity ?? area?.severity ?? country?.severity ?? null;
   const open = point?.open ?? area?.open ?? null;
   const link = area?.url ? { label: 'At the source', url: area.url } : (cell?.compare ?? null);
+  // Only the sources this mark came from, where its layer reads several: a finding's pieces, a ship's own lists.
+  const own = point?.sources ?? (area ? [area.sourceId] : null);
   return (
-    <section className={`${s.card} ${inline ? s.cardInline : ''}`} aria-label={`Selected: ${title}`} ref={reveal}>
+    <section className={s.card} aria-label={`Selected: ${title}`} ref={reveal}>
       <div className={s.cardHead}>
         <div>
           <p className={s.cardKicker}>{info.title}</p>
@@ -346,6 +388,7 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
             )}
             {PLACED_LABEL[point.placed]}
           </p>
+          {point.evidence?.some((e) => e.role === 'support') && <EvidenceList pieces={point.evidence} />}
           <MemberList members={point.members} more={0} />
           <Facts facts={point.facts} />
         </>
@@ -365,7 +408,7 @@ function SelectedCard({ layer, info, selection, onClose, inline = false }: { lay
         </>
       )}
       <p className={s.faint}>
-        <BasisList bases={area ? layer.bases.filter((b) => b.sourceId === area.sourceId) : layer.bases} />
+        <BasisList bases={own ? layer.bases.filter((b) => own.includes(b.sourceId)) : layer.bases} />
       </p>
       {(open || link) && (
         <div className={s.actions}>
@@ -645,32 +688,47 @@ export default function MapPage() {
     if (z >= TOWN_ZOOM) setTownsWanted(true);
   }, []);
   const [goTo, setGoTo] = useState<GoTo | null>(null);
-  const narrow = useNarrow();
+  const narrow = useMedia(NARROW);
+  const wide = useMedia(WIDE);
   // On a phone the layers wait behind a button.
   const [layersOpen, setLayersOpen] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<HTMLElement>(null);
-  const showMap = () => mapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const showMap = () => mapRef.current?.scrollIntoView({ block: 'start', behavior: glide() });
   const infos = useMemo(() => info.data?.layers ?? [], [info.data]);
 
-  const [onPoints, setOnPoints] = useState<Set<ApiMapLayerId> | null>(null);
-  // Undefined until chosen: then the default.
-  const [chosenCountry, setCountryId] = useState<ApiMapLayerId | null | undefined>(undefined);
   const [view, setView] = useState<'map' | 'list'>('map');
-  const [selected, setSelected] = useState<Selection | null>(null);
   const [pinsOn, setPinsOn] = useState(true);
-  const select = useCallback((x: Selection | null) => setSelected(x), []);
+  // What is on, what is chosen and where the map looks live in the address (address.ts), so a reload or a link keeps them.
+  const selParam = search.get('sel');
+  const selected = useMemo(() => parseSel(selParam), [selParam]);
+  const select = useCallback((x: Selection | null) => setParam('sel', x ? formatSel(x) : null, { replace: true }), []);
+  // The view the address asks for, read once: from then on the map writes it.
+  const [start] = useState(() => parseAt(new URLSearchParams(location.search).get('at'), K_MAX));
+  const onView = useCallback((a: At | null) => setParam('at', a ? formatAt(a) : null, { replace: true }), []);
 
-  // A link can ask for one layer (?on=gnss): it is switched on with the defaults.
+  // A link can ask for one layer (?on=gnss): it is switched on with the defaults. The address's list of layers, once written, takes its place.
   const onParam = search.get('on');
   const asked = infos.find((l) => l.id === onParam) ?? null;
-  const pointsOn = useMemo(
-    () => onPoints ?? new Set([...infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id), ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]),
-    [onPoints, infos, asked],
-  );
+  const askedLayers = useMemo(() => parseLayers(search.get('layers')), [search]);
   const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
+  const pointDefaults = useMemo(() => new Set(infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id)), [infos]);
+  const countryDefault = countryLayers.find((l) => l.defaultOn)?.id ?? null;
+  const pointsOn = useMemo(
+    () =>
+      askedLayers
+        ? new Set(infos.filter((l) => l.kind !== 'countries' && askedLayers.includes(l.id)).map((l) => l.id))
+        : new Set([...pointDefaults, ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]),
+    [askedLayers, infos, pointDefaults, asked],
+  );
   // The default country layer stays chosen even when it holds nothing: its row then says why.
-  const countryId = chosenCountry !== undefined ? chosenCountry : asked?.kind === 'countries' ? asked.id : (countryLayers.find((l) => l.defaultOn)?.id ?? null);
+  const countryId = askedLayers ? (countryLayers.find((l) => askedLayers.includes(l.id))?.id ?? null) : asked?.kind === 'countries' ? asked.id : countryDefault;
+  /** Write the layers that are on into the address: nothing when they are the defaults. */
+  const writeLayers = (points: Set<ApiMapLayerId>, country: ApiMapLayerId | null) => {
+    const plain = country === countryDefault && points.size === pointDefaults.size && [...points].every((id) => pointDefaults.has(id));
+    const ids = infos.filter((l) => (l.kind === 'countries' ? l.id === country : points.has(l.id))).map((l) => l.id);
+    setParams({ layers: plain ? null : ids.join(','), on: null }, { replace: true });
+  };
 
   // Only the layers that are on are fetched, and the layer of what is selected, for its card.
   const results = useMapLayerData(
@@ -705,20 +763,89 @@ export default function MapPage() {
     () => busiest.map((b) => ({ id: b.id, name: b.name, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) })),
     [busiest],
   );
-  const goToPlace = (h: PlaceHit) => setGoTo({ name: h.kind.startsWith('Town in ') ? `${h.name}, ${h.kind.slice(8)}` : h.name, bounds: h.bounds, point: h.point, nonce: Date.now() });
+  const goToPlace = (h: PlaceHit) => setGoTo({ name: h.kind.startsWith('Town in ') ? `${h.name}, ${h.kind.slice(8)}` : h.name, bounds: h.bounds, point: h.point, nonce: ask(), kMax: 16 });
   const pickBusy = (b: ApiMapBusy) => {
     setView('map');
-    setGoTo({ name: `${b.place}, ${b.amount}`, bounds: b.bounds, point: null, nonce: Date.now() });
+    setGoTo({ name: `${b.place}, ${b.amount}`, bounds: b.bounds, point: null, nonce: ask() });
     select(busySelection(b));
     if (narrow) showMap();
   };
   // Picked from the list: the map moves to it, with its surroundings, and on a phone comes back into view with the card under it.
+  // It is framed once its layer has come (below): a finding with all its pieces.
   const pickRaised = (r: ApiMapRaised) => {
-    const b = r.lat !== null && r.lon !== null ? around(r.lat, r.lon, 4) : r.iso2 ? boundsOfCountry((basemap.data as unknown as BasemapGeo) ?? null, r.iso2, '') : null;
-    if (b) setGoTo({ name: '', bounds: b, point: null, nonce: Date.now(), kMax: 6 });
-    select(selectionOf(r));
+    const sel = selectionOf(r);
+    // Where the brief places it, should its layer not hold it in this time window.
+    const near = r.lat !== null && r.lon !== null ? around(r.lat, r.lon, 4) : r.iso2 ? boundsOfCountry((basemap.data as unknown as BasemapGeo) ?? null, r.iso2, '') : null;
+    setToFrame({ key: formatSel(sel), near });
+    setFramedSel(null);
+    select(sel);
     if (narrow) showMap();
   };
+
+  // What is chosen, as its layer gives it: a finding brings its pieces, each where its source places it.
+  const selLayer = selected ? byId.get(selected.layer as ApiMapLayerId) : undefined;
+  const selData = selLayer?.q.data;
+  const selPoint = selected?.kind === 'point' ? selData?.points.find((x) => x.id === selected.id) : undefined;
+  // Drawn only when a piece besides the one it started from has a place: a list names no place.
+  const evidence = selPoint?.evidence?.some((e) => e.role === 'support') ? { lat: selPoint.lat, lon: selPoint.lon, pieces: selPoint.evidence } : null;
+  // The map moves to what is chosen: a finding to fit all its pieces, however far apart, wherever it was chosen;
+  // anything else when it was picked from a list or a link asked for it. A view from the address is kept: what was chosen with it is not framed again.
+  const selKey = selected ? formatSel(selected) : null;
+  const [framedSel, setFramedSel] = useState<string | null>(start ? selParam : null);
+  const [toFrame, setToFrame] = useState<{ key: string; near: [number, number, number, number] | null } | null>(start || !selParam ? null : { key: selParam, near: null });
+  if (selKey && selKey !== framedSel && selData) {
+    const linked = toFrame?.key === selKey ? toFrame : null;
+    const area = selected!.kind === 'area' ? selData.areas.find((x) => x.id === selected!.id) : undefined;
+    const own = selPoint
+      ? evidence
+        ? evidenceBounds(evidence, evidence.pieces)
+        : linked
+          ? around(selPoint.lat, selPoint.lon, 4)
+          : null
+      : !linked
+        ? null
+        : selected!.kind === 'country'
+          ? boundsOfCountry((basemap.data as unknown as BasemapGeo) ?? null, selected!.id, '')
+          : area
+            ? geometryBounds(area.geometry)
+            : null;
+    const b = own ?? linked?.near ?? null;
+    if (b || selected!.kind !== 'country' || basemap.data) {
+      setFramedSel(selKey);
+      if (linked) setToFrame(null);
+      if (b) setGoTo({ name: '', bounds: b, point: null, nonce: ask(), kMax: evidence ? K_MAX : 6 });
+    }
+  }
+
+  // Links from other screens: an item the brief raises (?item=), or a country (?country=). Each is followed once, then left out of the address.
+  const itemParam = search.get('item');
+  const countryParam = search.get('country');
+  const [itemAway, setItemAway] = useState<string | null>(null);
+  const [itemSeen, setItemSeen] = useState<string | null>(null);
+  const itemFound = itemParam && overview.data ? (overview.data.raised.find((x) => x.subjectId === itemParam) ?? null) : null;
+  if (itemParam !== itemSeen && (!itemParam || (overview.data && info.data))) {
+    setItemSeen(itemParam);
+    if (itemFound) {
+      setToFrame({ key: formatSel(selectionOf(itemFound)), near: itemFound.lat !== null && itemFound.lon !== null ? around(itemFound.lat, itemFound.lon, 4) : null });
+      setFramedSel(null);
+      setItemAway(null);
+    } else if (itemParam) setItemAway(overview.data?.offMap.find((x) => x.subjectId === itemParam)?.headline ?? 'The item you followed');
+  }
+  // Then the address names what is chosen, as if it had been picked, and no longer the item.
+  useEffect(() => {
+    if (!itemParam || itemSeen !== itemParam) return;
+    setParams(itemFound ? { item: null, sel: formatSel(selectionOf(itemFound)) } : { item: null }, { replace: true });
+    if (itemFound && matchMedia(NARROW).matches) mapRef.current?.scrollIntoView({ block: 'start', behavior: glide() });
+  }, [itemParam, itemSeen, itemFound]);
+  const [countrySeen, setCountrySeen] = useState<string | null>(null);
+  if (countryParam !== countrySeen && (!countryParam || basemap.data)) {
+    setCountrySeen(countryParam);
+    const b = countryParam ? boundsOfCountry(basemap.data as unknown as BasemapGeo, countryParam.toUpperCase(), '') : null;
+    if (b) setGoTo({ name: '', bounds: b, point: null, nonce: ask(), kMax: 8 });
+  }
+  useEffect(() => {
+    if (countryParam && countrySeen === countryParam) setParams({ country: null }, { replace: true });
+  }, [countryParam, countrySeen]);
   // What a phone's map opens on: the pins and the busiest groups.
   // Only once both the brief's items and the list of layers have come: until then the busiest are not known, and the map would open on the pins alone.
   const settled = !!overview.data && !!info.data;
@@ -726,7 +853,7 @@ export default function MapPage() {
   const layersOnCount = infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id))).length;
   const openLayers = () => {
     setLayersOpen(true);
-    requestAnimationFrame(() => layersRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    requestAnimationFrame(() => layersRef.current?.scrollIntoView({ block: 'start', behavior: glide() }));
   };
   // A pin stands for its mark: the mark is not drawn again under it.
   const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
@@ -742,18 +869,17 @@ export default function MapPage() {
 
   const toggle = (l: ApiMapLayerInfo, on: boolean) => {
     if (l.kind === 'countries') {
-      setCountryId(on ? l.id : null);
-      if (!on && selected?.layer === l.id) setSelected(null);
+      writeLayers(pointsOn, on ? l.id : null);
+      if (!on && selected?.layer === l.id) select(null);
       return;
     }
     const next = new Set(pointsOn);
     if (on) next.add(l.id);
     else next.delete(l.id);
-    setOnPoints(next);
-    if (!on && selected?.layer === l.id) setSelected(null);
+    writeLayers(next, countryId);
+    if (!on && selected?.layer === l.id) select(null);
   };
 
-  const selLayer = selected ? byId.get(selected.layer as ApiMapLayerId) : undefined;
   // What is drawn under the pins: a pinned mark is counted as its pin.
   const markCount = drawn.reduce((n, l) => n + l.points.filter((x) => !hidden.has(`${l.info.id}:${x.id}`)).length, 0);
   const areaCount = drawn.reduce((n, l) => n + l.areas.filter((x) => !hidden.has(`${l.info.id}:${x.id}`)).length, 0);
@@ -768,6 +894,8 @@ export default function MapPage() {
   const headline = overview.error ? 'Map' : headlineOf(overview.data);
   const cut = headline.indexOf(': ');
   const headParts = cut > 0 ? { count: headline.slice(0, cut), more: headline.slice(cut) } : { count: headline, more: '' };
+  const card = (where: 'side' | 'under' | 'list') =>
+    selected && selLayer && selData ? <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selData} info={selLayer.info} selection={selected} onClose={() => select(null)} where={where} /> : null;
   const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
 
   return (
@@ -808,13 +936,18 @@ export default function MapPage() {
                 onGo={goToPlace}
                 onWantTowns={() => setTownsWanted(true)}
                 current={goTo?.name || null}
-                onClear={() => setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: Date.now() })}
+                onClear={() => setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: ask() })}
               />
             )}
             <span className={`${s.faint} ${s.hint}`}>
               {view === 'map' ? 'Zoom with the buttons, the scroll wheel or a pinch, and drag to move. Hover or tap a mark for what it is.' : 'The marks shown on the map, as text: raised first, then newest.'}
             </span>
           </div>
+          {itemAway && (
+            <p className={s.itemAway} role="status">
+              {itemAway}: not on the map, as its source gives no place to put it. <Link to="/">On the Brief</Link>
+            </p>
+          )}
           {view === 'map' ? (
             <div className={s.mapWrap} ref={mapRef} data-map>
               {basemap.error && (
@@ -846,6 +979,9 @@ export default function MapPage() {
                 onZoom={onZoom}
                 tall={narrow}
                 home={home}
+                evidence={evidence}
+                start={start}
+                onView={onView}
                 corner={
                   narrow ? (
                     <button type="button" aria-expanded={layersOpen} aria-controls="map-layers" onClick={openLayers}>
@@ -854,13 +990,11 @@ export default function MapPage() {
                   ) : null
                 }
               />
-              {selected && selLayer?.q.data && <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} />}
+              {!wide && card('under')}
             </div>
           ) : (
             <>
-              {selected && selLayer?.q.data && (
-                <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} inline />
-              )}
+              {card('list')}
               <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
@@ -944,7 +1078,9 @@ export default function MapPage() {
           </div>
         </div>
 
-        <aside className={s.side} aria-label="Layers" id="map-layers" ref={layersRef}>
+        <div className={s.side}>
+        {view === 'map' && wide && card('side')}
+        <aside className={s.layersBox} aria-label="Layers" id="map-layers" ref={layersRef}>
           <div className={s.sideHead}>
             <h2 className={p.sectionTitle}>Layers</h2>
             {narrow && layersOpen && (
@@ -996,6 +1132,7 @@ export default function MapPage() {
             Only one country layer shades the map at a time. <Link to="/methods">Methods</Link> explains every rule the brief uses.
           </p>
         </aside>
+        </div>
       </div>
     </div>
   );

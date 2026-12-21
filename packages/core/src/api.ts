@@ -1504,6 +1504,28 @@ export interface ApiMapPoint {
   members: ApiMapMember[];
   /** Counts and measures behind the mark, in words. */
   facts: { label: string; value: string }[];
+  /**
+   * The sources this mark came from, by ID, where its layer reads several
+   * and not all of them made it: a finding's pieces, a ship's own lists.
+   * Absent where every source of the layer applies.
+   */
+  sources?: string[];
+  /** A finding's pieces, each where its source places it: drawn when the finding is chosen. */
+  evidence?: ApiMapEvidence[];
+}
+
+/** One piece of a finding, where its source places it. */
+export interface ApiMapEvidence {
+  role: 'anchor' | 'support';
+  kind: EvidenceKind;
+  /** False when it adds no kind of its own. */
+  counted: boolean;
+  label: string;
+  lat: number;
+  lon: number;
+  /** From the anchor, rounded; null for the anchor itself. */
+  distanceKm: number | null;
+  sourceId: string;
 }
 
 /** GeoJSON geometry, longitude first, in degrees. Edges are great circles. */

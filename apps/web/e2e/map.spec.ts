@@ -90,11 +90,28 @@ test.describe('map', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'map', info.project.name);
 
-    // A pin opens its finding's card; the pins can be put away to see the marks under them.
+    // A pin opens its finding's card, beside the map on a laptop and under it on a phone, never over it.
+    // The map moves to fit the finding's pieces, joined to it, with the rest faded; the card names only the finding's own sources.
+    const reset = page.getByRole('button', { name: 'Show the whole world' });
     await gnssPin.click();
     const picked = page.getByRole('region', { name: 'Selected: GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' });
     await expect(picked).toContainText('Corroborated');
+    await expect(picked).toContainText('Its pieces with a place are drawn on the map, joined to it, up to 137 km from where it started.');
+    await expect(map.locator('g[data-tip^="Signals: "][data-tip$="aircraft reported position accuracy dropping from good to poor"]')).toHaveCount(3);
+    await expect(picked).toContainText('Navigational warnings');
+    await expect(picked).toContainText('Aircraft archive, by day');
+    await expect(picked).not.toContainText('Bluesky');
+    await expect(page).toHaveURL(/sel=findings%2Fpoint%2Ffinding%3Agnss-warning/);
+    await expect(page).toHaveURL(/at=25\.\d+%2C55\.\d+%2C32/);
+    const [cardBox, mapBox] = [await picked.boundingBox(), await map.boundingBox()];
+    const apart = cardBox!.x >= mapBox!.x + mapBox!.width || cardBox!.y >= mapBox!.y + mapBox!.height;
+    expect(apart, 'the card does not cover the map').toBe(true);
+    await shot(page, 'map-evidence', info.project.name);
     await picked.getByRole('button', { name: 'Close' }).click();
+    await expect(map.locator('g[data-tip^="Signals: "][data-tip$="aircraft reported position accuracy dropping from good to poor"]')).toHaveCount(0);
+    await reset.click();
+    await expect(reset).toBeDisabled();
+    // The pins can be put away to see the marks under them.
     await page.getByLabel('Show them').uncheck();
     await expect(ship).toHaveCount(0);
     await expect(page.getByText('Drawn: 106 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
@@ -118,12 +135,7 @@ test.describe('map', () => {
     await expect(map.locator('g[data-tip]')).toHaveCount(228);
     await expect(page).toHaveURL(/window=all/);
 
-    // Zoom works, and returns to the whole world. A phone opens on what is going on, already zoomed in.
-    const reset = page.getByRole('button', { name: 'Show the whole world' });
-    if (info.project.name === 'phone') {
-      await expect(reset).toBeEnabled();
-      await reset.click();
-    }
+    // Zoom works, and returns to the whole world.
     await expect(reset).toBeDisabled();
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await expect(reset).toBeEnabled();
@@ -305,6 +317,95 @@ test.describe('map', () => {
     await expect(map).toBeInViewport({ ratio: 0.9 });
     await page.waitForTimeout(400);
     await shot(page, 'map-picked', info.project.name);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('the address keeps the layers, the view and what is chosen, and the Brief, Fusion, cases and country pages link to the map', async ({ page, baseURL, request }, info) => {
+    const w = await watch(page, baseURL!);
+    await page.goto('/map');
+    const map = page.getByRole('img', { name: /World map/ });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('raised on the map', { timeout: 20_000 });
+    await expect(page).not.toHaveURL(/[?&](layers|at|sel)=/);
+
+    // A layer turned on is written into the address.
+    let layers = await layersPanel(page, info.project.name);
+    await layers.getByLabel('Radiation now, Germany').check();
+    await expect(page).toHaveURL(/layers=[^&]*radiation/);
+
+    // Picked from the list: chosen, and the map moves to it. Its card names only the sources it came from: the ship report and the lists that name it.
+    await page.getByRole('region', { name: 'Raised by the brief' }).getByRole('button', { name: /^Ship stopped at sea: ANATOLY KOLODKIN/ }).click();
+    const card = page.getByRole('region', { name: 'Selected: Ship stopped at sea: ANATOLY KOLODKIN' });
+    await expect(card).toBeVisible();
+    for (const name of ['Ships in Danish waters, by day', 'OFAC SDN list', 'UK Sanctions List', 'EU list of banned ships (Annex XLII)']) await expect(card).toContainText(name);
+    for (const name of ['EU financial sanctions list', 'Navigational warnings', 'Bluesky', 'Earthquakes']) await expect(card).not.toContainText(name);
+    await expect(page).toHaveURL(/sel=findings%2Fpoint%2Ffinding%3Aship-stop/);
+    // The middle of the view and its zoom: near the top of the world the view cannot be centred on the ship, so its middle is south of it.
+    await expect(page).toHaveURL(/at=\d+\.\d+%2C\d+\.\d+%2C[\d.]+(&|$)/);
+    const viewOf = async () => {
+      const m = /translate\((-?[\d.]+),(-?[\d.]+)\) scale\(([\d.]+)\)/.exec((await map.locator('g[transform]').first().getAttribute('transform')) ?? '');
+      return m ? m.slice(1).map(Number) : [];
+    };
+    const before = await viewOf();
+    expect(before[2]).toBeGreaterThan(1);
+
+    // A reload keeps all three: the layer, what is chosen, and where the map looks (to about a kilometre).
+    await page.reload();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await expect.poll(async () => (await viewOf())[2]).toBeCloseTo(before[2]!, 1);
+    const after = await viewOf();
+    expect(Math.abs(after[0]! - before[0]!)).toBeLessThan(before[2]! * 0.05);
+    expect(Math.abs(after[1]! - before[1]!)).toBeLessThan(before[2]! * 0.05);
+    layers = await layersPanel(page, info.project.name);
+    await expect(layers.getByLabel('Radiation now, Germany')).toBeChecked();
+    // Closing the card takes it out of the address. On a laptop the whole world, where the map opens, takes the view out;
+    // a phone opens on what is going on, so the whole world is kept there as a view of its own.
+    await card.getByRole('button', { name: 'Close' }).click();
+    await expect(page).not.toHaveURL(/sel=/);
+    await page.getByRole('button', { name: 'Show the whole world' }).click();
+    if (info.project.name === 'phone') await expect(page).toHaveURL(/at=0\.00%2C0\.00%2C1(&|$)/);
+    else await expect(page).not.toHaveURL(/at=/);
+
+    // The Brief links each item the map places, and only those; following one moves the map to it and chooses it.
+    await page.goto('/');
+    const gnssItem = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^GNSS interference, Arabian Sea/ }) });
+    await expect(gnssItem.getByRole('link', { name: 'Show on map' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('link', { name: 'Show on map' })).toHaveCount(2);
+    await gnssItem.getByRole('link', { name: 'Show on map' }).click();
+    const gnss = page.getByRole('region', { name: 'Selected: GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' });
+    await expect(gnss).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveURL(/sel=findings%2Fpoint%2Ffinding%3Agnss-warning/);
+    await expect(page).not.toHaveURL(/item=/);
+    await expect(map.locator('g[data-tip^="Signals: "]')).toHaveCount(3);
+
+    // An item the map cannot place says so.
+    await page.goto(`/map?item=${encodeURIComponent('cve:CVE-2026-136858')}`);
+    await expect(page.getByRole('status').filter({ hasText: 'not on the map' })).toContainText('JetBrains TeamCity: CVE-2026-136858 added to CISA’s exploited list on 10 Dec, critical and automatable: not on the map, as its source gives no place to put it.');
+
+    // Fusion links its findings the same way.
+    await page.goto('/fusion');
+    const finding = page.getByRole('article').filter({ hasText: 'GNSS interference, Arabian Sea' });
+    await expect(finding.getByRole('link', { name: 'Show on map' })).toHaveAttribute('href', `/map?item=${encodeURIComponent('finding:gnss-warning:event:nga-warnings:HYDROPAC-627-26')}`);
+
+    // A case links what it holds that the map places: the finding, not the vulnerability.
+    const made = await request.post('/api/cases', { data: { title: `Map links (${info.project.name})` } });
+    const caseId = ((await made.json()) as { id: string }).id;
+    for (const subjectId of ['finding:gnss-warning:event:nga-warnings:HYDROPAC-627-26', 'cve:CVE-2026-136858']) {
+      expect((await request.put(`/api/cases/${caseId}/items`, { data: { subjectId } })).ok()).toBe(true);
+    }
+    await page.goto(`/cases?case=${caseId}`);
+    const pinned = page.getByRole('region', { name: 'Pinned' }).getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) });
+    await expect(pinned).toHaveCount(2);
+    await expect(pinned.filter({ hasText: 'GNSS interference' }).getByRole('link', { name: 'Show on map' })).toBeVisible({ timeout: 20_000 });
+    await expect(pinned.filter({ hasText: 'CVE-2026-136858' }).getByRole('link', { name: 'Show on map' })).toHaveCount(0);
+
+    // A country page opens the map framed on the country, with its layer on.
+    await page.goto('/geo?country=UA');
+    await page.getByRole('link', { name: 'On the map' }).first().click();
+    await expect(page).toHaveURL(/on=violence/);
+    await expect(page).not.toHaveURL(/country=/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/at=4\d\.\d+%2C3\d\.\d+%2C/);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

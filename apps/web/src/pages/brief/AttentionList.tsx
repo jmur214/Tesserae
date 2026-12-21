@@ -9,7 +9,8 @@ import { Panel } from '../../components/Panel';
 import { SeverityMark } from '../../components/SeverityMark';
 import { DOMAIN_LABEL } from '../../domains';
 import type { Row } from '../../export';
-import { setParam } from '../../router';
+import { useMapLink } from '../../mapLinks';
+import { Link, setParam } from '../../router';
 import s from './Brief.module.css';
 
 const FIRST = 8;
@@ -60,7 +61,7 @@ function YoursTags({ yours }: { yours: ApiYours[] }) {
   );
 }
 
-function Item({ item, ruleTitle }: { item: ApiAttention; ruleTitle: string }) {
+function Item({ item, ruleTitle, mapHref }: { item: ApiAttention; ruleTitle: string; mapHref: string | null }) {
   const [more, setMore] = useState(false);
   const reasons = more ? item.reasons : item.reasons.slice(0, 2);
   const modes = [...new Set(item.reasons.map((r) => r.basis.mode))];
@@ -126,6 +127,11 @@ function Item({ item, ruleTitle }: { item: ApiAttention; ruleTitle: string }) {
           ))}
           <span>Rule: {ruleTitle}</span>
           <span>Evidence: {item.evidenceKinds.map((k) => EVIDENCE_KIND_LABEL[k].toLowerCase()).join(', ') || 'none recorded'}</span>
+          {mapHref && (
+            <Link to={mapHref} className={s.mapLink}>
+              <MapPin size={13} aria-hidden /> Show on map
+            </Link>
+          )}
         </p>
       </div>
     </li>
@@ -140,6 +146,7 @@ export function AttentionList() {
   const items = q.data?.items ?? [];
   const shown = all ? items : items.slice(0, FIRST);
   const ruleTitle = (id: string) => methods.data?.rules.find((r) => r.id === id)?.title ?? id;
+  const mapLink = useMapLink();
   return (
     <Panel
       title="Needs attention"
@@ -166,7 +173,7 @@ export function AttentionList() {
     >
       <ol className={s.items}>
         {shown.map((i) => (
-          <Item key={i.key} item={i} ruleTitle={ruleTitle(i.rule)} />
+          <Item key={i.key} item={i} ruleTitle={ruleTitle(i.rule)} mapHref={mapLink(i.subjectId)} />
         ))}
       </ol>
       {items.length > FIRST && (

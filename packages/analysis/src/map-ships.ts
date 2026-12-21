@@ -98,6 +98,7 @@ export function shipsNow(r: IntelReader, countryAt: (lat: number, lon: number) =
       open: null,
       members: [{ id: `vessel:imo:${s.imo}`, label: `IMO ${s.imo}: lists and where it was heard`, detail: recs.length ? `Named on ${listings(recs)}` : null, time: null, open: null, href: vesselHref(s.imo) }],
       facts,
+      sources: [src.id, ...idx.lists.filter((l) => recs.some((x) => x.list === l.list)).map((l) => l.sourceId)],
     };
   });
   const listed = fresh.filter((s) => idx.byImo.has(s.imo));
@@ -194,6 +195,7 @@ export function shipStops(r: IntelReader, countryAt: (lat: number, lon: number) 
       open: null,
       members: [{ id: `vessel:imo:${s.imo}`, label: `IMO ${s.imo}: lists and where it was heard`, detail: recs.length ? `Named on ${listings(recs)}` : null, time: null, open: null, href: vesselHref(s.imo) }],
       facts,
+      sources: [src.id, ...idx.lists.filter((l) => recs.some((x) => x.list === l.list)).map((l) => l.sourceId)],
     });
   }
   const c = rec.counts;

@@ -3,7 +3,7 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, ApiMapLayerInfo, ApiMapNames, ApiMapPoint, ApiMapTowns, Severity } from '@tesserae/core';
+import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell, type ApiMapCountry, type ApiMapEvidence, type ApiMapImage, type ApiMapLayerInfo, type ApiMapNames, type ApiMapPoint, type ApiMapTowns, type Severity } from '@tesserae/core';
 import { geoArea, geoCentroid, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -12,13 +12,15 @@ import type { DisputedGeo } from '../../api';
 import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { CloudPicture, cloudTip } from './CloudPicture';
+import type { At } from './address';
 import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
 import { LABEL_MIN_MAP_W, PIN_R, controlsOn, leader, placeLabels, type Rect } from './pins';
 import s from './Map.module.css';
 
 export const W = 960;
 export const H = 470;
-const K_MAX = 16;
+/** The deepest zoom: a finding's pieces a few kilometres apart stay apart, even on a phone. */
+export const K_MAX = 32;
 
 export interface BasemapGeo {
   features: { properties: { iso2: string | null; name: string }; geometry: GeoPermissibleObjects | null }[];
@@ -222,6 +224,12 @@ export function GlyphIcon({ glyph, placed = 'point', step = 2, layer }: { glyph:
   );
 }
 
+/** A piece's place in its finding, in words: how far from the anchor, and whether it adds a kind. */
+export function evidenceWords(p: ApiMapEvidence): string {
+  const where = p.role === 'anchor' ? 'Where the finding started' : p.distanceKm === null ? 'Distance not known' : `${p.distanceKm.toLocaleString('en-GB')} km from where the finding started`;
+  return `${where} · ${p.counted ? 'counted' : 'not counted: it adds no kind of its own'}`;
+}
+
 export function WorldMap({
   basemap,
   disputed,
@@ -242,6 +250,9 @@ export function WorldMap({
   tall = false,
   home = null,
   corner = null,
+  evidence = null,
+  start = null,
+  onView,
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -270,6 +281,12 @@ export function WorldMap({
   home?: [number, number, number, number] | null;
   /** A button the page puts on the map, top left: Layers, on a phone. */
   corner?: ReactNode;
+  /** A chosen finding and its pieces, each where its source places it: drawn joined to it, with everything else faded. */
+  evidence?: { lat: number; lon: number; pieces: ApiMapEvidence[] } | null;
+  /** Where the map opens, from the address: its middle and how far zoomed. Applied once, before `home`. */
+  start?: At | null;
+  /** The view, once it has stayed still a moment: null when it is where the map opens by itself (the world, or `home` on a phone). */
+  onView?: (at: At | null) => void;
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
   const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
@@ -615,12 +632,35 @@ export function WorldMap({
     [pins, basemap, projection],
   );
   // A tall map opens on what is going on, once its size is known, unless moved already.
+  // Where the map opens by itself: the world, or on a phone what is going on. The address is not written while the map is there.
+  const [opened, setOpened] = useState<View>({ k: 1, x: 0, y: 0 });
+  // A view from the address: its middle put in the middle of the map, once the map's height is known.
+  const [started, setStarted] = useState(false);
+  if (start && !started && (!tall || VH !== H)) {
+    setStarted(true);
+    const c = projection([start.lon, start.lat]);
+    if (c) setView(clamp({ k: start.k, x: W / 2 - c[0] * start.k, y: VH / 2 - c[1] * start.k }));
+  }
   const [homed, setHomed] = useState(false);
   if (tall && home && !homed && VH !== H) {
     setHomed(true);
     const at = pinXY.filter((p): p is [number, number] => !!p);
-    if (viewAsked.k === 1 && viewAsked.x === 0 && viewAsked.y === 0) setView(homeView((p) => projection(p), home, at, { w: W, h: VH }, { w: W, h: H }, 6));
+    const v = homeView((p) => projection(p), home, at, { w: W, h: VH }, { w: W, h: H }, 6);
+    setOpened(v);
+    if (viewAsked.k === 1 && viewAsked.x === 0 && viewAsked.y === 0) setView(v);
   }
+  // The view, told to the page once it has been still for a moment: its middle and zoom, or null where the map opens by itself.
+  useEffect(() => {
+    // Not before the address's own view is shown: it would be cleared first.
+    if (!onView || (start && !started)) return;
+    const t = setTimeout(() => {
+      const o = clamp(opened);
+      if (Math.abs(view.k - o.k) < 0.01 && Math.abs(view.x - o.x) < 0.5 && Math.abs(view.y - o.y) < 0.5) return onView(null);
+      const c = projection.invert?.([(W / 2 - view.x) / view.k, (VH / 2 - view.y) / view.k]);
+      if (c) onView({ lat: c[1], lon: c[0], k: view.k });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [onView, start, started, opened, view.k, view.x, view.y, VH, clamp, projection]);
   // Land, drawn once into a small picture, so a label can tell whether it would cover land or sea.
   const landMask = useMemo(() => {
     if (!basemap || typeof document === 'undefined') return null;
@@ -754,6 +794,16 @@ export function WorldMap({
         { w: cssWidth, h: mapH },
       );
   const goToXY = goTo?.point ? projection([goTo.point.lon, goTo.point.lat]) : null;
+  // A chosen finding's pieces, in the map's own units on screen, as the pins are.
+  const evidenceXY = (() => {
+    const at = evidence && projection([evidence.lon, evidence.lat]);
+    if (!evidence || !at) return null;
+    const pieces = evidence.pieces.flatMap((p) => {
+      const xy = projection([p.lon, p.lat]);
+      return xy ? [{ p, x: xy[0] * k + view.x, y: xy[1] * k + view.y }] : [];
+    });
+    return pieces.length ? { x: at[0] * k + view.x, y: at[1] * k + view.y, pieces } : null;
+  })();
 
   return (
     <div className={`${s.mapBox} ${tall ? s.mapBoxTall : ''}`} ref={box}>
@@ -801,9 +851,11 @@ export function WorldMap({
               data-tip-text={a.note ? `Natural Earth: ${a.note}.` : 'Natural Earth gives no note.'}
             />
           ))}
-          {cellMarks}
-          {areaMarks}
-          {marks}
+          <g className={evidence ? s.faded : undefined}>
+            {cellMarks}
+            {areaMarks}
+            {marks}
+          </g>
         </g>
         <g className={s.names} aria-hidden>
           {placeNames.map((n) =>
@@ -827,7 +879,20 @@ export function WorldMap({
             <path d={`M${-15 / px},0H${-5 / px}M${5 / px},0H${15 / px}M0,${-15 / px}V${-5 / px}M0,${5 / px}V${15 / px}`} />
           </g>
         )}
-        <g aria-hidden>
+        {evidenceXY && (
+          <g className={s.evidence}>
+            {evidenceXY.pieces.map((e, i) => (
+              <line key={`l${i}`} x1={evidenceXY.x} y1={evidenceXY.y} x2={e.x} y2={e.y} className={s.evidenceLine} />
+            ))}
+            {evidenceXY.pieces.map((e, i) => (
+              <g key={`p${i}`} data-tip={`${EVIDENCE_KIND_LABEL[e.p.kind]}: ${e.p.label}`} data-tip-text={evidenceWords(e.p)}>
+                <circle cx={e.x} cy={e.y} r={14 / px} className={s.hit} />
+                <circle cx={e.x} cy={e.y} r={(e.p.role === 'anchor' ? 7 : 5.5) / px} className={`${s.evidenceDot} ${e.p.counted ? '' : s.evidenceUncounted}`} />
+              </g>
+            ))}
+          </g>
+        )}
+        <g aria-hidden className={evidence ? s.faded : undefined}>
           {busyPlaced.map(({ b, r, x, y }) => {
             // To the pill drawn, not the taller button round it.
             const l = leader({ x, y }, { ...r, y: r.y + (r.h - 22) / 2, h: 22 });
@@ -883,7 +948,7 @@ export function WorldMap({
         <button
           key={b.id}
           type="button"
-          className={`${s.busyLabel} ${same(selected, b.selection) ? s.busyLabelSelected : ''}`}
+          className={`${s.busyLabel} ${same(selected, b.selection) ? s.busyLabelSelected : ''} ${evidence ? s.faded : ''}`}
           style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
           onClick={() => {
             setView(fit(b.bounds, Math.min(K_MAX, 8)));

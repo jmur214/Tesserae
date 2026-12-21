@@ -88,6 +88,13 @@
   display: grid;
   gap: var(--space-3);
   min-width: 0;
+  align-content: start;
+}
+
+.layersBox {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 /* Beside the map, the layers scroll on their own: turning on one far down the list leaves the map where it is. */
@@ -634,38 +641,30 @@ rect.shape {
 /* ---- The card for what is selected, over the map ---- */
 
 .card {
-  position: absolute;
-  left: var(--space-2);
-  bottom: var(--space-2);
-  width: min(380px, calc(100% - var(--space-4)));
-  max-height: calc(100% - var(--space-4));
-  overflow: auto;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-l);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--shadow);
   padding: var(--space-3) var(--space-4);
   display: grid;
   gap: var(--space-2);
-  z-index: 3;
+  min-width: 0;
 }
 
-.cardInline {
-  position: static;
-  width: auto;
-  max-height: none;
-  box-shadow: var(--shadow);
+.evidenceList {
+  display: grid;
+  gap: var(--space-1);
 }
 
-@media (max-width: 700px) {
-  /* On a phone the card sits under the map, not over it. */
-  .card {
-    position: static;
-    width: auto;
-    max-height: none;
-    margin: 0;
-    box-shadow: var(--shadow);
-  }
+.evidenceList ul {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: 2px;
+}
+
+.evidenceKind {
+  font-weight: 600;
 }
 
 .cardHead {
@@ -851,6 +850,14 @@ rect.shape {
 
 .failed {
   color: var(--problem);
+}
+
+.itemAway {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
 }
 
 .layerBody {
@@ -1266,6 +1273,30 @@ rect.shape {
 }
 .goToList button:hover, .goToList button:focus-visible { background: var(--surface-hover); }
 .goToList button span { color: var(--text-muted); }
+/* ---- A chosen finding: its pieces joined to it, everything else faded ---- */
+
+.faded {
+  opacity: 0.3;
+}
+
+.evidenceLine {
+  stroke: var(--text);
+  stroke-width: 1.4px;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.evidenceDot {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.evidenceUncounted {
+  stroke-dasharray: 2 2;
+}
+
 .busyLeader { stroke: color-mix(in oklab, var(--data) 70%, var(--text)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 
 /* ---- On a phone: the map first, the controls in two rows, the layers behind a button ---- */

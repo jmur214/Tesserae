@@ -233,7 +233,7 @@ const ucdp: FactDef<UcdpEvent> = {
     if (!rows.length) {
       // Events UCDP places here but codes elsewhere are on the map, so the card links there when there are any.
       const notes = disagreement(s as Slice<unknown>, iso2, 0, 'event', 'UCDP', names);
-      return none(`UCDP codes no event to ${names(iso2)} in ${s.period.replace(/^UCDP /, 'its ')}.`, { notes, link: notes.length ? { label: 'On the map', to: '/map?on=violence&window=all' } : null });
+      return none(`UCDP codes no event to ${names(iso2)} in ${s.period.replace(/^UCDP /, 'its ')}.`, { notes, link: notes.length ? { label: 'On the map', to: `/map?on=violence&window=all&country=${iso2}` } : null });
     }
     const sum = (f: (e: UcdpEvent) => number) => rows.reduce((a, e) => a + f(e), 0);
     const best = sum((e) => e.best);
@@ -278,7 +278,7 @@ const ucdp: FactDef<UcdpEvent> = {
         checking ? `UCDP is still checking ${plural(checking, 'event')}.` : null,
         unnested ? `In ${plural(unnested, 'event')} UCDP’s low, best and high estimates do not nest (the high is below the best, or the low above it), so the summed best can fall outside the summed low and high. They are shown as UCDP published them.` : null,
       ].filter((x): x is string => !!x),
-      link: { label: 'On the map', to: '/map?on=violence&window=all' },
+      link: { label: 'On the map', to: `/map?on=violence&window=all&country=${iso2}` },
     };
   },
 };
@@ -344,7 +344,7 @@ const gdelt: FactDef<StoredEvent<GdeltBody>> = {
       })),
       more: Math.max(0, places.length - ITEMS),
       notes: disagreement(s as Slice<unknown>, iso2, rows.length, 'event', 'GDELT', names),
-      link: { label: 'On the map', to: '/map?on=conflict&window=all' },
+      link: { label: 'On the map', to: `/map?on=conflict&window=all&country=${iso2}` },
     };
   },
 };
@@ -401,7 +401,7 @@ const hazards: FactDef<StoredEvent<HazardBody>> = {
       })),
       more: Math.max(0, rows.length - ITEMS),
       notes: [],
-      link: { label: 'On the map', to: '/map?on=hazards&window=all' },
+      link: { label: 'On the map', to: `/map?on=hazards&window=all&country=${iso2}` },
     };
   },
 };
@@ -460,7 +460,7 @@ const quakes: FactDef<QuakeRow> = {
           ? [`USGS titles ${across === 1 ? 'one of these by a place' : `${n(across)} of these by places`} in ${list([...new Set(sorted.flatMap((q) => (q.titleNames ? [names(q.titleNames)] : [])))].sort())}, near the epicentre: ${across === 1 ? 'it is' : 'they are'} counted where the epicentre is.`]
           : [];
       })(),
-      link: { label: 'On the map', to: '/map?on=quakes&window=all' },
+      link: { label: 'On the map', to: `/map?on=quakes&window=all&country=${iso2}` },
     };
   },
 };
@@ -515,7 +515,7 @@ const outages: FactDef<OutageRow> = {
       ]),
       more: 0,
       notes: [`IODA holds ${plural(rows.length, 'country-level outage event')} for ${names(iso2)} in all, ${s.period}.`],
-      link: { label: 'On the map', to: '/map?on=outages&window=all' },
+      link: { label: 'On the map', to: `/map?on=outages&window=all&country=${iso2}` },
     };
   },
 };
@@ -587,7 +587,7 @@ const gnss: FactDef<GnssRow> = {
       more: Math.max(0, shaded.length - ITEMS),
       // The share leaves one aircraft out, as GPSJam does, so it is lower than the plain fraction beside it.
       notes: shaded[0] ? [`Each share leaves one aircraft out, as GPSJam does, so ${n(shaded[0].affected)} of ${n(shaded[0].aircraft)} counts as ${gnssPercent(shaded[0].share)}.`] : [],
-      link: { label: 'On the map', to: '/map?on=gnss&window=all' },
+      link: { label: 'On the map', to: `/map?on=gnss&window=all&country=${iso2}` },
     };
   },
 };
@@ -637,7 +637,7 @@ const spoofing: FactDef<SpoofPlace> = {
       })),
       more: Math.max(0, rows.length - ITEMS),
       notes: [],
-      link: { label: 'On the map', to: '/map?on=spoofing&window=all' },
+      link: { label: 'On the map', to: `/map?on=spoofing&window=all&country=${iso2}` },
     };
   },
 };
@@ -779,7 +779,7 @@ const c2: FactDef<C2Row> = {
       items: top.slice(0, ITEMS).map(([label, k]) => ({ id: `c2:${label}`, label, detail: plural(k, 'address', 'addresses'), time: null, open: null, href: null })),
       more: Math.max(0, top.length - ITEMS),
       notes: [],
-      link: { label: 'On the map', to: '/map?on=c2&window=all' },
+      link: { label: 'On the map', to: `/map?on=c2&window=all&country=${iso2}` },
     };
   },
 };

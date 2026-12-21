@@ -10,7 +10,8 @@ import { BasisList } from '../../components/Basis';
 import { Corroboration, KindChips, offsetText } from '../../components/fusion/FindingPieces';
 import { Panel } from '../../components/Panel';
 import { TimeText } from '../../components/TimeText';
-import { setParam } from '../../router';
+import { useMapLink } from '../../mapLinks';
+import { Link, setParam } from '../../router';
 import p from '../Page.module.css';
 import s from './FusionPage.module.css';
 
@@ -18,7 +19,7 @@ const num = (n: number) => n.toLocaleString('en-GB');
 const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 const open = (id: string) => setParam('open', id);
 
-function FindingCard({ f }: { f: ApiFinding }) {
+function FindingCard({ f, mapHref }: { f: ApiFinding; mapHref: string | null }) {
   return (
     <article className={s.card}>
       <div className={s.cardHead}>
@@ -56,6 +57,11 @@ function FindingCard({ f }: { f: ApiFinding }) {
         <button type="button" className={s.secondary} onClick={() => open(f.id)}>
           Open the finding
         </button>
+        {mapHref && (
+          <Link to={mapHref} className={s.secondary}>
+            Show on map
+          </Link>
+        )}
         <span className={s.faint}>
           {f.rule.title}, version {f.rule.version}
         </span>
@@ -221,6 +227,7 @@ function lead(d: ApiFindings | undefined, failed: boolean): string {
 export function FusionPage() {
   const q = useFindings();
   const replays = useReplays();
+  const mapLink = useMapLink();
   const d = q.data;
   const anchors = d?.examined.reduce((n, e) => n + e.anchors, 0) ?? 0;
   return (
@@ -246,7 +253,7 @@ export function FusionPage() {
         {d && (
           <div className={s.cards}>
             {d.findings.map((f) => (
-              <FindingCard key={f.id} f={f} />
+              <FindingCard key={f.id} f={f} mapHref={mapLink(f.id)} />
             ))}
           </div>
         )}
