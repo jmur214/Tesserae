@@ -856,6 +856,21 @@ What building against real data changed:
   ended up under the fixed bottom bar. Content now stops clear of the sticky
   header and the bottom bar, which also helps keyboard users.
 
+**Added (2026-12-21): what the internet is scanning for.** DShield
+(`dshield`, SANS Internet Storm Center): reports, sources and sensors per
+day, the 20 busiest destination ports, the 20 busiest /24 networks, and each
+day's source addresses grouped by address (about 96,000 a day, from a 43 MB
+file of a million rows). Investigate adds what the sensors saw to an
+address, as context and never as a listing; the infrastructure panel lists
+the day. Bundled under CC BY-NC-SA: the rows of addresses 20 or more sensors
+reported, and of addresses on the stored C2 list. Two of DShield's API calls
+are broken or frozen (top addresses, per-source summaries), so the feeds are
+read instead. Radware's Live Threat Map (`radware-threat-map`) is a
+local-only source: its terms forbid copying, its unofficial API gives
+countries only, and since 21 December it answers every call with no data,
+which the source flags. Neither is on a screen of its own yet: a scanning
+panel on the Cyber screen and a map layer are the next steps.
+
 Deviations and what is not done, with the reason:
 
 - **No abuse.ch data in the bundle.** ThreatFox, URLhaus and MalwareBazaar

@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ApiBreaches, ApiDossier, ApiInternetHealth, ApiItem, ApiNews, ApiRansomware, ApiSearch, ApiThreatLandscape } from '@tesserae/core';
+import type { ApiBreaches, ApiDossier, ApiInfraSummary, ApiInternetHealth, ApiItem, ApiNews, ApiRansomware, ApiSearch, ApiThreatLandscape } from '@tesserae/core';
 import { defang } from '@tesserae/core';
 import { REPO_ROOT, SOURCES, listSamples, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
@@ -337,6 +337,38 @@ describe('actors, software and techniques', () => {
     expect(l.onInfrastructure[0]!.software.officialId).toBe('S0154');
     expect(l.changed.length).toBeGreaterThan(0);
     expect(l.changed.every((c) => c.status === 'deprecated' || c.successor)).toBe(true);
+  });
+});
+
+/*
+ * Read by hand from DShield's daily sources file of 20 December 2026:
+ * 176.121.48.1, on the stored C2 list, was reported on 12 ports, protocol 0,
+ * once each; 82.38.116.60 is on no stored list and 194 sensors reported it on
+ * port 8006 (844 reports).
+ */
+describe('DShield’s sensors', () => {
+  it('adds what the sensors saw to a listed address, naming the day', async () => {
+    const d = await investigate('176.121.48.1');
+    expect(d.verdictLevel).toBe('listed');
+    expect(d.verdict).toMatch(/DShield’s sensors received \d+ reports from it on 2026-12-20 \(UTC\), to \d+ ports, most to port \d+;/);
+    expect(d.verdict).not.toMatch(/port \d+\/(TCP|UDP)/);
+    expect(d.notes.join(' ')).toContain('research scanners');
+  });
+
+  it('calls an address only the sensors saw known, not listed', async () => {
+    const d = await investigate('82.38.116.60');
+    expect(d.verdictLevel).toBe('known');
+    expect(d.verdict).toMatch(/^DShield’s sensors received [\d,]+ reports from it on 2026-12-20 \(UTC\), to [\w,]+ ports?, most to port 8006\/TCP; up to 194 sensors reported it on one port\. No stored list names it\./);
+  });
+
+  it('lists the day on the infrastructure panel as context, with what the sample keeps', async () => {
+    const s = await get<ApiInfraSummary>('/api/infrastructure');
+    const l = s.lists.find((x) => x.sourceId === 'dshield')!;
+    expect(l.what).toContain('2026-12-20');
+    expect(l.what).toContain('context, not a finding');
+    expect(l.count).toBeGreaterThan(500);
+    expect(l.sampleNote).toContain('at least 20 sensors');
+    expect(l.basis.mode).toBe('sample');
   });
 });
 

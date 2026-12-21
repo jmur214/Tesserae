@@ -7,7 +7,7 @@
  * network's size where Tesserae knows it.
  */
 import { cidrRange, intToIpv4, ipv4ToInt, specialPurpose, type ApiBasis } from '@tesserae/core';
-import type { AsnRange, C2Host, DropNetwork, DropRange, DropRecord, ListedIp, TorExit } from '@tesserae/sources';
+import type { AsnRange, C2Host, DropNetwork, DropRange, DropRecord, DshieldRecord, DshieldSource, ListedIp, TorExit } from '@tesserae/sources';
 import { basisOf, type EndpointState, type IntelReader } from './reader';
 
 export interface NetworkInfo {
@@ -70,6 +70,10 @@ export interface InfraIndex {
   dropNetworks: Map<number, DropNetwork>;
   /** Listed hosts per network, from every stored list. */
   byAsn: Map<number, NetworkHosts>;
+  /** DShield's sensors: one day's source addresses, by address. Seen scanning is context, not a listing. */
+  dshieldState: EndpointState<DshieldRecord> | null;
+  dshieldBasis: ApiBasis | null;
+  dshield: Map<string, DshieldSource>;
 }
 
 export function buildInfraIndex(r: IntelReader): InfraIndex {
@@ -80,6 +84,7 @@ export function buildInfraIndex(r: IntelReader): InfraIndex {
   const torState = r.endpoint<TorExit>('tor-exits', 'exits');
   const dropRanges = r.endpoint<DropRecord>('spamhaus-drop', 'ranges');
   const dropNets = r.endpoint<DropRecord>('spamhaus-drop', 'networks');
+  const dshieldState = r.endpoint<DshieldRecord>('dshield', 'daily-sources');
   const bas = (id: string, st: EndpointState<unknown> | null) => {
     const src = r.source(id);
     return src && st ? basisOf(src, { dataTime: st.dataTime, obtainedAt: st.obtainedAt, stale: st.stale }) : null;
@@ -143,6 +148,9 @@ export function buildInfraIndex(r: IntelReader): InfraIndex {
     dropNetworksBasis: bas('spamhaus-drop', dropNets),
     dropNetworks,
     byAsn: new Map(),
+    dshieldState,
+    dshieldBasis: bas('dshield', dshieldState),
+    dshield: new Map((dshieldState?.records ?? []).filter((x): x is DshieldSource => x.kind === 'source').map((x) => [x.ip, x] as const)),
   };
 
   // The sample keeps every range of the networks that host an address on the bundled C2 list (its

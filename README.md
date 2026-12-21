@@ -217,6 +217,11 @@ never links, names are never resolved, and the one lookup service
 (RIPEstat) is asked only when you press its button, never while Local only
 is on.
 
+An address shows what DShield's volunteer sensors (SANS Internet Storm
+Center) received from it on the stored day: reports, ports and how many
+sensors saw it. That is context, not a listing: research scanners are among
+the busiest sources every day, and the panel says so.
+
 Investigate also reads the sanctions lists (OFAC's SDN list, the UK
 Sanctions List, the EU's financial sanctions list, the UN Security Council
 Consolidated List and the EU's list of banned ships): a listing, a ship by
@@ -819,6 +824,13 @@ Guidelines. Only counts per five minutes and language are kept; no post,
 text, account or name. Which languages are spoken in each country comes
 from Unicode CLDR (`cldr-core`, © Unicode, Inc., Unicode License v3),
 reduced by `scripts/languages.py` to `packages/analysis/src/gazetteer/languages.json`.
+
+Internet scanning: DShield data: SANS Technology Institute, Internet Storm
+Center, https://isc.sans.edu, under CC BY-NC-SA (4.0 for the API, 2.5 for
+the feeds). The daily sources sample keeps the rows of the busiest addresses
+unchanged; it may be shared only non-commercially, under the same licence,
+and never resold. Radware's Live Threat Map, an optional source, is read
+into a copy on your machine only and never bundled.
 
 Companies: Source: Global Legal Entity Identifier Foundation (GLEIF), LEI
 data under CC0 1.0 ([terms](https://www.gleif.org/en/meta/lei-data-terms-of-use)),

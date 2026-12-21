@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "dshield",
+  "endpoint": "top-ports",
+  "url": "https://isc.sans.edu/api/topports/records/20/2026-12-19?json",
+  "capturedAt": "2026-12-21T19:09:25.616Z",
+  "serverDate": "2026-12-21T19:09:25.000Z",
+  "httpStatus": 200,
+  "contentType": "text/json;charset=UTF-8",
+  "lastModified": "2026-12-21T18:59:25.000Z",
+  "route": "direct",
+  "file": "topports.json",
+  "storedEncoding": "identity",
+  "sha256": "cd6b5ce92ef516488e4dfc8fec0e0053e16509c09b2d356a4cf2bef10ab3a393",
+  "bytes": 1614,
+  "truncation": null,
+  "dataTime": "2026-12-19T00:00:00.000Z"
+}

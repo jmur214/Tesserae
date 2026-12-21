@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "dshield",
+  "endpoint": "block",
+  "url": "https://isc.sans.edu/feeds/block.txt",
+  "capturedAt": "2026-12-21T19:09:28.195Z",
+  "serverDate": "2026-12-21T19:09:28.000Z",
+  "httpStatus": 200,
+  "contentType": "text/plain",
+  "lastModified": "2026-12-21T18:44:39.000Z",
+  "route": "direct",
+  "file": "block.txt",
+  "storedEncoding": "identity",
+  "sha256": "f6b9736ad8a1581ab6221fc77335fd4499fd8e3b4bb9e303a6bd1a96deaeb661",
+  "bytes": 2067,
+  "truncation": null,
+  "dataTime": "2026-12-21T18:45:43.000Z"
+}

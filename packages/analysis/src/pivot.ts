@@ -20,8 +20,8 @@ import type {
   ApiTier,
 } from '@tesserae/core';
 import { cidrRange, compareCveIds, defang, entityId, extractCveMentions, intToIpv4, ipv4ToInt, isIpv4, isValidLei, parseEntityId, refang } from '@tesserae/core';
-import type { AttackObject, AttackRelationship, BreachRecord, ClaimRecord } from '@tesserae/sources';
-import { attackCitations, attackPlainText, breachId, familyOf, groupId, victimDomain } from '@tesserae/sources';
+import type { AttackObject, AttackRelationship, BreachRecord, ClaimRecord, DshieldSource } from '@tesserae/sources';
+import { attackCitations, DAILY_SOURCES_BUNDLE_MIN_SENSORS, attackPlainText, breachId, familyOf, groupId, victimDomain } from '@tesserae/sources';
 import { attackKindLabel, KIND_LABEL } from './describe';
 import { addressesText, dropOf, dropWithin, LARGE_NETWORK, networkOf, specialAddress, type DropListing, type InfraIndex } from './infra';
 import type { IntelReader } from './reader';
@@ -343,6 +343,19 @@ export function hostsToGuard(id: string): string[] {
   return [];
 }
 
+const DSHIELD_MEANS =
+  'DShield’s sensors record whatever is sent to them, research scanners such as Censys and Shodan included, so being seen scanning is not on its own a sign of harm. A day’s file is written early the next morning and holds the reports received by then.';
+
+const PROTOCOLS: Record<number, string> = { 6: 'TCP', 17: 'UDP' };
+
+/** What DShield's sensors saw from an address on the stored day, naming the source and the day. */
+export function dshieldSentence(s: DshieldSource): string {
+  const n = (x: number) => x.toLocaleString('en-GB');
+  const top = s.topPorts[0];
+  const port = top ? `, most to port ${top[0]}${PROTOCOLS[top[1]] ? `/${PROTOCOLS[top[1]]}` : ''}` : '';
+  return `DShield’s sensors received ${n(s.reports)} ${s.reports === 1 ? 'report' : 'reports'} from it on ${s.date} (UTC), to ${s.ports === 1 ? 'one port' : `${n(s.ports)} ports`}${port}; up to ${n(s.sensors)} ${s.sensors === 1 ? 'sensor' : 'sensors'} reported it on one port.`;
+}
+
 const UNLISTED_NOTE =
   'Not being named is not evidence of being safe: the stored lists cover a small part of hostile infrastructure, and a sample is older still.';
 
@@ -495,13 +508,19 @@ function ipDossier(ctx: PivotContext, ip: string, from: string | null): Part {
   const where = net ? ` It is in AS${net.asn}${net.name ? ` (${net.name})` : ''}.` : ctx.infra.asnState ? ' No stored routing range holds it.' : '';
   if (!net && ctx.infra.asnState?.mode === 'sample') notes.push('The stored network data is a sample that keeps only the ranges around listed addresses, so most addresses have no network here.');
   if (from && from.startsWith('asn:')) notes.push('You came here from its network. Sharing a network is a weak link on its own.');
+  const seen = ctx.infra.dshield.get(ip);
+  const seenText = seen ? ` ${dshieldSentence(seen)}` : '';
+  if (seen) notes.push(DSHIELD_MEANS);
   if (!parts.length && tor) {
     return {
-      verdict: `A Tor exit: the Tor Project saw Tor traffic leave the Tor network from this address. No stored list names it.${where}`,
+      verdict: `A Tor exit: the Tor Project saw Tor traffic leave the Tor network from this address. No stored list names it.${seenText}${where}`,
       verdictLevel: 'known',
       pivots,
       notes: [TOR_MEANS, ...notes],
     };
+  }
+  if (!parts.length && seen) {
+    return { verdict: `${seenText.trim()} No stored list names it.${where}`, verdictLevel: 'known', pivots, notes: [...notes, UNLISTED_NOTE] };
   }
   if (!parts.length) {
     return { verdict: `No stored list names this address.${where}`, verdictLevel: 'unlisted', pivots, notes: [UNLISTED_NOTE, ...notes] };
@@ -511,7 +530,7 @@ function ipDossier(ctx: PivotContext, ip: string, from: string | null): Part {
     notes.unshift(TOR_MEANS);
   }
   const sentence = parts.join('; ');
-  return { verdict: `${sentence[0]!.toUpperCase()}${sentence.slice(1)}.${where}`, verdictLevel: 'listed', pivots, notes };
+  return { verdict: `${sentence[0]!.toUpperCase()}${sentence.slice(1)}.${seenText}${where}`, verdictLevel: 'listed', pivots, notes };
 }
 
 function domainDossier(ctx: PivotContext, domain: string): Part {
@@ -1242,6 +1261,15 @@ export function infraSummary(ctx: PivotContext): ApiInfraSummary {
   }
   if (infra.dropNetworksBasis && infra.dropNetworks.size) {
     lists.push({ sourceId: 'spamhaus-drop', basis: infra.dropNetworksBasis, what: 'Networks Spamhaus says such operations control', count: infra.dropNetworks.size, sampleNote: null });
+  }
+  if (infra.dshieldBasis && infra.dshield.size) {
+    lists.push({
+      sourceId: 'dshield',
+      basis: infra.dshieldBasis,
+      what: `Addresses DShield’s sensors received reports from on ${[...infra.dshield.values()][0]!.date}: context, not a finding`,
+      count: infra.dshield.size,
+      sampleNote: infra.dshieldState?.mode === 'sample' ? `The stored sample keeps addresses at least ${DAILY_SOURCES_BUNDLE_MIN_SENSORS} sensors reported on one port, and those on the stored C2 list.` : null,
+    });
   }
   if (infra.torBasis && infra.tor.size) {
     lists.push({ sourceId: 'tor-exits', basis: infra.torBasis, what: 'Tor exit addresses: context, not a finding', count: infra.tor.size, sampleNote: null });

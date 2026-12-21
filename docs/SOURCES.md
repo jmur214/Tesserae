@@ -1,6 +1,6 @@
 # Tesserae — source register
 
-*Checked 2026-12-11; M4's and M5's sources checked or re-checked 2026-12-16. Companion to [PLAN.md](PLAN.md).*
+*Checked 2026-12-11; M4's and M5's sources checked or re-checked 2026-12-16; DShield, Radware and the candidates from Bellingcat's toolkit checked 2026-12-21. Companion to [PLAN.md](PLAN.md).*
 
 Every source considered for the platform: what it is for, how it is reached,
 whether a real sample may be committed to this public repo, and what was found
@@ -202,6 +202,8 @@ None of the three is used.
 | Tor exit list (`check.torproject.org/torbulkexitlist`) | Tor exits, as context (M4) | Keyless | Yes (CC0: the bulk list names no licence; Tor Metrics publishes the same data under CC0) | Live (D) | Captured 2026-12-16: 1,368 exits. Plain text with no date inside: the data time is the response's Last-Modified. An exit carries many people's traffic, so being one is context, never a finding. Onionoo (10,800 relays) not used yet. |
 | blocklist.de, CINS Army | Attack-source IPs | Keyless | To settle | Live (D) | 25,500 and 15,000 (capped) IPs. |
 | MISP warning lists | Suppressing false positives in Investigate | GitHub | Yes (CC0) | Live (D) | Added during this check. |
+| SANS ISC DShield (`dshield`) | What the internet is scanning for: reports, sources and sensors per day; the 20 busiest destination ports; the 20 busiest /24 networks over three days; each day's attacking addresses with ports and sensor counts. **Used since 2026-12-21.** | Keyless. The API at `isc.sans.edu/api/` (`dailysummary`, `topports/records/20/<day>`, both `?json`) and the feeds at `isc.sans.edu/feeds/` (`block.txt`, `daily_sources`). `feeds.dshield.org` serves the same files and is not an allowed host | Yes: CC BY-NC-SA 4.0 (the API) and 2.5 (the feeds): “DShield data: SANS Technology Institute, Internet Storm Center, https://isc.sans.edu (CC BY-NC-SA).” Never resold. The daily sources sample keeps every row of each address that 20 or more sensors reported on some port, verbatim, with the header and licence footer | Changed (D) | Checked 2026-12-21. The data comes from about 770 to 1,600 volunteer sensors (firewall logs and honeypots), so counts follow the number reporting: compare days by share. **Days fill late**: the 20th held 3.4 million reports on the 21st against about 19 million for a full day; the last two days are marked as still filling, and top ports are read for the day before yesterday. **`daily_sources` is 43 MB**: 999,237 rows (one per address and port) for 96,124 addresses; Tesserae groups them by address. Its rows hold times only; the day is the one before the header's update date. Some octets are zero-padded (`061.`) and unpadded; 0.0.0.0 and protocol 0 appear. **The API's top-addresses call is broken** (a dated call gives ranks with `"source": null`; an undated one returned the same list on 17 and 21 December) and **its per-source summaries stopped on 12 December 2026**; neither is used. The static `topports.txt` was two days behind. The file calls itself “NOT A BLOCKLIST”: research scanners are among the busiest sources every day. The block list's contact addresses are not kept. The ISC asks for contact details in the User-Agent; the generic agent is sent instead and was accepted. The feeds ask for no more than one download an hour; a 429 from the API means stop for five minutes. |
+| Radware Live Threat Map (`radware-threat-map`) | An animated stream of attacks seen by Radware's honeypots and its cloud DDoS and web-firewall service, by country: an optional, local-only layer | Keyless but unofficial: the map page's own JSON at `ltm-prod-api.radware.com` (`map/attacks?limit=N`, `top/ports?interval=day`, and others: attackers, attacked, DDoS, web violations, OWASP, by hour, day or week, optionally for one country). The page's `/api` redirects there; no CORS | Local only: the website terms allow informational, non-commercial, internal use and forbid copying. The test fixtures are written by hand and hold no Radware data | Degraded (D) | Checked 2026-12-16 to 12-21. `map/attacks?limit=N` returns N one-second batches of about 70 events each: time, source country, destination country, type (`scanners`, `webAttackers`, `dDosAttackers`, `intruders`, `anonymizers`, `botnets`, `ioTBotnets`) and weight. **Sampled and country-level only**: no address, port or network. About 80% are scanners; 16 to 21% have a blank destination (`"  "`). Times have no zone and seven decimals, on a 1/300 s grid; read as UTC, they fell within a minute of the server's clock. **Since 2026-12-21 every endpoint answers 204 with no body**, with or without the page's Referer and Origin: the source is built against the 16 and 17 December captures and an empty answer is flagged. Not a replacement for DShield: it says which countries, not which addresses. |
 
 ### Internet health
 
@@ -635,6 +637,40 @@ software. It needs current drivers: old distribution packages fail.
 
 ---
 
+
+### From Bellingcat's toolkit (checked 2026-12-21)
+
+Bellingcat's [online investigations toolkit](https://bellingcat.gitbook.io/toolkit)
+lists about 240 tools. Most are websites for a person to use by hand, or
+sources already above (FIRMS, GIBS, Copernicus, Global Fishing Watch, Equasis,
+OpenSanctions, GLEIF, ICIJ, Companies House, Shodan InternetDB, urlscan, crt.sh,
+GPSJam and others). Six had data a program could read and were not yet here.
+None is built. Only Open Ownership's files could be fetched from this build
+environment; `web.archive.org`, `data.humdata.org` and `comtradeapi.un.org` are
+not allowed hosts, so those entries come from the providers' documentation.
+
+| Source | Would be used for | Access | Sample in repo | Status | Notes and traps |
+|---|---|---|---|---|---|
+| Internet Archive Wayback Machine | Investigate: when a domain or address was first archived, how its pages changed, and a dated copy beside a case's evidence | Keyless: the CDX index (`web.archive.org/cdx/search/cdx?url=…&output=json`) and the availability check (`archive.org/wayback/available?url=…&timestamp=…`). A lookup service | To settle: the terms grant access “for scholarship and research purposes only” and say nothing on republishing index rows | Live (S) | The CDX answer is gzip unless `gzip=false`; in JSON its first row is the field names (`urlkey`, `timestamp`, `original`, `mimetype`, `statuscode`, `digest`, `length`). One query returns at most 150,000 rows: page with `showResumeKey` or the pagination calls. `collapse=timestamp:8` gives one capture a day. Owners can have captures removed, so a missing capture proves nothing. **Never use Save Page Now**: it makes the Archive fetch the page, which contacts the thing being investigated. |
+| OpenStreetMap (through Overpass or extracts) | What stands at or near a finding's place: airfields, ports, power stations, military areas, masts | **Not the main Overpass server**: `overpass-api.de` is “for use by the OSM community only” and discourages apps that only read data. Other public servers (`overpass.private.coffee`, no rate limit) or, better, a regional extract from Geofabrik cut once with osmium | Yes (ODbL: “© OpenStreetMap contributors”, with a link to the licence; a database built from it is shared under ODbL too) | Live (S) | Tags are what mappers chose: `military=*` is patchy and sometimes removed on purpose, so absence means nothing. Overpass answers 429 when a user's slots are busy and 504 when a query asks too much; the default limits are 180 s and 512 MiB. The basemap's Protomaps pack is already OSM, but holds no tags to query. |
+| UNOSAT on HDX | A map layer of published satellite damage and flood assessments: footprint, date, what was assessed and a link | Keyless: HDX's catalogue (`data.humdata.org/api/3/action/package_search?fq=organization:unosat`); files are served from `unosat.org` | Per dataset: of 1,465 on 2026-10-06, 1,119 were CC BY-SA, 321 “Other” (read each), 23 CC BY and 2 CC BY-IGO | Live (S) | One dataset per assessment, marked “update frequency: never”; new ones appear when a crisis does (floods in the Republic of the Congo, October 2026). Files are zipped shapefiles and file geodatabases, with attribute names that change between assessments. Some “Gaza” titles are Gaza province in Mozambique. Start with the catalogue's footprints and dates, not the building-level data. |
+| Open Ownership (BODS data) | Who owns a company, across registers | Keyless bulk files on `oo-bodsdata.s3.amazonaws.com` | Yes (UK and GLEIF data in BODS 0.4: CC0) | Degraded (D) | Fetched 2026-12-21: the UK file (3.3 GB of JSON zipped) and the GLEIF file (1.1 GB) were both written on 11 March 2025, and nothing since. The older files (UK, Denmark, Slovakia, the combined register) answer 403. The Open Ownership Register closed on 29 November 2024. **Not used**: 21 months old, and its UK data is Companies House's own register, better read there; GLEIF's relationships are already used. |
+| UN Comtrade | Trade between countries by commodity, such as dual-use goods | Keyless preview (`comtradeapi.un.org/public/v1/preview/…`: 500 rows, one period and commodity a call), or a free key: 500 calls a day, 100,000 rows a call, one call a second | Local only: “provided for internal use only and may not be re-disseminated in any form without UNSD's permission”, except small amounts (under 100,000 rows in all) and free charts. Credit “Source: UN Comtrade.” | Live (S) | Annual and monthly figures, as reported by each country months or years later: background for a country page, never a live signal. Reporters disagree (one country's exports rarely match its partner's imports). Scraping the website gets an account suspended; use the API. |
+| Etherscan | Ethereum address and transaction lookups | Free key required (no keyless API since V2): 3 calls a second, 100,000 a day, at most 1,000 rows per list call since 1 July 2026; Base, BNB Chain, OP, Avalanche and Gnosis need a paid plan | No | Live, restrictive (S) | **Not used**: the free plan is for personal and research use, the API terms forbid copying or republishing what it returns, and the site's terms forbid using its data for “automated data collection, or dataset creation” without written permission. A lookup also tells Etherscan which address is of interest. The OFAC address list above already marks sanctioned addresses. |
+
+Three methods from the toolkit need no new source:
+
+- **Keep evidence as Bellingcat's Auto Archiver does.** For each item a case
+  cites, keep the bytes as fetched, their SHA-256, the address and the time of
+  fetching, and where one exists, the Wayback copy's address. The imagery
+  replays already keep SHA-256s this way.
+- **Lookalike domains.** Flag a domain in Investigate whose name, once its
+  Punycode is decoded, uses mixed scripts or characters that look like those
+  of a domain on the Yours screen. Unicode's confusables table (UTS #39) is
+  enough, offline.
+- **Sun and shadows.** The sun's height and direction for a place and time,
+  worked out offline (NOAA's solar position method), to check whether shadows
+  in a picture fit the time claimed. No data source is needed.
 
 ## Candidates from the brief that are not used
 

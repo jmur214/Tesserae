@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sourceId": "dshield",
+  "endpoint": "daily-summary",
+  "url": "https://isc.sans.edu/api/dailysummary/2026-11-21/2026-12-20?json",
+  "capturedAt": "2026-12-21T19:09:22.752Z",
+  "serverDate": "2026-12-21T19:09:22.000Z",
+  "httpStatus": 200,
+  "contentType": "text/json;charset=UTF-8",
+  "lastModified": "2026-12-21T18:59:22.000Z",
+  "route": "direct",
+  "file": "dailysummary.json",
+  "storedEncoding": "identity",
+  "sha256": "68b059fd4fd01398d095d1b292fe990a56c37dce82429254edf9c68a8bed01d9",
+  "bytes": 2179,
+  "truncation": null,
+  "dataTime": "2026-12-20T00:00:00.000Z"
+}

@@ -15,6 +15,8 @@ import { ioda } from './ioda';
 import { launchLibrary } from './launch-library';
 import { mispGalaxy } from './misp-galaxy';
 import { spamhausDrop, torExits } from './network-lists';
+import { dshield } from './dshield';
+import { radwareThreatMap } from './radware';
 import { hibpBreaches } from './breaches';
 import { ransomlook } from './ransomware';
 import { ripestat } from './ripestat';
@@ -67,6 +69,8 @@ export const SOURCES: DefinedSource[] = [
   ipCountry,
   spamhausDrop,
   torExits,
+  dshield,
+  radwareThreatMap,
   ransomlook,
   hibpBreaches,
   ripestat,
@@ -122,6 +126,8 @@ export function getSource(id: string): DefinedSource | undefined {
 }
 
 export {
+  dshield,
+  radwareThreatMap,
   goesEastIr,
   goesWestIr,
   meteosatIr,
@@ -192,6 +198,10 @@ export { attackCitations, attackPlainText } from './attack';
 export type { MispActor, MispRecord, MispRelated, SpartaItem } from './misp-galaxy';
 export type { AsnRange, C2Host, CountryRange, ListedIp } from './infrastructure';
 export type { DropNetwork, DropRange, DropRecord, TorExit } from './network-lists';
+export type { DshieldDay, DshieldNetwork, DshieldPort, DshieldRecord, DshieldSource } from './dshield';
+export { DAILY_SOURCES_BUNDLE_MIN_SENSORS, SETTLE_MS as DSHIELD_SETTLE_MS } from './dshield';
+export type { RadwareAttack, RadwarePortShare, RadwareRecord, RadwareType } from './radware';
+export { RADWARE_TYPES } from './radware';
 export type { BreachRecord } from './breaches';
 export { breachId } from './breaches';
 export type { CompanyId, SanctionList, SanctionPlace, SanctionPlaceRole, SanctionRecord, SanctionSubject } from './sanctions';
