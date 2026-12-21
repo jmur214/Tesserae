@@ -84,6 +84,7 @@ export function CloudPicture({
   frame,
   view,
   size,
+  viewH = size.h,
   cssWidth,
 }: {
   image: ApiMapImage;
@@ -92,6 +93,8 @@ export function CloudPicture({
   view: { k: number; x: number; y: number };
   /** The map's own width and height, in its units. */
   size: { w: number; h: number };
+  /** How tall the map's view is, in its units: taller than the world on a phone. */
+  viewH?: number;
   /** How wide the map is on screen, in CSS pixels. */
   cssWidth: number;
 }) {
@@ -117,9 +120,9 @@ export function CloudPicture({
     if (!zoomed) return;
     let live = true;
     const t = setTimeout(() => {
-      const rect = { x: -view.x / view.k, y: -view.y / view.k, w: size.w / view.k, h: size.h / view.k };
+      const rect = { x: -view.x / view.k, y: -view.y / view.k, w: size.w / view.k, h: viewH / view.k };
       const pxW = Math.min(2600, Math.round(cssWidth * dpr));
-      const pxH = Math.round((pxW * size.h) / size.w);
+      const pxH = Math.round((pxW * viewH) / size.w);
       void draw(grid, frame, rect, pxW, pxH, dark, cssWidth).then((u) => (live ? setPart({ url: u, rect }) : URL.revokeObjectURL(u)));
     }, 180);
     return () => {
@@ -127,7 +130,7 @@ export function CloudPicture({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grid, frame, dark, zoomed, view.k, view.x, view.y, cssWidth, dpr, size.w, size.h]);
+  }, [grid, frame, dark, zoomed, view.k, view.x, view.y, cssWidth, dpr, size.w, viewH]);
 
   // On a narrow screen: smaller labels, names only, set further apart.
   const narrow = cssWidth > 0 && cssWidth < 560;

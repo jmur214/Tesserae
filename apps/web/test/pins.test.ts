@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ApiMapBusy, ApiMapOverview, ApiMapRaised } from '@tesserae/core';
-import { LABEL_W, MAX_LABELS, PIN_R, labelHeight, leader, placeLabels, type Rect } from '../src/pages/map/pins';
+import { LABEL_W, MAX_LABELS, PIN_R, controlsOn, labelHeight, leader, placeLabels, type Rect } from '../src/pages/map/pins';
 import { beforeWindow, busiestShown, headlineOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
 
 const box = { w: 795, h: 389 };
@@ -44,6 +44,34 @@ describe('pin labels', () => {
     const left = placeLabels([pin], box, (r) => (r.x + r.w > pin.x ? 10 : 0))[0]!;
     expect(left.x + left.w).toBeLessThanOrEqual(pin.x);
     expect(near).not.toEqual(left);
+  });
+
+  it('on a phone, keeps labels off the Layers button top left and the zoom buttons bottom right', () => {
+    const phone = { w: 358, h: 403 };
+    const controls = controlsOn(phone, true);
+    // A pin near each corner the buttons hold: left alone, each label's nearest place would cover a button.
+    const pins = [
+      { x: 90, y: 80, what: 'Ship stopped at sea' },
+      { x: 280, y: 330, what: 'GNSS interference' },
+    ];
+    const free = placeLabels(pins, phone, undefined, []);
+    expect(free.every((r) => r !== null && controls.some((c) => overlaps(r, c)))).toBe(true);
+    const labels = placeLabels(pins, phone, undefined, controls);
+    expect(labels.every((r) => r !== null)).toBe(true);
+    for (const r of labels) for (const c of controls) expect(overlaps(r!, c)).toBe(false);
+    // The buttons are 44 pixels tall, large enough to tap.
+    expect(controls.every((c) => c.h >= 44)).toBe(true);
+  });
+
+  it('on a phone, labels a pin near the middle too, above or below it and slid to stay in the map', () => {
+    const phone = { w: 356, h: 386 };
+    // Too far right for the label to go left of it, too far left for it to go right.
+    const pin = { x: 253, y: 250, what: 'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' };
+    const r = placeLabels([pin], phone, undefined, controlsOn(phone, true))[0];
+    expect(r).not.toBeNull();
+    expect(r!.x).toBeGreaterThanOrEqual(4);
+    expect(r!.x + r!.w).toBeLessThanOrEqual(phone.w - 4);
+    expect(r!.y + r!.h <= pin.y - PIN_R || r!.y >= pin.y + PIN_R).toBe(true);
   });
 
   it('labels six at most, and none on a map too small to hold one', () => {

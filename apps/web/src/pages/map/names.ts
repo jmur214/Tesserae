@@ -49,6 +49,7 @@ const SPACING: Record<NameKind, number> = { country: 0.08, ocean: 0.12, sea: 0, 
 
 let measurer: { ctx: CanvasRenderingContext2D; family: string } | null | undefined;
 const widths = new Map<string, number>();
+const asked = new Set<string>();
 /** How wide a text is drawn in the page's own type, in CSS pixels; null where nothing can measure (tests). */
 export function textWidth(text: string, size: number, weight = 400, italic = false): number | null {
   if (measurer === undefined) {
@@ -62,8 +63,12 @@ export function textWidth(text: string, size: number, weight = 400, italic = fal
   if (w === undefined) {
     measurer.ctx.font = font;
     w = measurer.ctx.measureText(text).width;
-    // Only once the page's type has loaded is the width its own.
-    if (document.fonts.status === 'loaded') widths.set(key, w);
+    // Only once the page's type has loaded is the width its own. Until then, ask for it: the map draws again when it arrives.
+    if (document.fonts.check(font, text)) widths.set(key, w);
+    else if (!asked.has(font)) {
+      asked.add(font);
+      document.fonts.load(font, text).catch(() => undefined);
+    }
   }
   return w;
 }
@@ -101,17 +106,33 @@ export function fitNames<T extends { text: string; kind: NameKind; x: number; y:
   return kept;
 }
 
+export type View = { k: number; x: number; y: number };
+
+/**
+ * Keeps a view on the world: zoomed no further out than the whole world
+ * and no further in than kMax, and moved no further than the world's
+ * edges. Where the map is taller than the world at that zoom, as on a
+ * phone, the world sits in the middle.
+ */
+export function clampView(v: View, viewport: { w: number; h: number }, content: { w: number; h: number }, kMax: number): View {
+  const k = Math.min(kMax, Math.max(1, v.k));
+  const along = (pos: number, see: number, has: number) => (has * k >= see ? Math.min(0, Math.max(see - has * k, pos)) : (see - has * k) / 2);
+  return { k, x: along(v.x, viewport.w, content.w), y: along(v.y, viewport.h, content.h) };
+}
+
 /**
  * The view that shows a box of longitude and latitude: the box's edges
  * projected, then zoomed to fill most of the map, up to a limit. A single
- * point gets the closest zoom allowed.
+ * point gets the closest zoom allowed. The content is the world as drawn,
+ * when the map shows more or less than it (a phone's taller map).
  */
 export function fitView(
   project: (p: [number, number]) => [number, number] | null,
   bounds: [number, number, number, number],
   size: { w: number; h: number },
   kMax: number,
-): { k: number; x: number; y: number } {
+  content: { w: number; h: number } = size,
+): View {
   const [w, s, e, n] = bounds;
   const pts: [number, number][] = [];
   for (let i = 0; i <= 8; i++) {
@@ -119,19 +140,84 @@ export function fitView(
     pts.push([w + (e - w) * f, s], [w + (e - w) * f, n], [w, s + (n - s) * f], [e, s + (n - s) * f]);
   }
   const xy = pts.map((p) => project(p)).filter((p): p is [number, number] => !!p);
-  if (!xy.length) return { k: 1, x: 0, y: 0 };
+  if (!xy.length) return clampView({ k: 1, x: 0, y: 0 }, size, content, kMax);
   const x0 = Math.min(...xy.map((p) => p[0]));
   const x1 = Math.max(...xy.map((p) => p[0]));
   const y0 = Math.min(...xy.map((p) => p[1]));
   const y1 = Math.max(...xy.map((p) => p[1]));
-  const k = Math.max(1, Math.min(kMax, 0.8 * Math.min(size.w / Math.max(x1 - x0, 1e-6), size.h / Math.max(y1 - y0, 1e-6))));
-  const cx = (x0 + x1) / 2;
-  const cy = (y0 + y1) / 2;
-  return {
-    k,
-    x: Math.min(0, Math.max(size.w - size.w * k, size.w / 2 - cx * k)),
-    y: Math.min(0, Math.max(size.h - size.h * k, size.h / 2 - cy * k)),
+  const k = 0.8 * Math.min(size.w / Math.max(x1 - x0, 1e-6), size.h / Math.max(y1 - y0, 1e-6));
+  const kk = Math.max(1, Math.min(kMax, k));
+  return clampView({ k: kk, x: size.w / 2 - ((x0 + x1) / 2) * kk, y: size.h / 2 - ((y0 + y1) / 2) * kk }, size, content, kMax);
+}
+
+/** What a phone's map opens on: the pins and the busiest groups, with a margin. Null with nothing to show. */
+export function homeOf(pins: { lat: number | null; lon: number | null }[], busiest: { bounds: [number, number, number, number] }[]): [number, number, number, number] | null {
+  const lons: number[] = [];
+  const lats: number[] = [];
+  for (const p of pins) {
+    if (p.lat === null || p.lon === null) continue;
+    lons.push(p.lon);
+    lats.push(p.lat);
+  }
+  for (const b of busiest) {
+    lons.push(b.bounds[0], b.bounds[2]);
+    lats.push(b.bounds[1], b.bounds[3]);
+  }
+  if (!lons.length) return null;
+  const m = 3;
+  return [Math.max(-180, Math.min(...lons) - m), Math.max(-85, Math.min(...lats) - m), Math.min(180, Math.max(...lons) + m), Math.min(85, Math.max(...lats) + m)];
+}
+
+/**
+ * Where a phone's tall map opens: on what is going on (a box of longitude
+ * and latitude) and on the pins in it, given already projected. A wide
+ * box on a tall map would leave most of the map above and below it, so
+ * the view zooms in until the box fills the map's height, as far as every
+ * pin stays in view, and then moves as little as it must from the box's
+ * middle to keep each pin clear of the edges.
+ */
+export function homeView(
+  project: (p: [number, number]) => [number, number] | null,
+  box: [number, number, number, number],
+  pins: [number, number][],
+  size: { w: number; h: number },
+  content: { w: number; h: number },
+  kMax: number,
+): View {
+  const [w, s, e, n] = box;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 8; i++) {
+    const f = i / 8;
+    pts.push([w + (e - w) * f, s], [w + (e - w) * f, n], [w, s + (n - s) * f], [e, s + (n - s) * f]);
+  }
+  const xy = pts.map((p) => project(p)).filter((p): p is [number, number] => !!p);
+  if (!xy.length) return clampView({ k: 1, x: 0, y: 0 }, size, content, kMax);
+  const x0 = Math.min(...xy.map((p) => p[0]));
+  const x1 = Math.max(...xy.map((p) => p[0]));
+  const y0 = Math.min(...xy.map((p) => p[1]));
+  const y1 = Math.max(...xy.map((p) => p[1]));
+  const kW = (0.92 * size.w) / Math.max(x1 - x0, 1e-6);
+  const kH = (0.8 * size.h) / Math.max(y1 - y0, 1e-6);
+  let k = Math.min(kW, kH);
+  const px = pins.map((p) => p[0]);
+  const py = pins.map((p) => p[1]);
+  if (kH > kW && pins.length) {
+    const kPins = (0.84 * size.w) / Math.max(Math.max(...px) - Math.min(...px), 1e-6);
+    k = Math.max(kW, Math.min(kH, kPins));
+  }
+  k = Math.max(1, Math.min(kMax, k));
+  // The box's middle, moved only as far as keeps every pin 8% inside the map.
+  const centre = (mid: number, lo: number[], seen: number) => {
+    if (!lo.length) return mid;
+    const half = seen / (2 * k);
+    const m = (0.08 * seen) / k;
+    const from = Math.max(...lo) - half + m;
+    const to = Math.min(...lo) + half - m;
+    return from <= to ? Math.min(to, Math.max(from, mid)) : (Math.min(...lo) + Math.max(...lo)) / 2;
   };
+  const cx = centre((x0 + x1) / 2, px, size.w);
+  const cy = centre((y0 + y1) / 2, py, size.h);
+  return clampView({ k, x: size.w / 2 - cx * k, y: size.h / 2 - cy * k }, size, content, kMax);
 }
 
 /**

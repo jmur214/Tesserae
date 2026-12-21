@@ -272,14 +272,19 @@ raised" names and counts the busiest activity the brief did not raise,
 on the map in the data colour and in a list under it: GNSS interference
 grouped by area ("Baltic Sea: 104 cells", "around Damascus, Syria: 17
 cells") and the spoofing places with most aircraft. "Go to place" finds a
-country, sea, town or position in the bundled names and frames it. The
+country, sea, town or position in the bundled names and frames it. On a
+phone the map comes first, about half the screen, opened on what is going
+on rather than the whole world; the layers wait behind a button on the
+map, and picking an item from the list under it moves the map to it. The
 work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first three
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first four
 are built.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 
 ![Gone to Moscow: towns named round it, and spoofing labelled near Moscow](docs/screenshots/m5/map-goto-moscow-desktop.png)
+
+<img src="docs/screenshots/m5/map-phone.png" alt="On a phone: the map first, opened on Europe to the Gulf, with both pins labelled" width="300">
 
 Under the pins, the map draws what Tesserae holds by layer: earthquakes,
 GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,

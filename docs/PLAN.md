@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 3 of 7 built*
+*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 4 of 7 built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3547,6 +3547,68 @@ you say otherwise; each step's entry says which it took.
   none on a phone's whole world, that towns are not fetched until wanted,
   then goes to Moscow (towns named round it), to a position, back to the
   whole world, and picks the Baltic group.
+
+**Built, step 4 (2026-12-21): the phone**
+
+- **The map comes first.** On a screen 700 px wide or less, the headline
+  gives only its count ("2 raised on the map"), since the labels and the
+  list under the map name each item. The window buttons fill one row;
+  "Go to place" and Map/List share the next. The map is about half the
+  screen tall (46% of it, 300 to 460 px). On an iPhone 13's screen in the
+  browser (390 × 664) the map's top is at 357 px, where it was at 630, and
+  all of it is on the first screen. The page is about 2,300 px tall, where
+  it was 4,901.
+- **It opens on what is going on, not the whole world** (audit question
+  7, taken as suggested). The view takes the raised pins and the busiest
+  groups, with 3° round them. A wide box on a tall map would leave most
+  of the map empty, so the view zooms in until the box fills the map's
+  height, as far as every pin stays clear of the edges, and 6 times at
+  most. It frames only once both the brief's items and the list of
+  layers have come, so the view does not depend on which answer arrives
+  first. On the samples it opens on Europe to the Gulf, about 4 times
+  closer than the whole world. "Show the whole world" goes back.
+- **Pin labels on a phone too,** where they fit, kept off the map's own
+  buttons. A label is two thirds of a phone map's width, so above or below
+  its pin it slides sideways to stay in the map; before, a pin near the
+  middle had room on neither side and lost its label.
+- **Large tap areas.** Pins, the busiest labels, the zoom buttons, the
+  Layers button and the window buttons are 44 px.
+- **Layers behind a button.** "Layers · 7 on" sits on the map. Under the
+  list, one line says which are on ("7 of 23 on: Corroborated findings,
+  Earthquakes, …") with "Choose layers". "Back to the map" closes the
+  list and brings the map back.
+- **The sheet is the page under the map:** the raised items, then the
+  busiest, four at first with "Show 4 more". It is not a sliding panel.
+  The audit warns that a sheet's gestures and the map's fight, so one
+  finger always scrolls the page and two fingers move and zoom the map. A
+  finger dragged sideways across the map shows "Use two fingers to move
+  the map" for two seconds.
+- **Picking an item from the list moves the map to it,** 4° round it,
+  and opens its card. This was planned for step 5 and is done now, on
+  every screen size. On a phone the map comes back to the top of the
+  screen, with the card under it.
+- **Fixed on the way:**
+  - On a laptop the layers list scrolls on its own beside the map. Before,
+    turning on a layer far down the list scrolled the whole page and took
+    the map half out of view.
+  - The scroll wheel over a busiest label on the map now zooms the map.
+    Before, it scrolled the page.
+  - Place names are fitted again once the page's own type has loaded.
+    Before, a name could be fitted by the width of a stand-in type and
+    left out.
+- **Not yet done:** it has been tried only in the browser's phone
+  emulation, not on a real phone, as the audit asks.
+- **Tested.** Unit tests for keeping a view on the world (centred when
+  the map is taller than the world), the box a phone opens on, the view
+  it opens at, and pin labels kept off the phone's buttons. The browser
+  test, on a phone: the headline's count, the whole map on the first
+  screen and about half its height, both pins labelled, 44 px pins and
+  labels, the same opening view when the list of layers comes late (the
+  test fails without the fix), the layers behind the button and back, a sideways drag that
+  leaves the map in place and says how to move it, and picking the GNSS
+  finding from the list (the map moves to it, its card opens, both in
+  view). On a laptop: no Layers button on the map, the same pick, and the
+  wheel over a label zooming the map without scrolling the page.
 
 ---
 

@@ -1,7 +1,7 @@
 /** Shared by the end-to-end specs: block anything but the app itself, and take screenshots for the docs. */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 export interface Watch {
   external: string[];
@@ -32,4 +32,11 @@ export function screenshotter(milestone: string) {
     mkdirSync(dir, { recursive: true });
     await page.screenshot({ path: `${dir}/${name}-${project}.png`, fullPage: false });
   };
+}
+
+/** The map's layers panel. On a phone its list waits behind "Choose layers", so it is opened first. */
+export async function layersPanel(page: Page, project: string): Promise<Locator> {
+  const panel = page.getByRole('complementary', { name: 'Layers' });
+  if (project === 'phone') await panel.getByRole('button', { name: 'Choose layers' }).click();
+  return panel;
 }

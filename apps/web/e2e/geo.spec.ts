@@ -6,7 +6,7 @@
  * are the ones apps/server/test/geo.test.ts checks against the sample files.
  */
 import { expect, test } from '@playwright/test';
-import { screenshotter, watch } from './support';
+import { screenshotter, watch, layersPanel } from './support';
 
 const shot = screenshotter('m5');
 
@@ -106,7 +106,7 @@ test.describe('geo', () => {
     // UCDP's layer is off on the map at first; the card's link turns it on.
     await ucdp.getByRole('link', { name: 'On the map' }).click();
     await expect(page).toHaveURL(/\/map\?on=violence&window=all/);
-    await expect(page.getByRole('complementary', { name: 'Layers' }).getByLabel('Researched conflict events')).toBeChecked();
+    await expect((await layersPanel(page, info.project.name)).getByLabel('Researched conflict events')).toBeChecked();
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

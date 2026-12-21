@@ -14,7 +14,7 @@ import { geoEqualEarth } from 'd3-geo';
 import { decodePng } from '../../../packages/sources/src/formats/png';
 import { cellPlace, decodeLines, lineAt, timeOfLine } from '../src/imagery/pass';
 import { codeAt } from '../src/imagery/raster';
-import { screenshotter, watch } from './support';
+import { screenshotter, watch, layersPanel } from './support';
 
 const shot8 = screenshotter('m8');
 const SAMPLES = resolve(import.meta.dirname, '../../../packages/sources/samples');
@@ -124,7 +124,7 @@ test.describe('imagery', () => {
     await page.goto('/imagery');
     await page.getByRole('link', { name: 'All five on one map: the layer Clouds now (infrared)' }).click();
     await expect(page).toHaveURL(/\/map\?on=clouds/);
-    const layers = page.getByRole('complementary', { name: 'Layers' });
+    const layers = await layersPanel(page, info.project.name);
     await expect(layers.getByLabel('Clouds now (infrared)')).toBeChecked();
     await expect(layers).toContainText(/The newest infrared scan from 5 satellites, on one map: 9[34]% of the Earth’s surface seen within 80° of straight down\./);
     const map = page.getByRole('img', { name: /World map/ });

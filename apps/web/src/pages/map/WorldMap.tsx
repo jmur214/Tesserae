@@ -7,13 +7,13 @@ import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, A
 import { geoArea, geoCentroid, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import type { DisputedGeo } from '../../api';
 import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { CloudPicture, cloudTip } from './CloudPicture';
-import { NAME_PX, fitNames, fitView, nameCandidates, textWidth, zoomLevel } from './names';
-import { LABEL_MIN_MAP_W, PIN_R, leader, placeLabels, type Rect } from './pins';
+import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
+import { LABEL_MIN_MAP_W, PIN_R, controlsOn, leader, placeLabels, type Rect } from './pins';
 import s from './Map.module.css';
 
 export const W = 960;
@@ -82,6 +82,8 @@ export interface GoTo {
   point: { lat: number; lon: number } | null;
   /** Changes each time, so asking for the same place again frames it again. */
   nonce: number;
+  /** The closest zoom to frame it at: a picked mark is shown with its surroundings. */
+  kMax?: number;
 }
 
 const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
@@ -237,6 +239,9 @@ export function WorldMap({
   busiest = [],
   goTo = null,
   onZoom,
+  tall = false,
+  home = null,
+  corner = null,
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -259,6 +264,12 @@ export function WorldMap({
   goTo?: GoTo | null;
   /** The web-map zoom the view matches, as it changes: towns are fetched from zoom 4. */
   onZoom?: (z: number) => void;
+  /** Taller than the world's shape, as on a phone: the map then opens on `home`, not the whole world. */
+  tall?: boolean;
+  /** Where the map opens when tall: what is going on, as west, south, east, north. */
+  home?: [number, number, number, number] | null;
+  /** A button the page puts on the map, top left: Layers, on a phone. */
+  corner?: ReactNode;
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
   const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
@@ -276,53 +287,60 @@ export function WorldMap({
   );
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso2, c])), [countries]);
 
-  const [view, setView] = useState({ k: 1, x: 0, y: 0 });
+  const [viewAsked, setView] = useState<View>({ k: 1, x: 0, y: 0 });
   const setHover = useRef<(h: Hover | null) => void>(() => {});
   const bindTooltip = useCallback((set: (h: Hover | null) => void) => {
     setHover.current = set;
   }, []);
   const svg = useRef<SVGSVGElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  // How wide the map is on screen: a picture is drawn at that resolution when zoomed in.
-  const [cssWidth, setCssWidth] = useState(0);
+  // How large the map is on screen: a picture is drawn at that resolution when zoomed in.
+  const [cssSize, setCssSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setCssWidth(el.clientWidth));
+    const ro = new ResizeObserver(() => setCssSize({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const cssWidth = cssSize.w;
+  // How tall the map is in its own units: the world's height, or more on a phone's taller map.
+  const VH = tall && cssSize.w > 0 && cssSize.h > 0 ? Math.round((W * cssSize.h) / cssSize.w) : H;
 
-  const clamp = useCallback((v: { k: number; x: number; y: number }) => {
-    const k = Math.min(K_MAX, Math.max(1, v.k));
-    return { k, x: Math.min(0, Math.max(W - W * k, v.x)), y: Math.min(0, Math.max(H - H * k, v.y)) };
-  }, []);
+  const clamp = useCallback((v: View) => clampView(v, { w: W, h: VH }, { w: W, h: H }, K_MAX), [VH]);
+  // The view as shown: kept on the world, whatever the map's size became since it was asked for.
+  const view = clamp(viewAsked);
+  const fit = (bounds: [number, number, number, number], kMax = K_MAX) => fitView((p) => projection(p), bounds, { w: W, h: VH }, kMax, { w: W, h: H });
   /** Zoom by a factor about a point in viewBox units. */
   const zoomAt = useCallback(
-    (factor: number, cx = W / 2, cy = H / 2) =>
-      setView((v) => {
+    (factor: number, cx = W / 2, cy = VH / 2) =>
+      setView((asked) => {
+        const v = clamp(asked);
         const k = Math.min(K_MAX, Math.max(1, v.k * factor));
         const f = k / v.k;
         return clamp({ k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f });
       }),
-    [clamp],
+    [clamp, VH],
   );
   // A place asked for: frame it, once for each time it is asked.
   const [framed, setFramed] = useState<number | null>(null);
-  if (goTo && goTo.nonce !== framed) {
+  if (goTo && goTo.nonce !== framed && (!tall || VH !== H)) {
     setFramed(goTo.nonce);
-    setView(fitView((p) => projection(p), goTo.bounds, { w: W, h: H }, K_MAX));
+    setView(fit(goTo.bounds, goTo.kMax ?? K_MAX));
   }
-  const toView = (clientX: number, clientY: number) => {
-    const m = svg.current?.getScreenCTM();
-    if (!m) return { x: W / 2, y: H / 2 };
-    const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-    return { x: p.x, y: p.y };
-  };
+  const toView = useCallback(
+    (clientX: number, clientY: number) => {
+      const m = svg.current?.getScreenCTM();
+      if (!m) return { x: W / 2, y: VH / 2 };
+      const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+      return { x: p.x, y: p.y };
+    },
+    [VH],
+  );
 
-  // The wheel zooms the map, so it must not also scroll the page: a non-passive listener.
+  // The wheel zooms the map, so it must not also scroll the page: a non-passive listener, on the whole map box, so the labels over the map zoom it too.
   useEffect(() => {
-    const el = svg.current;
+    const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -331,14 +349,33 @@ export function WorldMap({
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomAt]);
+  }, [zoomAt, toView]);
 
   // Dragging pans; two fingers pinch. A press that moved is not a click.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
+  // Names are fitted by the width of the page's own type: once a face arrives, fit them again.
+  const [, setFaces] = useState(0);
+  useEffect(() => {
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+    if (!fonts) return;
+    const again = () => setFaces((n) => n + 1);
+    fonts.addEventListener('loadingdone', again);
+    return () => fonts.removeEventListener('loadingdone', again);
+  }, []);
+  const oneFingerScrolls = tall || view.k === 1;
+  // On a phone, a finger dragged sideways across the map is told how to move it.
+  const sideways = useRef(0);
+  const [twoFingers, setTwoFingers] = useState(false);
+  useEffect(() => {
+    if (!twoFingers) return;
+    const t = setTimeout(() => setTwoFingers(false), 2000);
+    return () => clearTimeout(t);
+  }, [twoFingers]);
   const onPointerDown = (e: RPointerEvent<SVGSVGElement>) => {
-    if (e.pointerType === 'touch' && view.k === 1 && pointers.current.size === 0) {
-      // At the whole-world view one finger scrolls the page; panning starts once zoomed in.
+    sideways.current = 0;
+    if (e.pointerType === 'touch' && oneFingerScrolls && pointers.current.size === 0) {
+      // One finger scrolls the page at the whole-world view, and always on a phone, where the map is half the screen; two move the map.
       pointers.current.set(e.pointerId, toView(e.clientX, e.clientY));
       moved.current = 0;
       return;
@@ -355,9 +392,20 @@ export function WorldMap({
       const other = a![0] === e.pointerId ? b![1] : a![1];
       const before = Math.hypot(prev.x - other.x, prev.y - other.y);
       const after = Math.hypot(now.x - other.x, now.y - other.y);
+      // The map follows the point between the fingers, and zooms round it.
+      const dx = (now.x - prev.x) / 2;
+      const dy = (now.y - prev.y) / 2;
+      setView((asked) => {
+        const v = clamp(asked);
+        return clamp({ ...v, x: v.x + dx, y: v.y + dy });
+      });
       if (before > 0) zoomAt(after / before, (now.x + other.x) / 2, (now.y + other.y) / 2);
       moved.current += 10;
-    } else if (!(e.pointerType === 'touch' && view.k === 1)) {
+    } else if (e.pointerType === 'touch' && oneFingerScrolls) {
+      moved.current += Math.abs(now.x - prev.x) + Math.abs(now.y - prev.y);
+      sideways.current += Math.abs(now.x - prev.x);
+      if (tall && sideways.current > 40 && !twoFingers) setTwoFingers(true);
+    } else {
       const dx = now.x - prev.x;
       const dy = now.y - prev.y;
       moved.current += Math.abs(dx) + Math.abs(dy);
@@ -365,7 +413,10 @@ export function WorldMap({
       const el = e.currentTarget as Element;
       if (moved.current >= 3 && !el.hasPointerCapture?.(e.pointerId)) el.setPointerCapture?.(e.pointerId);
       // The point under the pointer moves with it: in viewBox units the shift is direct.
-      setView((v) => clamp({ ...v, x: v.x + dx, y: v.y + dy }));
+      setView((asked) => {
+        const v = clamp(asked);
+        return clamp({ ...v, x: v.x + dx, y: v.y + dy });
+      });
     }
     pointers.current.set(e.pointerId, now);
   };
@@ -563,6 +614,13 @@ export function WorldMap({
       }),
     [pins, basemap, projection],
   );
+  // A tall map opens on what is going on, once its size is known, unless moved already.
+  const [homed, setHomed] = useState(false);
+  if (tall && home && !homed && VH !== H) {
+    setHomed(true);
+    const at = pinXY.filter((p): p is [number, number] => !!p);
+    if (viewAsked.k === 1 && viewAsked.x === 0 && viewAsked.y === 0) setView(homeView((p) => projection(p), home, at, { w: W, h: VH }, { w: W, h: H }, 6));
+  }
   // Land, drawn once into a small picture, so a label can tell whether it would cover land or sea.
   const landMask = useMemo(() => {
     if (!basemap || typeof document === 'undefined') return null;
@@ -602,7 +660,7 @@ export function WorldMap({
       if (!xy) return null;
       const x = xy[0] * k + view.x;
       const y = xy[1] * k + view.y;
-      return x < -PIN_R / px || x > W + PIN_R / px || y < -PIN_R / px || y > H + PIN_R / px ? null : { pin, x, y };
+      return x < -PIN_R / px || x > W + PIN_R / px || y < -PIN_R / px || y > VH + PIN_R / px ? null : { pin, x, y };
     })
     .filter((p): p is { pin: Pin; x: number; y: number } => !!p);
   // How much of the map a label would hide: the share of it over land, and the marks under it.
@@ -628,12 +686,15 @@ export function WorldMap({
     }
     return cost + Math.min(under, 10) * 0.3;
   };
-  const mapH = (cssWidth * H) / W;
-  const labels: (Rect | null)[] = cssWidth >= LABEL_MIN_MAP_W ? placeLabels(onScreen.map((p) => ({ x: p.x * px, y: p.y * px, what: p.pin.what })), { w: cssWidth, h: mapH }, hides) : [];
+  const mapH = (cssWidth * VH) / W;
+  // The map's own buttons: nothing placed on the map covers them.
+  const controls = controlsOn({ w: cssWidth, h: mapH }, tall);
+  // Labels where the map is wide enough, or tall: a phone's map is framed on what is going on, so there is room.
+  const labels: (Rect | null)[] = cssWidth >= LABEL_MIN_MAP_W || tall ? placeLabels(onScreen.map((p) => ({ x: p.x * px, y: p.y * px, what: p.pin.what })), { w: cssWidth, h: mapH }, hides, controls) : [];
 
   // What is already on the map, in CSS pixels: the zoom buttons, the pins and their labels. The busiest labels and the place names keep clear of them.
   const taken: Rect[] = [
-    { x: cssWidth - 52, y: 0, w: 52, h: 120 },
+    ...controls,
     ...onScreen.map((p) => ({ x: p.x * px - PIN_R - 2, y: p.y * px - PIN_R - 2, w: 2 * PIN_R + 4, h: 2 * PIN_R + 4 })),
     ...labels.filter((r): r is Rect => !!r),
   ];
@@ -648,7 +709,8 @@ export function WorldMap({
       if (x < 0 || y < 0 || x > cssWidth || y > mapH) continue;
       // The name in bold, then " · " and the count; padding and border either side.
       const w = Math.ceil((textWidth(b.name, 12, 600) ?? b.name.length * 6.2) + (textWidth(` · ${b.amount}`, 12) ?? (b.amount.length + 3) * 5.6) + 18);
-      const h = 22;
+      // On a phone the button is as tall as a fingertip; the pill drawn inside it stays small.
+      const h = tall ? 44 : 22;
       // Next to the group first; further out, joined to it by a thin line, where the near places are taken.
       const spots: Rect[] = [0, 26, 52].flatMap((d) => [
         { x: x - w / 2, y: y - h - 6 - d, w, h },
@@ -694,14 +756,14 @@ export function WorldMap({
   const goToXY = goTo?.point ? projection([goTo.point.lon, goTo.point.lat]) : null;
 
   return (
-    <div className={s.mapBox} ref={box}>
+    <div className={`${s.mapBox} ${tall ? s.mapBoxTall : ''}`} ref={box}>
       <svg
         ref={svg}
-        className={s.svg}
-        viewBox={`0 0 ${W} ${H}`}
+        className={`${s.svg} ${tall ? s.svgTall : ''}`}
+        viewBox={`0 0 ${W} ${VH}`}
         role="img"
         aria-label="World map. The list view gives the same marks as text."
-        style={{ touchAction: k > 1 ? 'none' : 'pan-y' }}
+        style={{ touchAction: k > 1 && !tall ? 'none' : 'pan-y' }}
         onPointerDown={onPointerDown}
         onPointerMove={(e) => {
           onPointerMove(e);
@@ -721,7 +783,7 @@ export function WorldMap({
           <path d={sphere} className={s.water} />
           <path d={graticule} className={s.graticule} />
           {landLayer}
-          {picture && <CloudPicture image={picture.image} grid={picture.grid} frame={frame} view={view} size={{ w: W, h: H }} cssWidth={cssWidth} />}
+          {picture && <CloudPicture image={picture.image} grid={picture.grid} frame={frame} view={view} size={{ w: W, h: H }} viewH={VH} cssWidth={cssWidth} />}
           {picture && (
             // Borders again over the picture, so a place can be found under cloud.
             <g className={s.bordersOver} aria-hidden>
@@ -767,7 +829,8 @@ export function WorldMap({
         )}
         <g aria-hidden>
           {busyPlaced.map(({ b, r, x, y }) => {
-            const l = leader({ x, y }, r);
+            // To the pill drawn, not the taller button round it.
+            const l = leader({ x, y }, { ...r, y: r.y + (r.h - 22) / 2, h: 22 });
             return l && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > 10 ? <line key={b.id} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={s.busyLeader} /> : null;
           })}
         </g>
@@ -821,16 +884,24 @@ export function WorldMap({
           key={b.id}
           type="button"
           className={`${s.busyLabel} ${same(selected, b.selection) ? s.busyLabelSelected : ''}`}
-          style={{ left: r.x, top: r.y, width: r.w }}
+          style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
           onClick={() => {
-            setView(fitView((p) => projection(p), b.bounds, { w: W, h: H }, Math.min(K_MAX, 8)));
+            setView(fit(b.bounds, Math.min(K_MAX, 8)));
             onSelect(b.selection);
           }}
         >
-          {b.name} <span>· {b.amount}</span>
+          <span className={s.busyPill}>
+            {b.name} <span>· {b.amount}</span>
+          </span>
         </button>
       ))}
       <Tooltip bind={bindTooltip} />
+      {corner && <div className={s.mapCorner}>{corner}</div>}
+      {twoFingers && (
+        <div className={s.mapNotice} role="status">
+          Use two fingers to move the map
+        </div>
+      )}
       <div className={s.zoom}>
         <button type="button" onClick={() => zoomAt(2)} aria-label="Zoom in" disabled={k >= K_MAX}>
           <Plus size={16} aria-hidden />

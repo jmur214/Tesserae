@@ -33,10 +33,14 @@ licence.
   Follow the seven steps in `docs/MAP-AUDIT.md`, part 5, in order. Built:
   step 1 (pins, headline, legend by level, only the layers that are on
   fetched, launch hazards off), step 2 (the time window, 7 days at first,
-  each layer by item, period, whole or upcoming) and step 3 (Natural Earth
-  names, place words, "Busiest, not raised", "Go to place"). Next is step
-  4, the phone: the map first, a sheet under it, large tap areas, layers
-  behind a button. Where the audit asks the account holder a question
+  each layer by item, period, whole or upcoming), step 3 (Natural Earth
+  names, place words, "Busiest, not raised", "Go to place") and step 4
+  (the phone: map first, opened on what is going on, 44 px taps, layers
+  behind a button, two fingers move the map). Next is step 5, selecting:
+  the card beside the map with its own sources, a finding's evidence
+  drawn, state in the address, "Show on map" links. Picking from the list
+  already moves the map. Not yet tried on a real phone, only emulated.
+  Where the audit asks the account holder a question
   (its part 6), take its own suggestion and say so in PLAN's entry.
 - **Next, besides the map:** M7 is built (2026-12-18) except webhook and email delivery,
   which wait for the account holder (an address and its host, or a mail

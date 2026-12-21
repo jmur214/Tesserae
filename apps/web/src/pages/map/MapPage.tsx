@@ -7,7 +7,7 @@
 import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
 import { SEVERITY_ORDER } from '@tesserae/core';
 import { ExternalLink, X } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapOverview, useMapTowns } from '../../api';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
 import { BasisList } from '../../components/Basis';
@@ -20,8 +20,8 @@ import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
 import { GlyphIcon, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Pin, type Selection } from './WorldMap';
-import { GoToPlace } from './GoToPlace';
-import { TOWN_ZOOM, type PlaceHit } from './names';
+import { GoToPlace, boundsOfCountry } from './GoToPlace';
+import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
 import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
 import { formatUtcDay } from '../../time';
 import s from './Map.module.css';
@@ -47,7 +47,26 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
   points: 'Positions only',
 };
 
+/** How many of the busiest a phone lists before "Show more". */
+const BUSY_COMPACT = 4;
+
 const selectionOf = (r: ApiMapRaised): Selection => ({ layer: r.layer, kind: r.mark.kind, id: r.mark.id });
+
+/** A phone-sized screen: the map gets its own height, opens on what is going on, and the layers wait behind a button. */
+const NARROW = '(max-width: 700px)';
+const onNarrowChange = (fn: () => void) => {
+  const m = matchMedia(NARROW);
+  m.addEventListener('change', fn);
+  return () => m.removeEventListener('change', fn);
+};
+const useNarrow = () => useSyncExternalStore(onNarrowChange, () => matchMedia(NARROW).matches, () => false);
+
+/** A box round a point, some degrees each way, wider in longitude away from the equator. */
+const around = (lat: number, lon: number, deg: number): [number, number, number, number] => {
+  const dLon = Math.min(60, deg / Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  return [Math.max(-180, lon - dLon), Math.max(-85, lat - deg), Math.min(180, lon + dLon), Math.min(85, lat + deg)];
+};
+
 const busySelection = (b: ApiMapBusy): Selection => ({ layer: b.layer, kind: b.mark.kind, id: b.mark.id });
 
 /** What the brief raises, numbered as on the map, and what it raises that the map cannot show. */
@@ -57,8 +76,9 @@ function RaisedList({
   outOfWindow,
   failed,
   busiest,
-  onSelect,
+  onRaised,
   onBusy,
+  compact = false,
 }: {
   overview: ApiMapOverview | undefined;
   notHeld: ApiMapLayerInfo[];
@@ -67,10 +87,14 @@ function RaisedList({
   failed: ApiMapLayerInfo[];
   /** The busiest groups of the layers that are on, as labelled on the map. */
   busiest: ApiMapBusy[];
-  onSelect: (s: Selection) => void;
+  onRaised: (r: ApiMapRaised) => void;
   onBusy: (b: ApiMapBusy) => void;
+  /** On a phone: the four busiest first, the rest a tap away. */
+  compact?: boolean;
 }) {
+  const [allBusy, setAllBusy] = useState(false);
   if (!overview) return null;
+  const busyShown = compact && !allBusy ? busiest.slice(0, BUSY_COMPACT) : busiest;
   // The next longer window, offered when this one leaves layers empty.
   const wider = WINDOWS[WINDOWS.findIndex((w) => w.id === overview.window.id) + 1];
   const off = DOMAIN_ORDER.map((d) => ({ d, n: overview.offMap.filter((x) => x.domain === d).length })).filter((x) => x.n);
@@ -84,7 +108,7 @@ function RaisedList({
               <li key={r.n}>
                 <PinBadge n={r.n} severity={r.severity} />
                 <span>
-                  <button type="button" className="linklike" onClick={() => onSelect(selectionOf(r))}>
+                  <button type="button" className="linklike" onClick={() => onRaised(r)}>
                     {r.what}
                   </button>
                   <span className={s.faint}>
@@ -103,7 +127,7 @@ function RaisedList({
         <section aria-label="Busiest, not raised" className={s.raisedCol}>
           <h2 className={s.colTitle}>Busiest, not raised</h2>
           <ul className={s.busiest}>
-            {busiest.map((b) => (
+            {busyShown.map((b) => (
               <li key={b.id}>
                 <button type="button" className="linklike" onClick={() => onBusy(b)}>
                   {b.place}: {b.amount}
@@ -116,6 +140,11 @@ function RaisedList({
               </li>
             ))}
           </ul>
+          {busyShown.length < busiest.length && (
+            <button type="button" className={s.layersButton} onClick={() => setAllBusy(true)}>
+              Show {busiest.length - busyShown.length} more
+            </button>
+          )}
           <details className={s.method}>
             <summary>How these are found</summary>
             {overview.busiestMethod.map((m) => (
@@ -275,9 +304,11 @@ function Facts({ facts }: { facts: { label: string; value: string }[] }) {
 }
 
 function SelectedCard({ layer, info, selection, onClose, inline = false }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; inline?: boolean }) {
-  // Over the map on a wide screen; under it on a phone, and above the list in the list view: brought into view there.
+  // Over the map on a wide screen, and above the list in the list view: brought into view there. On a phone it sits under the map: the map comes to the top, with the card under it.
   const reveal = (el: HTMLElement | null) => {
-    if (el && (inline || window.matchMedia('(max-width: 700px)').matches)) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!el) return;
+    if (inline) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    else if (window.matchMedia(NARROW).matches) el.closest<HTMLElement>('[data-map]')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const point = selection.kind === 'point' ? layer.points.find((x) => x.id === selection.id) : undefined;
   const country = selection.kind === 'country' ? layer.countries.find((x) => x.iso2 === selection.id) : undefined;
@@ -614,6 +645,12 @@ export default function MapPage() {
     if (z >= TOWN_ZOOM) setTownsWanted(true);
   }, []);
   const [goTo, setGoTo] = useState<GoTo | null>(null);
+  const narrow = useNarrow();
+  // On a phone the layers wait behind a button.
+  const [layersOpen, setLayersOpen] = useState(false);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const layersRef = useRef<HTMLElement>(null);
+  const showMap = () => mapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   const infos = useMemo(() => info.data?.layers ?? [], [info.data]);
 
   const [onPoints, setOnPoints] = useState<Set<ApiMapLayerId> | null>(null);
@@ -673,6 +710,23 @@ export default function MapPage() {
     setView('map');
     setGoTo({ name: `${b.place}, ${b.amount}`, bounds: b.bounds, point: null, nonce: Date.now() });
     select(busySelection(b));
+    if (narrow) showMap();
+  };
+  // Picked from the list: the map moves to it, with its surroundings, and on a phone comes back into view with the card under it.
+  const pickRaised = (r: ApiMapRaised) => {
+    const b = r.lat !== null && r.lon !== null ? around(r.lat, r.lon, 4) : r.iso2 ? boundsOfCountry((basemap.data as unknown as BasemapGeo) ?? null, r.iso2, '') : null;
+    if (b) setGoTo({ name: '', bounds: b, point: null, nonce: Date.now(), kMax: 6 });
+    select(selectionOf(r));
+    if (narrow) showMap();
+  };
+  // What a phone's map opens on: the pins and the busiest groups.
+  // Only once both the brief's items and the list of layers have come: until then the busiest are not known, and the map would open on the pins alone.
+  const settled = !!overview.data && !!info.data;
+  const home = useMemo(() => (narrow && settled ? homeOf(pins, busiest) : null), [narrow, settled, pins, busiest]);
+  const layersOnCount = infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id))).length;
+  const openLayers = () => {
+    setLayersOpen(true);
+    requestAnimationFrame(() => layersRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
   // A pin stands for its mark: the mark is not drawn again under it.
   const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
@@ -710,13 +764,17 @@ export default function MapPage() {
     areaCount ? `${areaCount.toLocaleString('en-GB')} ${areaCount === 1 ? 'area' : 'areas'}` : null,
     cellCount ? `${cellCount.toLocaleString('en-GB')} shaded ${cellCount === 1 ? 'cell' : 'cells'}` : null,
   ].filter((x): x is string => !!x);
+  // The headline: on a phone only its count, since the labels and the list under the map name each.
+  const headline = overview.error ? 'Map' : headlineOf(overview.data);
+  const cut = headline.indexOf(': ');
+  const headParts = cut > 0 ? { count: headline.slice(0, cut), more: headline.slice(cut) } : { count: headline, more: '' };
   const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
 
   return (
     <div className={s.page}>
       <header className={s.head}>
         <p className={p.kicker}>{windowLine(overview.data?.window, zone)}</p>
-        <h1 className={p.lead}>{overview.error ? 'Map' : headlineOf(overview.data)}</h1>
+        <h1 className={p.lead}>{headParts.more ? (<>{headParts.count}<span className={s.leadMore}>{headParts.more}</span></>) : headParts.count}</h1>
         {overview.error && (
           <p className={s.failed} role="alert">
             What the brief raises could not load: {overview.error.message}. The layers are still drawn.
@@ -727,7 +785,7 @@ export default function MapPage() {
       <div className={s.layout}>
         <div className={s.stage}>
           <div className={s.below}>
-            <div className={s.toggle} role="group" aria-label="View">
+            <div className={`${s.toggle} ${s.viewToggle}`} role="group" aria-label="View">
               <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>
                 Map
               </button>
@@ -735,7 +793,7 @@ export default function MapPage() {
                 List
               </button>
             </div>
-            <div className={s.toggle} role="group" aria-label="Time window">
+            <div className={`${s.toggle} ${s.windowToggle}`} role="group" aria-label="Time window">
               {WINDOWS.map((w) => (
                 <button key={w.id} type="button" aria-pressed={win === w.id} onClick={() => setParam('window', w.id === '7d' ? null : w.id, { replace: true })}>
                   {w.label}
@@ -753,12 +811,12 @@ export default function MapPage() {
                 onClear={() => setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: Date.now() })}
               />
             )}
-            <span className={s.faint}>
+            <span className={`${s.faint} ${s.hint}`}>
               {view === 'map' ? 'Zoom with the buttons, the scroll wheel or a pinch, and drag to move. Hover or tap a mark for what it is.' : 'The marks shown on the map, as text: raised first, then newest.'}
             </span>
           </div>
           {view === 'map' ? (
-            <div className={s.mapWrap}>
+            <div className={s.mapWrap} ref={mapRef} data-map>
               {basemap.error && (
                 <p className={s.failed} role="alert">
                   The country outlines could not load ({basemap.error.message}); marks are still placed.
@@ -786,6 +844,15 @@ export default function MapPage() {
                 busiest={busyLabels}
                 goTo={goTo}
                 onZoom={onZoom}
+                tall={narrow}
+                home={home}
+                corner={
+                  narrow ? (
+                    <button type="button" aria-expanded={layersOpen} aria-controls="map-layers" onClick={openLayers}>
+                      Layers · {layersOnCount} on
+                    </button>
+                  ) : null
+                }
               />
               {selected && selLayer?.q.data && <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} />}
             </div>
@@ -797,7 +864,7 @@ export default function MapPage() {
               <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
-          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onSelect={select} onBusy={pickBusy} />}
+          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
           <div className={s.legend}>
             <div className={s.legendRow}>
               <span className={s.legendItem}>
@@ -877,13 +944,37 @@ export default function MapPage() {
           </div>
         </div>
 
-        <aside className={s.side} aria-label="Layers">
-          <h2 className={p.sectionTitle}>Layers</h2>
+        <aside className={s.side} aria-label="Layers" id="map-layers" ref={layersRef}>
+          <div className={s.sideHead}>
+            <h2 className={p.sectionTitle}>Layers</h2>
+            {narrow && layersOpen && (
+              <button
+                type="button"
+                className="linklike"
+                onClick={() => {
+                  setLayersOpen(false);
+                  showMap();
+                }}
+              >
+                Back to the map
+              </button>
+            )}
+          </div>
           {info.error && (
             <p className={s.failed} role="alert">
               The list of layers could not load: {info.error.message}.
             </p>
           )}
+          {narrow && !layersOpen ? (
+            <p className={s.layersShut}>
+              <span>
+                {layersOnCount} of {infos.length} on: {infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id))).map((l) => l.title).join(', ')}.
+              </span>
+              <button type="button" className={s.layersButton} aria-expanded={false} aria-controls="map-layers" onClick={() => setLayersOpen(true)}>
+                Choose layers
+              </button>
+            </p>
+          ) : (
           <ul className={s.layers}>
             {infos.map((l) => {
               const r = byId.get(l.id)?.q;
@@ -900,6 +991,7 @@ export default function MapPage() {
               );
             })}
           </ul>
+          )}
           <p className={s.faint}>
             Only one country layer shades the map at a time. <Link to="/methods">Methods</Link> explains every rule the brief uses.
           </p>

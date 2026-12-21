@@ -12,7 +12,7 @@ import type { BasemapGeo } from './WorldMap';
 import s from './Map.module.css';
 
 /** A country's box: its largest piece, so one reaching across the date line is not the whole world. */
-function boundsOfCountry(basemap: BasemapGeo | null, iso2: string | null, name: string): [number, number, number, number] | null {
+export function boundsOfCountry(basemap: BasemapGeo | null, iso2: string | null, name: string): [number, number, number, number] | null {
   const f = basemap?.features.find((x) => (iso2 ? x.properties.iso2 === iso2 : x.properties.name === name));
   const g = f?.geometry as { type: string; coordinates: unknown } | null | undefined;
   if (!g) return null;

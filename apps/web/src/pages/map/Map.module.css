@@ -90,6 +90,18 @@
   min-width: 0;
 }
 
+/* Beside the map, the layers scroll on their own: turning on one far down the list leaves the map where it is. */
+@media (min-width: 1101px) {
+  .side {
+    position: sticky;
+    top: calc(var(--shell-top, var(--topbar-h)) + var(--space-3));
+    max-height: calc(100vh - var(--shell-top, var(--topbar-h)) - 2 * var(--space-3));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: var(--space-2);
+  }
+}
+
 @media (max-width: 1100px) {
   .layout {
     grid-template-columns: 1fr;
@@ -117,12 +129,64 @@
   box-shadow: var(--shadow);
 }
 
+.mapBox {
+  /* Brought into view under the top bar, not behind it. */
+  scroll-margin-top: calc(var(--shell-top, var(--topbar-h)) + var(--space-2));
+}
+
+/* On a phone: about half the screen, framed on what is going on. */
+.mapBoxTall {
+  height: clamp(300px, 46svh, 460px);
+}
+
 .svg {
   display: block;
   width: 100%;
   height: auto;
   cursor: grab;
   user-select: none;
+}
+
+.svgTall {
+  height: 100%;
+}
+
+.mapCorner {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 2;
+}
+
+.mapNotice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--text);
+  border-radius: var(--radius-m);
+  opacity: 0.92;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mapCorner button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  cursor: pointer;
 }
 
 .svg:active {
@@ -554,9 +618,10 @@ rect.shape {
     gap: 0;
   }
 
+  /* Large enough for a finger. */
   .zoom button {
-    width: 32px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -1112,7 +1177,17 @@ rect.shape {
 /* The busiest activity not raised: name and count in the data colour, smaller than a pin's label. */
 .busyLabel {
   position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0;
   font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.busyPill {
+  display: block;
+  width: 100%;
   font-size: var(--fs-12);
   font-weight: 600;
   line-height: 20px;
@@ -1126,11 +1201,11 @@ rect.shape {
   border: 1px solid color-mix(in oklab, var(--data) 55%, var(--surface));
   border-radius: 11px;
   padding: 0 7px;
-  cursor: pointer;
 }
-.busyLabel span { font-weight: 400; color: var(--text-muted); }
-.busyLabel:hover, .busyLabelSelected { border-color: var(--data); }
-.busyLabel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.busyPill span { font-weight: 400; color: var(--text-muted); }
+.busyLabel:hover .busyPill, .busyLabelSelected .busyPill { border-color: var(--data); }
+.busyLabel:focus-visible { outline: none; }
+.busyLabel:focus-visible .busyPill { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .busiest {
   list-style: none;
@@ -1192,3 +1267,75 @@ rect.shape {
 .goToList button:hover, .goToList button:focus-visible { background: var(--surface-hover); }
 .goToList button span { color: var(--text-muted); }
 .busyLeader { stroke: color-mix(in oklab, var(--data) 70%, var(--text)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+
+/* ---- On a phone: the map first, the controls in two rows, the layers behind a button ---- */
+
+.sideHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.layersShut {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.layersButton {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  /* The headline gives the count; the labels and the list under the map name each. */
+  .leadMore {
+    display: none;
+  }
+
+  .below {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
+  }
+
+  .windowToggle {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .windowToggle button,
+  .viewToggle button {
+    min-height: 44px;
+    padding: 0 var(--space-2);
+  }
+
+  .viewToggle {
+    order: 3;
+  }
+
+  .goTo {
+    order: 2;
+  }
+
+  .goTo input {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .hint {
+    display: none;
+  }
+}
