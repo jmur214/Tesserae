@@ -32,9 +32,12 @@ licence.
   2026-12-21 for the map to show at a glance what is going on and where.
   Follow the seven steps in `docs/MAP-AUDIT.md`, part 5, in order. Step 1
   (pins, headline, legend by level, only the layers that are on fetched,
-  launch hazards off) is built. Next is step 2, time: window chips with 7
-  days by default. Where the audit asks the account holder a question
-  (its part 6), take its own suggestion and say so in PLAN's entry.
+  launch hazards off) and step 2 (the time window, 7 days at first, each
+  layer by item, period, whole or upcoming) are built. Next is step 3,
+  where: Natural Earth place names, labelled groups of the busiest
+  activity, "Go to place". Where the audit asks the account holder a
+  question (its part 6), take its own suggestion and say so in PLAN's
+  entry.
 - **Next, besides the map:** M7 is built (2026-12-18) except webhook and email delivery,
   which wait for the account holder (an address and its host, or a mail
   account's sign-in). In M9 the analyst summary waits for a model key,

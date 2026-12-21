@@ -4,7 +4,7 @@
  * the same layers that draw them, so a number always sits on its mark.
  * Stored data only: nothing here makes a request out.
  */
-import type { ApiAttention, ApiMapLayerId, ApiMapOverview, ApiMapRaised, Severity } from '@tesserae/core';
+import type { ApiAttention, ApiMapLayerId, ApiMapOverview, ApiMapRaised, ApiMapWindow, Severity } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER } from '@tesserae/core';
 import { findings as fusionFindings } from './fusion/findings';
 import { mapLayer, type MapContext } from './map';
@@ -32,7 +32,8 @@ function middle(coords: [number, number][]): { lat: number; lon: number } | null
   return { lat, lon };
 }
 
-export function mapOverview(ctx: MapContext, items: ApiAttention[]): ApiMapOverview {
+/** The brief's raised items show whatever the window: it applies to what lies under them. */
+export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiMapWindow): ApiMapOverview {
   const order = new Map(items.map((it, i) => [it.subjectId, i]));
   const found = new Map(fusionFindings(ctx).findings.map((f) => [f.id, f]));
   const marks: Mark[] = [];
@@ -82,6 +83,7 @@ export function mapOverview(ctx: MapContext, items: ApiAttention[]): ApiMapOverv
   const byId = new Map(items.map((it) => [it.subjectId, it]));
   const placed = new Set(marks.map((m) => m.subjectId));
   return {
+    window,
     raised: marks.map(({ order: _order, ...m }, i): ApiMapRaised => {
       const it = byId.get(m.subjectId);
       return { n: i + 1, ...m, basis: basisWords(it?.evidenceKinds), headline: it?.headline ?? m.what };

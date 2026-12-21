@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApiProfile,
   ApiSoftwareSpelling,
@@ -43,6 +43,7 @@ import type {
   ApiMapLayer,
   ApiMapLayers,
   ApiMapOverview,
+  ApiMapWindowId,
   ApiMethods,
   ApiPosture,
   ApiSearch,
@@ -140,12 +141,20 @@ export const useMapLayers = () => useQuery({ queryKey: ['map', 'layers'], queryF
  * drawn, and only while it is wanted: a layer that is off is not fetched.
  * Its last copy is kept for a while, so turning it back on is instant.
  */
-export const useMapLayerData = (ids: string[], wanted: (id: string) => boolean) =>
+/** The layers that are on, as the time window shows them. A layer turned off keeps its last copy for half an hour. */
+export const useMapLayerData = (ids: string[], wanted: (id: string) => boolean, window: ApiMapWindowId) =>
   useQueries({
-    queries: ids.map((id) => ({ queryKey: ['map', 'layer', id], queryFn: () => get<ApiMapLayer>(`/api/map/layers/${id}`), refetchInterval: BRIEF_REFRESH, enabled: wanted(id), gcTime: 30 * 60_000 })),
+    queries: ids.map((id) => ({
+      queryKey: ['map', 'layer', id, window],
+      queryFn: () => get<ApiMapLayer>(`/api/map/layers/${id}?window=${window}`),
+      refetchInterval: BRIEF_REFRESH,
+      enabled: wanted(id),
+      gcTime: 30 * 60_000,
+    })),
   });
-/** What the brief raises that has a place, numbered in the brief's order. */
-export const useMapOverview = () => useQuery({ queryKey: ['map', 'overview'], queryFn: () => get<ApiMapOverview>('/api/map/overview'), refetchInterval: BRIEF_REFRESH });
+/** What the brief raises that has a place, numbered in the brief's order, and the window's start and end. */
+export const useMapOverview = (window: ApiMapWindowId) =>
+  useQuery({ queryKey: ['map', 'overview', window], queryFn: () => get<ApiMapOverview>(`/api/map/overview?window=${window}`), refetchInterval: BRIEF_REFRESH, placeholderData: keepPreviousData });
 export const useGnssAreas = () => useQuery({ queryKey: ['gnss-areas'], queryFn: () => get<ApiGnssAreas>('/api/gnss-areas') });
 
 /** Change the areas sampled, or with null go back to the built-in hot spots. The server's reason is the error's message. */

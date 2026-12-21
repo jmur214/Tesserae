@@ -64,15 +64,21 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
-    // 2 pins for the 2 findings, 121 earthquakes, 4 disaster alerts, 90 places of coded conflict, 11 spoofing places, and 1,082 interference cells.
+    // The last 7 days to the newest data held (18 Dec 17:25 UTC): 2 pins for the 2 findings, 1 earthquake of 121, 2 disaster alerts of 4,
+    // 90 places of coded conflict, 11 spoofing places, and 1,082 interference cells.
+    await expect(page.getByText('Map · 7 days to the newest data held, 18 Dec 17:25 UTC')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Time window' }).getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(layers).toContainText('In the last 7 days: 1 of the 121 held; 120 are older and not drawn.');
+    await expect(layers).toContainText('In the last 7 days: 2 of the 4 held; 2 are older and not drawn.');
     // Launch hazards are the largest shapes and none is raised: off at first.
     await expect(layers.getByLabel('Launch and re-entry hazard areas')).not.toBeChecked();
     await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
-    await expect(map.locator('g[data-tip]')).toHaveCount(228);
+    await expect(map.locator('g[data-tip]')).toHaveCount(106);
     await expect(map.locator('path[data-tip*="% of aircraft, centre"]')).toHaveCount(1082);
-    await expect(page.getByText('Under them, not raised: 226 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('Under them, not raised: 104 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
     // Only the layers that are on are fetched.
     expect([...new Set(asked)].sort()).toEqual(['conflict', 'findings', 'gnss', 'hazards', 'outages', 'quakes', 'spoofing']);
+    expect(asked.length, 'each asked once').toBe(7);
     await shot(page, 'map', info.project.name);
 
     // A pin opens its finding's card; the pins can be put away to see the marks under them.
@@ -82,8 +88,26 @@ test.describe('map', () => {
     await picked.getByRole('button', { name: 'Close' }).click();
     await page.getByLabel('Show them').uncheck();
     await expect(ship).toHaveCount(0);
-    await expect(page.getByText('Drawn: 228 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('Drawn: 106 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
     await page.getByLabel('Show them').check();
+
+    // 24 hours: what has nothing that recent says so, with its newest time, and the pins stay, marked as older.
+    await page.getByRole('group', { name: 'Time window' }).getByRole('button', { name: '24 hours' }).click();
+    await expect(page).toHaveURL(/window=24h/);
+    await expect(page.getByText('Map · 24 hours to the newest data held, 18 Dec 17:25 UTC')).toBeVisible();
+    await expect(off).toContainText(
+      'Nothing from the last 24 hours, so not drawn: Earthquakes (newest 11 Dec UTC), news-coded conflict (newest 11 Dec UTC), GNSS interference, from aircraft (newest 15 Dec UTC), GNSS spoofing, from aircraft (newest 15 Dec UTC).',
+    );
+    await expect(raised.getByRole('listitem').first()).toContainText('before this window, still raised');
+    await expect(ship).toBeVisible();
+    await expect(map.locator('g[data-tip]')).toHaveCount(4);
+    // Everything held: as before the window.
+    await off.getByRole('button', { name: 'Show the last 7 days' }).click();
+    await expect(page).not.toHaveURL(/window=/);
+    await page.getByRole('group', { name: 'Time window' }).getByRole('button', { name: 'All held' }).click();
+    await expect(page.getByText('Map · everything held')).toBeVisible();
+    await expect(map.locator('g[data-tip]')).toHaveCount(228);
+    await expect(page).toHaveURL(/window=all/);
 
     // Zoom works, and returns to the whole world.
     const reset = page.getByRole('button', { name: 'Show the whole world' });
@@ -112,7 +136,7 @@ test.describe('map', () => {
 
   test('warning areas carry the words they were read from, and their own source', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     await layers.getByLabel('Launch and re-entry hazard areas').check();
     await layers.getByLabel('Firing, operations and attacks at sea').check();
@@ -153,7 +177,7 @@ test.describe('map', () => {
 
   test('thermal hotspots are off at first, count the newest whole day, and say what a hotspot is not', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     const toggle = layers.getByLabel('Thermal hotspots');
     await expect(toggle).not.toBeChecked();
@@ -179,7 +203,7 @@ test.describe('map', () => {
 
   test('radar interference is off at first, counts passes over 30 days, and never says what transmitted', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     const toggle = layers.getByLabel('Radar interference, from Sentinel-1');
     await expect(toggle).not.toBeChecked();
@@ -210,7 +234,7 @@ test.describe('map', () => {
 
   test('military aircraft are off at first, counted by address in grey, and the live list names each by its address block', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     const day = layers.getByLabel('Military aircraft, by day');
     const now = layers.getByLabel('Military aircraft now');
@@ -261,7 +285,7 @@ test.describe('map', () => {
 
   test('ships are off at first, named only by the IMO number they broadcast, and each stop says how the rule judged it', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     const now = layers.getByLabel('Ships now, Finnish waters');
     const stops = layers.getByLabel('Ships stopped, Danish waters');
@@ -306,7 +330,7 @@ test.describe('map', () => {
 
   test('radiation is off at first, and each station is judged against its own usual level with the rain round it', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     const toggle = layers.getByLabel('Radiation now, Germany');
     await expect(toggle).not.toBeChecked();
@@ -348,7 +372,7 @@ test.describe('map', () => {
 
   test('researched conflict events are off at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     const toggle = layers.getByLabel('Researched conflict events');
     await expect(toggle).not.toBeChecked();
@@ -381,7 +405,7 @@ test.describe('map', () => {
 
   test('GNSS interference cells say what was counted, where aircraft were seen at all, and link to GPSJam without fetching it', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
     await expect(layers).toContainText(
@@ -432,7 +456,7 @@ test.describe('map', () => {
 
   test('sampled areas say what their run found, and choosing areas fetches nothing', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map?on=gnss-live');
+    await page.goto('/map?on=gnss-live&window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     await expect(layers.getByLabel('GNSS interference, sampled areas')).toBeChecked();
     await expect(layers).toContainText(
@@ -494,7 +518,7 @@ test.describe('map', () => {
 
   test('spoofing places say how many aircraft stood at cruise height and how many jumped there, and name none', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     await expect(layers.getByLabel('GNSS spoofing, from aircraft')).toBeChecked();
     await expect(layers).toContainText(
@@ -540,7 +564,7 @@ test.describe('map', () => {
 
   test('command-and-control servers by estimated country, addresses defanged and never links out', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
-    await page.goto('/map');
+    await page.goto('/map?window=all');
     const layers = page.getByRole('complementary', { name: 'Layers' });
     await layers.getByLabel('Command-and-control servers').check();
     await expect(layers.getByLabel('Internet outages')).not.toBeChecked();

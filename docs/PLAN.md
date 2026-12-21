@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) step 1 of 7 built*
+*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 and 2 of 7 built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3441,6 +3441,48 @@ you say otherwise; each step's entry says which it took.
   test checks the headline, both pins, their labels on a laptop and none
   on a phone, the list under the map, "Not on this map", which layers are
   fetched, and that a pin opens its finding.
+
+**Built, step 2 (2026-12-21): time**
+
+- **A window: 24 hours, 7 days, 30 days or all held, 7 days at first**
+  (audit question 1, taken as suggested). The buttons sit beside Map and
+  List, and the window is kept in the address (`?window=24h`).
+- **Where it ends.** When every source shows a stored sample, the window
+  ends at the newest data held, so a sample is not shown as weeks old;
+  otherwise it ends now. The line above the headline says which: "Map · 7
+  days to the newest data held, 18 Dec 17:25 UTC", or "Map · the last 7
+  days, to …".
+- **Each layer takes the window in its own terms,** worked out on the
+  server and stated in its method:
+  - *by item*, each mark by its own time: findings, earthquakes, news-coded
+    conflict, ship stops;
+  - *by period*, each by the time it lasted, so a drought that began in
+    2022 and still goes on is kept: disaster alerts, launch hazard areas,
+    airspace restrictions;
+  - *whole*, a layer that is one day, hour, scan or list, kept or left out
+    by its data time: the aircraft days (GNSS, spoofing, military), fire
+    hotspots, radar interference, radiation, cloud, ships now, warnings in
+    force, UCDP's monthly release, command-and-control lists, outages;
+  - *upcoming*, not limited: launches.
+- **Nothing goes quietly.** A layer's row says what the window left out
+  ("In the last 7 days: 1 of the 121 held; 120 are older and not drawn").
+  A layer the window empties says so in its row, and under the map in one
+  line with its newest time ("Nothing from the last 24 hours, so not
+  drawn: Earthquakes (newest 11 Dec UTC), …"), with a button for the next
+  longer window. A layer that failed is listed there too.
+- **The brief's pins stay whatever the window.** They are what the brief
+  raises now; one older than the window says so in the list ("before this
+  window, still raised"), and its mark is kept in its layer.
+- **Links from country pages** open the map on everything held, so the map
+  shows what the page counted.
+- **On the samples,** the 7-day default draws 104 marks where all held
+  drew 226: 1 earthquake of 121 and 2 disaster alerts of 4.
+- **Tested.** The window's end and each kind of layer on made-up data; the
+  server on the samples (earthquakes by time, GDACS's current alerts kept
+  at 24 hours, UCDP's October release left out at 30 days, launches not
+  limited, a window not offered refused); the browser test switches 7
+  days, 24 hours and all held and reads the counts, the line above the
+  headline and "Not on this map".
 
 ---
 

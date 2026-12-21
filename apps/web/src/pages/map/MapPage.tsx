@@ -20,13 +20,22 @@ import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
 import { GlyphIcon, PinBadge, WorldMap, cellShade, type BasemapGeo, type DrawnLayer, type Pin, type Selection } from './WorldMap';
-import { headlineOf, moreOf } from './raised';
+import { DEFAULT_WINDOW, WINDOWS, beforeWindow, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
+import { formatUtcDay } from '../../time';
 import s from './Map.module.css';
 
 const PLACED_LABEL: Record<ApiMapPoint['placed'], string> = {
   point: 'Placed at a point',
   area: 'The point stands for a wider area',
   country: 'Placed only at the country’s centre: not a location',
+};
+
+/** How the time window applies to a layer, in its method. */
+const TIMING_WORDS: Record<ApiMapLayerInfo['timing'], string> = {
+  item: 'The time window keeps each mark by its own time.',
+  period: 'The time window keeps each mark by the time it lasted: one still going on is kept, however long ago it began.',
+  whole: 'The layer is one day, hour, scan or list: the time window keeps it or leaves it out whole, by its data time.',
+  upcoming: 'What is due: the time window does not limit it.',
 };
 
 const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
@@ -39,8 +48,23 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
 const selectionOf = (r: ApiMapRaised): Selection => ({ layer: r.layer, kind: r.mark.kind, id: r.mark.id });
 
 /** What the brief raises, numbered as on the map, and what it raises that the map cannot show. */
-function RaisedList({ overview, notHeld, onSelect }: { overview: ApiMapOverview | undefined; notHeld: ApiMapLayerInfo[]; onSelect: (s: Selection) => void }) {
+function RaisedList({
+  overview,
+  notHeld,
+  outOfWindow,
+  failed,
+  onSelect,
+}: {
+  overview: ApiMapOverview | undefined;
+  notHeld: ApiMapLayerInfo[];
+  /** Layers on that the window leaves empty, with the newest time each holds. */
+  outOfWindow: { info: ApiMapLayerInfo; newest: string | null }[];
+  failed: ApiMapLayerInfo[];
+  onSelect: (s: Selection) => void;
+}) {
   if (!overview) return null;
+  // The next longer window, offered when this one leaves layers empty.
+  const wider = WINDOWS[WINDOWS.findIndex((w) => w.id === overview.window.id) + 1];
   const off = DOMAIN_ORDER.map((d) => ({ d, n: overview.offMap.filter((x) => x.domain === d).length })).filter((x) => x.n);
   return (
     <div className={s.raisedWrap}>
@@ -55,7 +79,10 @@ function RaisedList({ overview, notHeld, onSelect }: { overview: ApiMapOverview 
                   <button type="button" className="linklike" onClick={() => onSelect(selectionOf(r))}>
                     {r.what}
                   </button>
-                  <span className={s.faint}>{moreOf(r)}</span>
+                  <span className={s.faint}>
+                    {moreOf(r)}
+                    {beforeWindow(r, overview.window) ? ' · before this window, still raised' : ''}
+                  </span>
                 </span>
               </li>
             ))}
@@ -64,7 +91,7 @@ function RaisedList({ overview, notHeld, onSelect }: { overview: ApiMapOverview 
           <p className={s.muted}>Nothing the brief raises has a place on the map.</p>
         )}
       </section>
-      {(off.length > 0 || notHeld.length > 0) && (
+      {(off.length > 0 || notHeld.length > 0 || outOfWindow.length > 0 || failed.length > 0) && (
         <section aria-label="Not on this map" className={s.raisedCol}>
           <h2 className={s.colTitle}>Not on this map</h2>
           <ul className={s.offList}>
@@ -73,9 +100,32 @@ function RaisedList({ overview, notHeld, onSelect }: { overview: ApiMapOverview 
                 {overview.offMap.length} more raised in the brief {overview.offMap.length === 1 ? 'is' : 'are'} not drawn here: {off.map((x) => `${x.n} ${DOMAIN_LABEL[x.d].toLowerCase()}`).join(', ')}. <Link to="/">On the Brief</Link>
               </li>
             )}
+            {failed.map((l) => (
+              <li key={l.id} className={s.failed}>
+                {l.title}: the layer could not be built, so nothing is drawn. Its row says why.
+              </li>
+            ))}
             {notHeld.map((l) => (
               <li key={l.id}>{l.title}: no data held on this computer, so nothing is drawn.</li>
             ))}
+            {outOfWindow.length > 0 && overview.window.from && (
+              <li>
+                Nothing from the last {overview.window.label}, so not drawn:{' '}
+                {outOfWindow.map(({ info, newest }, i) => (
+                  <span key={info.id}>
+                    {i ? ', ' : ''}
+                    {i ? lowerFirst(info.title) : info.title}
+                    {newest ? ` (newest ${formatUtcDay(newest)})` : ''}
+                  </span>
+                ))}
+                .{' '}
+                {wider && (
+                  <button type="button" className="linklike" onClick={() => setParam('window', wider.id === DEFAULT_WINDOW ? null : wider.id, { replace: true })}>
+                    Show {wider.id === 'all' ? 'all held' : `the last ${wider.label}`}
+                  </button>
+                )}
+              </li>
+            )}
           </ul>
         </section>
       )}
@@ -334,6 +384,7 @@ function LayerRow({
             </p>
           )}
           {layer && <p>{layer.summary}</p>}
+          {layer?.window?.note && <p className={s.windowNote}>{layer.window.note}</p>}
           {layer && layer.bases.length > 0 && (
             <p className={s.faint}>
               <BasisList bases={layer.bases} />
@@ -364,6 +415,7 @@ function LayerRow({
               {info.method.map((m, i) => (
                 <li key={i}>{m}</li>
               ))}
+              <li>{TIMING_WORDS[info.timing]}</li>
             </ul>
           </details>
         </div>
@@ -513,11 +565,14 @@ function ListView({
 }
 
 export default function MapPage() {
-  const { theme } = usePrefs();
+  const { theme, zone } = usePrefs();
+  const search = useLocation().search;
+  // The time window: 7 days unless the address asks for another.
+  const win = windowOf(search.get('window'));
   const info = useMapLayers();
   const basemap = useBasemap();
   const disputed = useDisputed();
-  const overview = useMapOverview();
+  const overview = useMapOverview(win);
   const infos = useMemo(() => info.data?.layers ?? [], [info.data]);
 
   const [onPoints, setOnPoints] = useState<Set<ApiMapLayerId> | null>(null);
@@ -529,7 +584,7 @@ export default function MapPage() {
   const select = useCallback((x: Selection | null) => setSelected(x), []);
 
   // A link can ask for one layer (?on=gnss): it is switched on with the defaults.
-  const onParam = useLocation().search.get('on');
+  const onParam = search.get('on');
   const asked = infos.find((l) => l.id === onParam) ?? null;
   const pointsOn = onPoints ?? new Set([...infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id), ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]);
   const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
@@ -540,6 +595,7 @@ export default function MapPage() {
   const results = useMapLayerData(
     infos.map((l) => l.id),
     (id) => pointsOn.has(id as ApiMapLayerId) || id === countryId || id === selected?.layer,
+    win,
   );
   const byId = useMemo(() => new Map(infos.map((l, i) => [l.id, { info: l, q: results[i]! }])), [infos, results]);
 
@@ -565,7 +621,14 @@ export default function MapPage() {
   // A pin stands for its mark: the mark is not drawn again under it.
   const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
   // Layers that are on but hold nothing on this computer: said under the map, not only in their rows.
-  const notHeld = infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id)) && byId.get(l.id)?.q.data?.state === 'not-held');
+  const isOn = (l: ApiMapLayerInfo) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id));
+  const notHeld = infos.filter((l) => isOn(l) && byId.get(l.id)?.q.data?.state === 'not-held');
+  const failed = infos.filter((l) => isOn(l) && (byId.get(l.id)?.q.data?.state === 'failed' || byId.get(l.id)?.q.error));
+  // Layers on that hold data, but none in the window: said under the map, so a quiet map is not read as a calm world.
+  const outOfWindow = infos.flatMap((l) => {
+    const d = byId.get(l.id)?.q.data;
+    return isOn(l) && d?.state === 'empty' && d.window?.older ? [{ info: l, newest: d.window.newest }] : [];
+  });
 
   const toggle = (l: ApiMapLayerInfo, on: boolean) => {
     if (l.kind === 'countries') {
@@ -596,7 +659,7 @@ export default function MapPage() {
   return (
     <div className={s.page}>
       <header className={s.head}>
-        <p className={p.kicker}>Map</p>
+        <p className={p.kicker}>{windowLine(overview.data?.window, zone)}</p>
         <h1 className={p.lead}>{overview.error ? 'Map' : headlineOf(overview.data)}</h1>
         {overview.error && (
           <p className={s.failed} role="alert">
@@ -615,6 +678,13 @@ export default function MapPage() {
               <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
                 List
               </button>
+            </div>
+            <div className={s.toggle} role="group" aria-label="Time window">
+              {WINDOWS.map((w) => (
+                <button key={w.id} type="button" aria-pressed={win === w.id} onClick={() => setParam('window', w.id === '7d' ? null : w.id, { replace: true })}>
+                  {w.label}
+                </button>
+              ))}
             </div>
             <span className={s.faint}>
               {view === 'map' ? 'Zoom with the buttons, the scroll wheel or a pinch, and drag to move. Hover or tap a mark for what it is.' : 'The marks shown on the map, as text: raised first, then newest.'}
@@ -655,7 +725,7 @@ export default function MapPage() {
               <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
-          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} onSelect={select} />}
+          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} onSelect={select} />}
           <div className={s.legend}>
             <div className={s.legendRow}>
               <span className={s.legendItem}>

@@ -1458,6 +1458,8 @@ export interface ApiMapLayerInfo {
   /** Areas are told apart by their outline: solid, dashed or dotted. */
   glyph: 'circle' | 'ring' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'target' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
   defaultOn: boolean;
+  /** How the time window applies to it. */
+  timing: ApiMapLayerWindow['by'];
   /** What one mark means. */
   mark: string;
   /** How its size or shade is read, if it varies. */
@@ -1494,6 +1496,8 @@ export interface ApiMapPoint {
   placed: 'point' | 'area' | 'country';
   /** Set when the brief raises it, at the brief's severity. */
   severity: Severity | null;
+  /** For something that lasts, such as a flood: when it ended, or null while it goes on. Absent for a moment. */
+  until?: string | null;
   /** Opens in the detail panel when the mark is one thing. */
   open: string | null;
   /** When the mark stands for several things at one place. */
@@ -1600,6 +1604,8 @@ export interface ApiMapLayer {
   /** An image layer's picture. */
   image: ApiMapImage | null;
   notes: string[];
+  /** What the time window did to this layer; null when it was built with no window. */
+  window?: ApiMapLayerWindow | null;
 }
 
 /**
@@ -1693,7 +1699,42 @@ export interface ApiMapRaised {
   headline: string;
 }
 
+/** How far back the map looks: the last 24 hours, 7 days or 30 days, or everything held. */
+export type ApiMapWindowId = '24h' | '7d' | '30d' | 'all';
+
+/** The time window the map's layers are shown for. */
+export interface ApiMapWindow {
+  id: ApiMapWindowId;
+  /** "7 days". */
+  label: string;
+  /** Where it starts; null for everything held. */
+  from: string | null;
+  /** Where it ends: now, or, when every source shows a stored sample, the newest data held. */
+  to: string;
+  anchored: 'now' | 'newest-held';
+}
+
+/**
+ * How the window applies to a layer. By item: each mark by its own time.
+ * By period: each mark by the time it lasted, so one still going on is
+ * kept. As a whole: the layer is one day, hour, scan or list, kept or left
+ * out whole by its data time. Upcoming: what is due, which the window does
+ * not limit.
+ */
+export interface ApiMapLayerWindow {
+  by: 'item' | 'period' | 'whole' | 'upcoming';
+  /** Marks held before the window was applied. */
+  held: number;
+  /** Marks left out because they are older than the window. */
+  older: number;
+  /** The newest time it holds: a whole layer's data time, or its newest mark's. */
+  newest: string | null;
+  /** What the window did, in a sentence; null when it changed nothing. */
+  note: string | null;
+}
+
 export interface ApiMapOverview {
+  window: ApiMapWindow;
   raised: ApiMapRaised[];
   /** Raised in the brief with no mark on the map, in the brief's order: a vulnerability, a close approach. */
   offMap: { subjectId: string; headline: string; domain: Domain; severity: Severity }[];

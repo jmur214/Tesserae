@@ -1067,3 +1067,11 @@ rect.shape {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* What the time window left out of a layer: said in its row. */
+.windowNote {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-muted);
+}

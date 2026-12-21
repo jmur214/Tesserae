@@ -1,5 +1,5 @@
 /** Map layers: one request per layer, so one that fails leaves the rest drawn. */
-import { MAP_LAYER_IDS, attention, buildCountryIndex, mapLayer, mapLayers, mapOverview, prepareRfi, type CountryIndex, type IntelReader, type MapContext, type RuleContext } from '@tesserae/analysis';
+import { DEFAULT_MAP_WINDOW, MAP_LAYER_IDS, attention, buildCountryIndex, isMapWindow, mapLayer, mapLayers, mapOverview, mapWindow, prepareRfi, windowLayer, type CountryIndex, type IntelReader, type MapContext, type RuleContext } from '@tesserae/analysis';
 import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers, ApiMapOverview } from '@tesserae/core';
 import { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, requestsPerDay } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
@@ -110,16 +110,25 @@ export function mapRoutes(
     };
   };
 
-  app.get<{ Params: { id: string } }>('/api/map/layers/:id', async (req, reply): Promise<ApiMapLayer | void> => {
+  /** A layer, and with ?window= (24h, 7d, 30d or all) as that time window shows it. */
+  app.get<{ Params: { id: string }; Querystring: { window?: string } }>('/api/map/layers/:id', async (req, reply): Promise<ApiMapLayer | void> => {
     const id = req.params.id as ApiMapLayerId;
     if (!MAP_LAYER_IDS.includes(id)) return reply.code(404).send({ error: 'unknown-layer', id: req.params.id });
-    if (id === 'clouds' && deps.clouds) return deps.clouds(deps.reader());
-    return mapLayer(mapContext(deps.now()), id);
+    const w = req.query.window;
+    if (w !== undefined && !isMapWindow(w)) return reply.code(400).send({ error: 'bad-window', window: w });
+    const t = deps.now();
+    const layer = id === 'clouds' && deps.clouds ? deps.clouds(deps.reader()) : mapLayer(mapContext(t), id);
+    if (w === undefined) return layer;
+    const timing = mapLayers(deps.reader()).find((l) => l.id === id)!.timing;
+    return windowLayer(layer, timing, mapWindow(deps.reader(t), w, t));
   });
 
-  /** What the brief raises that has a place, numbered in the brief's order: the map draws these first, whichever layers are on. */
-  app.get('/api/map/overview', async (): Promise<ApiMapOverview> => {
-    const ctx = mapContext(deps.now());
-    return mapOverview(ctx, attention(ctx).items);
+  /** What the brief raises that has a place, numbered in the brief's order: the map draws these first, whichever layers are on and whatever the window. */
+  app.get<{ Querystring: { window?: string } }>('/api/map/overview', async (req, reply): Promise<ApiMapOverview | void> => {
+    const w = req.query.window ?? DEFAULT_MAP_WINDOW;
+    if (!isMapWindow(w)) return reply.code(400).send({ error: 'bad-window', window: w });
+    const t = deps.now();
+    const ctx = mapContext(t);
+    return mapOverview(ctx, attention(ctx).items, mapWindow(ctx.r, w, t));
   });
 }

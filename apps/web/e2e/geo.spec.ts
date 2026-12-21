@@ -105,7 +105,7 @@ test.describe('geo', () => {
 
     // UCDP's layer is off on the map at first; the card's link turns it on.
     await ucdp.getByRole('link', { name: 'On the map' }).click();
-    await expect(page).toHaveURL(/\/map\?on=violence/);
+    await expect(page).toHaveURL(/\/map\?on=violence&window=all/);
     await expect(page.getByRole('complementary', { name: 'Layers' }).getByLabel('Researched conflict events')).toBeChecked();
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);

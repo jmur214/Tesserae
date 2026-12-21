@@ -259,9 +259,15 @@ with a label beside it saying what it is, where, the day and the kinds of
 evidence; the headline names them ("2 raised on the map: ship stopped at
 sea and GNSS warning measured"). Under the map, the same numbers are listed
 in full, and "Not on this map" says what the map cannot show: brief items
-with no place, and layers that are on but hold no data. Only the layers
+with no place, layers that are on but hold no data, and layers with nothing
+in the time window. The window is 24 hours, 7 days (at first), 30 days or
+everything held; with stored samples it ends at the newest data held, and
+the line above the headline says where it ends. Each layer takes it in its
+own terms: a quake by its time, a flood by how long it lasted, a day of
+aircraft by its day, and upcoming launches not at all. Only the layers
 that are on are fetched. The work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first is built.
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first two are
+built.
 
 Under the pins, the map draws what Tesserae holds by layer: earthquakes,
 GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,

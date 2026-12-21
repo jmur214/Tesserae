@@ -49,6 +49,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'target',
     defaultOn: true,
+    timing: 'item',
     mark: 'One finding: two or more independent kinds of evidence linked by a fusion rule, drawn where the item that started it is placed.',
     scale: 'Larger is better corroborated: three kinds or more.',
     method: [
@@ -64,6 +65,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'circle',
     defaultOn: true,
+    timing: 'item',
     mark: 'One earthquake, at the epicentre USGS gives.',
     scale: 'Larger is stronger (magnitude).',
     method: [
@@ -79,6 +81,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'diamond',
     defaultOn: true,
+    timing: 'period',
     mark: 'One GDACS orange or red alert that is current or ended in the last 30 days.',
     scale: null,
     method: [
@@ -94,6 +97,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'diamond',
     defaultOn: false,
+    timing: 'period',
     mark: 'One GDACS orange or red alert that ended more than 30 days ago and is still in GDACS’s feed.',
     scale: null,
     method: [
@@ -109,6 +113,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     glyph: 'cross',
     // A month's events cover much of Africa and the Middle East and would hide the newer layers.
     defaultOn: false,
+    timing: 'whole',
     mark: 'A place where UCDP’s researchers recorded deadly organised violence, in UCDP’s newest monthly release: one to two months behind, and preliminary.',
     scale: 'Larger means more deaths at that place (UCDP’s best estimates, on a log scale).',
     method: [
@@ -124,6 +129,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'square',
     defaultOn: true,
+    timing: 'item',
     mark: 'A place where news reports were machine-coded as material conflict, in the newest 24 hours GDELT holds: reported, not verified.',
     scale: 'Larger means more coded events at that place.',
     method: [
@@ -140,6 +146,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     glyph: 'hex',
     // A day of the world's hotspots covers much of Africa and South America in their burning seasons.
     defaultOn: false,
+    timing: 'whole',
     mark: 'A cell where NASA’s FIRMS reports thermal hotspots over the newest whole UTC day held: heat seen from orbit, a fire, a flare or a furnace.',
     scale: 'Stronger means 50 hotspots or more in the cell.',
     method: [
@@ -156,6 +163,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'cells',
     glyph: 'hex',
     defaultOn: true,
+    timing: 'whole',
     mark: 'A cell where aircraft reported their position accuracy dropping from good to poor, over one UTC day: a sign of GNSS jamming or spoofing nearby, not proof.',
     scale: 'Stronger means a larger share of the aircraft seen there.',
     method: [
@@ -174,6 +182,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     glyph: 'hex',
     // Over the daily layer's cells in the same places: on when asked for.
     defaultOn: false,
+    timing: 'whole',
     mark: 'A cell in an area you chose where aircraft reported their position accuracy dropping from good to poor within a few minutes: recent, and a sample.',
     scale: 'Stronger means a larger share of the aircraft seen there.',
     method: [
@@ -191,6 +200,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'triangle-down',
     defaultOn: true,
+    timing: 'whole',
     mark: 'A position that two or more aircraft at cruise height reported while barely moving, over one UTC day: a position no aircraft could have flown, the clearest sign of GNSS spoofing.',
     scale: 'Larger means more aircraft.',
     method: [
@@ -208,6 +218,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'cells',
     glyph: 'hex',
     defaultOn: false,
+    timing: 'whole',
     mark: 'A cell of about 120 km where aircraft adsb.lol’s database flags as military were heard over one UTC day, shaded by how many: in grey, as a count of what flies, not a measure of anything wrong.',
     scale: 'Darker means more different aircraft.',
     method: [
@@ -224,6 +235,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'ring',
     defaultOn: false,
+    timing: 'whole',
     mark: 'An aircraft adsb.lol’s database flags as military, where it was heard in the latest list: a flag, not a verdict.',
     scale: null,
     method: [
@@ -240,6 +252,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'triangle',
     defaultOn: false,
+    timing: 'whole',
     mark: 'A cargo ship, tanker, passenger ship or state ship Finland’s coastal stations heard in the last hour, known by the IMO number it broadcasts. Larger: named on a sanctions list held.',
     scale: 'Larger: on a sanctions list held, joined by IMO number.',
     method: [
@@ -256,6 +269,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'diamond',
     defaultOn: false,
+    timing: 'item',
     mark: 'A merchant or state ship known by IMO number that stayed under 1 knot for 2 hours or more outside a port, over the newest UTC day of the Danish archive held.',
     scale: 'Larger: where ships seldom stop, as the rule “Ship stopped at sea” judges it; larger again: named on a sanctions list held.',
     method: [
@@ -272,6 +286,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'ring',
     defaultOn: false,
+    timing: 'whole',
     mark: 'A station of Germany’s radiation network (BfS) by its newest hourly reading of the gamma dose rate, against its own usual level, with whether rain was near.',
     scale: 'Larger: further above the station’s usual level, up to twice it. At or below usual, the smallest.',
     method: [
@@ -289,6 +304,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     glyph: 'hex',
     // Over much of the same land as the GNSS cells: on when asked for.
     defaultOn: false,
+    timing: 'whole',
     mark: `A cell where Sentinel-1’s radar heard radio interference in its own band, around 5.4 GHz, on ${RFI_MIN_HEARD} or more passes over the newest ${RFI_WINDOW_DAYS} UTC days held: something transmitting there or near, not what.`,
     scale: `Stronger means heard on half or more of at least ${RFI_MIN_PASSES} passes.`,
     method: [
@@ -307,6 +323,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     glyph: 'fill',
     // A picture under every mark: on when asked for.
     defaultOn: false,
+    timing: 'whole',
     mark: 'Cloud as the weather satellites held see it in infrared: the colder the top, the stronger the shade. Dotted where none of them sees.',
     scale: 'A stronger shade is colder, which usually means a higher cloud top.',
     method: [
@@ -326,6 +343,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'areas',
     glyph: 'outline-dashed',
     defaultOn: false,
+    timing: 'whole',
     mark: 'An area or position NGA warns shipping about: missile or gunnery firing, military or other hazardous operations, mines and attacks, navigation prohibited, reported GNSS interference.',
     scale: null,
     method: [
@@ -342,6 +360,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'triangle',
     defaultOn: false,
+    timing: 'upcoming',
     mark: 'A launch pad with launches scheduled, from Launch Library 2.',
     scale: 'Larger means more launches scheduled from that pad.',
     method: [
@@ -357,6 +376,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     glyph: 'outline-solid',
     // Off at first: the largest shapes on the map, and none is raised in the brief.
     defaultOn: false,
+    timing: 'period',
     mark: 'An area closed or warned for a rocket launch or for falling stages and debris: in the air (FAA) or at sea (NGA).',
     scale: null,
     method: [
@@ -373,6 +393,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'areas',
     glyph: 'outline-dotted',
     defaultOn: false,
+    timing: 'period',
     mark: 'An FAA temporary flight restriction other than for space operations: security, VIP movements, hazards such as fires, special events.',
     scale: null,
     method: [
@@ -388,6 +409,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'countries',
     glyph: 'fill',
     defaultOn: true,
+    timing: 'whole',
     mark: 'A country the brief raises for an internet outage, shaded at the brief’s severity.',
     scale: null,
     method: [
@@ -403,6 +425,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'countries',
     glyph: 'fill',
     defaultOn: false,
+    timing: 'whole',
     mark: 'Countries shaded by how many listed command-and-control addresses an estimate places there: where a server is rented, not who runs it.',
     scale: 'A stronger shade means more addresses.',
     method: [
@@ -900,6 +923,7 @@ function hazards(ctx: MapContext, older: boolean): Built {
         .filter(Boolean)
         .join(' · '),
       time: e.time,
+      until: e.body.isCurrent ? null : (e.endTime ?? e.time),
       size: e.body.alertLevel.toLowerCase() === 'red' ? 1 : 0.5,
       placed: POINT_HAZARDS.has(e.body.eventType) ? 'point' : 'area',
       severity: sev.get(e.id) ?? null,

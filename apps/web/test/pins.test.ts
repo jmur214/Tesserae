@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiMapOverview, ApiMapRaised } from '@tesserae/core';
 import { LABEL_W, MAX_LABELS, PIN_R, labelHeight, leader, placeLabels, type Rect } from '../src/pages/map/pins';
-import { headlineOf, moreOf } from '../src/pages/map/raised';
+import { beforeWindow, headlineOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
 
 const box = { w: 795, h: 389 };
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -96,5 +96,29 @@ describe('the words', () => {
     expect(moreOf(raised(1, 'Ship stopped at sea', { where: '56.14° N, 6.39° E', time: '2026-12-15T05:10:07.000Z', basis: 'signals + financial' }), now)).toBe('56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
     expect(moreOf(raised(2, 'GNSS', { time: '2025-12-15T00:00:00.000Z', basis: 'published reporting + signals' }), now)).toBe('15 Dec 2025 UTC · published reporting + signals');
     expect(moreOf(raised(3, 'Outage'), now)).toBe('');
+  });
+});
+
+describe('the window line', () => {
+  const now = new Date('2026-12-21T12:00:00Z');
+  const w = { id: '7d' as const, label: '7 days', from: '2026-12-11T17:25:00Z', to: '2026-12-18T17:25:00Z', anchored: 'newest-held' as const };
+
+  it('says how far back the map looks and where it ends: the newest data held for samples, now otherwise', () => {
+    expect(windowLine(undefined, 'utc', now)).toBe('Map');
+    expect(windowLine(w, 'utc', now)).toBe('Map · 7 days to the newest data held, 18 Dec 17:25 UTC');
+    expect(windowLine({ ...w, id: '24h', label: '24 hours', anchored: 'now', to: '2026-12-21T12:00:00Z' }, 'utc', now)).toBe('Map · the last 24 hours, to 21 Dec 12:00 UTC');
+    expect(windowLine({ ...w, id: 'all', label: 'all held', from: null }, 'utc', now)).toBe('Map · everything held');
+  });
+
+  it('reads the window from the address, 7 days when it names none or one not offered', () => {
+    expect(windowOf('24h')).toBe('24h');
+    expect(windowOf(null)).toBe('7d');
+    expect(windowOf('1y')).toBe('7d');
+  });
+
+  it('marks a raised item older than the window, which stays pinned', () => {
+    expect(beforeWindow(raised(1, 'Ship', { time: '2026-12-10T00:00:00Z' }), w)).toBe(true);
+    expect(beforeWindow(raised(1, 'Ship', { time: '2026-12-15T00:00:00Z' }), w)).toBe(false);
+    expect(beforeWindow(raised(1, 'Ship', { time: '2026-12-10T00:00:00Z' }), { ...w, from: null })).toBe(false);
   });
 });

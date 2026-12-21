@@ -19,6 +19,7 @@ export * from './news';
 export * from './health';
 export * from './map';
 export * from './map-overview';
+export * from './map-window';
 export * from './map-areas';
 export * from './map-violence';
 export * from './map-gnss';

@@ -628,6 +628,46 @@ describe('map layers', () => {
     expect(contacted).toEqual([]);
   });
 
+  it('shows each layer for a time window, in its own terms, and says what the window left out', async () => {
+    // Every source here shows a stored sample, so the window ends at the newest data held by the server's clock (16 Dec 18:30 UTC).
+    const o = (await app.inject('/api/map/overview?window=7d')).json<ApiMapOverview>();
+    expect(o.window).toMatchObject({ id: '7d', label: '7 days', anchored: 'newest-held' });
+    expect(o.window.to <= '2026-12-16T18:30:00Z').toBe(true);
+    expect(Date.parse(o.window.to) - Date.parse(o.window.from!)).toBe(7 * 86400_000);
+    // The pins are the same whatever the window.
+    expect((await app.inject('/api/map/overview?window=24h')).json<ApiMapOverview>().raised.map((r) => r.n)).toEqual(o.raised.map((r) => r.n));
+    const at = async (id: string, w: string) => {
+      const res = await app.inject(`/api/map/layers/${id}?window=${w}`);
+      expect(res.statusCode, `${id} ${w}`).toBe(200);
+      return res.json<ApiMapLayer>();
+    };
+    // By item: the USGS sample's 121 earthquakes run from 16 Nov to 11 Dec.
+    const from = o.window.from!;
+    const quakes = await layer('quakes');
+    const q7 = await at('quakes', '7d');
+    expect(q7.points.map((p) => p.id)).toEqual(quakes.points.filter((p) => p.time! >= from).map((p) => p.id));
+    expect(q7.window).toMatchObject({ by: 'item', held: 121, older: 121 - q7.points.length, newest: quakes.points.map((p) => p.time!).sort().at(-1) });
+    expect(q7.window!.newest!.slice(0, 10)).toBe('2026-12-11');
+    expect((await at('quakes', 'all')).points).toHaveLength(121);
+    // By period: GDACS's current alerts are kept however long ago they began.
+    const h = await at('hazards', '24h');
+    expect(h.points.length).toBeGreaterThan(0);
+    expect(h.points.every((p) => p.until === null || p.severity)).toBe(true);
+    // As a whole: UCDP's October release, and a day of aircraft, each by its data time.
+    const v = await at('violence', '30d');
+    expect(v.state).toBe('empty');
+    expect(v.window).toMatchObject({ by: 'whole', held: 1447, older: 1447, newest: '2026-10-31T00:00:00.000Z' });
+    expect(v.window!.note).toBe('Its data, from 31 Oct 2026, is older than the last 30 days, so nothing is drawn. Choose a longer window to see it.');
+    expect((await at('gnss', '7d')).cells).toHaveLength(1082);
+    // Upcoming launches are not limited by the window.
+    expect((await at('launches', '24h')).points).toHaveLength((await layer('launches')).points.length);
+    // Without a window, as before; a window that is not offered is refused.
+    expect((await layer('quakes')).window).toBeUndefined();
+    expect((await app.inject('/api/map/layers/quakes?window=1y')).statusCode).toBe(400);
+    expect((await app.inject('/api/map/overview?window=1y')).statusCode).toBe(400);
+    expect(contacted).toEqual([]);
+  });
+
   it('returns a failed layer, with the reason, when building one breaks', () => {
     const broken = new Proxy({} as IntelReader, {
       get: () => () => {
