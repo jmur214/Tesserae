@@ -1692,6 +1692,8 @@ export interface ApiMapRaised {
   short: string;
   /** Where, in words, when the label does not already say it. */
   where: string | null;
+  /** Where, from the bundled place names; null for a country, which the label names. */
+  near: ApiPlaceWords | null;
   time: string | null;
   /** The kinds of evidence behind it, in words: "signals + financial". */
   basis: string | null;
@@ -1738,6 +1740,72 @@ export interface ApiMapOverview {
   raised: ApiMapRaised[];
   /** Raised in the brief with no mark on the map, in the brief's order: a vulnerability, a close approach. */
   offMap: { subjectId: string; headline: string; domain: Domain; severity: Severity }[];
+  /** The busiest activity the brief did not raise, grouped and named, for the layers that have any in the window. */
+  busiest: ApiMapBusy[];
+  /** How the groups are made, in sentences. */
+  busiestMethod: string[];
+}
+
+/**
+ * Where a position is, in words, from the bundled Natural Earth names: the
+ * most important town within 50 km, and the country whose land holds it or
+ * the sea around it.
+ */
+export interface ApiPlaceWords {
+  /** In a line: "near Amman, Jordan", "Gulf of Oman, off Al Fujayrah", "North Sea", "at sea". */
+  words: string;
+  /** For a sentence: "near Amman", "off Al Fujayrah", "in the North Sea", "in Myanmar", "at sea". */
+  short: string;
+  /** The country whose land holds it (de facto, at 1:50m), or the marine area around it. */
+  area: string | null;
+  areaKind: 'country' | 'sea' | null;
+  town: { name: string; country: string; km: number } | null;
+}
+
+/**
+ * The busiest activity not raised by the brief: a group of the strongest
+ * marks of one layer, named and counted in the data colour. It says where
+ * the activity is, never that something is wrong.
+ */
+export interface ApiMapBusy {
+  /** The layer and its strongest mark: unique on the map. */
+  id: string;
+  layer: ApiMapLayerId;
+  /** Its place in its layer: 1 is the largest. */
+  rank: number;
+  /** Where, in a few words: "Baltic Sea", "near Moscow". */
+  name: string;
+  /** Where, in full: "Baltic Sea", "near Moscow, Russia". */
+  place: string;
+  count: number;
+  /** The count with its unit: "104 cells", "10 aircraft". */
+  amount: string;
+  /** What is counted: "cells where over 10% of aircraft reported their position accuracy dropping". */
+  what: string;
+  /** Other countries and seas the group reaches, with their cells: "Finland 21, Lithuania 14 and 6 more". Null for one place. */
+  also: string | null;
+  /** Where its label goes. */
+  lat: number;
+  lon: number;
+  /** West, south, east, north, in degrees: what to show to see the whole group. */
+  bounds: [number, number, number, number];
+  /** The day or time its data is from. */
+  time: string | null;
+  /** Its strongest mark, to select. */
+  mark: { kind: 'point' | 'cell'; id: string };
+}
+
+/** The bundled Natural Earth names, for the map: [name, iso2, lon, lat, minZoom, rank] and [name, kind, lon, lat, minZoom, rank, west, south, east, north]. */
+export interface ApiMapNames {
+  note: string;
+  countries: [string, string | null, number, number, number, number][];
+  seas: [string, string, number, number, number, number, number, number, number, number][];
+}
+
+/** Natural Earth's towns: [name, lat, lon, rank, minZoom, country, other spellings joined by |]. */
+export interface ApiMapTowns {
+  note: string;
+  towns: [string, number, number, number, number, string, string | null][];
 }
 
 /* ------------------------------------------------------------------ */

@@ -4,6 +4,7 @@ import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers, ApiMapOver
 import { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, requestsPerDay } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
 import { COUNTRIES_AS_OF, countries, countryAt } from './countries';
+import { placeAt, townNear } from './places';
 import type { InfraCache } from './investigate';
 import type { Repos } from './repos';
 
@@ -59,6 +60,7 @@ export function mapRoutes(
         asOf: COUNTRIES_AS_OF,
         notes: [
           'Borders are Natural Earth’s de facto lines, not an endorsement of any claim. Disputed and breakaway areas are hatched, each with Natural Earth’s note.',
+          'Names of countries, seas and towns are Natural Earth’s, bundled, and shown where they fit. Its sea outlines are drawn for labels and are approximate.',
         ],
       },
     };
@@ -105,6 +107,8 @@ export function mapRoutes(
       ...ctx,
       countryName: (iso2) => byIso.get(iso2) ?? null,
       countryAt,
+      placeAt,
+      townNear,
       infra: () => deps.infra.get(ctx.r, t),
       countries: () => ranges.get(ctx.r),
     };

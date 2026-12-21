@@ -42,7 +42,9 @@ import type {
   ApiLaunches,
   ApiMapLayer,
   ApiMapLayers,
+  ApiMapNames,
   ApiMapOverview,
+  ApiMapTowns,
   ApiMapWindowId,
   ApiMethods,
   ApiPosture,
@@ -133,6 +135,10 @@ export const useSpaceSoftware = () => useQuery({ queryKey: ['vulns', 'space'], q
 export const useOrbitCatalog = () => useQuery({ queryKey: ['orbit', 'catalog'], queryFn: () => get<ApiOrbitCatalog>('/api/orbit/catalog'), staleTime: 10 * 60_000, refetchInterval: 30 * 60_000 });
 export const useBasemap = () => useQuery({ queryKey: ['basemap'], queryFn: () => get<GeoJson>('/api/basemap/countries'), staleTime: Infinity });
 export const useDisputed = () => useQuery({ queryKey: ['basemap', 'disputed'], queryFn: () => get<DisputedGeo>('/api/basemap/disputed'), staleTime: Infinity });
+/** Natural Earth's country and sea names, for the map. */
+export const useMapNames = () => useQuery({ queryKey: ['basemap', 'names'], queryFn: () => get<ApiMapNames>('/api/basemap/names'), staleTime: Infinity });
+/** Natural Earth's towns: fetched only once wanted (the map zoomed in, or a place asked for). */
+export const useMapTowns = (wanted: boolean) => useQuery({ queryKey: ['basemap', 'towns'], queryFn: () => get<ApiMapTowns>('/api/basemap/towns'), staleTime: Infinity, enabled: wanted });
 
 /* Map */
 export const useMapLayers = () => useQuery({ queryKey: ['map', 'layers'], queryFn: () => get<ApiMapLayers>('/api/map/layers'), staleTime: 10 * 60_000 });

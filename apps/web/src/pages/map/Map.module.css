@@ -11,7 +11,8 @@
 /* Under the map: what the brief raises, numbered as on the map, and what the map cannot show. */
 .raisedWrap {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  /* Raised, busiest and not on this map side by side where they fit, one under another where not. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--space-4);
 }
 
@@ -1075,3 +1076,119 @@ rect.shape {
   border-left: 2px solid var(--border-strong);
   color: var(--text-muted);
 }
+
+/* Place names: quiet, under every mark and label, never in the way of a click. */
+.names { pointer-events: none; }
+.names text {
+  paint-order: stroke;
+  stroke: var(--map-land);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  dominant-baseline: central;
+  font-family: inherit;
+}
+.name_country {
+  fill: color-mix(in oklab, var(--text-muted) 85%, var(--map-land));
+  text-anchor: middle;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+.name_ocean,
+.name_sea {
+  fill: color-mix(in oklab, var(--data) 45%, var(--text-muted));
+  text-anchor: middle;
+  font-style: italic;
+}
+.names .name_ocean,
+.names .name_sea { stroke: var(--map-water); }
+.name_ocean { letter-spacing: 0.12em; }
+.name_town { fill: var(--text); }
+.townDot { fill: var(--text-muted); stroke: var(--map-land); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+
+/* A place asked for: a ring with ticks, in the accent colour, never a severity. */
+.goToMark { pointer-events: none; }
+.goToMark circle, .goToMark path { fill: none; stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+
+/* The busiest activity not raised: name and count in the data colour, smaller than a pin's label. */
+.busyLabel {
+  position: absolute;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 20px;
+  height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: color-mix(in oklab, var(--data) 75%, var(--text));
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  border: 1px solid color-mix(in oklab, var(--data) 55%, var(--surface));
+  border-radius: 11px;
+  padding: 0 7px;
+  cursor: pointer;
+}
+.busyLabel span { font-weight: 400; color: var(--text-muted); }
+.busyLabel:hover, .busyLabelSelected { border-color: var(--data); }
+.busyLabel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.busiest {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.busiest li { display: grid; gap: 2px; padding-left: var(--space-2); border-left: 3px solid color-mix(in oklab, var(--data) 60%, var(--surface)); }
+.busiest button { text-align: left; }
+
+/* Go to place: a search box in the row above the map, its finds just under it. */
+.goTo { position: relative; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.goTo input {
+  font: inherit;
+  font-size: var(--fs-14);
+  width: 15rem;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+}
+.goTo input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.goToList {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px;
+  min-width: 15rem;
+  max-width: min(24rem, 90vw);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-raised);
+}
+.goToList li { font-size: var(--fs-13); }
+.goToList li.muted { padding: 6px 8px; }
+.goToList button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.goToList button:hover, .goToList button:focus-visible { background: var(--surface-hover); }
+.goToList button span { color: var(--text-muted); }
+.busyLeader { stroke: color-mix(in oklab, var(--data) 70%, var(--text)); stroke-width: 1px; vector-effect: non-scaling-stroke; }

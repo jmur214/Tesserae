@@ -1,0 +1,45 @@
+{
+  "name": "Natural Earth place names: countries (1:50m), marine areas (1:10m) and populated places (1:10m)",
+  "homepage": "https://www.naturalearthdata.com/",
+  "version": "5.2.0-pre (VERSION file in the repository at retrieval)",
+  "retrieved": "2026-12-21T20:10:59Z",
+  "licence": "Public domain (Natural Earth terms of use)",
+  "licenceUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "originals": {
+    "countries": {
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson",
+      "sha256": "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb",
+      "bytes": 3083490
+    },
+    "seas": {
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_geography_marine_polys.geojson",
+      "sha256": "53f865e8ffa966cdd402145c82c5cd14ee7ce974cd0eb9a3f59f03a4cfd2d66c",
+      "bytes": 1692635
+    },
+    "towns": {
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson",
+      "sha256": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f",
+      "bytes": 4932147
+    }
+  },
+  "derivation": [
+    "names.json: each country’s NAME with Natural Earth’s LABEL_X, LABEL_Y, MIN_LABEL and LABELRANK; each marine area’s English name (name_en; for the oceans the name, so North and South stay), kind, a label point (the point of its largest piece furthest from its edges, found on a grid), min_label, scalerank and bounding box (for an area cut by the date line, the box of the side holding more of it).",
+    "seas-10m.geojson: the marine areas’ outlines, coordinates rounded to 2 decimal places (about 1 km); rivers, reefs and unnamed areas left out.",
+    "towns-10m.json: each populated place’s name, position to 3 decimal places, scalerank, min_zoom, country (adm0name) and other spellings (nameascii, namealt, namepar, ls_name).",
+    "Built by scripts/build-names.mjs."
+  ],
+  "notes": [
+    "Marine areas are drawn to carry a label: their edges are approximate and they do not cover all water. Over water outside them the map says “at sea”.",
+    "Names are Natural Earth’s, in English where it gives one, and are not an endorsement of any claim."
+  ],
+  "counts": {
+    "countries": 242,
+    "seas": 288,
+    "towns": 7342
+  },
+  "sha256": {
+    "names.json": "abf7c9b1a3cb6adff6399e4a5d2cc80a63bd4f904b50484b9188d3844b6ce9f6",
+    "seas-10m.geojson": "624a7aaa66e8f0ebb29c228d61a694a3b73f0f32e4762fbbf625a23620d0b638",
+    "towns-10m.json": "3ba10734116733a7cc174832c708ebba3899abc422f3b1535cf0f4ca0ff1bba4"
+  }
+}

@@ -37,9 +37,9 @@ export function countries(): Country[] {
 /* Which country's land holds a point                                  */
 /* ------------------------------------------------------------------ */
 
-type Ring = [number, number][];
+export type Ring = [number, number][];
 /** A ring with its edges bucketed by latitude band, so a ray only meets the edges that can cross it. */
-interface IndexedRing {
+export interface IndexedRing {
   ring: Ring;
   bands: Map<number, number[]>;
 }
@@ -54,7 +54,7 @@ interface Shape {
 /** Degrees of latitude per band. */
 const BAND = 0.5;
 
-function indexRing(ring: Ring): IndexedRing {
+export function indexRing(ring: Ring): IndexedRing {
   const bands = new Map<number, number[]>();
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[i]![1];
@@ -95,7 +95,7 @@ function loadShapes(): Shape[] {
  * Even-odd ray casting in longitude and latitude: Natural Earth cuts its shapes at the antimeridian, so a flat test holds.
  * Only the edges in the point's latitude band are tested: any edge the ray crosses spans that latitude, so it is in the band.
  */
-function inRing({ ring, bands }: IndexedRing, lon: number, lat: number): boolean {
+export function inRing({ ring, bands }: IndexedRing, lon: number, lat: number): boolean {
   let inside = false;
   for (const i of bands.get(Math.floor(lat / BAND)) ?? []) {
     const [xi, yi] = ring[i]!;

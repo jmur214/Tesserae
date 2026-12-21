@@ -265,9 +265,21 @@ everything held; with stored samples it ends at the newest data held, and
 the line above the headline says where it ends. Each layer takes it in its
 own terms: a quake by its time, a flood by how long it lasted, a day of
 aircraft by its day, and upcoming launches not at all. Only the layers
-that are on are fetched. The work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first two are
-built.
+that are on are fetched. Country, sea and ocean names from Natural Earth
+show where they fit, and towns once you zoom in; each raised place says
+where in words ("near Al Fujayrah, United Arab Emirates"). "Busiest, not
+raised" names and counts the busiest activity the brief did not raise,
+on the map in the data colour and in a list under it: GNSS interference
+grouped by area ("Baltic Sea: 104 cells", "around Damascus, Syria: 17
+cells") and the spoofing places with most aircraft. "Go to place" finds a
+country, sea, town or position in the bundled names and frames it. The
+work follows an audit of the screen,
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first three
+are built.
+
+![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
+
+![Gone to Moscow: towns named round it, and spoofing labelled near Moscow](docs/screenshots/m5/map-goto-moscow-desktop.png)
 
 Under the pins, the map draws what Tesserae holds by layer: earthquakes,
 GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,

@@ -8,6 +8,7 @@ where it came from and the terms it is used under.
 |---|---|---|---|
 | Country boundaries, 1:50m | [Natural Earth](https://www.naturalearthdata.com/) admin-0 countries, version 5.2.0-pre | Public domain ([terms](https://www.naturalearthdata.com/about/terms-of-use/)) | `assets/basemap/countries-50m.geojson`, derived by `scripts/build-basemap.mjs`; provenance and hashes in `countries-50m.source.json` |
 | Breakaway and disputed areas, 1:50m | [Natural Earth](https://www.naturalearthdata.com/) admin-0 breakaway and disputed areas, version 5.2.0-pre | Public domain ([terms](https://www.naturalearthdata.com/about/terms-of-use/)) | `assets/basemap/disputed-50m.geojson`, derived by `scripts/build-disputed.mjs`; 28 areas, each with Natural Earth's own note ("Admin. by Russia; Claimed by Ukraine"), drawn as disputed over the de facto countries. Provenance and hashes in `disputed-50m.source.json` |
+| Place names: countries (1:50m), seas (1:10m), towns (1:10m) | [Natural Earth](https://www.naturalearthdata.com/) admin-0 countries, marine areas and populated places, version 5.2.0-pre | Public domain ([terms](https://www.naturalearthdata.com/about/terms-of-use/)) | `assets/basemap/names.json` (242 country and 288 sea and ocean labels, each with Natural Earth's own label point and the zoom it first shows at), `seas-10m.geojson` (the 288 sea and ocean outlines, to 0.01°, used only to say which sea a place is in) and `towns-10m.json` (7,342 towns with Natural Earth's own rank and zoom, fetched by the map only when zoomed in). Derived by `scripts/build-names.mjs`; provenance, hashes and how each was derived in `names.source.json` |
 | Source Sans 3, Source Serif 4, Source Code Pro | Adobe, via the `@fontsource` packages | SIL Open Font License 1.1 | npm dependencies of `apps/web`, emitted as files by the build |
 | Interface icons | [Lucide](https://lucide.dev/) via `lucide-react` | ISC | npm dependency, compiled into the bundle |
 | Globe | The Natural Earth countries above | Public domain | No imagery is bundled. The Orbit screen paints the same `countries-50m.geojson` into a texture in the browser, with a 30° graticule, and shades night from the Sun's position at the clock time. NASA Blue Marble was planned, but its host is not reachable from the build environment; it remains an option. |
@@ -39,6 +40,9 @@ where it came from and the terms it is used under.
   same file, checked against the basemap and against the positions UCDP
   gives (the only differences: its Gaza events, coded to Israel, and
   Sweden's two events, placed at sea).
+- Place names are Natural Earth's English names as it spells them. Sea
+  outlines are drawn for labels and are approximate: a place near a
+  coast may be named for the sea or the country beside it.
 
 ## Credits for bundled data
 

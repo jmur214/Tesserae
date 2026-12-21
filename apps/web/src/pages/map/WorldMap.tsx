@@ -3,7 +3,7 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, ApiMapLayerInfo, ApiMapPoint, Severity } from '@tesserae/core';
+import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, ApiMapLayerInfo, ApiMapNames, ApiMapPoint, ApiMapTowns, Severity } from '@tesserae/core';
 import { geoArea, geoCentroid, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -12,6 +12,7 @@ import type { DisputedGeo } from '../../api';
 import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { CloudPicture, cloudTip } from './CloudPicture';
+import { NAME_PX, fitNames, fitView, nameCandidates, textWidth, zoomLevel } from './names';
 import { LABEL_MIN_MAP_W, PIN_R, leader, placeLabels, type Rect } from './pins';
 import s from './Map.module.css';
 
@@ -60,6 +61,27 @@ export interface Pin {
   /** Where, when and on what evidence, in a line. */
   more: string;
   selection: Selection;
+}
+
+/** The busiest activity not raised: a group's name and count, in the data colour, on the map. */
+export interface BusyLabel {
+  id: string;
+  name: string;
+  amount: string;
+  lat: number;
+  lon: number;
+  /** West, south, east, north: choosing it shows the whole group. */
+  bounds: [number, number, number, number];
+  selection: Selection;
+}
+
+/** A place asked for with "Go to place": the map frames it, and marks a town or position. */
+export interface GoTo {
+  name: string;
+  bounds: [number, number, number, number];
+  point: { lat: number; lon: number } | null;
+  /** Changes each time, so asking for the same place again frames it again. */
+  nonce: number;
 }
 
 const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
@@ -210,6 +232,11 @@ export function WorldMap({
   picture = null,
   pins = [],
   hidden,
+  names = null,
+  towns = null,
+  busiest = [],
+  goTo = null,
+  onZoom,
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -224,6 +251,14 @@ export function WorldMap({
   pins?: Pin[];
   /** Marks a pin stands for, as layer:id: not drawn again under it. */
   hidden?: Set<string>;
+  /** Natural Earth's country and sea names, and its towns once zoomed in. */
+  names?: ApiMapNames | null;
+  towns?: ApiMapTowns | null;
+  /** The busiest activity not raised, labelled in the data colour where there is room. */
+  busiest?: BusyLabel[];
+  goTo?: GoTo | null;
+  /** The web-map zoom the view matches, as it changes: towns are fetched from zoom 4. */
+  onZoom?: (z: number) => void;
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
   const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
@@ -272,6 +307,12 @@ export function WorldMap({
       }),
     [clamp],
   );
+  // A place asked for: frame it, once for each time it is asked.
+  const [framed, setFramed] = useState<number | null>(null);
+  if (goTo && goTo.nonce !== framed) {
+    setFramed(goTo.nonce);
+    setView(fitView((p) => projection(p), goTo.bounds, { w: W, h: H }, K_MAX));
+  }
   const toView = (clientX: number, clientY: number) => {
     const m = svg.current?.getScreenCTM();
     if (!m) return { x: W / 2, y: H / 2 };
@@ -587,8 +628,70 @@ export function WorldMap({
     }
     return cost + Math.min(under, 10) * 0.3;
   };
-  const labels: (Rect | null)[] =
-    cssWidth >= LABEL_MIN_MAP_W ? placeLabels(onScreen.map((p) => ({ x: p.x * px, y: p.y * px, what: p.pin.what })), { w: cssWidth, h: (cssWidth * H) / W }, hides) : [];
+  const mapH = (cssWidth * H) / W;
+  const labels: (Rect | null)[] = cssWidth >= LABEL_MIN_MAP_W ? placeLabels(onScreen.map((p) => ({ x: p.x * px, y: p.y * px, what: p.pin.what })), { w: cssWidth, h: mapH }, hides) : [];
+
+  // What is already on the map, in CSS pixels: the zoom buttons, the pins and their labels. The busiest labels and the place names keep clear of them.
+  const taken: Rect[] = [
+    { x: cssWidth - 52, y: 0, w: 52, h: 120 },
+    ...onScreen.map((p) => ({ x: p.x * px - PIN_R - 2, y: p.y * px - PIN_R - 2, w: 2 * PIN_R + 4, h: 2 * PIN_R + 4 })),
+    ...labels.filter((r): r is Rect => !!r),
+  ];
+  // The busiest groups: a label above each, else below or beside, where it overlaps nothing; on a phone's whole-world view the list under the map carries them.
+  const busyPlaced: { b: BusyLabel; r: Rect; x: number; y: number }[] = [];
+  if (cssWidth >= LABEL_MIN_MAP_W || k >= 2) {
+    for (const b of busiest) {
+      const xy = projection([b.lon, b.lat]);
+      if (!xy) continue;
+      const x = (xy[0] * k + view.x) * px;
+      const y = (xy[1] * k + view.y) * px;
+      if (x < 0 || y < 0 || x > cssWidth || y > mapH) continue;
+      // The name in bold, then " · " and the count; padding and border either side.
+      const w = Math.ceil((textWidth(b.name, 12, 600) ?? b.name.length * 6.2) + (textWidth(` · ${b.amount}`, 12) ?? (b.amount.length + 3) * 5.6) + 18);
+      const h = 22;
+      // Next to the group first; further out, joined to it by a thin line, where the near places are taken.
+      const spots: Rect[] = [0, 26, 52].flatMap((d) => [
+        { x: x - w / 2, y: y - h - 6 - d, w, h },
+        { x: x - w / 2, y: y + 6 + d, w, h },
+        { x: x + 8 + d, y: y - h / 2, w, h },
+        { x: x - w - 8 - d, y: y - h / 2, w, h },
+        ...(d ? [
+          { x: x + 4 + d * 0.7, y: y - h - 4 - d * 0.7, w, h },
+          { x: x - w - 4 - d * 0.7, y: y - h - 4 - d * 0.7, w, h },
+          { x: x + 4 + d * 0.7, y: y + 4 + d * 0.7, w, h },
+          { x: x - w - 4 - d * 0.7, y: y + 4 + d * 0.7, w, h },
+        ] : []),
+      ]);
+      const r = spots.find((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH && !taken.some((t) => c.x < t.x + t.w && t.x < c.x + c.w && c.y < t.y + t.h && t.y < c.y + c.h));
+      if (!r) continue;
+      taken.push(r);
+      busyPlaced.push({ b, r, x, y });
+    }
+  }
+  // Place names, most important first, where they fit.
+  const z = zoomLevel(cssWidth || W, k);
+  const zStep = Math.floor(z * 2) / 2;
+  useEffect(() => {
+    onZoom?.(zStep);
+  }, [onZoom, zStep]);
+  const nameCands = useMemo(
+    () => nameCandidates(names, towns, zStep).map((c) => ({ ...c, at: projection([c.lon, c.lat]) })),
+    [names, towns, zStep, projection],
+  );
+  // Placed afresh on each render: a few hundred candidates against a few dozen boxes.
+  const placeNames = !cssWidth
+    ? []
+    : fitNames(
+        nameCands.flatMap((c) => {
+          if (!c.at) return [];
+          const x = (c.at[0] * k + view.x) * px;
+          const y = (c.at[1] * k + view.y) * px;
+          return x < -50 || y < -20 || x > cssWidth + 50 || y > mapH + 20 ? [] : [{ text: c.kind === 'country' || c.kind === 'ocean' ? c.text.toUpperCase() : c.text, kind: c.kind, x, y }];
+        }),
+        taken,
+        { w: cssWidth, h: mapH },
+      );
+  const goToXY = goTo?.point ? projection([goTo.point.lon, goTo.point.lat]) : null;
 
   return (
     <div className={s.mapBox} ref={box}>
@@ -640,6 +743,34 @@ export function WorldMap({
           {areaMarks}
           {marks}
         </g>
+        <g className={s.names} aria-hidden>
+          {placeNames.map((n) =>
+            n.kind === 'town' ? (
+              <g key={`t:${n.text}:${n.x.toFixed(0)}`}>
+                <circle cx={n.x / px} cy={n.y / px} r={2.2 / px} className={s.townDot} />
+                <text x={(n.x + 6) / px} y={n.y / px} className={s.name_town} style={{ fontSize: NAME_PX.town / px }}>
+                  {n.text}
+                </text>
+              </g>
+            ) : (
+              <text key={`${n.kind}:${n.text}`} x={n.x / px} y={n.y / px} className={s[`name_${n.kind}`]} style={{ fontSize: NAME_PX[n.kind] / px }}>
+                {n.text}
+              </text>
+            ),
+          )}
+        </g>
+        {goToXY && (
+          <g aria-hidden className={s.goToMark} transform={`translate(${goToXY[0] * k + view.x},${goToXY[1] * k + view.y})`}>
+            <circle r={9 / px} />
+            <path d={`M${-15 / px},0H${-5 / px}M${5 / px},0H${15 / px}M0,${-15 / px}V${-5 / px}M0,${5 / px}V${15 / px}`} />
+          </g>
+        )}
+        <g aria-hidden>
+          {busyPlaced.map(({ b, r, x, y }) => {
+            const l = leader({ x, y }, r);
+            return l && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > 10 ? <line key={b.id} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={s.busyLeader} /> : null;
+          })}
+        </g>
         {onScreen.length > 0 && (
           <g aria-hidden>
             {onScreen.map(({ pin, x, y }, i) => {
@@ -685,6 +816,20 @@ export function WorldMap({
           </button>
         );
       })}
+      {busyPlaced.map(({ b, r }) => (
+        <button
+          key={b.id}
+          type="button"
+          className={`${s.busyLabel} ${same(selected, b.selection) ? s.busyLabelSelected : ''}`}
+          style={{ left: r.x, top: r.y, width: r.w }}
+          onClick={() => {
+            setView(fitView((p) => projection(p), b.bounds, { w: W, h: H }, Math.min(K_MAX, 8)));
+            onSelect(b.selection);
+          }}
+        >
+          {b.name} <span>· {b.amount}</span>
+        </button>
+      ))}
       <Tooltip bind={bindTooltip} />
       <div className={s.zoom}>
         <button type="button" onClick={() => zoomAt(2)} aria-label="Zoom in" disabled={k >= K_MAX}>

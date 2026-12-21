@@ -4,11 +4,11 @@
  * marks are placed and what it leaves out. A list view carries the same
  * marks as text.
  */
-import type { ApiMapArea, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
+import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
 import { SEVERITY_ORDER } from '@tesserae/core';
 import { ExternalLink, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapOverview } from '../../api';
+import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapOverview, useMapTowns } from '../../api';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
 import { BasisList } from '../../components/Basis';
 import { SeverityMark } from '../../components/SeverityMark';
@@ -19,8 +19,10 @@ import { GnssAreas } from './GnssAreas';
 import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
-import { GlyphIcon, PinBadge, WorldMap, cellShade, type BasemapGeo, type DrawnLayer, type Pin, type Selection } from './WorldMap';
-import { DEFAULT_WINDOW, WINDOWS, beforeWindow, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
+import { GlyphIcon, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Pin, type Selection } from './WorldMap';
+import { GoToPlace } from './GoToPlace';
+import { TOWN_ZOOM, type PlaceHit } from './names';
+import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
 import { formatUtcDay } from '../../time';
 import s from './Map.module.css';
 
@@ -46,6 +48,7 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
 };
 
 const selectionOf = (r: ApiMapRaised): Selection => ({ layer: r.layer, kind: r.mark.kind, id: r.mark.id });
+const busySelection = (b: ApiMapBusy): Selection => ({ layer: b.layer, kind: b.mark.kind, id: b.mark.id });
 
 /** What the brief raises, numbered as on the map, and what it raises that the map cannot show. */
 function RaisedList({
@@ -53,14 +56,19 @@ function RaisedList({
   notHeld,
   outOfWindow,
   failed,
+  busiest,
   onSelect,
+  onBusy,
 }: {
   overview: ApiMapOverview | undefined;
   notHeld: ApiMapLayerInfo[];
   /** Layers on that the window leaves empty, with the newest time each holds. */
   outOfWindow: { info: ApiMapLayerInfo; newest: string | null }[];
   failed: ApiMapLayerInfo[];
+  /** The busiest groups of the layers that are on, as labelled on the map. */
+  busiest: ApiMapBusy[];
   onSelect: (s: Selection) => void;
+  onBusy: (b: ApiMapBusy) => void;
 }) {
   if (!overview) return null;
   // The next longer window, offered when this one leaves layers empty.
@@ -91,6 +99,31 @@ function RaisedList({
           <p className={s.muted}>Nothing the brief raises has a place on the map.</p>
         )}
       </section>
+      {busiest.length > 0 && (
+        <section aria-label="Busiest, not raised" className={s.raisedCol}>
+          <h2 className={s.colTitle}>Busiest, not raised</h2>
+          <ul className={s.busiest}>
+            {busiest.map((b) => (
+              <li key={b.id}>
+                <button type="button" className="linklike" onClick={() => onBusy(b)}>
+                  {b.place}: {b.amount}
+                </button>
+                <span className={s.faint}>
+                  {b.what}
+                  {b.also ? ` · ${b.layer === 'gnss' && b.name.startsWith('around') ? 'by country and sea' : 'also'}: ${b.also}` : ''}
+                  {b.time ? ` · ${formatUtcDay(b.time)}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <details className={s.method}>
+            <summary>How these are found</summary>
+            {overview.busiestMethod.map((m) => (
+              <p key={m}>{m}</p>
+            ))}
+          </details>
+        </section>
+      )}
       {(off.length > 0 || notHeld.length > 0 || outOfWindow.length > 0 || failed.length > 0) && (
         <section aria-label="Not on this map" className={s.raisedCol}>
           <h2 className={s.colTitle}>Not on this map</h2>
@@ -573,6 +606,14 @@ export default function MapPage() {
   const basemap = useBasemap();
   const disputed = useDisputed();
   const overview = useMapOverview(win);
+  const names = useMapNames();
+  // Towns are fetched once the map is zoomed in far enough to show them, or a place is being looked for.
+  const [townsWanted, setTownsWanted] = useState(false);
+  const towns = useMapTowns(townsWanted);
+  const onZoom = useCallback((z: number) => {
+    if (z >= TOWN_ZOOM) setTownsWanted(true);
+  }, []);
+  const [goTo, setGoTo] = useState<GoTo | null>(null);
   const infos = useMemo(() => info.data?.layers ?? [], [info.data]);
 
   const [onPoints, setOnPoints] = useState<Set<ApiMapLayerId> | null>(null);
@@ -586,7 +627,10 @@ export default function MapPage() {
   // A link can ask for one layer (?on=gnss): it is switched on with the defaults.
   const onParam = search.get('on');
   const asked = infos.find((l) => l.id === onParam) ?? null;
-  const pointsOn = onPoints ?? new Set([...infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id), ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]);
+  const pointsOn = useMemo(
+    () => onPoints ?? new Set([...infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id), ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]),
+    [onPoints, infos, asked],
+  );
   const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
   // The default country layer stays chosen even when it holds nothing: its row then says why.
   const countryId = chosenCountry !== undefined ? chosenCountry : asked?.kind === 'countries' ? asked.id : (countryLayers.find((l) => l.defaultOn)?.id ?? null);
@@ -618,6 +662,18 @@ export default function MapPage() {
     () => (pinsOn ? raised.map((r) => ({ n: r.n, severity: r.severity, lat: r.lat, lon: r.lon, iso2: r.iso2, what: r.what, more: moreOf(r), selection: selectionOf(r) })) : []),
     [raised, pinsOn],
   );
+  // The busiest activity of the layers that are on: labelled on the map where there is room, and listed under it.
+  const busiest = useMemo(() => busiestShown(overview.data?.busiest ?? [], (id) => pointsOn.has(id)), [overview.data, pointsOn]);
+  const busyLabels = useMemo<BusyLabel[]>(
+    () => busiest.map((b) => ({ id: b.id, name: b.name, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) })),
+    [busiest],
+  );
+  const goToPlace = (h: PlaceHit) => setGoTo({ name: h.kind.startsWith('Town in ') ? `${h.name}, ${h.kind.slice(8)}` : h.name, bounds: h.bounds, point: h.point, nonce: Date.now() });
+  const pickBusy = (b: ApiMapBusy) => {
+    setView('map');
+    setGoTo({ name: `${b.place}, ${b.amount}`, bounds: b.bounds, point: null, nonce: Date.now() });
+    select(busySelection(b));
+  };
   // A pin stands for its mark: the mark is not drawn again under it.
   const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
   // Layers that are on but hold nothing on this computer: said under the map, not only in their rows.
@@ -686,6 +742,17 @@ export default function MapPage() {
                 </button>
               ))}
             </div>
+            {view === 'map' && (
+              <GoToPlace
+                names={names.data ?? null}
+                towns={towns.data ?? null}
+                basemap={(basemap.data as unknown as BasemapGeo) ?? null}
+                onGo={goToPlace}
+                onWantTowns={() => setTownsWanted(true)}
+                current={goTo?.name || null}
+                onClear={() => setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: Date.now() })}
+              />
+            )}
             <span className={s.faint}>
               {view === 'map' ? 'Zoom with the buttons, the scroll wheel or a pinch, and drag to move. Hover or tap a mark for what it is.' : 'The marks shown on the map, as text: raised first, then newest.'}
             </span>
@@ -714,6 +781,11 @@ export default function MapPage() {
                 picture={pictured?.image && cloud.grid ? { image: pictured.image, grid: cloud.grid } : null}
                 pins={pins}
                 hidden={hidden}
+                names={names.data ?? null}
+                towns={towns.data ?? null}
+                busiest={busyLabels}
+                goTo={goTo}
+                onZoom={onZoom}
               />
               {selected && selLayer?.q.data && <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} />}
             </div>
@@ -725,7 +797,7 @@ export default function MapPage() {
               <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
-          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} onSelect={select} />}
+          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onSelect={select} onBusy={pickBusy} />}
           <div className={s.legend}>
             <div className={s.legendRow}>
               <span className={s.legendItem}>
@@ -821,7 +893,7 @@ export default function MapPage() {
                   info={l}
                   layer={r?.data}
                   error={r?.error ?? null}
-                  loading={!!r?.isPending}
+                  loading={!!r?.isLoading}
                   on={l.kind === 'countries' ? countryId === l.id : pointsOn.has(l.id)}
                   onToggle={(on) => toggle(l, on)}
                 />

@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 and 2 of 7 built*
+*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 3 of 7 built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3483,6 +3483,70 @@ you say otherwise; each step's entry says which it took.
   limited, a window not offered refused); the browser test switches 7
   days, 24 hours and all held and reads the counts, the line above the
   headline and "Not on this map".
+
+**Built, step 3 (2026-12-21): where**
+
+- **Names on the map,** from Natural Earth (public domain), bundled: 242
+  countries, 288 seas and oceans, and 7,342 towns. Each shows from the zoom
+  Natural Earth gives it, only where it fits: after the pins, their
+  labels, the busiest labels and the zoom buttons, most important first,
+  60 at most. Countries and oceans are in small capitals, seas in italics,
+  all in a quiet grey under the marks. Towns are fetched only once you
+  zoom in or start typing a place (127 KB), so the first screen costs
+  nothing more than 12 KB of country and sea names. (Audit question 6,
+  taken as suggested.)
+- **Every raised place says where in words.** On land, the most important
+  town within 50 km and the country ("near Al Fujayrah, United Arab
+  Emirates"), else the country alone; at sea, the sea ("North Sea"), and
+  "off" a town if one is within 50 km ("Gulf of Finland, off Helsinki"). The headline
+  uses the short form when it names one or two: "2 raised on the map: ship
+  stopped at sea in the North Sea and GNSS warning measured near Al
+  Fujayrah". The words come from the server, from the bundled outlines, so
+  they work offline. Natural Earth's sea outlines are drawn for labels and
+  are approximate; the map's notes say so.
+- **"Busiest, not raised."** The busiest activity the brief did not raise,
+  named and counted, so the map says where things are going on even when
+  nothing is raised there:
+  - *GNSS interference:* cells where over 10% of aircraft reported their
+    accuracy dropping, grouped where each lies within 300 km of another; a
+    group needs 3 cells, and the 8 largest are named.
+  - *GNSS spoofing:* the 3 places with most aircraft at cruise height
+    reporting barely moving, of 3 aircraft or more.
+  - *Named* by the country or sea holding most of a group's cells. A group
+    on land no wider than 400 km is named "around" the most important town
+    within 100 km of its middle (Natural Earth's rank 4 or better), where
+    there is one. Each also says what else it reaches ("also: Finland 21,
+    Lithuania 14, Poland 11 and 8 more").
+  - *Shown* as labels in the data colour, with a count, beside the group
+    on the map (on a map 600 px wide or more, as the pin labels), and as
+    a list under the map beside "Raised by the brief", with how they are
+    found. Spoofing keeps its three places; interference fills the rest,
+    8 at most, and only for layers that are on. (Audit question 2, taken
+    as suggested.) The method says plainly that this shows where activity
+    is, not that anything is wrong.
+  - *On the samples,* at 7 days: Baltic Sea 104 cells, Black Sea 98,
+    Myanmar 49, around Damascus 17, Caspian Sea 14, around Lahore 13,
+    around Moscow 13, the United States 10; spoofing near Moscow 10
+    aircraft, Persian Gulf 9, near Amman 8. At 24 hours, none: the
+    aircraft day is older.
+  - Picking one frames it and opens its strongest cell.
+- **"Go to place."** A box above the map finds countries, seas and towns
+  by name (whole words first, accents ignored) or a position in degrees
+  ("25.12, 56.33"), frames it, and says what it shows: "Showing Moscow,
+  Russia. Whole world". Nothing is sent anywhere: it searches the bundled
+  names. The map is centred on 0°, so a sea cut by the date line (the
+  Bering Sea, say) is framed on the side holding more of it.
+- **Fixed on the way:** a layer that is off no longer says "Loading…" in
+  the layer list. It was never being fetched.
+- **Tested.** The server on the samples: the place words for the raised
+  items, sea and town lookups at known places, the busiest groups at 7
+  days (exact names and counts) and none at 24 hours, and the names and
+  towns served. A unit test for where names fit, the zoom they show at,
+  and the place search. The browser test reads country and ocean names on
+  the whole world, the 8 busiest and their method, a label on a laptop and
+  none on a phone's whole world, that towns are not fetched until wanted,
+  then goes to Moscow (towns named round it), to a position, back to the
+  whole world, and picks the Baltic group.
 
 ---
 

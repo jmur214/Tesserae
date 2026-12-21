@@ -4,9 +4,9 @@
  * size the Map screen has on a 1440 by 900 laptop.
  */
 import { describe, expect, it } from 'vitest';
-import type { ApiMapOverview, ApiMapRaised } from '@tesserae/core';
+import type { ApiMapBusy, ApiMapOverview, ApiMapRaised } from '@tesserae/core';
 import { LABEL_W, MAX_LABELS, PIN_R, labelHeight, leader, placeLabels, type Rect } from '../src/pages/map/pins';
-import { beforeWindow, headlineOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
+import { beforeWindow, busiestShown, headlineOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
 
 const box = { w: 795, h: 389 };
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -74,12 +74,13 @@ const raised = (n: number, short: string, extra: Partial<ApiMapRaised> = {}): Ap
   what: short,
   short,
   where: null,
+  near: null,
   time: null,
   basis: null,
   headline: short,
   ...extra,
 });
-const overview = (...r: ApiMapRaised[]): ApiMapOverview => ({ raised: r, offMap: [] });
+const overview = (...r: ApiMapRaised[]) => ({ raised: r, offMap: [], busiest: [], busiestMethod: [] }) as unknown as ApiMapOverview;
 
 describe('the words', () => {
   it('names up to three raised items in the headline, keeps acronyms, and counts more', () => {
@@ -96,6 +97,27 @@ describe('the words', () => {
     expect(moreOf(raised(1, 'Ship stopped at sea', { where: '56.14° N, 6.39° E', time: '2026-12-15T05:10:07.000Z', basis: 'signals + financial' }), now)).toBe('56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
     expect(moreOf(raised(2, 'GNSS', { time: '2025-12-15T00:00:00.000Z', basis: 'published reporting + signals' }), now)).toBe('15 Dec 2025 UTC · published reporting + signals');
     expect(moreOf(raised(3, 'Outage'), now)).toBe('');
+  });
+
+  it('says where in words, from the place names, in the headline and the second line', () => {
+    const now = new Date('2026-12-21T12:00:00Z');
+    const sea = { words: 'North Sea', short: 'in the North Sea', area: 'North Sea', areaKind: 'sea' as const, town: null };
+    const town = { words: 'near Al Fujayrah, United Arab Emirates', short: 'near Al Fujayrah', area: 'United Arab Emirates', areaKind: 'country' as const, town: { name: 'Al Fujayrah', country: 'United Arab Emirates', km: 0 } };
+    const ship = raised(1, 'Ship stopped at sea', { near: sea, where: '56.14° N, 6.39° E', time: '2026-12-15T05:10:07.000Z' });
+    const gnss = raised(2, 'GNSS warning measured', { near: town });
+    expect(headlineOf(overview(ship, gnss))).toBe('2 raised on the map: ship stopped at sea in the North Sea and GNSS warning measured near Al Fujayrah');
+    // Three or more are named without places, to keep the headline short.
+    expect(headlineOf(overview(ship, gnss, raised(3, 'Raised radiation')))).toBe('3 raised on the map: ship stopped at sea, GNSS warning measured, and raised radiation');
+    expect(moreOf(ship, now)).toBe('North Sea · 56.14° N, 6.39° E · 15 Dec UTC');
+  });
+
+  it('shows a few spoofing places and fills the rest with the largest interference groups, for the layers that are on', () => {
+    const busy = (layer: 'gnss' | 'spoofing', rank: number) => ({ id: `${layer}:${rank}`, layer, rank }) as ApiMapBusy;
+    const all = [...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => busy('gnss', r)), ...[1, 2, 3].map((r) => busy('spoofing', r))];
+    expect(busiestShown(all, () => true).map((b) => b.id)).toEqual(['gnss:1', 'gnss:2', 'gnss:3', 'gnss:4', 'gnss:5', 'spoofing:1', 'spoofing:2', 'spoofing:3']);
+    expect(busiestShown(all, (l) => l === 'gnss')).toHaveLength(8);
+    expect(busiestShown(all, (l) => l === 'spoofing').map((b) => b.id)).toEqual(['spoofing:1', 'spoofing:2', 'spoofing:3']);
+    expect(busiestShown(all, () => false)).toEqual([]);
   });
 });
 

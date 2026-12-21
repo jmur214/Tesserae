@@ -7,7 +7,7 @@
  * Colour is kept for meaning: a mark is coloured only when the brief raises
  * it, at the brief's severity. Counts shade countries in one hue.
  */
-import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
+import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, ApiPlaceWords, Severity } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, defang, entityId, ipv4ToInt } from '@tesserae/core';
 import type { CountryRange, LaunchRecord } from '@tesserae/sources';
 import type { InfraIndex } from './infra';
@@ -33,6 +33,10 @@ export interface MapContext extends RuleContext {
   countryName(iso2: string): string | null;
   /** The basemap's name for the country whose land holds a point, or null over water. */
   countryAt(lat: number, lon: number): string | null;
+  /** Where a point is, in words, from the bundled Natural Earth names. Absent where no names are loaded. */
+  placeAt?(lat: number, lon: number): ApiPlaceWords;
+  /** The most important town within a distance of a point, of at most a rank (Natural Earth's scalerank, 0 the most). */
+  townNear?(lat: number, lon: number, withinKm: number, maxRank?: number): { name: string; country: string; km: number } | null;
   /** Attacker infrastructure, from the cache the server keeps. */
   infra(): InfraIndex;
   /** IPv4 ranges and their countries, sorted, from the cache the server keeps. */

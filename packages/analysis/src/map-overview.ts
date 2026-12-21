@@ -8,6 +8,7 @@ import type { ApiAttention, ApiMapLayerId, ApiMapOverview, ApiMapRaised, ApiMapW
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER } from '@tesserae/core';
 import { findings as fusionFindings } from './fusion/findings';
 import { mapLayer, type MapContext } from './map';
+import { BUSIEST_METHOD, busiest } from './map-busiest';
 
 /** The layers whose marks the brief can raise, and what to call one in a headline. */
 export const RAISING_LAYERS: { id: ApiMapLayerId; short: string }[] = [
@@ -32,7 +33,7 @@ function middle(coords: [number, number][]): { lat: number; lon: number } | null
   return { lat, lon };
 }
 
-/** The brief's raised items show whatever the window: it applies to what lies under them. */
+/** The brief's raised items show whatever the window: it applies to what lies under them, and to the busiest groups. */
 export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiMapWindow): ApiMapOverview {
   const order = new Map(items.map((it, i) => [it.subjectId, i]));
   const found = new Map(fusionFindings(ctx).findings.map((f) => [f.id, f]));
@@ -60,6 +61,7 @@ export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiM
         what: p.label,
         short: f?.rule.title ?? short,
         where,
+        near: ctx.placeAt?.(p.lat, p.lon) ?? null,
         time: p.time,
         order: order.get(subjectId) ?? Number.MAX_SAFE_INTEGER,
       });
@@ -70,12 +72,12 @@ export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiM
       const ring = g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0]?.[0] : g.coordinates;
       const at = middle(ring ?? []);
       if (!at) continue;
-      add({ severity: a.severity, mark: { kind: 'area', id: a.id }, lat: at.lat, lon: at.lon, iso2: null, what: a.label, where: null, time: a.time }, a.open ?? a.id);
+      add({ severity: a.severity, mark: { kind: 'area', id: a.id }, lat: at.lat, lon: at.lon, iso2: null, what: a.label, where: null, near: ctx.placeAt?.(at.lat, at.lon) ?? null, time: a.time }, a.open ?? a.id);
     }
     for (const c of layer.countries) {
       if (!c.severity) continue;
       // The country's first member is the event the brief leads with.
-      add({ severity: c.severity, mark: { kind: 'country', id: c.iso2 }, lat: null, lon: null, iso2: c.iso2, what: c.label, where: null, time: c.members[0]?.time ?? null }, c.members[0]?.id ?? c.iso2);
+      add({ severity: c.severity, mark: { kind: 'country', id: c.iso2 }, lat: null, lon: null, iso2: c.iso2, what: c.label, where: null, near: null, time: c.members[0]?.time ?? null }, c.members[0]?.id ?? c.iso2);
     }
   }
   // The brief's order first; anything the brief does not list after, most severe first.
@@ -89,5 +91,7 @@ export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiM
       return { n: i + 1, ...m, basis: basisWords(it?.evidenceKinds), headline: it?.headline ?? m.what };
     }),
     offMap: items.filter((it) => !placed.has(it.subjectId)).map((it) => ({ subjectId: it.subjectId, headline: it.headline, domain: it.domain, severity: it.severity })),
+    busiest: busiest(ctx, window),
+    busiestMethod: BUSIEST_METHOD,
   };
 }

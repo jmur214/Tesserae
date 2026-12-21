@@ -54,6 +54,7 @@ import {
 } from '@tesserae/sources';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { BASEMAP, DISPUTED } from './countries';
+import { NAMES, TOWNS } from './places';
 import type { Repos } from './repos';
 
 const DAY_MS = 86_400_000;
@@ -631,6 +632,21 @@ export function orbitRoutes(app: FastifyInstance, deps: { service: OrbitService;
     reply.header('cache-control', 'public, max-age=86400');
     return sendJson(req, reply, disputed);
   });
+  // Natural Earth's names for the map: countries and seas at once, towns only once the map is zoomed in.
+  for (const [name, file] of [
+    ['names', NAMES],
+    ['towns', TOWNS],
+  ] as const) {
+    let body: { json: Buffer; gz: Buffer } | null = null;
+    app.get(`/api/basemap/${name}`, async (req, reply) => {
+      if (!body) {
+        const json = readFileSync(file);
+        body = { json, gz: gzipSync(json) };
+      }
+      reply.header('cache-control', 'public, max-age=86400');
+      return sendJson(req, reply, body);
+    });
+  }
   app.get('/api/orbit/catalog', async (req, reply) => sendJson(req, reply, service.catalog(reader())));
   app.get('/api/orbit/approaches', async (): Promise<ApiApproaches> => service.approaches(reader()));
   app.get('/api/orbit/reentries', async (): Promise<ApiReentries> => service.reentries(reader()));

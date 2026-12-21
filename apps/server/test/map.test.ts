@@ -46,15 +46,17 @@
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mapLayer, type IntelReader } from '@tesserae/analysis';
-import type { ApiAttentionList, ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers, ApiMapOverview } from '@tesserae/core';
+import type { ApiAttentionList, ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers, ApiMapNames, ApiMapOverview, ApiMapTowns } from '@tesserae/core';
 import { SOURCES, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
 import { readConfig } from '../src/config';
 import { memoryStores } from '../src/db';
 import { createGateway } from '../src/gateway';
+import { placeAt, seaAt, townNear } from '../src/places';
 import { reposFor } from '../src/repos';
 
 const previousLocal = process.env.TESSERAE_LOCAL_SAMPLES;
@@ -666,6 +668,82 @@ describe('map layers', () => {
     expect((await app.inject('/api/map/layers/quakes?window=1y')).statusCode).toBe(400);
     expect((await app.inject('/api/map/overview?window=1y')).statusCode).toBe(400);
     expect(contacted).toEqual([]);
+  });
+
+  it('names where each raised item is, from the bundled Natural Earth names', async () => {
+    const o = (await app.inject('/api/map/overview')).json<ApiMapOverview>();
+    // The tanker stopped in the North Sea, far from any town; the GNSS finding sits on Al Fujayrah, as Natural Earth spells it.
+    expect(o.raised.map((r) => r.near)).toEqual([
+      { words: 'North Sea', short: 'in the North Sea', area: 'North Sea', areaKind: 'sea', town: null },
+      { words: 'near Al Fujayrah, United Arab Emirates', short: 'near Al Fujayrah', area: 'United Arab Emirates', areaKind: 'country', town: { name: 'Al Fujayrah', country: 'United Arab Emirates', km: 0 } },
+    ]);
+  });
+
+  it('says where a position is: a town within 50 km, else its country or sea', () => {
+    // Sheremetyevo, where 10 aircraft reported barely moving: Moscow is 27 km away and outranks the towns nearer.
+    expect(placeAt(55.974, 37.414)).toMatchObject({ words: 'near Moscow, Russia', short: 'near Moscow', town: { name: 'Moscow', km: 27 } });
+    // Over the Gulf, 72 km from Doha: the sea's name only.
+    expect(placeAt(24.777, 51.976)).toMatchObject({ words: 'Persian Gulf', short: 'in the Persian Gulf', town: null });
+    // At sea within 50 km of a town: the sea, off the town.
+    expect(placeAt(60.1, 24.95)).toMatchObject({ words: 'Gulf of Finland, off Helsinki', short: 'off Helsinki', areaKind: 'sea' });
+    // A gulf wins over the sea it opens into, and an ocean names what no sea covers.
+    expect(seaAt(60, 26)).toBe('Gulf of Finland');
+    expect(seaAt(30, -40)).toBe('North Atlantic Ocean');
+    // Land with no town near: the country, with "the" where English needs it.
+    expect(placeAt(39, -100)).toMatchObject({ words: 'United States of America', short: 'in the United States of America', areaKind: 'country' });
+    expect(placeAt(-25, 130).short).toBe('in Australia');
+    // A town only as important as asked for.
+    expect(townNear(31.13, 73.92, 100, 4)?.name).toBe('Lahore');
+    expect(townNear(29.37, -99.76, 100, 4)).toBeNull();
+  });
+
+  it('groups the busiest activity not raised, names each group and counts it, for the window', async () => {
+    const o = (await app.inject('/api/map/overview?window=7d')).json<ApiMapOverview>();
+    // GNSS cells over 10% within 300 km of one another: the largest groups, by how many cells each holds; then the spoofing places with most aircraft.
+    expect(o.busiest.map((b) => [b.layer, b.rank, b.name, b.amount])).toEqual([
+      ['gnss', 1, 'Baltic Sea', '104 cells'],
+      ['gnss', 2, 'Black Sea', '98 cells'],
+      ['gnss', 3, 'Myanmar', '49 cells'],
+      ['gnss', 4, 'around Damascus', '17 cells'],
+      ['gnss', 5, 'Caspian Sea', '14 cells'],
+      ['gnss', 6, 'around Lahore', '13 cells'],
+      ['gnss', 7, 'around Moscow', '13 cells'],
+      ['gnss', 8, 'United States of America', '10 cells'],
+      ['spoofing', 1, 'near Moscow', '10 aircraft'],
+      ['spoofing', 2, 'Persian Gulf', '9 aircraft'],
+      ['spoofing', 3, 'near Amman', '8 aircraft'],
+    ]);
+    const baltic = o.busiest[0]!;
+    expect(baltic.also).toBe('Finland 21, Lithuania 14, Poland 11 and 8 more');
+    expect(baltic.what).toBe('cells where over 10% of aircraft reported their position accuracy dropping');
+    expect(baltic.time).toBe('2026-12-15T00:00:00.000Z');
+    // A group named by a town still says where its cells are, by country and sea.
+    expect(o.busiest[3]).toMatchObject({ place: 'around Damascus, Syria', also: 'Syria 8, Mediterranean Sea 7, Jordan 1 and 1 more' });
+    // Each group's mark is the strongest of its cells, drawn by its layer; its box holds the whole group.
+    const gnss = await layer('gnss');
+    const strongest = gnss.cells.find((c) => c.id === baltic.mark.id)!;
+    expect(strongest.step).toBe(2);
+    const [w, s, e, n] = baltic.bounds;
+    expect(strongest.lon >= w && strongest.lon <= e && strongest.lat >= s && strongest.lat <= n).toBe(true);
+    expect(o.busiestMethod[0]).toContain('within 300 km of another');
+    // The day of aircraft is older than the last 24 hours: nothing is grouped then.
+    expect((await app.inject('/api/map/overview?window=24h')).json<ApiMapOverview>().busiest).toEqual([]);
+    expect(contacted).toEqual([]);
+  });
+
+  it('serves the place names, and the towns on their own, compressed', async () => {
+    const names = await app.inject({ url: '/api/basemap/names', headers: { 'accept-encoding': 'gzip' } });
+    expect(names.statusCode).toBe(200);
+    expect(names.headers['content-encoding']).toBe('gzip');
+    const body = JSON.parse(gunzipSync(names.rawPayload).toString('utf8')) as ApiMapNames;
+    expect(body.countries.find((c) => c[0] === 'Brazil')).toEqual(['Brazil', 'BR', -49.56, -12.1, 1.7, 2]);
+    expect(body.seas.find((x) => x[0] === 'Baltic Sea')?.slice(0, 2)).toEqual(['Baltic Sea', 'sea']);
+    // A sea cut by the date line is boxed on the side holding more of it, so going to it does not frame a band round the world; only the polar oceans span every longitude.
+    expect(body.seas.find((x) => x[0] === 'Bering Sea')?.slice(6)).toEqual([-180, 51.08, -161.44, 66.06]);
+    expect(body.seas.filter((x) => x[8] - x[6] > 180).map((x) => x[0]).sort()).toEqual(['Arctic Ocean', 'Southern Ocean']);
+    const towns = (await app.inject('/api/basemap/towns')).json<ApiMapTowns>();
+    expect(towns.towns).toHaveLength(7342);
+    expect(towns.towns.find((t) => t[0] === 'Al Fujayrah')).toEqual(['Al Fujayrah', 25.123, 56.337, 7, 6.7, 'United Arab Emirates', 'Fujairad']);
   });
 
   it('returns a failed layer, with the reason, when building one breaks', () => {

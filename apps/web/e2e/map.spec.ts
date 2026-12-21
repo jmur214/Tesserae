@@ -16,13 +16,13 @@ test.describe('map', () => {
     const w = await watch(page, baseURL!);
     const asked: string[] = [];
     page.on('request', (r) => {
-      const m = /\/api\/map\/layers\/([a-z0-9-]+)/.exec(r.url());
-      if (m) asked.push(m[1]!);
+      const m = /\/api\/map\/layers\/([a-z0-9-]+)|\/api\/basemap\/(towns)/.exec(r.url());
+      if (m) asked.push(m[1] ?? m[2]!);
     });
     await page.goto('/map');
     // The headline names what the brief raises, in its order.
     const lead = page.getByRole('heading', { level: 1 });
-    await expect(lead).toHaveText('2 raised on the map: ship stopped at sea and GNSS warning measured');
+    await expect(lead).toHaveText('2 raised on the map: ship stopped at sea in the North Sea and GNSS warning measured near Al Fujayrah');
     // The two-second check: the headline and the map are on the first screen.
     const map = page.getByRole('img', { name: /World map/ });
     await expect(map).toBeVisible();
@@ -32,15 +32,15 @@ test.describe('map', () => {
     const gnssPin = map.locator('g[data-tip="2. GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured"]');
     await expect(ship).toBeVisible();
     await expect(gnssPin).toBeVisible();
-    await expect(ship).toHaveAttribute('data-tip-text', '56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
+    await expect(ship).toHaveAttribute('data-tip-text', 'North Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
     expect(await ship.getAttribute('class')).toMatch(/pin_elevated/);
     const raised = page.getByRole('region', { name: 'Raised by the brief' });
     await expect(raised.getByRole('listitem')).toHaveText([
-      '1Ship stopped at sea: ANATOLY KOLODKIN56.14° N, 6.39° E · 15 Dec UTC · signals + financial',
-      '2GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured15 Dec UTC · published reporting + signals',
+      '1Ship stopped at sea: ANATOLY KOLODKINNorth Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial',
+      '2GNSS interference, Arabian Sea and Gulf of Oman: warned of and measurednear Al Fujayrah, United Arab Emirates · 15 Dec UTC · published reporting + signals',
     ]);
     // On a laptop each pin carries its words beside it; on a phone, the number alone.
-    const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea: ANATOLY KOLODKIN 56\.14° N/ });
+    const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea: ANATOLY KOLODKIN North Sea · 56\.14° N/ });
     if (info.project.name === 'desktop') {
       await expect(shipLabel).toBeVisible();
       const pinBox = (await ship.boundingBox())!;
@@ -76,7 +76,7 @@ test.describe('map', () => {
     await expect(map.locator('g[data-tip]')).toHaveCount(106);
     await expect(map.locator('path[data-tip*="% of aircraft, centre"]')).toHaveCount(1082);
     await expect(page.getByText('Under them, not raised: 104 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
-    // Only the layers that are on are fetched.
+    // Only the layers that are on are fetched; the towns not at all at the whole-world view.
     expect([...new Set(asked)].sort()).toEqual(['conflict', 'findings', 'gnss', 'hazards', 'outages', 'quakes', 'spoofing']);
     expect(asked.length, 'each asked once').toBe(7);
     await shot(page, 'map', info.project.name);
@@ -129,6 +129,68 @@ test.describe('map', () => {
     await card.getByRole('button', { name: 'Details' }).click();
     await expect(page.getByRole('dialog')).toContainText('M5.2 earthquake, 8 km NNW of Minto, Alaska');
     await page.keyboard.press('Escape');
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('where: country and sea names, the busiest activity named and counted, and going to a place', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const towns: string[] = [];
+    page.on('request', (r) => r.url().includes('/api/basemap/towns') && towns.push(r.url()));
+    await page.goto('/map');
+    const map = page.getByRole('img', { name: /World map/ });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('raised on the map', { timeout: 20_000 });
+    // Quiet names of countries and oceans where they fit, from Natural Earth. A phone's whole world has room for the oceans only.
+    await expect(map.locator('text', { hasText: /^BRAZIL$/ })).toHaveCount(info.project.name === 'desktop' ? 1 : 0);
+    await expect(map.locator('text', { hasText: /^SOUTH ATLANTIC OCEAN$/ })).toHaveCount(1);
+    // The busiest activity the brief did not raise: interference grouped and counted, then the spoofing places with most aircraft.
+    const busiest = page.getByRole('region', { name: 'Busiest, not raised' });
+    await expect(busiest.getByRole('listitem')).toHaveCount(8);
+    await expect(busiest.getByRole('button')).toHaveText([
+      'Baltic Sea: 104 cells',
+      'Black Sea: 98 cells',
+      'Myanmar: 49 cells',
+      'around Damascus, Syria: 17 cells',
+      'Caspian Sea: 14 cells',
+      'near Moscow, Russia: 10 aircraft',
+      'Persian Gulf: 9 aircraft',
+      'near Amman, Jordan: 8 aircraft',
+    ]);
+    // On a laptop each group's name and count is on the map, in the data colour; on a phone's whole-world view, only under it.
+    const balticLabel = page.getByRole('button', { name: 'Baltic Sea · 104 cells' });
+    if (info.project.name === 'desktop') await expect(balticLabel).toBeVisible();
+    else await expect(balticLabel).toHaveCount(0);
+    expect(towns, 'towns are not fetched at the whole-world view').toEqual([]);
+    // A layer that is off is not fetched, and does not claim to be loading.
+    await expect(page.getByRole('complementary', { name: 'Layers' })).not.toContainText('Loading…');
+    await shot(page, 'map-where', info.project.name);
+    await expect(busiest.getByRole('listitem').first()).toContainText('cells where over 10% of aircraft reported their position accuracy dropping · also: Finland 21, Lithuania 14, Poland 11 and 8 more · 15 Dec UTC');
+    await busiest.getByText('How these are found').click();
+    await expect(busiest).toContainText('grouped where each lies within 300 km of another');
+
+    // Going to a town by name: it is framed and its neighbours are named.
+    const goTo = page.getByRole('searchbox', { name: /Go to place/ });
+    await goTo.fill('Moscow');
+    await expect(page.getByRole('list', { name: 'Places found' }).getByRole('button').first()).toHaveText('Moscow Town in Russia');
+    await goTo.press('Enter');
+    await expect(page.getByText('Showing Moscow, Russia.')).toBeVisible();
+    expect(towns.length, 'towns fetched once wanted').toBe(1);
+    await expect(map.locator('text', { hasText: /^(Moscow|Tula|Ryazan|Vladimir|Yaroslavl)$/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeEnabled();
+    await shot(page, 'map-goto-moscow', info.project.name);
+    // A position in degrees.
+    await goTo.fill('25.12, 56.33');
+    await goTo.press('Enter');
+    await expect(page.getByText('Showing 25.12° N, 56.33° E.')).toBeVisible();
+    // Back to the whole world.
+    await page.getByRole('button', { name: 'Whole world', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeDisabled();
+
+    // Choosing a group frames it and opens its strongest cell.
+    await busiest.getByRole('button', { name: 'Baltic Sea: 104 cells' }).click();
+    await expect(page.getByText('Showing Baltic Sea, 104 cells.')).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Selected: .*% of aircraft/ })).toBeVisible();
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);
