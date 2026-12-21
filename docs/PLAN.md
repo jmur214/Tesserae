@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-18): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder*
+*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) step 1 of 7 built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -524,6 +524,7 @@ am not giving calendar dates, because they would be invented.
 | M7 | Watch, alert, cases, export: complete | M | Run standing rules, keep cases, export briefs and machine formats |
 | M8 | All-source modules | XL, modular | Add your receiver, ships, imagery, ownership and social monitoring |
 | M9 | What's mine, analyst summary, public demo | M | Rank everything by relevance to you |
+| M10 | The map, at a glance | M–L | Look at the map and know at once what is going on, and where |
 
 M3 and M4 can swap. Space goes first here because it is self-contained and
 retires the hardest front-end risks (WebGL, workers, the shared clock) early.
@@ -531,6 +532,9 @@ retires the hardest front-end risks (WebGL, workers, the shared clock) early.
 **Order from here, as you set it on 2026-12-16:** finish M5, then M6, then
 M8, and only then M7 and M9. M8's modules come before the complete
 watch-and-export work, so fusion gains its extra kinds of evidence first.
+
+**On 2026-12-21 you put the map first.** M10 follows the audit in
+[MAP-AUDIT.md](MAP-AUDIT.md), step by step.
 
 ### M0 · Foundations
 
@@ -3368,6 +3372,75 @@ part 2 adds places, countries and satellites.
 - **Next.** The analyst summary waits for a model key, and the public
   demo for a host. Organisations and sectors wait for a rule or a source
   that needs them.
+
+### M10 · The map, at a glance
+
+You asked for the map to tell you, at a glance, what is going on and where.
+An audit of the Map screen ([MAP-AUDIT.md](MAP-AUDIT.md), with two mockups)
+found that the brief's raised items were the faintest marks on it, that
+nothing said when or where, and that every layer was downloaded whether on
+or off. It sets out seven steps, each useful on its own:
+
+1. **The glance fix.** Numbered pins for what the brief raises, named in
+   the headline; a legend by level; launch hazards off at first; only the
+   layers that are on are fetched.
+2. **Time.** A window (24 hours, 7 days, 30 days), filtered on the server,
+   with the newest data time above the headline.
+3. **Where.** Place names from Natural Earth, the busiest activity grouped
+   and labelled, and "Go to place".
+4. **The phone.** The map first, with a sheet under it.
+5. **Selecting.** The map moves to what you pick, a finding's evidence is
+   drawn, the view is kept in the address, and other screens link to it.
+6. **Speed and reach.** No rebuild on every zoom step, a canvas under the
+   SVG for dense layers, the keyboard and the scroll wheel.
+7. **Extras.** Layer sets, your places, "near here", "new since yesterday".
+
+The audit's questions to you are answered with its own suggestions until
+you say otherwise; each step's entry says which it took.
+
+**Done when**
+- The two-second test passes on the stored samples, on a laptop and a
+  phone: the most important thing on the map is obvious, says what it is,
+  and says where.
+- Each step adds browser tests against the stored samples.
+
+**Built, step 1 (2026-12-21): the glance fix**
+
+- **Pins.** Each thing the brief raises that has a place is a numbered
+  circle, drawn last, over everything, at one size whatever the zoom, in
+  the brief's level colour with a darker outline. The numbers follow the
+  brief's order. The mark under a pin is not drawn again.
+- **Labels.** On a map 600 px wide or more, each pin carries a label:
+  what it is, then where, the UTC day, and the kinds of evidence. A label
+  goes near its pin, inside the map, clear of the zoom buttons, the other
+  labels and every pin, and where it covers least land and fewest other
+  marks. Six at most; the rest keep their numbers. On a phone, the numbers
+  alone. Where comes from what is already held: the finding's own words
+  when they name a place, otherwise the position in degrees.
+- **The headline names them:** "2 raised on the map: ship stopped at sea
+  and GNSS warning measured". Four or more are counted, not named.
+- **Under the map,** "Raised by the brief" lists the same numbers in full,
+  and "Not on this map" says what the map cannot show: the 5 brief items
+  with no place (4 cyber, 1 space), with a link to the Brief, and any layer
+  that is on but holds no data, such as internet outages.
+- **A legend by level.** First the pins and the three level colours, with
+  a box to hide the pins and see the marks under them; then what is under
+  them, counted, with each layer's own shape; then the cells; placement
+  last.
+- **One new server answer,** `GET /api/map/overview`, built from the same
+  layers that draw the marks, so a number always sits on its mark. Held
+  data only: it asks nothing of any outside service.
+- **Only the layers that are on are fetched.** A layer turned off keeps
+  its last copy for 30 minutes, so turning it back on is instant. On the
+  samples this is 7 layers of 23 at first.
+- **Launch hazards are off at first:** 36 areas, the largest shapes on the
+  map, and none raised. (Audit question 3, taken as suggested.)
+- **Tested.** On the samples, the server test checks the pins against the
+  brief's own list and order and against the findings layer's own marks.
+  A unit test checks where labels go and the headline's words. The browser
+  test checks the headline, both pins, their labels on a laptop and none
+  on a phone, the list under the map, "Not on this map", which layers are
+  fetched, and that a pin opens its finding.
 
 ---
 

@@ -48,7 +48,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mapLayer, type IntelReader } from '@tesserae/analysis';
-import type { ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers } from '@tesserae/core';
+import type { ApiAttentionList, ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers, ApiMapOverview } from '@tesserae/core';
 import { SOURCES, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
@@ -584,6 +584,48 @@ describe('map layers', () => {
     expect(o.state).toBe('not-held');
     expect(o.countries).toEqual([]);
     expect(o.notes.join(' ')).toMatch(/pnpm capture ioda/);
+  });
+
+  it('gives every mark its own id within its layer, so the page never confuses two', async () => {
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    for (const { id } of info.layers) {
+      const l = await layer(id);
+      const ids = [...l.points.map((p) => p.id), ...l.areas.map((a) => a.id), ...l.cells.map((c) => c.id), ...l.countries.map((c) => c.iso2)];
+      expect(ids.length - new Set(ids).size, id).toBe(0);
+    }
+    // GDELT's Saudi Arabia, placed only at the country, shares its centre with a place GDELT names there.
+    const c = await layer('conflict');
+    expect(c.points.filter((p) => p.lat === 25 && p.lon === 45).map((p) => [p.id, p.placed])).toEqual([
+      ['conflict:25,45:country', 'country'],
+      ['conflict:25,45', 'point'],
+    ]);
+  });
+
+  it('pins what the brief raises, in its order, and lists what the map cannot place', async () => {
+    const res = await app.inject('/api/map/overview');
+    expect(res.statusCode).toBe(200);
+    const o = res.json<ApiMapOverview>();
+    // The brief's own list, in its order: each raised item is either pinned or listed as not on the map.
+    const brief = (await app.inject('/api/brief/attention')).json<ApiAttentionList>().items;
+    expect([...o.raised.map((r) => r.subjectId), ...o.offMap.map((x) => x.subjectId)].sort()).toEqual(brief.map((i) => i.subjectId).sort());
+    const order = brief.map((i) => i.subjectId);
+    expect(o.raised.map((r) => order.indexOf(r.subjectId))).toEqual([...o.raised.map((r) => order.indexOf(r.subjectId))].sort((a, b) => a - b));
+    expect(o.raised.map((r) => [r.n, r.layer, r.severity, r.lat, r.lon, r.short, r.where, r.time, r.basis])).toEqual([
+      [1, 'findings', 'elevated', 56.1436, 6.3942, 'Ship stopped at sea', '56.14° N, 6.39° E', '2026-12-15T05:10:07.000Z', 'signals + financial'],
+      // The finding's own words already say where, so no position is repeated.
+      [2, 'findings', 'elevated', 25.1222, 56.3342, 'GNSS warning measured', null, '2026-12-15T00:00:00.000Z', 'published reporting + signals'],
+    ]);
+    expect(o.raised[0]!.what).toBe('Ship stopped at sea: ANATOLY KOLODKIN');
+    // Each pin stands for a mark the layer itself draws, at the same place.
+    const findings = await layer('findings');
+    for (const r of o.raised) {
+      const p = findings.points.find((x) => x.id === r.mark.id);
+      expect(p, r.mark.id).toBeDefined();
+      expect([p!.lat, p!.lon]).toEqual([r.lat, r.lon]);
+    }
+    expect(o.offMap.map((x) => x.domain)).toEqual(['cyber', 'cyber', 'cyber', 'cyber', 'space']);
+    // Built from what is held: nothing is asked of any outside service.
+    expect(contacted).toEqual([]);
   });
 
   it('returns a failed layer, with the reason, when building one breaks', () => {

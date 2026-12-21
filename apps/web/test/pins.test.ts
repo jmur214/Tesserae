@@ -1,0 +1,100 @@
+/**
+ * The numbered pins: where their labels go, and the words that name what
+ * the brief raises. Positions are in CSS pixels on a 795 by 389 map, the
+ * size the Map screen has on a 1440 by 900 laptop.
+ */
+import { describe, expect, it } from 'vitest';
+import type { ApiMapOverview, ApiMapRaised } from '@tesserae/core';
+import { LABEL_W, MAX_LABELS, PIN_R, labelHeight, leader, placeLabels, type Rect } from '../src/pages/map/pins';
+import { headlineOf, moreOf } from '../src/pages/map/raised';
+
+const box = { w: 795, h: 389 };
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const inside = (r: Rect) => r.x >= 4 && r.y >= 4 && r.x + r.w <= box.w - 4 && r.y + r.h <= box.h - 4;
+const zoom: Rect = { x: box.w - 52, y: 0, w: 52, h: 120 };
+
+describe('pin labels', () => {
+  it('puts each label beside its pin, inside the map, clear of the zoom buttons, the other labels and every pin', () => {
+    // The two pins in the stored samples (North Sea, Gulf of Oman), and two more close by.
+    const pins = [
+      { x: 418, y: 50, what: 'Ship stopped at sea: ANATOLY KOLODKIN' },
+      { x: 525, y: 127, what: 'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' },
+      { x: 430, y: 70, what: 'Strong earthquake' },
+      { x: 785, y: 375, what: 'In the corner' },
+    ];
+    const labels = placeLabels(pins, box);
+    expect(labels.every((r) => r !== null)).toBe(true);
+    labels.forEach((r, i) => {
+      expect(inside(r!), `label ${i + 1}`).toBe(true);
+      expect(overlaps(r!, zoom), `label ${i + 1}`).toBe(false);
+      expect(r!.w).toBe(LABEL_W);
+      expect(r!.h).toBe(labelHeight(pins[i]!.what));
+      for (const [j, o] of labels.entries()) if (j !== i) expect(overlaps(r!, o!), `labels ${i + 1} and ${j + 1}`).toBe(false);
+      for (const p of pins) expect(overlaps(r!, { x: p.x - PIN_R, y: p.y - PIN_R, w: 2 * PIN_R, h: 2 * PIN_R })).toBe(false);
+    });
+    // With nothing to avoid, the nearest place wins: the label touches its pin's gap, no further.
+    const l = leader(pins[0]!, labels[0]!)!;
+    expect(Math.hypot(l.x2 - pins[0]!.x, l.y2 - pins[0]!.y)).toBeLessThanOrEqual(20);
+  });
+
+  it('moves a label off what it would hide, a little further from its pin', () => {
+    const pin = { x: 400, y: 200, what: 'Ship stopped at sea' };
+    const near = placeLabels([pin], box)[0]!;
+    // Say everything right of the pin is busy: the label goes left.
+    const left = placeLabels([pin], box, (r) => (r.x + r.w > pin.x ? 10 : 0))[0]!;
+    expect(left.x + left.w).toBeLessThanOrEqual(pin.x);
+    expect(near).not.toEqual(left);
+  });
+
+  it('labels six at most, and none on a map too small to hold one', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ x: 60 + i * 85, y: 30 + (i % 3) * 140, what: `Item ${i + 1}` }));
+    const labels = placeLabels(many, box);
+    expect(labels.slice(MAX_LABELS).every((r) => r === null)).toBe(true);
+    expect(placeLabels([{ x: 50, y: 50, what: 'Item' }], { w: 200, h: 100 })).toEqual([null]);
+  });
+
+  it('draws the line from the pin’s edge to the nearest point of its label, and none when they touch', () => {
+    const l = leader({ x: 100, y: 100 }, { x: 140, y: 80, w: LABEL_W, h: 61 })!;
+    expect(l.x2).toBe(140);
+    expect(l.y2).toBe(100);
+    expect(l.x1).toBe(100 + PIN_R);
+    expect(leader({ x: 100, y: 100 }, { x: 110, y: 80, w: LABEL_W, h: 61 })).toBeNull();
+  });
+});
+
+const raised = (n: number, short: string, extra: Partial<ApiMapRaised> = {}): ApiMapRaised => ({
+  n,
+  subjectId: `s${n}`,
+  severity: 'elevated',
+  layer: 'findings',
+  mark: { kind: 'point', id: `m${n}` },
+  lat: 0,
+  lon: 0,
+  iso2: null,
+  what: short,
+  short,
+  where: null,
+  time: null,
+  basis: null,
+  headline: short,
+  ...extra,
+});
+const overview = (...r: ApiMapRaised[]): ApiMapOverview => ({ raised: r, offMap: [] });
+
+describe('the words', () => {
+  it('names up to three raised items in the headline, keeps acronyms, and counts more', () => {
+    expect(headlineOf(undefined)).toBe('Map');
+    expect(headlineOf(overview())).toBe('Nothing the brief raises has a place on the map');
+    expect(headlineOf(overview(raised(1, 'Ship stopped at sea')))).toBe('1 raised on the map: ship stopped at sea');
+    expect(headlineOf(overview(raised(1, 'Ship stopped at sea'), raised(2, 'GNSS warning measured')))).toBe('2 raised on the map: ship stopped at sea and GNSS warning measured');
+    expect(headlineOf(overview(raised(1, 'A'), raised(2, 'B'), raised(3, 'Raised radiation')))).toBe('3 raised on the map: a, b, and raised radiation');
+    expect(headlineOf(overview(...[1, 2, 3, 4].map((n) => raised(n, 'X'))))).toBe('4 raised on the map');
+  });
+
+  it('says where, the UTC day and the kinds of evidence in a pin’s second line, leaving out what is not known', () => {
+    const now = new Date('2026-12-21T12:00:00Z');
+    expect(moreOf(raised(1, 'Ship stopped at sea', { where: '56.14° N, 6.39° E', time: '2026-12-15T05:10:07.000Z', basis: 'signals + financial' }), now)).toBe('56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
+    expect(moreOf(raised(2, 'GNSS', { time: '2025-12-15T00:00:00.000Z', basis: 'published reporting + signals' }), now)).toBe('15 Dec 2025 UTC · published reporting + signals');
+    expect(moreOf(raised(3, 'Outage'), now)).toBe('');
+  });
+});

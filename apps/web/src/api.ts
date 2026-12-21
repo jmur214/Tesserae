@@ -42,6 +42,7 @@ import type {
   ApiLaunches,
   ApiMapLayer,
   ApiMapLayers,
+  ApiMapOverview,
   ApiMethods,
   ApiPosture,
   ApiSearch,
@@ -134,11 +135,17 @@ export const useDisputed = () => useQuery({ queryKey: ['basemap', 'disputed'], q
 
 /* Map */
 export const useMapLayers = () => useQuery({ queryKey: ['map', 'layers'], queryFn: () => get<ApiMapLayers>('/api/map/layers'), staleTime: 10 * 60_000 });
-/** Every layer on its own request: one that fails leaves the others drawn. */
-export const useMapLayerData = (ids: string[]) =>
+/**
+ * Every layer on its own request, so one that fails leaves the others
+ * drawn, and only while it is wanted: a layer that is off is not fetched.
+ * Its last copy is kept for a while, so turning it back on is instant.
+ */
+export const useMapLayerData = (ids: string[], wanted: (id: string) => boolean) =>
   useQueries({
-    queries: ids.map((id) => ({ queryKey: ['map', 'layer', id], queryFn: () => get<ApiMapLayer>(`/api/map/layers/${id}`), refetchInterval: BRIEF_REFRESH })),
+    queries: ids.map((id) => ({ queryKey: ['map', 'layer', id], queryFn: () => get<ApiMapLayer>(`/api/map/layers/${id}`), refetchInterval: BRIEF_REFRESH, enabled: wanted(id), gcTime: 30 * 60_000 })),
   });
+/** What the brief raises that has a place, numbered in the brief's order. */
+export const useMapOverview = () => useQuery({ queryKey: ['map', 'overview'], queryFn: () => get<ApiMapOverview>('/api/map/overview'), refetchInterval: BRIEF_REFRESH });
 export const useGnssAreas = () => useQuery({ queryKey: ['gnss-areas'], queryFn: () => get<ApiGnssAreas>('/api/gnss-areas') });
 
 /** Change the areas sampled, or with null go back to the built-in hot spots. The server's reason is the error's message. */

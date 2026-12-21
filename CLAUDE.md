@@ -7,7 +7,7 @@ part done. `README.md` shows what exists. `docs/SOURCES.md` has every
 source and its traps, and `assets/ASSETS.md` every bundled asset and its
 licence.
 
-## Where things stand (2026-12-18)
+## Where things stand (2026-12-21)
 
 - **Done:** M0 to M6. M8, parts 1 to 14: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
@@ -28,7 +28,14 @@ licence.
   yours rank first within a level and say why). M9 part 2: places,
   countries and satellites you follow (stated positions, country codes,
   catalogue numbers).
-- **Next:** M7 is built (2026-12-18) except webhook and email delivery,
+- **The map comes first now (M10).** The account holder asked on
+  2026-12-21 for the map to show at a glance what is going on and where.
+  Follow the seven steps in `docs/MAP-AUDIT.md`, part 5, in order. Step 1
+  (pins, headline, legend by level, only the layers that are on fetched,
+  launch hazards off) is built. Next is step 2, time: window chips with 7
+  days by default. Where the audit asks the account holder a question
+  (its part 6), take its own suggestion and say so in PLAN's entry.
+- **Next, besides the map:** M7 is built (2026-12-18) except webhook and email delivery,
   which wait for the account holder (an address and its host, or a mail
   account's sign-in). In M9 the analyst summary waits for a model key,
   and the public demo for a host. Organisations and sectors wait for a

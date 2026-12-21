@@ -355,7 +355,8 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     domain: 'space',
     kind: 'areas',
     glyph: 'outline-solid',
-    defaultOn: true,
+    // Off at first: the largest shapes on the map, and none is raised in the brief.
+    defaultOn: false,
     mark: 'An area closed or warned for a rocket launch or for falling stages and debris: in the air (FAA) or at sea (NGA).',
     scale: null,
     method: [
@@ -600,7 +601,8 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
         for (const e of g) byAction.set(e.body.action ?? 'Other', (byAction.get(e.body.action ?? 'Other') ?? 0) + 1);
         const sorted = [...g].sort((a, b) => (b.body.sources ?? 0) - (a.body.sources ?? 0) || b.time.localeCompare(a.time));
         return {
-          id: `conflict:${first.location!.lat},${first.location!.lon}`,
+          // A place GDELT gives only as a country can share its centre with an exact place there: the id keeps them apart.
+          id: `conflict:${first.location!.lat},${first.location!.lon}${p === 'point' ? '' : `:${p}`}`,
           lat: first.location!.lat,
           lon: first.location!.lon,
           label: `${first.body.place ?? 'Unnamed place'}${p === 'country' ? ' (country only)' : ''}`,

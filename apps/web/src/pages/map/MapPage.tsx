@@ -4,11 +4,12 @@
  * marks are placed and what it leaves out. A list view carries the same
  * marks as text.
  */
-import type { ApiMapArea, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, Severity } from '@tesserae/core';
+import type { ApiMapArea, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
 import { SEVERITY_ORDER } from '@tesserae/core';
 import { ExternalLink, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { useBasemap, useDisputed, useMapLayerData, useMapLayers } from '../../api';
+import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapOverview } from '../../api';
+import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
 import { BasisList } from '../../components/Basis';
 import { SeverityMark } from '../../components/SeverityMark';
 import { TimeText } from '../../components/TimeText';
@@ -18,7 +19,8 @@ import { GnssAreas } from './GnssAreas';
 import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
-import { GlyphIcon, WorldMap, cellShade, type BasemapGeo, type DrawnLayer, type Selection } from './WorldMap';
+import { GlyphIcon, PinBadge, WorldMap, cellShade, type BasemapGeo, type DrawnLayer, type Pin, type Selection } from './WorldMap';
+import { headlineOf, moreOf } from './raised';
 import s from './Map.module.css';
 
 const PLACED_LABEL: Record<ApiMapPoint['placed'], string> = {
@@ -34,12 +36,51 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
   points: 'Positions only',
 };
 
-interface Raised {
-  layer: ApiMapLayerInfo;
-  kind: 'point' | 'area' | 'country';
-  id: string;
-  label: string;
-  severity: Severity;
+const selectionOf = (r: ApiMapRaised): Selection => ({ layer: r.layer, kind: r.mark.kind, id: r.mark.id });
+
+/** What the brief raises, numbered as on the map, and what it raises that the map cannot show. */
+function RaisedList({ overview, notHeld, onSelect }: { overview: ApiMapOverview | undefined; notHeld: ApiMapLayerInfo[]; onSelect: (s: Selection) => void }) {
+  if (!overview) return null;
+  const off = DOMAIN_ORDER.map((d) => ({ d, n: overview.offMap.filter((x) => x.domain === d).length })).filter((x) => x.n);
+  return (
+    <div className={s.raisedWrap}>
+      <section aria-label="Raised by the brief" className={s.raisedCol}>
+        <h2 className={s.colTitle}>Raised by the brief</h2>
+        {overview.raised.length ? (
+          <ol className={s.raised}>
+            {overview.raised.map((r) => (
+              <li key={r.n}>
+                <PinBadge n={r.n} severity={r.severity} />
+                <span>
+                  <button type="button" className="linklike" onClick={() => onSelect(selectionOf(r))}>
+                    {r.what}
+                  </button>
+                  <span className={s.faint}>{moreOf(r)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className={s.muted}>Nothing the brief raises has a place on the map.</p>
+        )}
+      </section>
+      {(off.length > 0 || notHeld.length > 0) && (
+        <section aria-label="Not on this map" className={s.raisedCol}>
+          <h2 className={s.colTitle}>Not on this map</h2>
+          <ul className={s.offList}>
+            {off.length > 0 && (
+              <li>
+                {overview.offMap.length} more raised in the brief {overview.offMap.length === 1 ? 'is' : 'are'} not drawn here: {off.map((x) => `${x.n} ${DOMAIN_LABEL[x.d].toLowerCase()}`).join(', ')}. <Link to="/">On the Brief</Link>
+              </li>
+            )}
+            {notHeld.map((l) => (
+              <li key={l.id}>{l.title}: no data held on this computer, so nothing is drawn.</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
 }
 
 function MemberList({ members, more }: { members: ApiMapMember[]; more: number }) {
@@ -476,15 +517,15 @@ export default function MapPage() {
   const info = useMapLayers();
   const basemap = useBasemap();
   const disputed = useDisputed();
+  const overview = useMapOverview();
   const infos = useMemo(() => info.data?.layers ?? [], [info.data]);
-  const results = useMapLayerData(infos.map((l) => l.id));
-  const byId = useMemo(() => new Map(infos.map((l, i) => [l.id, { info: l, q: results[i]! }])), [infos, results]);
 
   const [onPoints, setOnPoints] = useState<Set<ApiMapLayerId> | null>(null);
   // Undefined until chosen: then the default.
   const [chosenCountry, setCountryId] = useState<ApiMapLayerId | null | undefined>(undefined);
   const [view, setView] = useState<'map' | 'list'>('map');
   const [selected, setSelected] = useState<Selection | null>(null);
+  const [pinsOn, setPinsOn] = useState(true);
   const select = useCallback((x: Selection | null) => setSelected(x), []);
 
   // A link can ask for one layer (?on=gnss): it is switched on with the defaults.
@@ -494,6 +535,13 @@ export default function MapPage() {
   const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
   // The default country layer stays chosen even when it holds nothing: its row then says why.
   const countryId = chosenCountry !== undefined ? chosenCountry : asked?.kind === 'countries' ? asked.id : (countryLayers.find((l) => l.defaultOn)?.id ?? null);
+
+  // Only the layers that are on are fetched, and the layer of what is selected, for its card.
+  const results = useMapLayerData(
+    infos.map((l) => l.id),
+    (id) => pointsOn.has(id as ApiMapLayerId) || id === countryId || id === selected?.layer,
+  );
+  const byId = useMemo(() => new Map(infos.map((l, i) => [l.id, { info: l, q: results[i]! }])), [infos, results]);
 
   const countryInfo = countryLayers.find((l) => l.id === countryId) ?? null;
   const countryData = countryInfo ? byId.get(countryInfo.id)?.q.data : undefined;
@@ -508,12 +556,16 @@ export default function MapPage() {
   const pictured = drawn.find((l) => l.image) ?? null;
   const cloud = useCloudGrid(pictured?.image ?? null);
 
-  // What the brief raises, from the layers shown: the first thing to read.
-  const raised: Raised[] = [
-    ...countries.filter((c) => c.severity).map((c): Raised => ({ layer: countryInfo!, kind: 'country', id: c.iso2, label: c.label, severity: c.severity! })),
-    ...drawn.flatMap((l) => l.points.filter((x) => x.severity).map((x): Raised => ({ layer: l.info, kind: 'point', id: x.id, label: x.label, severity: x.severity! }))),
-    ...drawn.flatMap((l) => l.areas.filter((x) => x.severity).map((x): Raised => ({ layer: l.info, kind: 'area', id: x.id, label: x.label, severity: x.severity! }))),
-  ].sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity]);
+  // What the brief raises, numbered in its order: drawn over everything, whichever layers are on.
+  const raised = useMemo(() => overview.data?.raised ?? [], [overview.data]);
+  const pins = useMemo<Pin[]>(
+    () => (pinsOn ? raised.map((r) => ({ n: r.n, severity: r.severity, lat: r.lat, lon: r.lon, iso2: r.iso2, what: r.what, more: moreOf(r), selection: selectionOf(r) })) : []),
+    [raised, pinsOn],
+  );
+  // A pin stands for its mark: the mark is not drawn again under it.
+  const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
+  // Layers that are on but hold nothing on this computer: said under the map, not only in their rows.
+  const notHeld = infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id)) && byId.get(l.id)?.q.data?.state === 'not-held');
 
   const toggle = (l: ApiMapLayerInfo, on: boolean) => {
     if (l.kind === 'countries') {
@@ -529,8 +581,9 @@ export default function MapPage() {
   };
 
   const selLayer = selected ? byId.get(selected.layer as ApiMapLayerId) : undefined;
-  const markCount = drawn.reduce((n, l) => n + l.points.length, 0);
-  const areaCount = drawn.reduce((n, l) => n + l.areas.length, 0);
+  // What is drawn under the pins: a pinned mark is counted as its pin.
+  const markCount = drawn.reduce((n, l) => n + l.points.filter((x) => !hidden.has(`${l.info.id}:${x.id}`)).length, 0);
+  const areaCount = drawn.reduce((n, l) => n + l.areas.filter((x) => !hidden.has(`${l.info.id}:${x.id}`)).length, 0);
   const cellCount = drawn.reduce((n, l) => n + l.cells.length, 0);
   const cellLayers = drawn.filter((l) => l.cells.length || l.coverage);
   const counted = [
@@ -538,37 +591,16 @@ export default function MapPage() {
     areaCount ? `${areaCount.toLocaleString('en-GB')} ${areaCount === 1 ? 'area' : 'areas'}` : null,
     cellCount ? `${cellCount.toLocaleString('en-GB')} shaded ${cellCount === 1 ? 'cell' : 'cells'}` : null,
   ].filter((x): x is string => !!x);
-  const loadingAny = info.isPending || results.some((r) => r.isPending);
+  const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
 
   return (
     <div className={s.page}>
       <header className={s.head}>
         <p className={p.kicker}>Map</p>
-        <h1 className={p.lead}>
-          {loadingAny && !raised.length
-            ? 'Map'
-            : raised.length
-              ? `${raised.length} ${raised.length === 1 ? 'thing' : 'things'} on the map ${raised.length === 1 ? 'is' : 'are'} raised in the brief`
-              : 'Nothing on the map is raised in the brief'}
-        </h1>
-        {raised.length > 0 && (
-          <ul className={s.raised}>
-            {raised.slice(0, 5).map((r) => (
-              <li key={`${r.layer.id}:${r.id}`}>
-                <SeverityMark level={r.severity} />
-                <button type="button" className="linklike" onClick={() => select({ layer: r.layer.id, kind: r.kind, id: r.id })}>
-                  {r.label}
-                </button>
-                <span className={s.faint}>{r.layer.title}</span>
-              </li>
-            ))}
-            {raised.length > 5 && <li className={s.faint}>And {raised.length - 5} more, coloured on the map.</li>}
-          </ul>
-        )}
-        {!loadingAny && (
-          <p className={p.muted}>
-            {counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted.at(-1)}` : counted[0]} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
-            {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}. Severity colours are kept for what the brief raises.
+        <h1 className={p.lead}>{overview.error ? 'Map' : headlineOf(overview.data)}</h1>
+        {overview.error && (
+          <p className={s.failed} role="alert">
+            What the brief raises could not load: {overview.error.message}. The layers are still drawn.
           </p>
         )}
       </header>
@@ -610,6 +642,8 @@ export default function MapPage() {
                 selected={selected}
                 onSelect={select}
                 picture={pictured?.image && cloud.grid ? { image: pictured.image, grid: cloud.grid } : null}
+                pins={pins}
+                hidden={hidden}
               />
               {selected && selLayer?.q.data && <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selLayer.q.data} info={selLayer.info} selection={selected} onClose={() => select(null)} />}
             </div>
@@ -621,26 +655,34 @@ export default function MapPage() {
               <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
+          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} onSelect={select} />}
           <div className={s.legend}>
             <div className={s.legendRow}>
               <span className={s.legendItem}>
-                <GlyphIcon glyph="circle" /> Placed at a point
+                <PinBadge n={1} severity="elevated" /> Raised by the brief, numbered in its order, over everything else. Its colour is the brief’s level:
               </span>
-              <span className={s.legendItem}>
-                <GlyphIcon glyph="circle" placed="area" /> Stands for a wider area
-              </span>
-              <span className={s.legendItem}>
-                <GlyphIcon glyph="circle" placed="country" /> Country only
-              </span>
-              <span className={s.legendItem}>
-                <i className={s.swatchHatch} aria-hidden /> Disputed or breakaway area
-              </span>
-              {areaCount > 0 && (
-                <span className={s.legendItem}>
-                  <GlyphIcon glyph="outline-solid" /> Area from a warning or restriction; its line follows the layer
-                </span>
-              )}
+              <SeverityMark level="elevated" />
+              <SeverityMark level="high" />
+              <SeverityMark level="severe" />
+              <label className={s.legendItem}>
+                <input type="checkbox" checked={pinsOn} onChange={(e) => setPinsOn(e.target.checked)} /> Show them
+              </label>
             </div>
+            {!loadingAny && drawn.length > 0 && (
+              <div className={s.legendRow}>
+                <span>
+                  {pins.length ? 'Under them, not raised: ' : 'Drawn: '}{counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted.at(-1)}` : counted[0]} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
+                  {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}.
+                </span>
+                {drawn
+                  .filter((l) => l.points.length || l.areas.length)
+                  .map((l) => (
+                    <span key={l.info.id} className={s.legendItem}>
+                      <GlyphIcon glyph={l.info.glyph} layer={l.info.id} /> {l.info.title} ({(l.points.length || l.areas.length).toLocaleString('en-GB')})
+                    </span>
+                  ))}
+              </div>
+            )}
             {pictured?.image && (
               <div className={s.legendRow}>
                 <span>{pictured.info.title}:</span>
@@ -671,10 +713,23 @@ export default function MapPage() {
               );
             })}
             <div className={s.legendRow}>
-              <span>Colour means the brief raises it:</span>
-              <SeverityMark level="elevated" />
-              <SeverityMark level="high" />
-              <SeverityMark level="severe" />
+              <span className={s.legendItem}>
+                <GlyphIcon glyph="circle" /> Placed at a point
+              </span>
+              <span className={s.legendItem}>
+                <GlyphIcon glyph="circle" placed="area" /> Stands for a wider area
+              </span>
+              <span className={s.legendItem}>
+                <GlyphIcon glyph="circle" placed="country" /> Country only
+              </span>
+              <span className={s.legendItem}>
+                <i className={s.swatchHatch} aria-hidden /> Disputed or breakaway area
+              </span>
+              {areaCount > 0 && (
+                <span className={s.legendItem}>
+                  <GlyphIcon glyph="outline-solid" /> Area from a warning or restriction; its line follows the layer
+                </span>
+              )}
             </div>
             {info.data && <p className={s.faint}>{info.data.basemap.notes.join(' ')}</p>}
           </div>

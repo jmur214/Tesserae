@@ -1,6 +1,6 @@
 /** Map layers: one request per layer, so one that fails leaves the rest drawn. */
-import { MAP_LAYER_IDS, buildCountryIndex, mapLayer, mapLayers, prepareRfi, type CountryIndex, type IntelReader, type RuleContext } from '@tesserae/analysis';
-import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers } from '@tesserae/core';
+import { MAP_LAYER_IDS, attention, buildCountryIndex, mapLayer, mapLayers, mapOverview, prepareRfi, type CountryIndex, type IntelReader, type MapContext, type RuleContext } from '@tesserae/analysis';
+import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers, ApiMapOverview } from '@tesserae/core';
 import { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, requestsPerDay } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
 import { COUNTRIES_AS_OF, countries, countryAt } from './countries';
@@ -98,22 +98,28 @@ export function mapRoutes(
     return gnssAreas();
   });
 
+  const mapContext = (t: Date): MapContext => {
+    const ctx = deps.ruleContext(t);
+    const byIso = names();
+    return {
+      ...ctx,
+      countryName: (iso2) => byIso.get(iso2) ?? null,
+      countryAt,
+      infra: () => deps.infra.get(ctx.r, t),
+      countries: () => ranges.get(ctx.r),
+    };
+  };
+
   app.get<{ Params: { id: string } }>('/api/map/layers/:id', async (req, reply): Promise<ApiMapLayer | void> => {
     const id = req.params.id as ApiMapLayerId;
     if (!MAP_LAYER_IDS.includes(id)) return reply.code(404).send({ error: 'unknown-layer', id: req.params.id });
     if (id === 'clouds' && deps.clouds) return deps.clouds(deps.reader());
-    const t = deps.now();
-    const ctx = deps.ruleContext(t);
-    const byIso = names();
-    return mapLayer(
-      {
-        ...ctx,
-        countryName: (iso2) => byIso.get(iso2) ?? null,
-        countryAt,
-        infra: () => deps.infra.get(ctx.r, t),
-        countries: () => ranges.get(ctx.r),
-      },
-      id,
-    );
+    return mapLayer(mapContext(deps.now()), id);
+  });
+
+  /** What the brief raises that has a place, numbered in the brief's order: the map draws these first, whichever layers are on. */
+  app.get('/api/map/overview', async (): Promise<ApiMapOverview> => {
+    const ctx = mapContext(deps.now());
+    return mapOverview(ctx, attention(ctx).items);
   });
 }

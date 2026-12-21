@@ -1662,6 +1662,43 @@ export interface ApiMapLayers {
   basemap: { asOf: string; notes: string[] };
 }
 
+/**
+ * Something the brief raises that has a place on the map. The map draws
+ * these first and loudest, numbered in the brief's order, whichever layers
+ * are on.
+ */
+export interface ApiMapRaised {
+  /** Its number on the map: 1 is the brief's first. */
+  n: number;
+  /** The brief item's subject; it opens in the detail panel. */
+  subjectId: string;
+  severity: Severity;
+  /** The layer that draws it, and its mark there, so choosing it selects that mark. */
+  layer: ApiMapLayerId;
+  mark: { kind: 'point' | 'area' | 'country'; id: string };
+  /** Where the source places it. A country has no position here: the map puts its number on the country. */
+  lat: number | null;
+  lon: number | null;
+  iso2: string | null;
+  /** What it is: the mark's own label. */
+  what: string;
+  /** A few words for the headline: the rule's title, or the kind of event. */
+  short: string;
+  /** Where, in words, when the label does not already say it. */
+  where: string | null;
+  time: string | null;
+  /** The kinds of evidence behind it, in words: "signals + financial". */
+  basis: string | null;
+  /** The brief's own headline. */
+  headline: string;
+}
+
+export interface ApiMapOverview {
+  raised: ApiMapRaised[];
+  /** Raised in the brief with no mark on the map, in the brief's order: a vulnerability, a close approach. */
+  offMap: { subjectId: string; headline: string; domain: Domain; severity: Severity }[];
+}
+
 /* ------------------------------------------------------------------ */
 /* Countries and the Geo screen                                        */
 /* ------------------------------------------------------------------ */

@@ -8,19 +8,64 @@
   gap: var(--space-2);
 }
 
+/* Under the map: what the brief raises, numbered as on the map, and what the map cannot show. */
+.raisedWrap {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 700px) {
+  .raisedWrap {
+    grid-template-columns: 1fr;
+  }
+}
+
+.raisedCol {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.colTitle {
+  margin: 0;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
 .raised {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .raised li {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: var(--space-2);
-  flex-wrap: wrap;
+}
+
+.raised li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.raised button {
+  text-align: left;
+}
+
+.offList {
+  margin: 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-muted);
 }
 
 .layout {
@@ -226,6 +271,108 @@
   stroke: var(--accent);
   stroke-width: 2.5;
   fill-opacity: 1;
+}
+
+/* ---- Pins: what the brief raises, numbered, over everything ---- */
+
+.pin {
+  cursor: pointer;
+}
+
+.pinDot {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The fill is the severity; the outline a darker shade of it, so the pin stands out on land and on water. */
+.pin_elevated { --pin: var(--sev-elevated); }
+.pin_high { --pin: var(--sev-high); }
+.pin_severe { --pin: var(--sev-severe); }
+.pin_routine { --pin: var(--sev-routine); }
+
+.pin .pinDot,
+.pinBadge .pinDot {
+  fill: var(--pin);
+  stroke: color-mix(in oklab, var(--pin) 50%, #000);
+}
+
+.pinNum {
+  font-family: var(--font-sans, inherit);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #16130a;
+  pointer-events: none;
+}
+
+.pin_severe .pinNum {
+  fill: #fff;
+}
+
+.pin:hover .pinDot {
+  stroke-width: 3;
+}
+
+.pinSelected .pinDot {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+
+.pinLeader {
+  stroke: color-mix(in oklab, var(--pin) 60%, #000);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.pinBadge {
+  flex: none;
+  vertical-align: middle;
+}
+
+.pinLabel {
+  position: absolute;
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  font: inherit;
+  font-size: var(--fs-13);
+  line-height: 1.3;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--pin);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-raised);
+  padding: 4px 8px;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.pinLabel strong {
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pinLabel span {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pinLabel:hover,
+.pinLabelSelected {
+  border-color: var(--accent);
+  border-left-color: var(--pin);
+}
+
+.pinLabel:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .mark.sev_elevated { fill: var(--sev-elevated); fill-opacity: 0.95; }

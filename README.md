@@ -253,11 +253,21 @@ name and says that is not evidence of being the same.
 
 ![Headlines that name something Tesserae holds](docs/screenshots/m4/news-desktop.png)
 
-**The Map screen** draws what Tesserae holds by layer: earthquakes,
+**The Map screen** opens on what the brief raises. Each raised item with a
+place is a numbered pin, drawn over everything in the brief's level colour,
+with a label beside it saying what it is, where, the day and the kinds of
+evidence; the headline names them ("2 raised on the map: ship stopped at
+sea and GNSS warning measured"). Under the map, the same numbers are listed
+in full, and "Not on this map" says what the map cannot show: brief items
+with no place, and layers that are on but hold no data. Only the layers
+that are on are fetched. The work follows an audit of the screen,
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first is built.
+
+Under the pins, the map draws what Tesserae holds by layer: earthquakes,
 GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,
 not verified") and, off at first, UCDP's researched conflict events (weeks
 behind, with its own estimates and flags), launch pads with the launches due from each, launch and
-re-entry hazard areas, firing and security warnings at sea, US airspace
+re-entry hazard areas (off at first), firing and security warnings at sea, US airspace
 restrictions, GNSS interference, and, shaded by country, internet outages or
 command-and-control addresses. GNSS interference is computed by Tesserae from
 a day of adsb.lol's open aircraft archive: each grid cell is shaded by the

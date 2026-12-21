@@ -28,6 +28,14 @@ export function formatTime(iso: string, zone: TimeZoneMode, now = new Date()): s
   return `${p.day} ${MONTHS[p.mo]}${year} ${pad(p.h)}:${pad(p.mi)} ${zoneLabel(d, zone)}`;
 }
 
+/** "15 Dec UTC": the UTC day, with the year when it is not the current one. Days from sources are UTC days, so they are never shifted into another zone. */
+export function formatUtcDay(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'unknown day';
+  const year = d.getUTCFullYear() !== now.getUTCFullYear() ? ` ${d.getUTCFullYear()}` : '';
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year} UTC`;
+}
+
 /** A time of day in a zone: "04:08", "04:08:31" and the zone's name ("UTC"). */
 export function clockOf(iso: string, zone: TimeZoneMode): { hm: string; hms: string; zone: string } {
   const d = new Date(iso);

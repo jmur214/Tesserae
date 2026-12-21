@@ -3,8 +3,8 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
-import { geoArea, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
+import type { ApiGeometry, ApiMapArea, ApiMapCell, ApiMapCountry, ApiMapImage, ApiMapLayerInfo, ApiMapPoint, Severity } from '@tesserae/core';
+import { geoArea, geoCentroid, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
@@ -12,6 +12,7 @@ import type { DisputedGeo } from '../../api';
 import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { CloudPicture, cloudTip } from './CloudPicture';
+import { LABEL_MIN_MAP_W, PIN_R, leader, placeLabels, type Rect } from './pins';
 import s from './Map.module.css';
 
 export const W = 960;
@@ -45,6 +46,34 @@ export interface Selection {
   layer: string;
   kind: 'point' | 'area' | 'country' | 'cell';
   id: string;
+}
+
+/** Something the brief raises: drawn on top of everything, numbered, at the same size whatever the zoom. */
+export interface Pin {
+  n: number;
+  severity: Severity;
+  /** The source's position; for a country, null, and the pin goes on its largest piece of land. */
+  lat: number | null;
+  lon: number | null;
+  iso2: string | null;
+  what: string;
+  /** Where, when and on what evidence, in a line. */
+  more: string;
+  selection: Selection;
+}
+
+const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
+
+/** A small numbered pin, for lists beside the map. */
+export function PinBadge({ n, severity }: { n: number; severity: Severity }) {
+  return (
+    <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden className={`${s.pinBadge} ${s[`pin_${severity}`]}`}>
+      <circle r={9.5} className={s.pinDot} />
+      <text className={s.pinNum} style={{ fontSize: 11 }}>
+        {n}
+      </text>
+    </svg>
+  );
 }
 
 /**
@@ -179,6 +208,8 @@ export function WorldMap({
   selected,
   onSelect,
   picture = null,
+  pins = [],
+  hidden,
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -189,6 +220,10 @@ export function WorldMap({
   selected: Selection | null;
   onSelect: (s: Selection | null) => void;
   picture?: MapPicture | null;
+  /** What the brief raises, drawn last, over everything. */
+  pins?: Pin[];
+  /** Marks a pin stands for, as layer:id: not drawn again under it. */
+  hidden?: Set<string>;
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
   const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
@@ -413,6 +448,7 @@ export function WorldMap({
   const areaMarks = useMemo(
     () =>
       shapes.map(({ layer, a, d, pts }) => {
+        if (hidden?.has(`${layer.id}:${a.id}`)) return null;
         const sel = selected?.kind === 'area' && selected.layer === layer.id && selected.id === a.id;
         const line = LINE_CLASS[layer.glyph] ?? 'lineSolid';
         return (
@@ -438,12 +474,13 @@ export function WorldMap({
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shapes, scale, selected],
+    [shapes, scale, selected, hidden],
   );
   const marks = useMemo(
     () =>
       layers.map((l) =>
         l.points.map((p) => {
+          if (hidden?.has(`${l.info.id}:${p.id}`)) return null;
           const xy = projection([p.lon, p.lat]);
           if (!xy) return null;
           const r = radius(p) / scale;
@@ -466,8 +503,92 @@ export function WorldMap({
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layers, scale, selected, projection],
+    [layers, scale, selected, projection, hidden],
   );
+
+  // Where each pin sits before zoom: its position, or the middle of its country's largest piece of land.
+  const pinXY = useMemo(
+    () =>
+      pins.map((p) => {
+        if (p.lat !== null && p.lon !== null) return projection([p.lon, p.lat]);
+        const f = basemap?.features.find((x) => x.properties.iso2 === p.iso2);
+        const g = f?.geometry as { type: string; coordinates: unknown } | null | undefined;
+        if (!g) return null;
+        const piece =
+          g.type === 'MultiPolygon'
+            ? (g.coordinates as unknown[]).map((c) => ({ type: 'Polygon', coordinates: c }) as GeoPermissibleObjects).reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a))
+            : (g as GeoPermissibleObjects);
+        return projection(geoCentroid(piece));
+      }),
+    [pins, basemap, projection],
+  );
+  // Land, drawn once into a small picture, so a label can tell whether it would cover land or sea.
+  const landMask = useMemo(() => {
+    if (!basemap || typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = W / 2;
+    c.height = Math.ceil(H / 2);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.scale(0.5, 0.5);
+    for (const f of land) if (f.d) ctx.fill(new Path2D(f.d));
+    const px4 = ctx.getImageData(0, 0, c.width, c.height).data;
+    const mask = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < mask.length; i++) mask[i] = (px4[i * 4 + 3] ?? 0) > 127 ? 1 : 0;
+    return { mask, w: c.width, h: c.height };
+  }, [basemap, land]);
+  // Where the other marks sit before zoom: a label avoids covering them.
+  const busy = useMemo(() => {
+    const out: [number, number][] = [];
+    for (const l of layers) {
+      for (const p of l.points) {
+        const xy = projection([p.lon, p.lat]);
+        if (xy) out.push(xy);
+      }
+      for (const c of l.cells) {
+        const xy = c.boundary[0] && projection(c.boundary[0]);
+        if (xy) out.push(xy);
+      }
+    }
+    return out;
+  }, [layers, projection]);
+
+  // CSS pixels per viewBox unit: pins and labels keep their size on screen, on a phone as on a laptop.
+  const px = cssWidth > 0 ? cssWidth / W : 1;
+  const onScreen = pins
+    .map((pin, i) => {
+      const xy = pinXY[i];
+      if (!xy) return null;
+      const x = xy[0] * k + view.x;
+      const y = xy[1] * k + view.y;
+      return x < -PIN_R / px || x > W + PIN_R / px || y < -PIN_R / px || y > H + PIN_R / px ? null : { pin, x, y };
+    })
+    .filter((p): p is { pin: Pin; x: number; y: number } => !!p);
+  // How much of the map a label would hide: the share of it over land, and the marks under it.
+  const hides = (r: Rect) => {
+    let cost = 0;
+    if (landMask) {
+      let on = 0;
+      for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 3; j++) {
+          const bx = ((r.x + ((i + 0.5) * r.w) / 8) / px - view.x) / k;
+          const by = ((r.y + ((j + 0.5) * r.h) / 3) / px - view.y) / k;
+          const mx = Math.floor(bx / 2);
+          const my = Math.floor(by / 2);
+          if (mx >= 0 && my >= 0 && mx < landMask.w && my < landMask.h && landMask.mask[my * landMask.w + mx]) on++;
+        }
+      cost += (on / 24) * 4;
+    }
+    let under = 0;
+    for (const [bx, by] of busy) {
+      const x = (bx * k + view.x) * px;
+      const y = (by * k + view.y) * px;
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) under++;
+    }
+    return cost + Math.min(under, 10) * 0.3;
+  };
+  const labels: (Rect | null)[] =
+    cssWidth >= LABEL_MIN_MAP_W ? placeLabels(onScreen.map((p) => ({ x: p.x * px, y: p.y * px, what: p.pin.what })), { w: cssWidth, h: (cssWidth * H) / W }, hides) : [];
 
   return (
     <div className={s.mapBox} ref={box}>
@@ -519,7 +640,51 @@ export function WorldMap({
           {areaMarks}
           {marks}
         </g>
+        {onScreen.length > 0 && (
+          <g aria-hidden>
+            {onScreen.map(({ pin, x, y }, i) => {
+              const r = labels[i];
+              const l = r && leader({ x: x * px, y: y * px }, r);
+              return l ? <line key={pin.n} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.pinLeader} ${s[`pin_${pin.severity}`]}`} /> : null;
+            })}
+            {onScreen.map(({ pin, x, y }) => (
+              <g
+                key={pin.n}
+                transform={`translate(${x},${y})`}
+                className={`${s.pin} ${s[`pin_${pin.severity}`]} ${same(selected, pin.selection) ? s.pinSelected : ''}`}
+                data-tip={`${pin.n}. ${pin.what}`}
+                data-tip-text={pin.more}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clicked()) onSelect(pin.selection);
+                }}
+              >
+                <circle r={22 / px} className={s.hit} />
+                <circle r={PIN_R / px} className={s.pinDot} />
+                <text className={s.pinNum} style={{ fontSize: 12 / px }}>
+                  {pin.n}
+                </text>
+              </g>
+            ))}
+          </g>
+        )}
       </svg>
+      {onScreen.map(({ pin }, i) => {
+        const r = labels[i];
+        if (!r) return null;
+        return (
+          <button
+            key={pin.n}
+            type="button"
+            className={`${s.pinLabel} ${s[`pin_${pin.severity}`]} ${same(selected, pin.selection) ? s.pinLabelSelected : ''}`}
+            style={{ left: r.x, top: r.y, width: r.w }}
+            onClick={() => onSelect(pin.selection)}
+          >
+            <strong>{pin.what}</strong>
+            <span>{pin.more}</span>
+          </button>
+        );
+      })}
       <Tooltip bind={bindTooltip} />
       <div className={s.zoom}>
         <button type="button" onClick={() => zoomAt(2)} aria-label="Zoom in" disabled={k >= K_MAX}>

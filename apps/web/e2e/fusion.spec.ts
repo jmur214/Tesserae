@@ -147,7 +147,7 @@ test.describe('fusion', () => {
     await shot(page, 'fusion-finding', info.project.name);
 
     await page.goto('/map');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 things on the map are raised in the brief');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 raised on the map: ship stopped at sea and GNSS warning measured');
 
     expect(w.external).toEqual([]);
     expect(w.problems).toEqual([]);
