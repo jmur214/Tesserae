@@ -19,7 +19,7 @@ import { GnssAreas } from './GnssAreas';
 import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
-import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Pin, type Selection } from './WorldMap';
+import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type Pin, type Selection } from './WorldMap';
 import { GoToPlace, boundsOfCountry } from './GoToPlace';
 import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
 import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
@@ -341,7 +341,7 @@ function EvidenceList({ pieces }: { pieces: ApiMapEvidence[] }) {
   );
 }
 
-function SelectedCard({ layer, info, selection, onClose, where }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; where: 'side' | 'under' | 'list' }) {
+function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], onPick }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; where: 'side' | 'under' | 'list'; alsoHere?: Here[]; onPick?: (s: Selection) => void }) {
   // Beside the map on a wide screen, at the top of its column; under the map on a narrower one; above the list in the list view.
   // On a phone the map comes to the top, with the card under it; elsewhere the card is brought into view.
   const reveal = (el: HTMLElement | null) => {
@@ -372,6 +372,23 @@ function SelectedCard({ layer, info, selection, onClose, where }: { layer: ApiMa
           <X size={18} aria-hidden />
         </button>
       </div>
+      {alsoHere.length > 0 && onPick && (
+        <div className={s.alsoHere}>
+          <p className={s.muted}>
+            {alsoHere.length === 1 ? 'One more mark is at this place:' : `${alsoHere.length} more marks are at this place:`}
+          </p>
+          <ul>
+            {alsoHere.map((h) => (
+              <li key={formatSel(h.sel)}>
+                <button type="button" className={s.linkButton} onClick={() => onPick(h.sel)}>
+                  {h.title}
+                </button>
+                {h.meta && <span className={s.muted}> · {h.meta}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {severity && (
         <p>
           <SeverityMark level={severity} /> <span className={s.muted}>Raised in the brief</span>
@@ -703,9 +720,20 @@ export default function MapPage() {
   const selParam = search.get('sel');
   const selected = useMemo(() => parseSel(selParam), [selParam]);
   const select = useCallback((x: Selection | null) => setParam('sel', x ? formatSel(x) : null, { replace: true }), []);
+  // Marks at the same place as one clicked: the card offers the others while one of them is chosen.
+  const [here, setHere] = useState<Here[] | null>(null);
+  const selectOnMap = useCallback(
+    (x: Selection | null, list?: Here[]) => {
+      setHere(list ?? null);
+      select(x);
+    },
+    [select],
+  );
+  const alsoHere = selected && here?.some((h) => formatSel(h.sel) === selParam) ? here.filter((h) => formatSel(h.sel) !== selParam) : [];
   // The view the address asks for, read once: from then on the map writes it.
   const [start] = useState(() => parseAt(new URLSearchParams(location.search).get('at'), K_MAX));
-  const onView = useCallback((a: At | null) => setParam('at', a ? formatAt(a) : null, { replace: true }), []);
+  // Written quietly: nothing on the page reads it after it opens, so the page is not drawn again each time the map stops moving.
+  const onView = useCallback((a: At | null) => setParam('at', a ? formatAt(a) : null, { replace: true, quiet: true }), []);
 
   // A link can ask for one layer (?on=gnss): it is switched on with the defaults. The address's list of layers, once written, takes its place.
   const onParam = search.get('on');
@@ -741,13 +769,24 @@ export default function MapPage() {
   const countryInfo = countryLayers.find((l) => l.id === countryId) ?? null;
   const countryData = countryInfo ? byId.get(countryInfo.id)?.q.data : undefined;
   const countries = countryData?.state === 'shown' ? countryData.countries : [];
-  const drawn: DrawnLayer[] = infos
+  // The layers drawn, built again only when one is turned on or off or new data comes: the map then keeps its marks as they are
+  // when the page changes for anything else (the view written into the address, a card opened).
+  const drawnKey = infos
     .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
-    .map((l) => {
-      const d = byId.get(l.id)?.q.data;
-      return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null, image: d?.image ?? null };
-    })
-    .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage || l.image);
+    .map((l) => `${l.id}:${byId.get(l.id)?.q.dataUpdatedAt ?? 0}`)
+    .join('|');
+  const drawn = useMemo<DrawnLayer[]>(
+    () =>
+      infos
+        .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
+        .map((l) => {
+          const d = byId.get(l.id)?.q.data;
+          return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null, image: d?.image ?? null };
+        })
+        .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage || l.image),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [drawnKey, infos],
+  );
   const pictured = drawn.find((l) => l.image) ?? null;
   const cloud = useCloudGrid(pictured?.image ?? null);
 
@@ -894,8 +933,10 @@ export default function MapPage() {
   const headline = overview.error ? 'Map' : headlineOf(overview.data);
   const cut = headline.indexOf(': ');
   const headParts = cut > 0 ? { count: headline.slice(0, cut), more: headline.slice(cut) } : { count: headline, more: '' };
+  // Said aloud when something is chosen, by click, tap, keyboard or link: where its card is.
+  const chosenTitle = !selected || !selData ? null : selected.kind === 'point' ? selData.points.find((x) => x.id === selected.id)?.label : selected.kind === 'area' ? selData.areas.find((x) => x.id === selected.id)?.label : selected.kind === 'cell' ? selData.cells.find((x) => x.id === selected.id)?.label : selData.countries.find((x) => x.iso2 === selected.id)?.name;
   const card = (where: 'side' | 'under' | 'list') =>
-    selected && selLayer && selData ? <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selData} info={selLayer.info} selection={selected} onClose={() => select(null)} where={where} /> : null;
+    selected && selLayer && selData ? <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selData} info={selLayer.info} selection={selected} onClose={() => select(null)} where={where} alsoHere={alsoHere} onPick={select} /> : null;
   const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
 
   return (
@@ -940,7 +981,7 @@ export default function MapPage() {
               />
             )}
             <span className={`${s.faint} ${s.hint}`}>
-              {view === 'map' ? 'Zoom with the buttons, the scroll wheel or a pinch, and drag to move. Hover or tap a mark for what it is.' : 'The marks shown on the map, as text: raised first, then newest.'}
+              {view === 'map' ? 'Zoom with the buttons, a pinch, or the scroll wheel with Ctrl held (or after a click on the map), and drag to move. Hover or tap a mark for what it is; with the keyboard, arrows move the map and Tab steps through what is raised.' : 'The marks shown on the map, as text: raised first, then newest.'}
             </span>
           </div>
           {itemAway && (
@@ -968,7 +1009,7 @@ export default function MapPage() {
                 countries={countries}
                 steps={countryData?.steps?.length ?? 5}
                 selected={selected}
-                onSelect={select}
+                onSelect={selectOnMap}
                 picture={pictured?.image && cloud.grid ? { image: pictured.image, grid: cloud.grid } : null}
                 pins={pins}
                 hidden={hidden}
@@ -998,6 +1039,9 @@ export default function MapPage() {
               <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
+          <p className="visually-hidden" role="status">
+            {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'beside the map' : 'under the map'}.` : ''}
+          </p>
           {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
           <div className={s.legend}>
             <div className={s.legendRow}>

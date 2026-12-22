@@ -127,8 +127,9 @@ test.describe('imagery', () => {
     const layers = await layersPanel(page, info.project.name);
     await expect(layers.getByLabel('Clouds now (infrared)')).toBeChecked();
     await expect(layers).toContainText(/The newest infrared scan from 5 satellites, on one map: 9[34]% of the Earth’s surface seen within 80° of straight down\./);
-    const map = page.getByRole('img', { name: /World map/ });
-    await expect(map.locator('image')).toHaveCount(1);
+    const map = page.getByRole('application', { name: 'World map' });
+    // The whole picture; a phone opens zoomed in on what is going on, where a sharper picture of the part in view is drawn over it.
+    await expect(map.locator('image')).toHaveCount(phone ? 2 : 1);
     for (const name of ['GOES-West', 'GOES-East', 'Meteosat 0°', 'Meteosat 45.5° E', 'Himawari']) await expect(map.getByText(name, { exact: true })).toBeVisible();
     // With all five held there is no wide gap at mid-latitudes to label; only the poles stay blank.
     await expect(map.getByText('No infrared image here', { exact: true })).toHaveCount(0);

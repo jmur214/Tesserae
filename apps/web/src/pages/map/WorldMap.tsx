@@ -7,12 +7,14 @@ import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell
 import { geoArea, geoCentroid, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, useId } from 'react';
 import type { DisputedGeo } from '../../api';
 import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
+import { formatTime } from '../../time';
 import { CloudPicture, cloudTip } from './CloudPicture';
-import type { At } from './address';
+import { MarkPicture, glyphPath, pictureHits, pictureItems, type PictureItem } from './MarkPicture';
+import { formatSel, parseSel, type At } from './address';
 import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
 import { LABEL_MIN_MAP_W, PIN_R, controlsOn, leader, placeLabels, type Rect } from './pins';
 import s from './Map.module.css';
@@ -21,6 +23,8 @@ export const W = 960;
 export const H = 470;
 /** The deepest zoom: a finding's pieces a few kilometres apart stay apart, even on a phone. */
 export const K_MAX = 32;
+/** The side, in the map's units, of the squares the marks a label would cover are kept in. */
+const BUSY_GRID = 8;
 
 export interface BasemapGeo {
   features: { properties: { iso2: string | null; name: string }; geometry: GeoPermissibleObjects | null }[];
@@ -131,19 +135,78 @@ interface Hover {
   y: number;
   title: string;
   text: string | null;
+  /** The layer, the time and the source, in a line. */
+  meta?: string | null;
+  /** Other marks at the same place, by name. */
+  more?: string[];
   /** Near the right edge it opens to the left of the pointer. */
   flip?: boolean;
+}
+
+/** A mark under the pointer or a finger: what choosing it opens, and what the hover box says of it. */
+export interface Here {
+  sel: Selection;
+  title: string;
+  text: string | null;
+  meta: string | null;
+}
+
+/** A mark of the picture's under the pointer, outlined over it. Its own state, so moving the pointer re-renders only it. */
+function HoverMark({ bind, draw }: { bind: (set: (m: PictureItem | null) => void) => void; draw: (m: PictureItem) => ReactNode }) {
+  const [m, setM] = useState<PictureItem | null>(null);
+  useEffect(() => bind(setM), [bind]);
+  return m ? <g aria-hidden className={s.hoverMark}>{draw(m)}</g> : null;
+}
+
+/** Said while the wheel scrolls the page past the map: how to zoom it instead. Its own state, so scrolling re-renders only it. */
+function WheelHint({ bind, mac }: { bind: (show: () => void) => void; mac: boolean }) {
+  const [on, setOn] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () =>
+      bind(() => {
+        setOn(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setOn(false), 1400);
+      }),
+    [bind],
+  );
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return on ? (
+    <div className={s.mapNotice} role="status">
+      To zoom, hold {mac ? '⌘' : 'Ctrl'} as you scroll, or click the map first
+    </div>
+  ) : null;
 }
 
 /** The tooltip keeps its own state, so moving the pointer re-renders only the tooltip. */
 function Tooltip({ bind }: { bind: (set: (h: Hover | null) => void) => void }) {
   const [hover, setHover] = useState<Hover | null>(null);
   useEffect(() => bind(setHover), [bind]);
+  const box = useRef<HTMLDivElement>(null);
+  // Measured once drawn: where it would run past the map's bottom edge, it slides up beside the pointer just enough to
+  // stay inside, never above the map's top.
+  useLayoutEffect(() => {
+    const el = box.current;
+    const map = el?.offsetParent as HTMLElement | null;
+    if (!el || !map || !hover) return;
+    const over = hover.y + 12 + el.offsetHeight - (map.clientHeight - 4);
+    const dy = over > 0 ? Math.max(4 - hover.y, 12 - over) : 12;
+    el.style.transform = `translate(${hover.flip ? 'calc(-100% - 12px)' : '12px'}, ${dy}px)`;
+  }, [hover]);
   if (!hover) return null;
   return (
-    <div className={`${s.tooltip} ${hover.flip ? s.tooltipFlip : ''}`} style={{ left: hover.x, top: hover.y }} role="presentation">
+    <div ref={box} className={`${s.tooltip} ${hover.flip ? s.tooltipFlip : ''}`} style={{ left: hover.x, top: hover.y }} role="presentation" data-tooltip="">
       <strong>{hover.title}</strong>
       {hover.text && <span>{hover.text}</span>}
+      {hover.meta && <span className={s.tooltipMeta}>{hover.meta}</span>}
+      {hover.more && hover.more.length > 0 && (
+        <span className={s.tooltipMore}>
+          {hover.more.length === 1 ? '1 more here: ' : `${hover.more.length} more here: `}
+          {hover.more.slice(0, 4).join('; ')}
+          {hover.more.length > 4 ? `; and ${hover.more.length - 4} more` : ''}. Click to choose; the card lists them all.
+        </span>
+      )}
     </div>
   );
 }
@@ -152,43 +215,9 @@ function Tooltip({ bind }: { bind: (set: (h: Hover | null) => void) => void }) {
 export const radius = (p: Pick<ApiMapPoint, 'size' | 'severity'>) => 3 + p.size * 6 + (p.severity ? 1.5 : 0);
 
 export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['glyph']; x: number; y: number; r: number; className?: string }) {
-  switch (glyph) {
-    case 'diamond':
-      return <path className={className} d={`M${x},${y - r * 1.2}L${x + r * 1.2},${y}L${x},${y + r * 1.2}L${x - r * 1.2},${y}Z`} />;
-    case 'square':
-      return <rect className={className} x={x - r * 0.9} y={y - r * 0.9} width={r * 1.8} height={r * 1.8} />;
-    case 'cross': {
-      // A saltire: a plus sign turned 45 degrees, filled like the other marks.
-      const w = r * 0.42;
-      const R = r * 1.15;
-      const plus: [number, number][] = [[-w, -R], [w, -R], [w, -w], [R, -w], [R, w], [w, w], [w, R], [-w, R], [-w, w], [-R, w], [-R, -w], [-w, -w]];
-      const d = plus.map(([px, py], i) => `${i ? 'L' : 'M'}${(x + (px - py) * Math.SQRT1_2).toFixed(2)},${(y + (px + py) * Math.SQRT1_2).toFixed(2)}`).join('');
-      return <path className={className} d={`${d}Z`} />;
-    }
-    case 'triangle':
-      return <path className={className} d={`M${x},${y - r * 1.25}L${x + r * 1.1},${y + r * 0.75}L${x - r * 1.1},${y + r * 0.75}Z`} />;
-    case 'triangle-down':
-      // Pointing at the place, as a position marker does.
-      return <path className={className} d={`M${x},${y + r * 1.25}L${x + r * 1.1},${y - r * 0.75}L${x - r * 1.1},${y - r * 0.75}Z`} />;
-    case 'hex': {
-      const R = r * 1.2;
-      const d = [0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('');
-      return <path className={className} d={`${d}Z`} />;
-    }
-    case 'ring': {
-      // An open circle: one aircraft, where it was heard.
-      const R = r * 1.05;
-      const ring = (q: number) => `M${x - q},${y}a${q},${q} 0 1,0 ${q * 2},0a${q},${q} 0 1,0 ${-q * 2},0Z`;
-      return <path className={className} fillRule="evenodd" d={`${ring(R)}${ring(R * 0.55)}`} />;
-    }
-    case 'target': {
-      // A ring around a dot: a finding linking more than one kind of evidence.
-      const ring = (R: number) => `M${x - R},${y}a${R},${R} 0 1,0 ${R * 2},0a${R},${R} 0 1,0 ${-R * 2},0Z`;
-      return <path className={className} fillRule="evenodd" d={`${ring(r * 1.3)}${ring(r * 0.82)}${ring(r * 0.45)}`} />;
-    }
-    default:
-      return <circle className={className} cx={x} cy={y} r={r} />;
-  }
+  if (glyph === 'circle') return <circle className={className} cx={x} cy={y} r={r} />;
+  const g = glyphPath(glyph, x, y, r);
+  return <path className={className} fillRule={g.evenodd ? 'evenodd' : undefined} d={g.d} />;
 }
 
 /** Cell layers that measure heat or radio interference from orbit get their own hues, military aircraft a neutral grey (a count of what flies, not of anything wrong); the rest share the data hue. */
@@ -261,7 +290,8 @@ export function WorldMap({
   countries: ApiMapCountry[];
   steps: number;
   selected: Selection | null;
-  onSelect: (s: Selection | null) => void;
+  /** A mark chosen, with every mark at the same place (the chosen one first) when there are several. */
+  onSelect: (s: Selection | null, here?: Here[]) => void;
   picture?: MapPicture | null;
   /** What the brief raises, drawn last, over everything. */
   pins?: Pin[];
@@ -290,7 +320,14 @@ export function WorldMap({
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
   const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
-  const { zone } = usePrefs();
+  const { zone, theme } = usePrefs();
+  // A mark's layer, its time and its own sources, in a line for the hover box.
+  const metaOf = (layer: ApiMapLayerInfo, time: string | null, own?: string[] | null) => {
+    const names = (own ? layer.sources.filter((x) => own.includes(x.id)) : layer.sources).map((x) => x.name);
+    const from = names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+    return [layer.title, time ? formatTime(time, zone) : null, from ? `from ${from}` : null].filter(Boolean).join(' · ');
+  };
+
   const path = useMemo(() => geoPath(projection), [projection]);
   const sphere = useMemo(() => path({ type: 'Sphere' }) ?? '', [path]);
   const graticule = useMemo(() => path(geoGraticule10()) ?? '', [path]);
@@ -355,18 +392,36 @@ export function WorldMap({
     [VH],
   );
 
-  // The wheel zooms the map, so it must not also scroll the page: a non-passive listener, on the whole map box, so the labels over the map zoom it too.
+  // The wheel scrolls the page past the map, unless the map was clicked (until the pointer leaves it) or Ctrl or Cmd is held,
+  // as a trackpad's pinch does: then it zooms the map, and does not also scroll the page. On the whole map box, so the labels over it count too.
+  const armed = useRef(false);
+  const showHint = useRef<() => void>(() => {});
+  const bindHint = useCallback((show: () => void) => {
+    showHint.current = show;
+  }, []);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (!armed.current && !e.ctrlKey && !e.metaKey) {
+        showHint.current();
+        return;
+      }
       e.preventDefault();
       const p = toView(e.clientX, e.clientY);
       zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018)), p.x, p.y);
     };
+    const disarm = () => {
+      armed.current = false;
+    };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener('pointerleave', disarm);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('pointerleave', disarm);
+    };
   }, [zoomAt, toView]);
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
   // Dragging pans; two fingers pinch. A press that moved is not a click.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -389,8 +444,12 @@ export function WorldMap({
     const t = setTimeout(() => setTwoFingers(false), 2000);
     return () => clearTimeout(t);
   }, [twoFingers]);
-  const onPointerDown = (e: RPointerEvent<SVGSVGElement>) => {
+  // What last pressed on the map: a finger is given more room to hit a mark than a mouse.
+  const lastPointer = useRef('mouse');
+  const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
     sideways.current = 0;
+    lastPointer.current = e.pointerType;
+    if (e.pointerType === 'mouse') armed.current = true;
     if (e.pointerType === 'touch' && oneFingerScrolls && pointers.current.size === 0) {
       // One finger scrolls the page at the whole-world view, and always on a phone, where the map is half the screen; two move the map.
       pointers.current.set(e.pointerId, toView(e.clientX, e.clientY));
@@ -400,7 +459,7 @@ export function WorldMap({
     pointers.current.set(e.pointerId, toView(e.clientX, e.clientY));
     moved.current = 0;
   };
-  const onPointerMove = (e: RPointerEvent<SVGSVGElement>) => {
+  const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
     const prev = pointers.current.get(e.pointerId);
     if (!prev) return;
     const now = toView(e.clientX, e.clientY);
@@ -437,30 +496,10 @@ export function WorldMap({
     }
     pointers.current.set(e.pointerId, now);
   };
-  const onPointerUp = (e: RPointerEvent<SVGSVGElement>) => {
+  const onPointerUp = (e: RPointerEvent<HTMLDivElement>) => {
     pointers.current.delete(e.pointerId);
   };
   const clicked = () => moved.current < 6;
-
-  // One handler for every mark: each carries its tooltip in data attributes.
-  const onHover = (e: RPointerEvent<SVGSVGElement>) => {
-    const el = (e.target as Element).closest('[data-tip]');
-    const r = box.current?.getBoundingClientRect();
-    // A tap selects, and the card says what it is: no tooltip for touch.
-    if (!r || e.pointerType === 'touch') return setHover.current(null);
-    const land = !!el?.hasAttribute('data-land');
-    if (picture && (!el || land) && !pointers.current.size) {
-      // Over no mark: what the picture holds there, and the country it is over.
-      const p = toView(e.clientX, e.clientY);
-      const tip = cloudTip(picture.image, picture.grid, frame, (p.x - view.x) / view.k, (p.y - view.y) / view.k, zone);
-      if (tip) {
-        const country = el ? [el.getAttribute('data-tip'), el.getAttribute('data-tip-text')].filter(Boolean).join(': ') : '';
-        return setHover.current({ x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width - 300, title: tip.title, text: country ? `${country}. ${tip.text}` : tip.text });
-      }
-    }
-    if (!el) return setHover.current(null);
-    setHover.current({ x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width - 300, title: el.getAttribute('data-tip') ?? '', text: el.getAttribute('data-tip-text') });
-  };
 
   const fillOf = (iso2: string | null) => {
     const c = iso2 ? byIso.get(iso2) : undefined;
@@ -484,12 +523,8 @@ export function WorldMap({
             data-tip={c.name}
             data-tip-text={data?.label}
             data-land=""
+            data-iso={data && countryLayer ? c.iso2 : undefined}
             className={`${s.land} ${fillOf(c.iso2) ?? ''} ${data ? s.hasData : ''} ${sel ? s.selectedLand : ''}`}
-            onClick={(e) => {
-              if (!data || !countryLayer || !clicked()) return;
-              e.stopPropagation();
-              onSelect({ layer: countryLayer.id, kind: 'country', id: data.iso2 });
-            }}
           />
         );
       }),
@@ -511,49 +546,32 @@ export function WorldMap({
     [layers, path, projection],
   );
 
-  // Cells are projected once per change of data: the coverage tint first, then the cells, lightest first so the strongest sit on top.
-  const cellShapes = useMemo(
+  // Where each cell layer has data at all, tinted faintly under its cells.
+  const coverage = useMemo(() => layers.flatMap((l) => (l.coverage ? [{ id: l.info.id, d: path(smallSide(l.coverage)) ?? '' }] : [])), [layers, path]);
+  // The cells, and every point the brief does not raise, go into one picture, projected once per change of data.
+  const items = useMemo(
     () =>
-      layers
-        .filter((l) => l.cells.length || l.coverage)
-        .map((l) => ({
-          layer: l.info,
-          coverage: l.coverage ? (path(smallSide(l.coverage)) ?? '') : '',
-          cells: [...l.cells]
-            .sort((a, b) => a.step - b.step)
-            .map((c) => ({ c, d: path(smallSide({ type: 'Polygon', coordinates: [c.boundary] })) ?? '' })),
-        })),
-    [layers, path],
-  );
-  const cellMarks = useMemo(
-    () =>
-      cellShapes.map(({ layer, coverage, cells }) => (
-        <g key={layer.id}>
-          {coverage && <path d={coverage} className={s.coverage} />}
-          {cells.map(({ c, d }) => {
-            const sel = selected?.kind === 'cell' && selected.layer === layer.id && selected.id === c.id;
-            return (
-              <path
-                key={c.id}
-                d={d}
-                className={`${s.cell} ${cellShade(layer.id, c.step)} ${sel ? s.selectedCell : ''}`}
-                data-tip={c.label}
-                data-tip-text={c.detail ?? undefined}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (clicked()) onSelect({ layer: layer.id, kind: 'cell', id: c.id });
-                }}
-              />
-            );
-          })}
-        </g>
-      )),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cellShapes, selected],
+      pictureItems(
+        layers,
+        projection,
+        (c) => path(smallSide({ type: 'Polygon', coordinates: [c.boundary] })) ?? '',
+        radius,
+        { cell: (layer, step) => `${s.cell} ${cellShade(layer, step)}`, point: (p) => `${s.mark} ${s[p.placed]}` },
+        hidden,
+      ),
+    [layers, projection, path, hidden],
   );
 
-  // Marks keep roughly their size on screen as the map zooms.
-  const scale = Math.pow(k, 0.85);
+  // Marks keep roughly their size on screen as the map zooms: sized again once a zoom has stopped for a moment, not on every step,
+  // so a step only moves the drawing. A big jump (framing a place, a finding or what is going on) sizes them at once.
+  const [sizedK, setSizedK] = useState(k);
+  if (Math.abs(Math.log(k / sizedK)) > Math.log(4)) setSizedK(k);
+  useEffect(() => {
+    if (k === sizedK) return;
+    const t = setTimeout(() => setSizedK(k), 160);
+    return () => clearTimeout(t);
+  }, [k, sizedK]);
+  const scale = Math.pow(sizedK, 0.85);
   const areaMarks = useMemo(
     () =>
       shapes.map(({ layer, a, d, pts }) => {
@@ -566,10 +584,12 @@ export function WorldMap({
             className={[s.shape, s[line], a.shape === 'track' && s.track, sel && s.selectedShape, a.severity && s[`sev_${a.severity}`]].filter(Boolean).join(' ')}
             data-tip={a.label}
             data-tip-text={[a.detail, a.when].filter(Boolean).join(' · ') || undefined}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (clicked()) onSelect({ layer: layer.id, kind: 'area', id: a.id });
-            }}
+            data-meta={metaOf(layer, a.time, [a.sourceId])}
+            data-sel={formatSel({ layer: layer.id, kind: 'area', id: a.id })}
+            // The brief's own areas can be reached with the keyboard; the list view gives the rest.
+            tabIndex={a.severity ? 0 : undefined}
+            role={a.severity ? 'button' : undefined}
+            aria-label={a.severity ? `${a.label}. ${layer.title}` : undefined}
           >
             {d && a.shape === 'track' && <path d={d} className={s.trackHit} />}
             {d && <path d={d} className={s.shapePath} />}
@@ -583,37 +603,193 @@ export function WorldMap({
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shapes, scale, selected, hidden],
+    [shapes, scale, selected, hidden, zone],
   );
   const marks = useMemo(
     () =>
       layers.map((l) =>
         l.points.map((p) => {
-          if (hidden?.has(`${l.info.id}:${p.id}`)) return null;
+          // The rest are in the picture.
+          if (!p.severity || hidden?.has(`${l.info.id}:${p.id}`)) return null;
           const xy = projection([p.lon, p.lat]);
           if (!xy) return null;
-          const r = radius(p) / scale;
+          const r = radius(p);
           const sel = selected?.kind === 'point' && selected.layer === l.info.id && selected.id === p.id;
+          // Drawn at its size on screen round its own place; the zoom shrinks it through one value on the marks' group (--inv), so nothing is drawn again.
           return (
             <g
               key={`${l.info.id}:${p.id}`}
               className={`${s.point} ${sel ? s.selectedPoint : ''}`}
               data-tip={p.label}
               data-tip-text={p.detail ?? undefined}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (clicked()) onSelect({ layer: l.info.id, kind: 'point', id: p.id });
-              }}
+              data-meta={metaOf(l.info, p.time, p.sources)}
+              data-sel={formatSel({ layer: l.info.id, kind: 'point', id: p.id })}
+              transform={`translate(${xy[0].toFixed(2)},${xy[1].toFixed(2)})`}
+              tabIndex={0}
+              role="button"
+              aria-label={`${p.label}. ${l.info.title}`}
             >
-              <circle cx={xy[0]} cy={xy[1]} r={r + 5 / scale} className={s.hit} />
-              <Glyph glyph={l.info.glyph} x={xy[0]} y={xy[1]} r={r} className={`${s.mark} ${s[p.placed]} ${p.severity ? s[`sev_${p.severity}`] : ''}`} />
+              <g className={s.sized}>
+                <circle r={r + 5} className={s.hit} />
+                <Glyph glyph={l.info.glyph} x={0} y={0} r={r} className={`${s.mark} ${s[p.placed]} ${p.severity ? s[`sev_${p.severity}`] : ''}`} />
+              </g>
             </g>
           );
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layers, scale, selected, projection, hidden],
+    [layers, selected, projection, hidden, zone],
   );
+
+  // A mark of the picture's, chosen or under the pointer, drawn again on the page over it: outlined, and found by the tests and the hover box.
+  const picMark = (m: PictureItem, chosen: boolean) =>
+    m.kind === 'cell' ? (
+      <path
+        d={path(smallSide({ type: 'Polygon', coordinates: [m.c.boundary] })) ?? ''}
+        className={`${s.cell} ${cellShade(m.layer.id, m.c.step)} ${chosen ? s.selectedCell : s.cellHover}`}
+        {...(chosen ? { 'data-tip': m.c.label, 'data-tip-text': m.c.detail ?? undefined, 'data-meta': metaOf(m.layer, null), 'data-sel': formatSel({ layer: m.layer.id, kind: 'cell', id: m.c.id }) } : {})}
+      />
+    ) : (
+      <g
+        transform={`translate(${m.x.toFixed(2)},${m.y.toFixed(2)})`}
+        className={`${s.point} ${chosen ? s.selectedPoint : s.pointHover}`}
+        {...(chosen ? { 'data-tip': m.p.label, 'data-tip-text': m.p.detail ?? undefined, 'data-meta': metaOf(m.layer, m.p.time, m.p.sources), 'data-sel': formatSel({ layer: m.layer.id, kind: 'point', id: m.p.id }) } : {})}
+      >
+        <g className={s.sized}>
+          <circle r={m.r + 5} className={s.hit} />
+          <Glyph glyph={m.layer.glyph} x={0} y={0} r={m.r} className={`${s.mark} ${s[m.p.placed]}`} />
+        </g>
+      </g>
+    );
+  const chosenPic = useMemo(() => {
+    if (selected?.kind === 'cell') return items.cells.find((c) => c.layer.id === selected.layer && c.c.id === selected.id) ?? null;
+    if (selected?.kind === 'point') return items.points.find((m) => m.layer.id === selected.layer && m.p.id === selected.id) ?? null;
+    return null;
+  }, [items, selected]);
+  const setHoverMark = useRef<(m: PictureItem | null) => void>(() => {});
+  const bindHoverMark = useCallback((set: (m: PictureItem | null) => void) => {
+    setHoverMark.current = set;
+  }, []);
+  const stack = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+
+  // Everything under a point on screen, the top first: the page's marks, then the picture's, then the land or a disputed area under them.
+  const hitsAt = (clientX: number, clientY: number, touch = false) => {
+    const marks: (Here | (Omit<Here, 'sel'> & { sel: null }))[] = [];
+    const seen = new Set<string>();
+    let base: Element | null = null;
+    let top: PictureItem | null = null;
+    for (const el of typeof document === 'undefined' ? [] : document.elementsFromPoint(clientX, clientY)) {
+      const m = el.closest('[data-tip]');
+      if (!m || !stack.current?.contains(m)) continue;
+      if (m.closest('[data-base]')) {
+        base ??= m;
+        continue;
+      }
+      const key = m.getAttribute('data-sel') ?? `tip:${m.getAttribute('data-tip')}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      marks.push({ sel: parseSel(m.getAttribute('data-sel')), title: m.getAttribute('data-tip') ?? '', text: m.getAttribute('data-tip-text'), meta: m.getAttribute('data-meta') });
+    }
+    const p = toView(clientX, clientY);
+    for (const h of pictureHits(items, (p.x - view.x) / view.k, (p.y - view.y) / view.k, scale, 1 / (px * view.k), touch)) {
+      const sel: Selection = h.kind === 'point' ? { layer: h.layer.id, kind: 'point', id: h.p.id } : { layer: h.layer.id, kind: 'cell', id: h.c.id };
+      const key = formatSel(sel);
+      if (!marks.length) top ??= h;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      marks.push(h.kind === 'point' ? { sel, title: h.p.label, text: h.p.detail, meta: metaOf(h.layer, h.p.time, h.p.sources) } : { sel, title: h.c.label, text: h.c.detail, meta: metaOf(h.layer, null) });
+    }
+    return { marks, base, top };
+  };
+
+  // The hover box: the top mark's name, its detail, and its layer, time and source; then how many more are there.
+  const onHover = (e: RPointerEvent<HTMLDivElement>) => {
+    const r = box.current?.getBoundingClientRect();
+    // A tap chooses, and the card says what it is: no hover box for touch, nor while the map is dragged.
+    if (!r || e.pointerType === 'touch' || pointers.current.size) {
+      setHover.current(null);
+      setHoverMark.current(null);
+      return;
+    }
+    const { marks, base, top } = hitsAt(e.clientX, e.clientY);
+    setHoverMark.current(top);
+    if (stack.current) stack.current.style.cursor = marks.some((m) => m.sel) || base?.hasAttribute('data-iso') ? 'pointer' : '';
+    const at = { x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width - 300 };
+    const [first, ...rest] = marks;
+    if (first) return setHover.current({ ...at, title: first.title, text: first.text, meta: first.meta, more: rest.map((m) => m.title) });
+    if (picture) {
+      // Over no mark: what the picture holds there, and the country it is over.
+      const p = toView(e.clientX, e.clientY);
+      const tip = cloudTip(picture.image, picture.grid, frame, (p.x - view.x) / view.k, (p.y - view.y) / view.k, zone);
+      if (tip) {
+        const country = base ? [base.getAttribute('data-tip'), base.getAttribute('data-tip-text')].filter(Boolean).join(': ') : '';
+        return setHover.current({ ...at, title: tip.title, text: country ? `${country}. ${tip.text}` : tip.text });
+      }
+    }
+    if (!base) return setHover.current(null);
+    setHover.current({ ...at, title: base.getAttribute('data-tip') ?? '', text: base.getAttribute('data-tip-text') });
+  };
+
+  // A click or a tap: the top mark there, with any others at the same place; else the country; else nothing chosen.
+  const onMapClick = (e: { clientX: number; clientY: number }) => {
+    if (!clicked()) return;
+    const { marks, base } = hitsAt(e.clientX, e.clientY, lastPointer.current === 'touch');
+    const chosen = marks.filter((m): m is Here => !!m.sel);
+    if (chosen[0]) return onSelect(chosen[0].sel, chosen.length > 1 ? chosen : undefined);
+    // A piece of the chosen finding: its card stays.
+    if (marks.length) return;
+    const data = byIso.get(base?.getAttribute('data-iso') ?? '');
+    if (data && countryLayer) return onSelect({ layer: countryLayer.id, kind: 'country', id: data.iso2 });
+    onSelect(null);
+  };
+
+  // The keyboard, with the map in focus: arrows move it, plus and minus zoom, 0 shows the whole world; Enter chooses the mark in focus; Escape closes the card.
+  const onKey = (e: RKeyboardEvent<HTMLDivElement>) => {
+    const sel = (e.target as Element).getAttribute?.('data-sel');
+    if ((e.key === 'Enter' || e.key === ' ') && sel) {
+      e.preventDefault();
+      return onSelect(parseSel(sel));
+    }
+    const pan = (dx: number, dy: number) =>
+      setView((asked) => {
+        const v = clamp(asked);
+        return clamp({ ...v, x: v.x + dx, y: v.y + dy });
+      });
+    const step = W / 10;
+    switch (e.key) {
+      case 'ArrowLeft':
+        pan(step, 0);
+        break;
+      case 'ArrowRight':
+        pan(-step, 0);
+        break;
+      case 'ArrowUp':
+        pan(0, step);
+        break;
+      case 'ArrowDown':
+        pan(0, -step);
+        break;
+      case '+':
+      case '=':
+        zoomAt(1.5);
+        break;
+      case '-':
+      case '_':
+        zoomAt(1 / 1.5);
+        break;
+      case '0':
+        setView({ k: 1, x: 0, y: 0 });
+        break;
+      case 'Escape':
+        if (!selected) return;
+        onSelect(null);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  };
 
   // Where each pin sits before zoom: its position, or the middle of its country's largest piece of land.
   const pinXY = useMemo(
@@ -676,20 +852,23 @@ export function WorldMap({
     for (let i = 0; i < mask.length; i++) mask[i] = (px4[i * 4 + 3] ?? 0) > 127 ? 1 : 0;
     return { mask, w: c.width, h: c.height };
   }, [basemap, land]);
-  // Where the other marks sit before zoom: a label avoids covering them.
+  // Where the other marks sit before zoom, a label avoids covering them. Kept in squares of the map, so a label looks only at
+  // the marks near it: with every layer on there are some 16,000, and labels are placed again at each step of a move.
   const busy = useMemo(() => {
-    const out: [number, number][] = [];
+    const cols = Math.ceil(W / BUSY_GRID);
+    const grid = new Map<number, number[]>();
+    const add = (xy: [number, number] | null | undefined) => {
+      if (!xy) return;
+      const key = Math.max(0, Math.floor(xy[1] / BUSY_GRID)) * cols + Math.min(cols - 1, Math.max(0, Math.floor(xy[0] / BUSY_GRID)));
+      const at = grid.get(key);
+      if (at) at.push(xy[0], xy[1]);
+      else grid.set(key, [xy[0], xy[1]]);
+    };
     for (const l of layers) {
-      for (const p of l.points) {
-        const xy = projection([p.lon, p.lat]);
-        if (xy) out.push(xy);
-      }
-      for (const c of l.cells) {
-        const xy = c.boundary[0] && projection(c.boundary[0]);
-        if (xy) out.push(xy);
-      }
+      for (const p of l.points) add(projection([p.lon, p.lat]));
+      for (const c of l.cells) add(c.boundary[0] && projection(c.boundary[0]));
     }
-    return out;
+    return { cols, grid };
   }, [layers, projection]);
 
   // CSS pixels per viewBox unit: pins and labels keep their size on screen, on a phone as on a laptop.
@@ -718,13 +897,21 @@ export function WorldMap({
         }
       cost += (on / 24) * 4;
     }
+    // The label's box in the map's units, and the marks in the squares it touches: ten or more cost the same.
+    const x0 = (r.x / px - view.x) / k;
+    const x1 = ((r.x + r.w) / px - view.x) / k;
+    const y0 = (r.y / px - view.y) / k;
+    const y1 = ((r.y + r.h) / px - view.y) / k;
     let under = 0;
-    for (const [bx, by] of busy) {
-      const x = (bx * k + view.x) * px;
-      const y = (by * k + view.y) * px;
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) under++;
-    }
-    return cost + Math.min(under, 10) * 0.3;
+    const gx1 = Math.min(busy.cols - 1, Math.floor(x1 / BUSY_GRID));
+    const gy1 = Math.floor(y1 / BUSY_GRID);
+    for (let gy = Math.max(0, Math.floor(y0 / BUSY_GRID)); gy <= gy1 && under < 10; gy++)
+      for (let gx = Math.max(0, Math.floor(x0 / BUSY_GRID)); gx <= gx1 && under < 10; gx++) {
+        const at = busy.grid.get(gy * busy.cols + gx);
+        if (!at) continue;
+        for (let i = 0; i < at.length && under < 10; i += 2) if (at[i]! >= x0 && at[i]! <= x1 && at[i + 1]! >= y0 && at[i + 1]! <= y1) under++;
+      }
+    return cost + under * 0.3;
   };
   const mapH = (cssWidth * VH) / W;
   // The map's own buttons: nothing placed on the map covers them.
@@ -806,13 +993,17 @@ export function WorldMap({
   })();
 
   return (
-    <div className={`${s.mapBox} ${tall ? s.mapBoxTall : ''}`} ref={box}>
-      <svg
-        ref={svg}
-        className={`${s.svg} ${tall ? s.svgTall : ''}`}
-        viewBox={`0 0 ${W} ${VH}`}
-        role="img"
-        aria-label="World map. The list view gives the same marks as text."
+    // Keys from anywhere in the map's box: the map itself, a mark in focus, or a pin's label.
+    <div className={`${s.mapBox} ${tall ? s.mapBoxTall : ''}`} ref={box} onKeyDown={onKey}>
+      {/* Three layers: the land, the picture of the dense marks, and over them the marks that can be clicked, focused and read out. */}
+      <div
+        ref={stack}
+        className={`${s.stack} ${tall ? s.stackTall : ''}`}
+        role="application"
+        aria-roledescription="map"
+        aria-label="World map"
+        aria-describedby={hintId}
+        tabIndex={0}
         style={{ touchAction: k > 1 && !tall ? 'none' : 'pan-y' }}
         onPointerDown={onPointerDown}
         onPointerMove={(e) => {
@@ -821,9 +1012,16 @@ export function WorldMap({
         }}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={() => setHover.current(null)}
-        onClick={() => clicked() && onSelect(null)}
+        onPointerLeave={() => {
+          setHover.current(null);
+          setHoverMark.current(null);
+        }}
+        onClick={onMapClick}
       >
+      <p id={hintId} className="visually-hidden">
+        Arrow keys move the map, plus and minus zoom, and 0 shows the whole world. Tab steps through what the brief raises; Enter chooses, Escape closes the card. The list view gives every mark as text.
+      </p>
+      <svg ref={svg} className={`${s.svg} ${tall ? s.svgTall : ''}`} viewBox={`0 0 ${W} ${VH}`} aria-hidden data-base="">
         <defs>
           <pattern id="map-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="4" className={s.hatchLine} />
@@ -852,9 +1050,20 @@ export function WorldMap({
             />
           ))}
           <g className={evidence ? s.faded : undefined}>
-            {cellMarks}
+            {coverage.map((c) => (
+              <path key={c.id} d={c.d} className={s.coverage} />
+            ))}
+          </g>
+        </g>
+      </svg>
+      <MarkPicture items={items} view={view} css={{ w: cssSize.w, h: cssSize.h }} px={px} scale={scale} theme={theme} faded={!!evidence} />
+      <svg className={s.overlay} viewBox={`0 0 ${W} ${VH}`} data-overlay="">
+        <g transform={`translate(${view.x},${view.y}) scale(${k})`}>
+          <g className={evidence ? s.faded : undefined} style={{ '--inv': 1 / scale } as CSSProperties}>
             {areaMarks}
             {marks}
+            {chosenPic && picMark(chosenPic, true)}
+            <HoverMark bind={bindHoverMark} draw={(m) => (same(selected, m.kind === 'cell' ? { layer: m.layer.id, kind: 'cell', id: m.c.id } : { layer: m.layer.id, kind: 'point', id: m.p.id }) ? null : picMark(m, false))} />
           </g>
         </g>
         <g className={s.names} aria-hidden>
@@ -885,7 +1094,7 @@ export function WorldMap({
               <line key={`l${i}`} x1={evidenceXY.x} y1={evidenceXY.y} x2={e.x} y2={e.y} className={s.evidenceLine} />
             ))}
             {evidenceXY.pieces.map((e, i) => (
-              <g key={`p${i}`} data-tip={`${EVIDENCE_KIND_LABEL[e.p.kind]}: ${e.p.label}`} data-tip-text={evidenceWords(e.p)}>
+              <g key={`p${i}`} className={s.evidencePiece} data-tip={`${EVIDENCE_KIND_LABEL[e.p.kind]}: ${e.p.label}`} data-tip-text={evidenceWords(e.p)}>
                 <circle cx={e.x} cy={e.y} r={14 / px} className={s.hit} />
                 <circle cx={e.x} cy={e.y} r={(e.p.role === 'anchor' ? 7 : 5.5) / px} className={`${s.evidenceDot} ${e.p.counted ? '' : s.evidenceUncounted}`} />
               </g>
@@ -900,23 +1109,24 @@ export function WorldMap({
           })}
         </g>
         {onScreen.length > 0 && (
-          <g aria-hidden>
+          <g>
             {onScreen.map(({ pin, x, y }, i) => {
               const r = labels[i];
               const l = r && leader({ x: x * px, y: y * px }, r);
-              return l ? <line key={pin.n} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.pinLeader} ${s[`pin_${pin.severity}`]}`} /> : null;
+              return l ? <line key={pin.n} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.pinLeader} ${s[`pin_${pin.severity}`]}`} aria-hidden /> : null;
             })}
-            {onScreen.map(({ pin, x, y }) => (
+            {onScreen.map(({ pin, x, y }, i) => (
               <g
                 key={pin.n}
                 transform={`translate(${x},${y})`}
                 className={`${s.pin} ${s[`pin_${pin.severity}`]} ${same(selected, pin.selection) ? s.pinSelected : ''}`}
                 data-tip={`${pin.n}. ${pin.what}`}
                 data-tip-text={pin.more}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (clicked()) onSelect(pin.selection);
-                }}
+                data-sel={formatSel(pin.selection)}
+                // Its label beside it is a button already: one stop for the keyboard, not two.
+                tabIndex={labels[i] ? -1 : 0}
+                role="button"
+                aria-label={`${pin.n}. ${pin.what}. ${pin.more}`}
               >
                 <circle r={22 / px} className={s.hit} />
                 <circle r={PIN_R / px} className={s.pinDot} />
@@ -928,6 +1138,7 @@ export function WorldMap({
           </g>
         )}
       </svg>
+      </div>
       {onScreen.map(({ pin }, i) => {
         const r = labels[i];
         if (!r) return null;
@@ -961,6 +1172,7 @@ export function WorldMap({
         </button>
       ))}
       <Tooltip bind={bindTooltip} />
+      <WheelHint bind={bindHint} mac={mac} />
       {corner && <div className={s.mapCorner}>{corner}</div>}
       {twoFingers && (
         <div className={s.mapNotice} role="status">

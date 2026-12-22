@@ -15,11 +15,12 @@ const subscribe = (fn: () => void) => {
 };
 const notify = () => listeners.forEach((fn) => fn());
 
-export function navigate(to: string, opts: { replace?: boolean } = {}): void {
+/** Go to a path. With quiet, the address changes but no screen is told: for a value nothing reads after it opens, such as the map's view. */
+export function navigate(to: string, opts: { replace?: boolean; quiet?: boolean } = {}): void {
   if (to === location.pathname + location.search) return;
   if (opts.replace) history.replaceState(null, '', to);
   else history.pushState(null, '', to);
-  notify();
+  if (!opts.quiet) notify();
 }
 
 export function useLocation(): { path: string; search: URLSearchParams } {
@@ -29,7 +30,7 @@ export function useLocation(): { path: string; search: URLSearchParams } {
 }
 
 /** Set or clear one query parameter, keeping the path. */
-export function setParam(name: string, value: string | null, opts: { replace?: boolean } = {}): void {
+export function setParam(name: string, value: string | null, opts: { replace?: boolean; quiet?: boolean } = {}): void {
   const params = new URLSearchParams(location.search);
   if (value === null) params.delete(name);
   else params.set(name, value);

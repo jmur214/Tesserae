@@ -150,12 +150,58 @@
   display: block;
   width: 100%;
   height: auto;
-  cursor: grab;
   user-select: none;
 }
 
 .svgTall {
   height: 100%;
+}
+
+/* The map's three layers: the land, the picture of the dense marks, and the marks that can be clicked, focused and read out. */
+.stack {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.stack:active {
+  cursor: grabbing;
+}
+
+.stack:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.stackTall {
+  height: 100%;
+}
+
+/* Under the marks that can be clicked; moved and scaled as it stands between drawings. */
+.markPicture {
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Only its marks take the pointer: elsewhere it reaches the land under it. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.overlay [data-sel],
+.overlay [data-tip] {
+  pointer-events: visiblePainted;
+}
+
+.overlay [data-sel]:focus {
+  outline: none;
 }
 
 .mapCorner {
@@ -196,9 +242,6 @@
   cursor: pointer;
 }
 
-.svg:active {
-  cursor: grabbing;
-}
 
 .water {
   fill: var(--map-water);
@@ -276,7 +319,8 @@
 /* In the legend the swatch keeps a plain edge. */
 .stepSwatch.cell1, .stepSwatch.cell2, .stepSwatch.heat1, .stepSwatch.heat2, .stepSwatch.radio1, .stepSwatch.radio2, .stepSwatch.mil1, .stepSwatch.mil2, .stepSwatch.mil3 { stroke: var(--map-border); stroke-width: 1; }
 
-.cell:hover {
+.cell:hover,
+.cellHover {
   stroke: var(--text);
   stroke-width: 1.2;
 }
@@ -310,6 +354,11 @@
   fill: transparent;
 }
 
+/* A point is drawn at its size on screen; the zoom shrinks it through --inv, set once on the marks' group. */
+.sized {
+  transform: scale(var(--inv, 1));
+}
+
 .mark {
   fill: var(--map-mark);
   fill-opacity: 0.78;
@@ -334,9 +383,26 @@
   stroke-dasharray: 2 1.6;
 }
 
-.point:hover .mark {
+.point:hover .mark,
+.pointHover .mark {
   fill-opacity: 1;
   stroke-width: 2;
+}
+
+.hoverMark {
+  pointer-events: none;
+}
+
+/* In focus from the keyboard: ringed as when chosen. */
+.point:focus-visible .mark,
+.shape:focus-visible .shapePath {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.pin:focus-visible .pinDot {
+  stroke: var(--accent);
+  stroke-width: 4;
 }
 
 .selectedPoint .mark {
@@ -588,6 +654,19 @@ rect.shape {
   color: var(--text-muted);
 }
 
+/* The layer, time and source: set apart from what the mark says. */
+.tooltip .tooltipMeta {
+  margin-top: var(--space-1);
+  font-size: var(--fs-12);
+}
+
+.tooltip .tooltipMore {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
 .zoom {
   position: absolute;
   top: var(--space-2);
@@ -665,6 +744,37 @@ rect.shape {
 
 .evidenceKind {
   font-weight: 600;
+}
+
+/* Other marks at the same place: chosen with one more click or tap. */
+.alsoHere {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunk);
+  border-radius: var(--radius-m);
+}
+
+.alsoHere ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  min-height: 24px;
 }
 
 .cardHead {
@@ -1368,5 +1478,12 @@ rect.shape {
 
   .hint {
     display: none;
+  }
+}
+
+/* On a phone, a fingertip's height for each mark at the same place. */
+@media (max-width: 700px) {
+  .alsoHere .linkButton {
+    min-height: 44px;
   }
 }

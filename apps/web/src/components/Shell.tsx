@@ -86,6 +86,19 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={s.app}>
+      {/* The first stop for the keyboard: past the navigation's links, to the page itself. */}
+      <a
+        href="#main"
+        className={s.skip}
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById('main');
+          main?.focus({ preventScroll: true });
+          window.scrollTo({ top: 0 });
+        }}
+      >
+        Skip to the page
+      </a>
       <aside className={s.sidebar} aria-label="Main navigation">
         <Link to="/" className={s.brand}>
           <BrandMark />
@@ -120,7 +133,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <SampleBanner />
       </header>
 
-      <main className={s.main} id="main">
+      <main className={s.main} id="main" tabIndex={-1}>
         <div className={s.content}>{children}</div>
       </main>
 

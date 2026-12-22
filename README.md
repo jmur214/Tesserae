@@ -280,9 +280,14 @@ map (under it on a phone) and names only the sources it came from. A
 finding's pieces are drawn joined to it, with the rest of the map faded.
 The layers, the view and what is chosen stay in the address, and the
 Brief, Fusion, cases and country pages link to the map ("Show on map").
-The work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the first five
-are built.
+The dense layers are drawn as one picture under the map, so zooming stays
+quick with every layer on, even on a slow phone. The scroll wheel scrolls
+the page, and zooms the map with Ctrl (⌘) held or after a click on it.
+The keyboard moves and zooms the map and steps through what is raised.
+The hover box names each mark's layer, time and source, and where marks
+overlap, the card lists them all. The work follows an audit of the
+screen, [docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the
+first six are built.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 

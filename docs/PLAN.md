@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-21): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 5 of 7 built*
+*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 6 of 7 built*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -60,7 +60,7 @@ seen through several of them at once.
 | Storage | SQLite, two files. `intel.db` holds everything collected and can be rebuilt. `user.db` holds watchlists, rules, cases, notes and profile: small, precious, one file to back up. Raw responses are kept verbatim on disk, addressed by hash. | No administration, works offline, full-text search and spatial indexing built in. | Postgres/PostGIS: operational weight with no single-user benefit. |
 | API | JSON over HTTP plus server-sent events. Schemas in Zod, OpenAPI generated from them. | Plain, inspectable, typed at both ends. | GraphQL, tRPC. |
 | UI | React 19 + Vite. One query and one error boundary per panel (TanStack Query). Radix primitives, design tokens as CSS variables. | Per-panel isolation makes "one failing source must never blank the app" structural instead of a habit. | A component kit with its own look. |
-| Flat map | MapLibre GL JS with a basemap bundled in the app (Natural Earth vector data). | No token, no tile server, works offline. | Leaflet (slow with many features), Mapbox/Google (token and network). |
+| Flat map | SVG drawn with d3-geo on the Equal Earth projection, with a canvas picture under it for the dense layers. Natural Earth outlines and names bundled in the app. (Changed from MapLibre GL JS on 2026-12-22, after the map audit, part 4.) | Equal Earth shows area truly. Much of what is watched is at 55° to 65° N, where Mercator draws area 3 to 4.5 times too big. No token, no tile server, no graphics chip needed, works offline. The few marks you click, focus and test stay SVG; the thousands of cells and context marks are one picture. | MapLibre GL (Mercator or a globe, no Equal Earth; its labels need its own font files, and close-ups need tiles), deck.gl (a large library; labels and the keyboard are harder), Leaflet (slow with many features), Mapbox/Google (token and network). MapLibre stays an option for a separate street-level close-up. |
 | Orbit view | three.js globe, bundled NASA Blue Marble and Black Marble textures, a sun-position day/night shader, satellites as GPU points, SGP4 in a web worker (satellite.js). | The needs are small and well defined, and nothing depends on a third party being reachable. | CesiumJS: capable, but heavy, and its defaults lean on a hosted token service, which is the failure the prototype hit. |
 | Spatial binning | H3 hexagons for jamming, hotspots and event clustering. | The same cells on every layer turn fusion into a join. | Ad hoc grids. |
 | Tests | Vitest for unit and contract tests against captured samples. Playwright for offline end-to-end runs and screenshots. | See [section 7](#7-quality-bar). | |
@@ -3681,6 +3681,112 @@ you say otherwise; each step's entry says which it took.
   - A vulnerability says it is not on the map.
   - Fusion and a case link the finding, and not the vulnerability.
   - Ukraine's page opens the map on Ukraine.
+
+**Built, step 6 (2026-12-22): speed and reach**
+
+- **Zooming no longer rebuilds every mark.** Marks keep their size on
+  the screen through a zoom by a scale on the group that holds them.
+  Their sizes are worked out again 0.16 s after the zoom stops.
+- **A picture under the map for the dense layers.** The map is now three
+  layers, one on top of the other:
+  - At the bottom, as SVG: water, land, borders, the cloud picture,
+    disputed areas and where a source can see.
+  - In the middle, a canvas picture: every cell (GNSS interference,
+    fire hotspots, radio interference, military aircraft) and every mark
+    with no level of its own, such as earthquakes below the brief's level,
+    news reports and stations.
+  - On top, as SVG: areas, marks with a level, the chosen item, names,
+    pins and their labels. These are the marks you click, reach by
+    keyboard and test, a few hundred at most.
+
+  While the map moves, the picture is moved and scaled as it is. It is
+  drawn sharp again 0.14 s after the map stops, with a quarter of the
+  view spare on each side, so a short move shows no blank edge. Its
+  colours are read from the same style sheet as the SVG marks, so both
+  themes match. Cells of one shade are drawn together, one fill per shade.
+- **What is under the pointer** in the picture is found from the list it
+  was drawn from:
+  - a point within its drawn size, plus 4 px (14 px for a finger);
+  - a cell inside its outline, or within 3 px (8 for a finger) if it is
+    only a few pixels wide.
+
+  Hovering, clicking and tapping work as on the SVG marks. The picture
+  says what it drew, by layer and count (`data-drawn`), so the tests
+  still count cells.
+- **Measured** on a laptop-sized window, as the time the browser is busy
+  for one step (the middle of three). "4× slower" is the processor slowed
+  four times, roughly a mid-range phone.
+
+  | Layers on | SVG elements, before → now | Zoom step, before → now | Zoom step, 4× slower, before → now | Drag step now, normal / 4× slower |
+  |---|---|---|---|---|
+  | default | 2,084 → 325 | 17 → 13 ms | 71 → 23 ms | 13 / 30 ms |
+  | ten | 11,380 → 326 | 74 → 13 ms | 347 → 45 ms | 13 / 37 ms |
+  | all | 25,460 → 802 | 126 → 13 ms | 605 → 37 ms | 9 / 23 ms |
+
+  The audit's goal was a zoom step under 50 ms with every layer on and
+  the processor 4× slower. The first step of a run is often slower (up to
+  64 ms), and runs vary by about a third. Before, the moment after a zoom
+  ended could hold the browser for up to 2.2 s; now nothing over 50 ms
+  was seen. Two more fixes: a pin's label now looks only at the marks
+  near it, not all 16,000, and the view is written to the address without
+  updating the rest of the page. Together they took a drag step's script
+  time, with every layer on and 4× slower, from 33 ms to 7 ms.
+- **The scroll wheel scrolls the page.** It zooms the map when Ctrl (⌘
+  on a Mac) is held, or after a click on the map, until the pointer
+  leaves it. A plain wheel over the map shows a short hint: "To zoom,
+  hold Ctrl as you scroll, or click the map first". Pinching on a phone
+  is as before. The line above the map says so.
+- **The keyboard.**
+  - Every screen now starts with a "Skip to the page" link, past the
+    navigation's links.
+  - The map is one stop. Arrows move it, + and − zoom, 0 shows the whole
+    world, and Escape closes the card. A screen reader reads these
+    instructions with it.
+  - Tab then steps through the pins (by their labels, where they have
+    one) and the marks with a level. Enter or Space chooses.
+  - When something is chosen, a hidden line tells a screen reader what
+    and where its card is: "Chosen: Ship stopped at sea: ANATOLY
+    KOLODKIN. Its card is beside the map."
+  - The picture's thousands of marks are not Tab stops. The List view
+    holds them all as text.
+- **The hover box says more.** Under what the mark says, a line gives its
+  layer, its time and its source, for example "GNSS spoofing, from
+  aircraft · 15 Dec 11:40 UTC · from Aircraft archive, by day". Where
+  marks overlap, it says how many more are there and names the first.
+  Near the map's bottom edge it slides up beside the pointer, so the edge
+  never cuts it.
+- **Overlapping marks.** A click chooses the top mark. Its card lists the
+  others at that place ("One more mark is at this place:"), each a
+  button that chooses it. The top mark is the most important one: a
+  pin, then a mark with a level, then the picture's marks, the last
+  drawn first.
+- **On touch,** a tap chooses the mark and opens its card, with the
+  others at that place, rather than showing a hover box. A box that
+  vanishes when the finger lifts is hard to read; the card stays.
+- **Audit questions:** question 5, the engine, is answered with the
+  audit's suggestion: keep SVG on Equal Earth, add a canvas underneath,
+  and record it in §2 in place of MapLibre. Done.
+- **Not done.** Not yet tried on a real phone, only emulated.
+- **Tested.** Unit tests for what is under the pointer: the top mark
+  first, points over cells, the room round a point, a finger's larger
+  room, and a cell a pixel wide at the whole-world view. Also the
+  glyphs' shapes. The browser tests, on a laptop and a phone:
+  - Each layer's count, from what the picture drew (1,082 GNSS cells,
+    11 spoofing places and so on), for each window.
+  - The wheel scrolls the page and shows the hint; with Ctrl it zooms;
+    after a click it zooms.
+  - The keyboard, on a laptop: the skip link, + and − and the arrows, 0,
+    Tab to a pin's label, Enter, the line read out, Escape, and Tab to a
+    finding's mark.
+  - Hovering a GNSS cell names its layer and source; a click (a tap on a
+    phone) opens its card.
+  - A spoofing place over a cell says "1 more here"; its card lists the
+    cell, and choosing the cell lists the place in turn.
+  - The radiation test zooms with Ctrl held.
+  - A fix to an older test: on a phone, the map's cloud picture test now
+    expects the sharper picture of the part in view over the whole one.
+    The phone opens zoomed in, so both are drawn; the test had counted
+    one, and failed about one run in ten.
 
 ---
 

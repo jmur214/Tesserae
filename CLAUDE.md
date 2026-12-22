@@ -7,7 +7,7 @@ part done. `README.md` shows what exists. `docs/SOURCES.md` has every
 source and its traps, and `assets/ASSETS.md` every bundled asset and its
 licence.
 
-## Where things stand (2026-12-21)
+## Where things stand (2026-12-22)
 
 - **Done:** M0 to M6. M8, parts 1 to 14: the radar finder, military
   aircraft, geostationary infrared from GOES, Himawari and Meteosat (0°
@@ -30,17 +30,22 @@ licence.
   catalogue numbers).
 - **The map comes first now (M10).** The account holder asked on
   2026-12-21 for the map to show at a glance what is going on and where.
-  Follow the seven steps in `docs/MAP-AUDIT.md`, part 5, in order. Built:
+  Follow the seven steps in `docs/MAP-AUDIT.md`, part 5, in order. The
+  map's tests count the canvas's marks by its `data-drawn` attribute.
+  Built:
   step 1 (pins, headline, legend by level, only the layers that are on
   fetched, launch hazards off), step 2 (the time window, 7 days at first,
   each layer by item, period, whole or upcoming), step 3 (Natural Earth
   names, place words, "Busiest, not raised", "Go to place"), step 4
   (the phone: map first, opened on what is going on, 44 px taps, layers
-  behind a button, two fingers move the map) and step 5 (selecting: the
+  behind a button, two fingers move the map), step 5 (selecting: the
   card beside the map with the item's own sources, a finding's pieces
-  drawn, `layers`, `at` and `sel` in the address, "Show on map" links).
-  Next is step 6, speed and reach. Not yet tried on a real phone, only
-  emulated.
+  drawn, `layers`, `at` and `sel` in the address, "Show on map" links)
+  and step 6 (speed and reach: dense layers on a canvas under the SVG,
+  the wheel zooms only with Ctrl or after a click, the keyboard, a
+  fuller hover box, overlaps listed; PLAN §2 now says SVG and canvas on
+  Equal Earth). Next is step 7, extras. Not yet tried on a real phone,
+  only emulated.
   Where the audit asks the account holder a question
   (its part 6), take its own suggestion and say so in PLAN's entry.
 - **Next, besides the map:** M7 is built (2026-12-18) except webhook and email delivery,
