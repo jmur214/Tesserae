@@ -244,6 +244,8 @@ export interface PlaceHit {
   bounds: [number, number, number, number];
   /** Where to mark it: a town's or a typed position's point. */
   point: { lat: number; lon: number } | null;
+  /** One you follow, from Yours: going to it writes no view into the address. */
+  yours?: boolean;
 }
 
 /** Letters only, without accents: "Århus" finds "arhus". */

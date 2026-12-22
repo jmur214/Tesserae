@@ -298,7 +298,7 @@ test.describe('map', () => {
       await button.click();
       await expect(button).toHaveAttribute('aria-expanded', 'true');
       await expect(panel.getByLabel('Earthquakes')).toBeChecked();
-      await expect(panel.getByRole('heading', { name: 'Layers' })).toBeInViewport();
+      await expect(panel.getByRole('heading', { name: 'Layers', exact: true })).toBeInViewport();
       await panel.getByRole('button', { name: 'Back to the map' }).click();
       await expect(panel.getByRole('checkbox')).toHaveCount(0);
       await expect(map).toBeInViewport({ ratio: 0.9 });
@@ -485,6 +485,118 @@ test.describe('map', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('region', { name: /^Selected: / })).toBeVisible();
     await expect(page).toHaveURL(/sel=findings%2Fpoint%2F/);
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('layer sets turn on ready-made groups of layers, the full list stays under them, and a set is written as its layers', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    await page.goto('/map');
+    const panel = page.getByRole('complementary', { name: 'Layers' });
+    const sets = panel.getByRole('group', { name: 'Layer sets' });
+    // The sets show even while a phone's list waits behind its button.
+    await expect(sets.getByRole('button')).toHaveText(['What’s going on', 'Interference', 'Maritime', 'Conflict', 'Air', 'Hazards and space', 'Cyber']);
+    await expect(sets.getByRole('button', { name: 'What’s going on' })).toHaveAttribute('aria-pressed', 'true');
+    if (phone) for (const b of await sets.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await sets.getByRole('button', { name: 'Interference' }).click();
+    await expect(page).toHaveURL(/layers=findings%2Cgnss%2Cgnss-live%2Cspoofing%2Crfi(&|$)/);
+    await expect(sets.getByRole('button', { name: 'Interference' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel).toContainText('GNSS interference from aircraft and in the sampled areas, GNSS spoofing, and radar interference seen from orbit.');
+    const map = page.getByRole('application', { name: 'World map' });
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /^gnss:\d+ rfi:\d+ spoofing:\d+$/, { timeout: 20_000 });
+    await shot(page, 'map-set-interference', info.project.name);
+
+    // The full list is still there: one layer changed makes the choice one's own.
+    const layers = await layersPanel(page, info.project.name);
+    await expect(layers.getByRole('heading', { name: 'All layers' })).toBeVisible();
+    await expect(layers.getByLabel('Internet outages')).not.toBeChecked();
+    await layers.getByLabel('Radar interference, from Sentinel-1').uncheck();
+    await expect(sets.getByRole('button', { pressed: true })).toHaveCount(0);
+    await expect(panel).toContainText('Your own choice of layers.');
+
+    // Cyber shades countries; the findings stay on in every set.
+    await sets.getByRole('button', { name: 'Cyber' }).click();
+    await expect(layers.getByLabel('Command-and-control servers')).toBeChecked();
+    await expect(layers.getByLabel('Corroborated findings')).toBeChecked();
+    await expect(layers.getByLabel('GNSS interference, from aircraft')).not.toBeChecked();
+    await expect(page.getByText(/with command-and-control servers shading 28 countries/)).toBeVisible();
+    // The findings' twenty sources wait behind one line.
+    await expect(layers.getByText('Sources (20)')).toBeVisible();
+    await expect(layers.getByRole('button', { name: 'Aircraft archive, by day' })).toBeHidden();
+
+    // Back to what is going on: the defaults, so the address names no layers.
+    await sets.getByRole('button', { name: 'What’s going on' }).click();
+    await expect(page).not.toHaveURL(/layers=/);
+    await expect(layers.getByLabel('Internet outages')).toBeChecked();
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('a raised item new since yesterday is ringed and says so; stored samples never are', async ({ page, baseURL }) => {
+    const w = await watch(page, baseURL!);
+    // The real answer: every source here is a stored sample, so nothing is new.
+    const real = (await (await page.request.get('/api/map/overview')).json()) as { raised: { n: number; isNew: boolean }[] };
+    expect(real.raised.map((r) => r.isNew)).toEqual([false, false]);
+    // As live data would give it: the first raised item first seen an hour ago. Only the drawing is checked here; the rule is checked in the analysis tests.
+    await page.route('**/api/map/overview*', async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as { raised: { isNew: boolean }[] };
+      body.raised[0]!.isNew = true;
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('/map');
+    const map = page.getByRole('application', { name: 'World map' });
+    await expect(map.locator('[data-new]')).toHaveCount(1);
+    await expect(map.locator('[data-new]')).toHaveAttribute('data-tip', '1. New: Ship stopped at sea: ANATOLY KOLODKIN');
+    await expect(page.getByText('Ringed: new since yesterday, first seen in the last 24 hours. A stored sample is never new.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Raised by the brief' }).getByRole('listitem').first().getByRole('button')).toHaveText('New: Ship stopped at sea: ANATOLY KOLODKIN');
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('your places are quiet rings, come first in Go to place, and a raised item in one says so; none of it goes into the address', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const clear = async () => {
+      const p = (await (await page.request.get('/api/profile')).json()) as { interests: { id: string }[] };
+      for (const e of p.interests) await page.request.delete(`/api/profile/interests?${new URLSearchParams({ id: e.id })}`);
+    };
+    await clear();
+    expect((await page.request.post('/api/profile/places', { data: { label: 'North Sea watch', lat: 56.1, lon: 6.4, radiusKm: 50 } })).ok()).toBe(true);
+    expect((await page.request.post('/api/profile/countries', { data: { iso2: 'DE' } })).ok()).toBe(true);
+    try {
+      await page.goto('/map');
+      const map = page.getByRole('application', { name: 'World map' });
+      await expect(map.locator('path[data-tip="Yours: North Sea watch"]')).toHaveCount(1);
+      await expect(page.getByText('Your places (1), from Yours: a dashed ring each, drawn in this browser only.')).toBeVisible();
+      // The tanker stopped inside the place: its pin and its line in the list say so first.
+      const raisedList = page.getByRole('region', { name: 'Raised by the brief' });
+      await expect(raisedList.getByRole('listitem').first()).toContainText('Yours: near North Sea watch · North Sea');
+
+      // Before anything is typed, Go to place offers yours; going there writes no view into the address.
+      const box = page.getByRole('search', { name: 'Go to place' }).getByRole('searchbox');
+      await box.focus();
+      const yours = page.getByRole('list', { name: 'Your places and countries' });
+      await expect(yours.getByRole('button')).toHaveText(['North Sea watch Your place, 50 km round', 'Germany Your country']);
+      await yours.getByRole('button', { name: /North Sea watch/ }).click();
+      await expect(page.getByText('Showing North Sea watch.')).toBeVisible();
+      await page.waitForTimeout(1200);
+      expect(page.url()).not.toContain('at=');
+      await shot(page, 'map-yours', info.project.name);
+      // Typed, yours come before the bundled names.
+      await box.fill('Germ');
+      await expect(page.getByRole('list', { name: 'Places found' }).getByRole('button').first()).toHaveText('Germany Your country');
+      await box.press('Escape');
+
+      // The rings can be hidden.
+      await page.getByRole('checkbox', { name: 'Show them' }).nth(1).uncheck();
+      await expect(map.locator('path[data-tip="Yours: North Sea watch"]')).toHaveCount(0);
+    } finally {
+      await clear();
+    }
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);

@@ -44,8 +44,11 @@ licence.
   and step 6 (speed and reach: dense layers on a canvas under the SVG,
   the wheel zooms only with Ctrl or after a click, the keyboard, a
   fuller hover box, overlaps listed; PLAN §2 now says SVG and canvas on
-  Equal Earth). Next is step 7, extras. Not yet tried on a real phone,
-  only emulated.
+  Equal Earth). Step 7, extras, part 1 is built: layer sets, your
+  places as rings (never in the address), "New" for raised items first
+  seen in the last 24 hours (never a sample), countries in their own
+  colour. Still to do in step 7: "near here" (item 19) and the Pacific
+  view (item 22). Not yet tried on a real phone, only emulated.
   Where the audit asks the account holder a question
   (its part 6), take its own suggestion and say so in PLAN's entry.
 - **Next, besides the map:** M7 is built (2026-12-18) except webhook and email delivery,

@@ -1721,6 +1721,8 @@ export interface ApiMapRaised {
   basis: string | null;
   /** The brief's own headline. */
   headline: string;
+  /** First seen by Tesserae in the 24 hours before now, from live data: a stored sample never counts as new. */
+  isNew: boolean;
 }
 
 /** How far back the map looks: the last 24 hours, 7 days or 30 days, or everything held. */

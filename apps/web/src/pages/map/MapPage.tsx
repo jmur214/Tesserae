@@ -8,7 +8,7 @@ import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId,
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER, type ApiMapEvidence } from '@tesserae/core';
 import { ExternalLink, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapOverview, useMapTowns } from '../../api';
+import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapOverview, useMapTowns, useProfile } from '../../api';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
 import { BasisList } from '../../components/Basis';
 import { SeverityMark } from '../../components/SeverityMark';
@@ -25,6 +25,8 @@ import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
 import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
 import { formatUtcDay } from '../../time';
 import { evidenceBounds, formatAt, formatSel, geometryBounds, parseAt, parseLayers, parseSel, type At } from './address';
+import { LAYER_SETS, matchingSet, setLayers, type LayerSet } from './sets';
+import { yourPlaceHits, yourPlaces, yoursBySubject } from './yours';
 import s from './Map.module.css';
 
 const PLACED_LABEL: Record<ApiMapPoint['placed'], string> = {
@@ -95,7 +97,10 @@ function RaisedList({
   onRaised,
   onBusy,
   compact = false,
+  yoursOf,
 }: {
+  /** For each of the brief's subjects, what you follow that it concerns. */
+  yoursOf: Map<string, string>;
   overview: ApiMapOverview | undefined;
   notHeld: ApiMapLayerInfo[];
   /** Layers on that the window leaves empty, with the newest time each holds. */
@@ -122,12 +127,14 @@ function RaisedList({
           <ol className={s.raised}>
             {overview.raised.map((r) => (
               <li key={r.n}>
-                <PinBadge n={r.n} severity={r.severity} />
+                <PinBadge n={r.n} severity={r.severity} isNew={r.isNew} />
                 <span>
                   <button type="button" className="linklike" onClick={() => onRaised(r)}>
+                    {r.isNew && <span className={s.newWord}>New: </span>}
                     {r.what}
                   </button>
                   <span className={s.faint}>
+                    {yoursOf.get(r.subjectId) && <strong className={s.yoursWords}>{yoursOf.get(r.subjectId)} · </strong>}
                     {moreOf(r)}
                     {beforeWindow(r, overview.window) ? ' · before this window, still raised' : ''}
                   </span>
@@ -460,6 +467,25 @@ function Steps({ steps, cells, layer }: { steps: NonNullable<ApiMapLayer['steps'
   );
 }
 
+/** A layer with more sources than this lists them behind "Sources (n)". */
+const SOURCES_SHOWN = 3;
+
+/** The ready-made sets, above the full list: one press turns on a set's layers. */
+function LayerSets({ sets, current, onChoose }: { sets: LayerSet[]; current: LayerSet | null; onChoose: (x: LayerSet) => void }) {
+  return (
+    <div className={s.sets}>
+      <div className={s.setButtons} role="group" aria-label="Layer sets">
+        {sets.map((x) => (
+          <button key={x.id} type="button" aria-pressed={current?.id === x.id} onClick={() => onChoose(x)}>
+            {x.title}
+          </button>
+        ))}
+      </div>
+      <p className={s.faint}>{current ? current.what : 'Your own choice of layers. A set replaces it; the list below changes any one.'}</p>
+    </div>
+  );
+}
+
 function LayerRow({
   info,
   layer,
@@ -509,10 +535,19 @@ function LayerRow({
           )}
           {layer && <p>{layer.summary}</p>}
           {layer?.window?.note && <p className={s.windowNote}>{layer.window.note}</p>}
-          {layer && layer.bases.length > 0 && (
+          {layer && layer.bases.length > 0 && layer.bases.length <= SOURCES_SHOWN && (
             <p className={s.faint}>
               <BasisList bases={layer.bases} />
             </p>
+          )}
+          {/* A layer read from many sources (the findings read 20) keeps them one step away, so they are not 20 stops for the keyboard. */}
+          {layer && layer.bases.length > SOURCES_SHOWN && (
+            <details className={s.method}>
+              <summary>Sources ({layer.bases.length})</summary>
+              <p className={s.faint}>
+                <BasisList bases={layer.bases} />
+              </p>
+            </details>
           )}
           <p className={s.faint}>
             {info.mark}
@@ -716,6 +751,13 @@ export default function MapPage() {
 
   const [view, setView] = useState<'map' | 'list'>('map');
   const [pinsOn, setPinsOn] = useState(true);
+  // What you follow, from Yours: drawn here, in this browser only.
+  const profile = useProfile();
+  const interests = useMemo(() => profile.data?.interests ?? [], [profile.data]);
+  const yoursOf = useMemo(() => yoursBySubject(interests), [interests]);
+  const rings = useMemo(() => yourPlaces(interests), [interests]);
+  const [ringsOn, setRingsOn] = useState(true);
+  const yoursHits = useMemo(() => yourPlaceHits(interests, (iso2, name) => boundsOfCountry((basemap.data as unknown as BasemapGeo) ?? null, iso2, name)), [interests, basemap.data]);
   // What is on, what is chosen and where the map looks live in the address (address.ts), so a reload or a link keeps them.
   const selParam = search.get('sel');
   const selected = useMemo(() => parseSel(selParam), [selParam]);
@@ -733,7 +775,9 @@ export default function MapPage() {
   // The view the address asks for, read once: from then on the map writes it.
   const [start] = useState(() => parseAt(new URLSearchParams(location.search).get('at'), K_MAX));
   // Written quietly: nothing on the page reads it after it opens, so the page is not drawn again each time the map stops moving.
-  const onView = useCallback((a: At | null) => setParam('at', a ? formatAt(a) : null, { replace: true, quiet: true }), []);
+  // After going to one of your places, no view is written: a followed place is shown, never put into a link (map audit, item 9).
+  const privateView = useRef(false);
+  const onView = useCallback((a: At | null) => setParam('at', a && !privateView.current ? formatAt(a) : null, { replace: true, quiet: true }), []);
 
   // A link can ask for one layer (?on=gnss): it is switched on with the defaults. The address's list of layers, once written, takes its place.
   const onParam = search.get('on');
@@ -793,8 +837,8 @@ export default function MapPage() {
   // What the brief raises, numbered in its order: drawn over everything, whichever layers are on.
   const raised = useMemo(() => overview.data?.raised ?? [], [overview.data]);
   const pins = useMemo<Pin[]>(
-    () => (pinsOn ? raised.map((r) => ({ n: r.n, severity: r.severity, lat: r.lat, lon: r.lon, iso2: r.iso2, what: r.what, more: moreOf(r), selection: selectionOf(r) })) : []),
-    [raised, pinsOn],
+    () => (pinsOn ? raised.map((r) => ({ n: r.n, severity: r.severity, lat: r.lat, lon: r.lon, iso2: r.iso2, what: r.what, more: [yoursOf.get(r.subjectId), moreOf(r)].filter(Boolean).join(' · '), selection: selectionOf(r), isNew: r.isNew })) : []),
+    [raised, pinsOn, yoursOf],
   );
   // The busiest activity of the layers that are on: labelled on the map where there is room, and listed under it.
   const busiest = useMemo(() => busiestShown(overview.data?.busiest ?? [], (id) => pointsOn.has(id)), [overview.data, pointsOn]);
@@ -802,8 +846,13 @@ export default function MapPage() {
     () => busiest.map((b) => ({ id: b.id, name: b.name, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) })),
     [busiest],
   );
-  const goToPlace = (h: PlaceHit) => setGoTo({ name: h.kind.startsWith('Town in ') ? `${h.name}, ${h.kind.slice(8)}` : h.name, bounds: h.bounds, point: h.point, nonce: ask(), kMax: 16 });
+  const goToPlace = (h: PlaceHit) => {
+    privateView.current = !!h.yours;
+    if (h.yours) setParam('at', null, { replace: true, quiet: true });
+    setGoTo({ name: h.kind.startsWith('Town in ') ? `${h.name}, ${h.kind.slice(8)}` : h.name, bounds: h.bounds, point: h.point, nonce: ask(), kMax: 16 });
+  };
   const pickBusy = (b: ApiMapBusy) => {
+    privateView.current = false;
     setView('map');
     setGoTo({ name: `${b.place}, ${b.amount}`, bounds: b.bounds, point: null, nonce: ask() });
     select(busySelection(b));
@@ -812,6 +861,7 @@ export default function MapPage() {
   // Picked from the list: the map moves to it, with its surroundings, and on a phone comes back into view with the card under it.
   // It is framed once its layer has come (below): a finding with all its pieces.
   const pickRaised = (r: ApiMapRaised) => {
+    privateView.current = false;
     const sel = selectionOf(r);
     // Where the brief places it, should its layer not hold it in this time window.
     const near = r.lat !== null && r.lon !== null ? around(r.lat, r.lon, 4) : r.iso2 ? boundsOfCountry((basemap.data as unknown as BasemapGeo) ?? null, r.iso2, '') : null;
@@ -890,6 +940,14 @@ export default function MapPage() {
   const settled = !!overview.data && !!info.data;
   const home = useMemo(() => (narrow && settled ? homeOf(pins, busiest) : null), [narrow, settled, pins, busiest]);
   const layersOnCount = infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id))).length;
+  // The sets, and the one the layers on make up, if any.
+  const known = useMemo(() => new Set(infos.map((l) => l.id)), [infos]);
+  const currentSet = infos.length ? matchingSet(pointsOn, countryId, known, pointDefaults, countryDefault) : null;
+  const chooseSet = (x: LayerSet) => {
+    const { points, country } = setLayers(x, known, pointDefaults, countryDefault);
+    writeLayers(points, country);
+    if (selected && selected.layer !== country && !points.has(selected.layer as ApiMapLayerId)) select(null);
+  };
   const openLayers = () => {
     setLayersOpen(true);
     requestAnimationFrame(() => layersRef.current?.scrollIntoView({ block: 'start', behavior: glide() }));
@@ -977,7 +1035,11 @@ export default function MapPage() {
                 onGo={goToPlace}
                 onWantTowns={() => setTownsWanted(true)}
                 current={goTo?.name || null}
-                onClear={() => setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: ask() })}
+                onClear={() => {
+                  privateView.current = false;
+                  setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: ask() });
+                }}
+                yours={yoursHits}
               />
             )}
             <span className={`${s.faint} ${s.hint}`}>
@@ -1021,6 +1083,7 @@ export default function MapPage() {
                 tall={narrow}
                 home={home}
                 evidence={evidence}
+                yourPlaces={ringsOn ? rings : []}
                 start={start}
                 onView={onView}
                 corner={
@@ -1042,7 +1105,7 @@ export default function MapPage() {
           <p className="visually-hidden" role="status">
             {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'beside the map' : 'under the map'}.` : ''}
           </p>
-          {view === 'map' && <RaisedList overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
+          {view === 'map' && <RaisedList yoursOf={yoursOf} overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
           <div className={s.legend}>
             <div className={s.legendRow}>
               <span className={s.legendItem}>
@@ -1055,6 +1118,23 @@ export default function MapPage() {
                 <input type="checkbox" checked={pinsOn} onChange={(e) => setPinsOn(e.target.checked)} /> Show them
               </label>
             </div>
+            {raised.some((r) => r.isNew) && (
+              <div className={s.legendRow}>
+                <span className={s.legendItem}>
+                  <PinBadge n={1} severity="elevated" isNew /> Ringed: new since yesterday, first seen in the last 24 hours. A stored sample is never new.
+                </span>
+              </div>
+            )}
+            {rings.length > 0 && (
+              <div className={s.legendRow}>
+                <span className={s.legendItem}>
+                  <i className={s.swatchYours} aria-hidden /> Your places ({rings.length}), from Yours: a dashed ring each, drawn in this browser only.
+                </span>
+                <label className={s.legendItem}>
+                  <input type="checkbox" checked={ringsOn} onChange={(e) => setRingsOn(e.target.checked)} /> Show them
+                </label>
+              </div>
+            )}
             {!loadingAny && drawn.length > 0 && (
               <div className={s.legendRow}>
                 <span>
@@ -1145,6 +1225,7 @@ export default function MapPage() {
               The list of layers could not load: {info.error.message}.
             </p>
           )}
+          {infos.length > 0 && <LayerSets sets={LAYER_SETS} current={currentSet} onChoose={chooseSet} />}
           {narrow && !layersOpen ? (
             <p className={s.layersShut}>
               <span>
@@ -1155,6 +1236,8 @@ export default function MapPage() {
               </button>
             </p>
           ) : (
+          <>
+          <h3 className={s.allLayers}>All layers</h3>
           <ul className={s.layers}>
             {infos.map((l) => {
               const r = byId.get(l.id)?.q;
@@ -1171,6 +1254,7 @@ export default function MapPage() {
               );
             })}
           </ul>
+          </>
           )}
           <p className={s.faint}>
             Only one country layer shades the map at a time. <Link to="/methods">Methods</Link> explains every rule the brief uses.

@@ -618,6 +618,8 @@ describe('map layers', () => {
       [2, 'findings', 'elevated', 25.1222, 56.3342, 'GNSS warning measured', null, '2026-12-15T00:00:00.000Z', 'published reporting + signals'],
     ]);
     expect(o.raised[0]!.what).toBe('Ship stopped at sea: ANATOLY KOLODKIN');
+    // Every source here shows a stored sample, and a sample is never new.
+    expect(o.raised.map((r) => r.isNew)).toEqual([false, false]);
     // Each pin stands for a mark the layer itself draws, at the same place.
     const findings = await layer('findings');
     for (const r of o.raised) {

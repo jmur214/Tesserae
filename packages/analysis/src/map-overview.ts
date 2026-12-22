@@ -18,7 +18,7 @@ export const RAISING_LAYERS: { id: ApiMapLayerId; short: string }[] = [
   { id: 'outages', short: 'Internet outage' },
 ];
 
-type Mark = Omit<ApiMapRaised, 'n' | 'basis' | 'headline'> & { order: number };
+type Mark = Omit<ApiMapRaised, 'n' | 'basis' | 'headline' | 'isNew'> & { order: number };
 
 /** The kinds of evidence in words: "signals + financial". */
 export function basisWords(kinds: ApiAttention['evidenceKinds'] | undefined): string | null {
@@ -33,8 +33,22 @@ function middle(coords: [number, number][]): { lat: number; lon: number } | null
   return { lat, lon };
 }
 
+/** How long "new" lasts on the map: new since yesterday (map audit, item 17). */
+export const NEW_FOR_MS = 24 * 3600_000;
+
+/**
+ * New since yesterday: first seen by Tesserae in the 24 hours before now.
+ * A stored sample never counts as new, nor anything that came with the
+ * first load (which has no first-seen time).
+ */
+export function newSinceYesterday(it: Pick<ApiAttention, 'firstSeen' | 'reasons'>, now: Date): boolean {
+  if (!it.firstSeen || !it.reasons.length || it.reasons.some((r) => r.basis.mode === 'sample')) return false;
+  const age = now.getTime() - Date.parse(it.firstSeen);
+  return age >= 0 && age < NEW_FOR_MS;
+}
+
 /** The brief's raised items show whatever the window: it applies to what lies under them, and to the busiest groups. */
-export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiMapWindow): ApiMapOverview {
+export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiMapWindow, now: Date): ApiMapOverview {
   const order = new Map(items.map((it, i) => [it.subjectId, i]));
   const found = new Map(fusionFindings(ctx).findings.map((f) => [f.id, f]));
   const marks: Mark[] = [];
@@ -88,7 +102,7 @@ export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiM
     window,
     raised: marks.map(({ order: _order, ...m }, i): ApiMapRaised => {
       const it = byId.get(m.subjectId);
-      return { n: i + 1, ...m, basis: basisWords(it?.evidenceKinds), headline: it?.headline ?? m.what };
+      return { n: i + 1, ...m, basis: basisWords(it?.evidenceKinds), headline: it?.headline ?? m.what, isNew: it ? newSinceYesterday(it, now) : false };
     }),
     offMap: items.filter((it) => !placed.has(it.subjectId)).map((it) => ({ subjectId: it.subjectId, headline: it.headline, domain: it.domain, severity: it.severity })),
     busiest: busiest(ctx, window),

@@ -87,6 +87,8 @@
   --map-graticule: rgb(20 22 26 / 6%);
   --map-mark: #39424d;
   --map-disputed: #8a8f97;
+  /* Countries shaded by a count: a quiet slate of their own, so a shaded country never reads as GNSS cells (map audit, item 20). */
+  --map-country: #4d5f86;
 
   --sidebar-w: 232px;
   --topbar-h: 56px;
@@ -145,4 +147,5 @@
   --map-graticule: rgb(255 255 255 / 5%);
   --map-mark: #cfd5dc;
   --map-disputed: #79808a;
+  --map-country: #9cb0d6;
 }

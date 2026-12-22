@@ -4,7 +4,7 @@
  * panning and zooming move one transform, and marks keep their screen size.
  */
 import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell, type ApiMapCountry, type ApiMapEvidence, type ApiMapImage, type ApiMapLayerInfo, type ApiMapNames, type ApiMapPoint, type ApiMapTowns, type Severity } from '@tesserae/core';
-import { geoArea, geoCentroid, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
+import { geoArea, geoCentroid, geoCircle, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, useId } from 'react';
@@ -15,6 +15,7 @@ import { formatTime } from '../../time';
 import { CloudPicture, cloudTip } from './CloudPicture';
 import { MarkPicture, glyphPath, pictureHits, pictureItems, type PictureItem } from './MarkPicture';
 import { formatSel, parseSel, type At } from './address';
+import type { YourPlace } from './yours';
 import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
 import { LABEL_MIN_MAP_W, PIN_R, controlsOn, leader, placeLabels, type Rect } from './pins';
 import s from './Map.module.css';
@@ -67,6 +68,8 @@ export interface Pin {
   /** Where, when and on what evidence, in a line. */
   more: string;
   selection: Selection;
+  /** New since yesterday: a thin ring round it, and "New" in its label. */
+  isNew?: boolean;
 }
 
 /** The busiest activity not raised: a group's name and count, in the data colour, on the map. */
@@ -95,10 +98,11 @@ export interface GoTo {
 const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
 
 /** A small numbered pin, for lists beside the map. */
-export function PinBadge({ n, severity }: { n: number; severity: Severity }) {
+export function PinBadge({ n, severity, isNew = false }: { n: number; severity: Severity; isNew?: boolean }) {
   return (
     <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden className={`${s.pinBadge} ${s[`pin_${severity}`]}`}>
-      <circle r={9.5} className={s.pinDot} />
+      {isNew && <circle r={10.25} className={s.pinNew} />}
+      <circle r={isNew ? 7.5 : 9.5} className={s.pinDot} />
       <text className={s.pinNum} style={{ fontSize: 11 }}>
         {n}
       </text>
@@ -282,6 +286,7 @@ export function WorldMap({
   evidence = null,
   start = null,
   onView,
+  yourPlaces = [],
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -317,6 +322,8 @@ export function WorldMap({
   start?: At | null;
   /** The view, once it has stayed still a moment: null when it is where the map opens by itself (the world, or `home` on a phone). */
   onView?: (at: At | null) => void;
+  /** Your followed places, from Yours: a quiet dashed ring each. */
+  yourPlaces?: YourPlace[];
 }) {
   const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
   const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
@@ -329,6 +336,8 @@ export function WorldMap({
   };
 
   const path = useMemo(() => geoPath(projection), [projection]);
+  // Your places: the circle of each, as stated on Yours, drawn true on the ground.
+  const rings = useMemo(() => yourPlaces.map((p) => ({ p, d: path(geoCircle().center([p.lon, p.lat]).radius(p.radiusKm / 111.2).precision(2)()) ?? '' })), [yourPlaces, path]);
   const sphere = useMemo(() => path({ type: 'Sphere' }) ?? '', [path]);
   const graticule = useMemo(() => path(geoGraticule10()) ?? '', [path]);
   const land = useMemo(
@@ -1060,6 +1069,9 @@ export function WorldMap({
       <svg className={s.overlay} viewBox={`0 0 ${W} ${VH}`} data-overlay="">
         <g transform={`translate(${view.x},${view.y}) scale(${k})`}>
           <g className={evidence ? s.faded : undefined} style={{ '--inv': 1 / scale } as CSSProperties}>
+            {rings.map(({ p, d }) => (
+              <path key={p.id} d={d} className={s.yourPlace} data-tip={`Yours: ${p.label}`} data-tip-text={`A place you follow, ${p.radiusKm} km round. From Yours, drawn in this browser only.`} />
+            ))}
             {areaMarks}
             {marks}
             {chosenPic && picMark(chosenPic, true)}
@@ -1120,15 +1132,17 @@ export function WorldMap({
                 key={pin.n}
                 transform={`translate(${x},${y})`}
                 className={`${s.pin} ${s[`pin_${pin.severity}`]} ${same(selected, pin.selection) ? s.pinSelected : ''}`}
-                data-tip={`${pin.n}. ${pin.what}`}
+                data-tip={`${pin.n}. ${pin.isNew ? 'New: ' : ''}${pin.what}`}
                 data-tip-text={pin.more}
+                data-new={pin.isNew ? '' : undefined}
                 data-sel={formatSel(pin.selection)}
                 // Its label beside it is a button already: one stop for the keyboard, not two.
                 tabIndex={labels[i] ? -1 : 0}
                 role="button"
-                aria-label={`${pin.n}. ${pin.what}. ${pin.more}`}
+                aria-label={`${pin.n}. ${pin.isNew ? 'New since yesterday: ' : ''}${pin.what}. ${pin.more}`}
               >
                 <circle r={22 / px} className={s.hit} />
+                {pin.isNew && <circle r={(PIN_R + 4) / px} className={s.pinNew} />}
                 <circle r={PIN_R / px} className={s.pinDot} />
                 <text className={s.pinNum} style={{ fontSize: 12 / px }}>
                   {pin.n}
@@ -1150,7 +1164,10 @@ export function WorldMap({
             style={{ left: r.x, top: r.y, width: r.w }}
             onClick={() => onSelect(pin.selection)}
           >
-            <strong>{pin.what}</strong>
+            <strong>
+              {pin.isNew && <span className={s.newWord}>New: </span>}
+              {pin.what}
+            </strong>
             <span>{pin.more}</span>
           </button>
         );

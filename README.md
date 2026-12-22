@@ -285,9 +285,13 @@ quick with every layer on, even on a slow phone. The scroll wheel scrolls
 the page, and zooms the map with Ctrl (⌘) held or after a click on it.
 The keyboard moves and zooms the map and steps through what is raised.
 The hover box names each mark's layer, time and source, and where marks
-overlap, the card lists them all. The work follows an audit of the
+overlap, the card lists them all. Ready-made layer sets (Interference,
+Maritime, Conflict, Air, Hazards and space, Cyber) sit above the full
+list. Your followed places show as quiet rings, drawn in your browser
+only, and a raised item in one says so. A raised item first seen in the
+last day is ringed and says "New". The work follows an audit of the
 screen, [docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the
-first six are built.
+first six are built, and the seventh in part.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 

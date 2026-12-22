@@ -8,6 +8,7 @@ import { geoArea, geoBounds } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { useId, useMemo, useState } from 'react';
 import { findPlaces, type PlaceHit } from './names';
+import { yoursFound } from './yours';
 import type { BasemapGeo } from './WorldMap';
 import s from './Map.module.css';
 
@@ -32,6 +33,7 @@ export function GoToPlace({
   onWantTowns,
   current,
   onClear,
+  yours = [],
 }: {
   names: ApiMapNames | null;
   towns: ApiMapTowns | null;
@@ -42,18 +44,29 @@ export function GoToPlace({
   /** The place last gone to, to say what is shown. */
   current: string | null;
   onClear: () => void;
+  /** Your followed places and countries: listed first, and all of them before anything is typed. */
+  yours?: PlaceHit[];
 }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const hits = useMemo(() => findPlaces(q, names, towns, (iso2, name) => boundsOfCountry(basemap, iso2, name)), [q, names, towns, basemap]);
+  const typed = q.trim().length >= 2;
+  const hits = useMemo(
+    () => (typed ? [...yoursFound(q, yours).slice(0, 3), ...findPlaces(q, names, towns, (iso2, name) => boundsOfCountry(basemap, iso2, name))] : q.trim() ? [] : yours),
+    [typed, q, yours, names, towns, basemap],
+  );
   const go = (h: PlaceHit) => {
     onGo(h);
     setQ('');
     setOpen(false);
   };
   return (
-    <div className={s.goTo}>
+    <div
+      className={s.goTo}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <form
         role="search"
         aria-label="Go to place"
@@ -69,7 +82,10 @@ export function GoToPlace({
           aria-label="Go to place: a country, sea or town, or a position such as 25.12, 56.33"
           aria-controls={listId}
           autoComplete="off"
-          onFocus={onWantTowns}
+          onFocus={() => {
+            onWantTowns();
+            if (yours.length) setOpen(true);
+          }}
           onChange={(e) => {
             setQ(e.target.value);
             setOpen(true);
@@ -79,12 +95,13 @@ export function GoToPlace({
           }}
         />
       </form>
-      {open && q.trim().length >= 2 && (
-        <ul id={listId} className={s.goToList} aria-label="Places found">
+      {open && (typed || (!q.trim() && yours.length > 0)) && (
+        <ul id={listId} className={s.goToList} aria-label={typed ? 'Places found' : 'Your places and countries'}>
           {hits.length ? (
             hits.map((h) => (
               <li key={`${h.kind}:${h.name}:${h.bounds.join(',')}`}>
-                <button type="button" onClick={() => go(h)}>
+                {/* Pressed without taking the focus from the box, so the list stays open until the click. */}
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)}>
                   {h.name} <span>{h.kind}</span>
                 </button>
               </li>

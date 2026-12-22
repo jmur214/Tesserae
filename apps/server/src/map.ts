@@ -133,6 +133,6 @@ export function mapRoutes(
     if (!isMapWindow(w)) return reply.code(400).send({ error: 'bad-window', window: w });
     const t = deps.now();
     const ctx = mapContext(t);
-    return mapOverview(ctx, attention(ctx).items, mapWindow(ctx.r, w, t));
+    return mapOverview(ctx, attention(ctx).items, mapWindow(ctx.r, w, t), t);
   });
 }

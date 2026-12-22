@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 6 of 7 built*
+*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 6 of 7 built, and step 7 in part*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -487,7 +487,10 @@ actions.
 ### Design language
 
 - **Tone.** An intelligence brief, not a console. Light theme by default with a
-  dark theme available. Map and globe canvases are dark in both.
+  dark theme available. The globe is dark in both. The map follows the
+  theme: light in the light theme, which is calmer in a light page and
+  prints better, with outlined marks so they keep their contrast. (Changed
+  on 2026-12-22, map audit item 21; the map had been built light.)
 - **Type.** A humanist sans for the interface, a serif for briefing headlines,
   monospace only for literal machine strings (hashes, elements). Body text
   15–16 px, nothing below 12 px. Fonts are bundled.
@@ -3787,6 +3790,72 @@ you say otherwise; each step's entry says which it took.
     expects the sharper picture of the part in view over the whole one.
     The phone opens zoomed in, so both are drawn; the test had counted
     one, and failed about one run in ten.
+
+**Built, step 7, part 1 (2026-12-22): sets, yours, new, colour**
+
+- **Layer sets** (audit item 13). Above the layer list, a row of
+  ready-made sets: What’s going on (the layers on at first),
+  Interference, Maritime, Conflict, Air, Hazards and space, and Cyber.
+  Each keeps the corroborated findings on, so what the brief raises stays
+  in view. A set is written into the address as its layers, so a link
+  still opens the same map. Change any one layer and the row says "Your
+  own choice of layers". The full list stays under "All layers". A layer
+  with more than three sources shows them behind "Sources (20)", so the
+  findings row is no longer 20 buttons and 20 keyboard stops. On a phone
+  the sets show even with the list shut.
+- **Yours on the map** (item 18). Your followed places are drawn as quiet
+  dashed rings, their true size on the ground, under every mark, with a
+  "Show them" box in the legend. "Go to place" lists your places and
+  countries first, and all of them as soon as the box is chosen, before
+  anything is typed. A raised item that concerns something you follow
+  says so first: "Yours: near North Sea watch · North Sea · …". All of it
+  is drawn in your own browser from your own server's profile. None of it
+  shapes a request to a source, and none of it goes into the address:
+  going to one of your places stops the view being written there, until
+  you go elsewhere by another way.
+- **New since yesterday** (item 17). A raised item first seen by
+  Tesserae in the 24 hours before now gets a thin ring round its pin and
+  "New:" before its name, on the map and in the list, and the legend
+  explains the ring. A stored sample is never new, nor anything that has
+  a sample among its reasons, nor anything that came with the first load.
+  The busiest groups (level 2) are not marked: they are counts over the
+  window, and a count has no first-seen time.
+- **Country colour** (item 20). Countries are shaded in their own slate
+  blue scale (`--map-country`), not the data teal, so the C2 countries
+  and the GNSS cells no longer blur together.
+- **The map follows the theme** (item 21). PLAN §5 now says the map is
+  light in the light theme, with outlined marks; the globe stays dark.
+- **Audit questions**, each taken as the audit suggested:
+  - 4, the map in the light theme: keep it light and change PLAN. Done.
+  - 9, your places: shown as quiet rings by default.
+  - 10, "new": new since yesterday, not since your last visit, so
+    nothing about your visits is kept for it.
+  - 12, layer sets: the audit's own guess of seven sets.
+  - 8, outages, has no suggestion in the audit. My call: keep it as it
+    is, on at first, and listed under "Not on this map" while none is
+    held. Say if you want it otherwise.
+- **Still to come in step 7:** "What do we hold near here?" (item 19)
+  and a view centred on the Pacific (item 22, question 11).
+- **Tested.** Unit tests for the sets (each set's layers, the default
+  set, a matching set found again from the address), for yours (a
+  place's frame, finding yours by a word, the words a raised item
+  carries, rings only with a position and radius) and for "new" (24
+  hours, no first-seen time, a time after now, a sample alone or beside
+  live data). The server's map test checks the samples are never new.
+  The browser tests, on a laptop and a phone:
+  - Sets: their names, 44 px buttons on a phone, Interference written
+    into the address and drawing GNSS, spoofing and radio interference
+    only, "Your own choice" after a change, Cyber with C2 shading 28
+    countries and its sources behind "Sources (20)", and back to What’s
+    going on.
+  - Yours: a place and a country added through the server, the ring
+    drawn, the raised ship saying "Yours: near North Sea watch", Go to
+    place listing yours before anything is typed and first when typed,
+    no view in the address after going there, and the rings hidden by
+    their box. The profile is cleared after.
+  - New: the real answer marks nothing new; with the first item changed
+    in the browser to new, its ring, its hover words, the legend and the
+    list.
 
 ---
 

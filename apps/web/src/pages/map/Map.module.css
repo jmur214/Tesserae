@@ -276,11 +276,11 @@
 }
 
 /* A count: one hue, stronger with more. */
-.step1 { fill: color-mix(in oklab, var(--data) 18%, var(--map-land)); }
-.step2 { fill: color-mix(in oklab, var(--data) 36%, var(--map-land)); }
-.step3 { fill: color-mix(in oklab, var(--data) 55%, var(--map-land)); }
-.step4 { fill: color-mix(in oklab, var(--data) 76%, var(--map-land)); }
-.step5 { fill: var(--data); }
+.step1 { fill: color-mix(in oklab, var(--map-country) 16%, var(--map-land)); }
+.step2 { fill: color-mix(in oklab, var(--map-country) 32%, var(--map-land)); }
+.step3 { fill: color-mix(in oklab, var(--map-country) 50%, var(--map-land)); }
+.step4 { fill: color-mix(in oklab, var(--map-country) 72%, var(--map-land)); }
+.step5 { fill: var(--map-country); }
 
 /* ---- Cells: a share, in the same hue as counts, stronger with more ---- */
 
@@ -460,6 +460,19 @@
   stroke: color-mix(in oklab, var(--pin) 60%, #000);
   stroke-width: 1.4;
   vector-effect: non-scaling-stroke;
+}
+
+/* New since yesterday: a thin ring in the pin's own colour, a little way out. */
+.pinNew {
+  fill: none;
+  stroke: color-mix(in oklab, var(--pin) 60%, #000);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.newWord {
+  font-weight: 700;
+  color: var(--text);
 }
 
 .pinBadge {
@@ -900,6 +913,68 @@ rect.shape {
 }
 
 /* ---- Layers ---- */
+
+/* Your places: a quiet dashed ring, under every mark. Only its line answers the pointer. */
+.yourPlace {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-opacity: 0.85;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.swatchYours {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px dashed var(--text-muted);
+  border-radius: 50%;
+}
+
+/* A raised item that concerns what you follow says so first. */
+.yoursWords {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The ready-made sets: a row of buttons that wraps. */
+.sets {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.setButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.setButtons button {
+  min-height: 32px;
+  padding: 4px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: var(--fs-14);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.setButtons button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.allLayers {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--text-muted);
+}
 
 .layers {
   list-style: none;
@@ -1483,7 +1558,8 @@ rect.shape {
 
 /* On a phone, a fingertip's height for each mark at the same place. */
 @media (max-width: 700px) {
-  .alsoHere .linkButton {
+  .alsoHere .linkButton,
+  .setButtons button {
     min-height: 44px;
   }
 }
