@@ -760,6 +760,32 @@ rect.shape {
 }
 
 /* Other marks at the same place: chosen with one more click or tap. */
+/* What is held near a spot: a group for each layer, nearest first. */
+.nearGroup {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.nearGroup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.nearGroup li {
+  display: grid;
+}
+
+.nearLayer {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
 .alsoHere {
   display: grid;
   gap: var(--space-1);
@@ -1363,6 +1389,11 @@ rect.shape {
 .townDot { fill: var(--text-muted); stroke: var(--map-land); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 
 /* A place asked for: a ring with ticks, in the accent colour, never a severity. */
+/* A spot asked about: its point and the circle looked in, in the accent, never in the way of a click. */
+.nearMark { pointer-events: none; }
+.nearMark path { fill: color-mix(in oklab, var(--accent) 6%, transparent); stroke: var(--accent); stroke-width: 1.5px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.nearMark circle { fill: var(--accent); stroke: var(--surface, #fff); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+
 .goToMark { pointer-events: none; }
 .goToMark circle, .goToMark path { fill: none; stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 

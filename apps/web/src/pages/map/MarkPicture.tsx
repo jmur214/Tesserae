@@ -129,6 +129,8 @@ export function pictureItems(
         ring[i * 2 + 1] = xy[1];
         box = [Math.min(box[0], xy[0]), Math.min(box[1], xy[1]), Math.max(box[2], xy[0]), Math.max(box[3], xy[1])];
       });
+      // A cell cut by the map's edge is drawn in two pieces by its path, but its corners land on both sides: it is not found under the pointer.
+      if (box[2] - box[0] > 480) box = [Infinity, Infinity, -Infinity, -Infinity];
       cells.push({ kind: 'cell', layer: l.info, c, ring, box, style: cs });
       counts.set(l.info.id, (counts.get(l.info.id) ?? 0) + 1);
     }

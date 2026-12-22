@@ -1725,6 +1725,50 @@ export interface ApiMapRaised {
   isNew: boolean;
 }
 
+/** A mark held near a spot on the map (map audit, item 19). */
+export interface ApiMapNearItem {
+  layer: ApiMapLayerId;
+  kind: 'point' | 'cell' | 'area' | 'country';
+  id: string;
+  label: string;
+  time: string | null;
+  /** From the spot to the mark, or to a cell's middle or an area's nearest corner, in whole kilometres; 0 inside a cell, an area or a country. */
+  km: number;
+  severity: Severity | null;
+}
+
+/** One layer's marks near the spot, counted in full though only the nearest are listed. */
+export interface ApiMapNearLayer {
+  layer: ApiMapLayerId;
+  title: string;
+  n: number;
+  nearestKm: number;
+  /** The sources the layer reads, by name. */
+  sources: string[];
+  /** Every source behind the layer shows a stored sample. */
+  sample: boolean;
+}
+
+/** What is held near a spot, across every layer and all held time, whether a layer is on or not. Stored data only. */
+export interface ApiMapNear {
+  lat: number;
+  lon: number;
+  /** How far round the spot was looked at. */
+  km: number;
+  /** Where the spot is, in words. */
+  near: ApiPlaceWords | null;
+  /** The nearest few of each layer, nearest first. */
+  items: ApiMapNearItem[];
+  /** The layers with anything near, nearest first. */
+  layers: ApiMapNearLayer[];
+  /** Marks in reach placed only to a country's middle: left out, as their position is not where they happened. */
+  countryPlaced: number;
+  /** Layers with nothing held to look in, or that could not be built. */
+  notRead: { layer: ApiMapLayerId; title: string; why: 'not-held' | 'failed' }[];
+  /** When the layers looked in were read. */
+  readAt: string;
+}
+
 /** How far back the map looks: the last 24 hours, 7 days or 30 days, or everything held. */
 export type ApiMapWindowId = '24h' | '7d' | '30d' | 'all';
 

@@ -536,6 +536,98 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
+  test('the map can be centred on the Pacific, with the cloud picture turned with it, and back', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    await page.goto('/map?layers=findings%2Cgnss%2Cclouds');
+    const map = page.getByRole('application', { name: 'World map' });
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:1082/, { timeout: 20_000 });
+    const m = (await map.boundingBox())!;
+    const pinX = async () => {
+      const b = (await page.locator('g[role="button"][aria-label^="2. "]').boundingBox())!;
+      return b.x + b.width / 2 - m.x;
+    };
+    await expect(page.getByText('Centred on 0°: the map’s edge runs down the Pacific, at 180°.')).toBeVisible();
+    // The GNSS finding off Al Fujayrah, at 56° E, is east of the middle; centred on 150° E it is west of it.
+    if (!phone) expect(await pinX()).toBeGreaterThan(m.width / 2);
+    await page.getByRole('button', { name: 'Centre on the Pacific' }).click();
+    await expect(page).toHaveURL(/centre=pacific/);
+    await expect(page.getByText('Centred on the Pacific, at 150° E: the map’s edge runs down the Atlantic, at 30° W.')).toBeVisible();
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:1082/);
+    if (!phone) {
+      await expect.poll(pinX).toBeLessThan(m.width / 2);
+      // The cloud picture turns with the map: its middle is 150° E, seen by Himawari.
+      await expect(map.locator('image')).not.toHaveCount(0, { timeout: 20_000 });
+      // The switch is under the map: the page scrolled to it.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const c = (await map.boundingBox())!;
+      await page.mouse.move(c.x + c.width / 2 - 20, c.y + c.height / 2);
+      await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 2 });
+      await expect(page.locator('[data-tooltip]')).toContainText(/0\.\d° [NS], 150\.0° E\. Himawari/);
+      await shot(page, 'map-pacific', info.project.name);
+    }
+    // A reload keeps it; the button turns it back.
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Centre on 0°' })).toBeVisible();
+    await page.getByRole('button', { name: 'Centre on 0°' }).click();
+    await expect(page).not.toHaveURL(/centre=/);
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:1082/);
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('a click on an empty spot lists what is held near it, from every layer and all held time; choosing one shows it', async ({ page, baseURL }, info) => {
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    const tapAt = async (x: number, y: number) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    // Berlin, zoomed in: no mark is drawn at the middle with the layers on at first.
+    await page.goto('/map?at=52.50,13.40,16');
+    const map = page.getByRole('application', { name: 'World map' });
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:/, { timeout: 20_000 });
+    const m = (await map.boundingBox())!;
+    await tapAt(m.x + m.width / 2, m.y + m.height / 2);
+    const card = page.getByRole('region', { name: 'Held near here' });
+    await expect(card.getByRole('heading', { level: 2 })).toHaveText('Near here: near Berlin, Germany', { timeout: 20_000 });
+    await expect(card).toContainText(/Held within 100 km · 52\.\d\d° N, 13\.\d\d° E/);
+    await expect(map.locator('[data-near]')).toHaveCount(1);
+    // Layers that are off are looked in too: radiation, command-and-control servers, military aircraft.
+    const groups = card.getByRole('heading', { level: 3 });
+    await expect(groups.filter({ hasText: 'Radiation now, Germany' })).toHaveCount(1);
+    await expect(groups.filter({ hasText: 'Military aircraft, by day' })).toHaveCount(1);
+    await expect(card).toContainText('From Radiation dose rate in Germany (BfS), Hourly rain over Germany (DWD radar), a stored sample.');
+    await expect(card).toContainText('Not looked in, as nothing is held: internet outages.');
+    if (!phone) await shot(page, 'map-near', info.project.name);
+    // Choosing Germany from the command-and-control layer turns that layer on and opens Germany's card; nothing near is written into the address.
+    expect(page.url()).not.toContain('near');
+    const c2 = card.locator('div').filter({ has: page.getByRole('heading', { level: 3, name: /Command-and-control servers/ }) });
+    await expect(c2).toContainText('Here, inside it');
+    await c2.getByRole('button').first().click();
+    await expect(page.getByRole('region', { name: /^Selected: Germany/ })).toBeVisible();
+    await expect(page).toHaveURL(/layers=[^&]*c2/);
+    await expect(page).toHaveURL(/sel=c2%2Fcountry%2FDE/);
+    await expect(card).toHaveCount(0);
+    await expect(map.locator('[data-near]')).toHaveCount(0);
+
+    // Mid-Pacific: nothing held, said plainly. A second click on an empty spot closes the card.
+    await page.goto('/map?at=0.00,-140.00,16');
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:/, { timeout: 20_000 });
+    const p = (await map.boundingBox())!;
+    await tapAt(p.x + p.width / 2, p.y + p.height / 2);
+    await expect(card).toContainText('Nothing held within 100 km, in any layer or time. That is what this computer holds, not proof that nothing happened there');
+    await tapAt(p.x + p.width / 2 + 30, p.y + p.height / 2 + 30);
+    await expect(card).toHaveCount(0);
+    if (!phone) {
+      // Escape closes it too.
+      await tapAt(p.x + p.width / 2, p.y + p.height / 2);
+      await expect(card).toContainText('Nothing held within 100 km');
+      await page.keyboard.press('Escape');
+      await expect(card).toHaveCount(0);
+    }
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
   test('a raised item new since yesterday is ringed and says so; stored samples never are', async ({ page, baseURL }) => {
     const w = await watch(page, baseURL!);
     // The real answer: every source here is a stored sample, so nothing is new.

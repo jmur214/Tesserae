@@ -1,9 +1,9 @@
 /** Map layers: one request per layer, so one that fails leaves the rest drawn. */
-import { DEFAULT_MAP_WINDOW, MAP_LAYER_IDS, attention, buildCountryIndex, isMapWindow, mapLayer, mapLayers, mapOverview, mapWindow, prepareRfi, windowLayer, type CountryIndex, type IntelReader, type MapContext, type RuleContext } from '@tesserae/analysis';
-import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers, ApiMapOverview } from '@tesserae/core';
+import { DEFAULT_MAP_WINDOW, MAP_LAYER_IDS, attention, buildCountryIndex, isMapWindow, mapLayer, mapLayers, mapOverview, mapWindow, nearHere, nearIndex, prepareRfi, windowLayer, type CountryIndex, type IntelReader, type MapContext, type NearIndex, type RuleContext } from '@tesserae/analysis';
+import type { ApiGnssAreas, ApiMapLayer, ApiMapLayerId, ApiMapLayers, ApiMapNear, ApiMapOverview } from '@tesserae/core';
 import { ADSB_LIVE_DAILY_REQUESTS, DEFAULT_GNSS_AREAS, RUN_EVERY_SECONDS, SAMPLING_RULE, checkGnssAreas, requestsPerDay } from '@tesserae/sources';
 import type { FastifyInstance } from 'fastify';
-import { COUNTRIES_AS_OF, countries, countryAt } from './countries';
+import { COUNTRIES_AS_OF, countries, countryAt, countryIsoAt } from './countries';
 import { placeAt, townNear } from './places';
 import type { InfraCache } from './investigate';
 import type { Repos } from './repos';
@@ -134,5 +134,21 @@ export function mapRoutes(
     const t = deps.now();
     const ctx = mapContext(t);
     return mapOverview(ctx, attention(ctx).items, mapWindow(ctx.r, w, t), t);
+  });
+
+  // Every layer, read once into a small index: kept until the stored data changes, or for ten minutes, as some layers count back from now.
+  let near: { key: string; index: NearIndex } | null = null;
+  const nearIndexFor = (t: Date): NearIndex => {
+    const key = `${deps.repos.intel.dataVersion()}:${Math.floor(t.getTime() / 600_000)}`;
+    if (near?.key !== key) near = { key, index: nearIndex(mapContext(t), t) };
+    return near.index;
+  };
+
+  /** What is held within 100 km of a spot, from every layer and all held time. A spot clicked on the map: nothing is asked of any outside service. */
+  app.get<{ Querystring: { lat?: string; lon?: string } }>('/api/map/near', async (req, reply): Promise<ApiMapNear | void> => {
+    const lat = Number(req.query.lat);
+    const lon = Number(req.query.lon);
+    if (!req.query.lat || !req.query.lon || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return reply.code(400).send({ error: 'bad-position', lat: req.query.lat ?? null, lon: req.query.lon ?? null });
+    return nearHere(nearIndexFor(deps.now()), { lat, lon }, countryIsoAt(lat, lon), placeAt(lat, lon));
   });
 }

@@ -43,6 +43,7 @@ import type {
   ApiMapLayer,
   ApiMapLayers,
   ApiMapNames,
+  ApiMapNear,
   ApiMapOverview,
   ApiMapTowns,
   ApiMapWindowId,
@@ -161,6 +162,9 @@ export const useMapLayerData = (ids: string[], wanted: (id: string) => boolean, 
 /** What the brief raises that has a place, numbered in the brief's order, and the window's start and end. */
 export const useMapOverview = (window: ApiMapWindowId) =>
   useQuery({ queryKey: ['map', 'overview', window], queryFn: () => get<ApiMapOverview>(`/api/map/overview?window=${window}`), refetchInterval: BRIEF_REFRESH, placeholderData: keepPreviousData });
+/** What is held within 100 km of a spot clicked on the map, from every layer and all held time. Kept a while: the server's index changes only with the stored data. */
+export const useMapNear = (at: { lat: number; lon: number } | null) =>
+  useQuery({ queryKey: ['map', 'near', at?.lat, at?.lon], queryFn: () => get<ApiMapNear>(`/api/map/near?lat=${at!.lat.toFixed(3)}&lon=${at!.lon.toFixed(3)}`), enabled: !!at, staleTime: 5 * 60_000 });
 export const useGnssAreas = () => useQuery({ queryKey: ['gnss-areas'], queryFn: () => get<ApiGnssAreas>('/api/gnss-areas') });
 
 /** Change the areas sampled, or with null go back to the built-in hot spots. The server's reason is the error's message. */

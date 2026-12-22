@@ -289,9 +289,10 @@ overlap, the card lists them all. Ready-made layer sets (Interference,
 Maritime, Conflict, Air, Hazards and space, Cyber) sit above the full
 list. Your followed places show as quiet rings, drawn in your browser
 only, and a raised item in one says so. A raised item first seen in the
-last day is ringed and says "New". The work follows an audit of the
-screen, [docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps; the
-first six are built, and the seventh in part.
+last day is ringed and says "New". A click on an empty spot lists what
+is held within 100 km, from every layer and all held time. The map can be
+centred on the Pacific. The work follows an audit of the screen,
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps, all built.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 

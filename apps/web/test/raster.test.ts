@@ -63,6 +63,50 @@ describe('the Equal Earth forward projection', () => {
   });
 });
 
+describe('the map turned to centre on the Pacific', () => {
+  const pacific = geoEqualEarth().rotate([-150, 0]).fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' });
+  const turned: ProjectionFrame = { k: pacific.scale(), tx: pacific.translate()[0], ty: pacific.translate()[1], c: 150 };
+
+  it('places points where d3 does, and finds them again', () => {
+    let worst = 0;
+    for (let lat = -88; lat <= 88; lat += 8) {
+      // Not on the edge itself, 30° W, where d3 and we may pick different sides.
+      for (let lon = -179; lon <= 179; lon += 11) {
+        if (Math.abs(lon + 30) < 0.5) continue;
+        const ours = project(turned, lat, lon);
+        const d3 = pacific([lon, lat])!;
+        worst = Math.max(worst, Math.abs(ours.x - d3[0]), Math.abs(ours.y - d3[1]));
+        const back = invert(turned, ours.x, ours.y)!;
+        worst = Math.max(worst, Math.abs(back.lat - lat), Math.abs(back.lon - lon));
+      }
+    }
+    expect(worst).toBeLessThan(1e-6);
+    // The middle is 150° E; the date line is right of it, Europe at the left.
+    expect(invert(turned, W / 2, H / 2)!.lon).toBeCloseTo(150, 6);
+    expect(project(turned, 0, -170).x).toBeGreaterThan(W / 2);
+    expect(project(turned, 50, 10).x).toBeLessThan(W / 2);
+  });
+
+  it('draws each pixel from the grid point under it, across the date line', () => {
+    const grid = labelledGrid();
+    const rect = { x: 0, y: 0, w: W, h: H };
+    const px = renderOnMap(grid, turned, rect, 96, 47, (() => {
+      const lut = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) lut[i] = i;
+      return lut;
+    })(), () => 0);
+    let checked = 0;
+    for (let j = 0; j < 47; j++)
+      for (let i = 0; i < 96; i++) {
+        const at = invert(turned, (i + 0.5) * 10, (j + 0.5) * 10);
+        if (!at) continue;
+        expect(px[j * 96 + i]).toBe(codeAt(grid, at.lat, at.lon));
+        checked++;
+      }
+    expect(checked).toBeGreaterThan(3000);
+  });
+});
+
 describe('the map picture', () => {
   it('takes, for every pixel, the grid point nearest d3’s place for it', () => {
     const grid = labelledGrid();

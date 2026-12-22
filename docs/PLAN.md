@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) steps 1 to 6 of 7 built, and step 7 in part*
+*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3856,6 +3856,70 @@ you say otherwise; each step's entry says which it took.
   - New: the real answer marks nothing new; with the first item changed
     in the browser to new, its ring, its hover words, the legend and the
     list.
+
+**Built, step 7, part 2 (2026-12-22): near here, and the Pacific**
+
+- **What is held near here** (item 19). With nothing chosen, a click or
+  a tap on an empty spot opens a card: "Near here: near Berlin,
+  Germany", and what is held within 100 km. It looks in every layer,
+  whether it is on or off, and in all the time held. Each layer with
+  anything near gets a group:
+  - its name and how many of its marks are near;
+  - its nearest five, each with how far away it is and when;
+  - how many more are further off, its sources, and whether it is a
+    stored sample.
+
+  Choosing one turns its layer on, moves the window to "All held" if it
+  is older than the window, and opens its card. Distances are to a mark,
+  to a cell's middle, or to an area's nearest corner. Inside a cell, an
+  area or a shaded country it says "Here, inside it". Marks placed only
+  at a country's middle are left out, and the card says how many: their
+  position is not where they happened. Layers with nothing held are
+  named. Where nothing is held, it says so: "That is what this computer
+  holds, not proof that nothing happened there". The spot and its 100 km
+  circle are drawn on the map. With a card open, a click on an empty spot
+  closes it instead, so clicking the map to zoom with the wheel never
+  piles up cards; Escape closes it too. The spot is not written into the
+  address. It needs a pointer or a finger; with the keyboard, Go to place
+  and the List view do the same work.
+- **One new server answer,** `/api/map/near?lat=&lon=`, over held data
+  only. It reads every layer once into a small index of positions, kept
+  until the stored data changes or ten minutes pass (some layers count
+  back from now). Measured here: the first look about 3 s (6.5 s on a
+  server just started), then about 5 ms.
+- **A chosen mark outside the window** now says so, with a "Show all
+  held" button, where its card used to show nothing.
+- **Centred on the Pacific** (item 22, question 11). A line under the
+  map says where the map's edge runs, with a button: "Centre on the
+  Pacific" turns the same Equal Earth projection to 150° E, so the edge
+  runs down the Atlantic at 30° W; "Centre on 0°" turns it back. It is
+  in the address (`centre=pacific`), so a link keeps it, and the map
+  opens afresh on the whole world when turned. The cloud picture's own
+  arithmetic takes the centre too. A cell cut by the new edge is drawn
+  in two pieces, as before at 180°, but is not found under the pointer;
+  the List view and "near here" still list it.
+- **Audit question 11,** the Pacific: taken as the audit suggested, an
+  option, off at first.
+- **M10 is built:** all seven steps of the audit's part 5. Not yet tried
+  on a real phone, only emulated.
+- **Tested.** The server: near the stopped tanker, its stop and its
+  finding at 0 km, layers nearest first, each count whole and each list
+  nearest first, a layer that is off read too, outages named as not
+  held; in Berlin, Germany's C2 shading and a military cell at 0 km; mid-
+  Pacific, nothing; a bad position refused; nothing asked of any outside
+  service. Unit tests: the turned arithmetic agrees with d3's turned
+  projection, finds each point again, and draws each pixel of the cloud
+  picture from the grid point under it, across the date line. The
+  browser tests, on a laptop and a phone:
+  - Near here: a click on Berlin, its card with radiation, military
+    aircraft and C2 groups (all off at first), its sources and "a stored
+    sample", the spot drawn, Germany chosen from the C2 group turning that
+    layer on and opening its card; mid-Pacific, "Nothing held"; a second
+    click closes the card.
+  - The Pacific: the line under the map, the GNSS finding at 56° E moving
+    from east of the middle to west of it, every GNSS cell still drawn,
+    the hover at the middle reading 150° E from Himawari, a reload
+    keeping it, and back to 0°.
 
 ---
 

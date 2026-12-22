@@ -81,12 +81,17 @@ const dyOf = (l: number) => {
 /** The projected y of the poles: beyond it is outside the map. */
 const Y_POLE = yOf(Math.asin(M));
 
-/** How d3 places the projection: x = tx + k·X, y = ty − k·Y (its scale and translate). */
+/** How d3 places the projection: x = tx + k·X, y = ty − k·Y (its scale and translate), turned to centre on a longitude. */
 export interface ProjectionFrame {
   k: number;
   tx: number;
   ty: number;
+  /** The longitude in the middle, in degrees: 0, or 150 for the Pacific. */
+  c?: number;
 }
+
+/** A longitude brought into −180 to 180. */
+const wrapLon = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
 
 /**
  * A screen row's latitude, and degrees of longitude per screen unit along
@@ -107,15 +112,16 @@ export function rowInverse(frame: ProjectionFrame, y: number): { lat: number; lo
 /** Where a place falls on the map, as d3 places it. */
 export function project(frame: ProjectionFrame, lat: number, lon: number): { x: number; y: number } {
   const l = Math.asin(M * Math.sin(lat / DEG));
-  return { x: frame.tx + (frame.k * (lon / DEG) * Math.cos(l)) / (M * dyOf(l)), y: frame.ty - frame.k * yOf(l) };
+  const rel = frame.c ? wrapLon(lon - frame.c) : lon;
+  return { x: frame.tx + (frame.k * (rel / DEG) * Math.cos(l)) / (M * dyOf(l)), y: frame.ty - frame.k * yOf(l) };
 }
 
 /** A screen point's latitude and longitude, or null outside the map. */
 export function invert(frame: ProjectionFrame, x: number, y: number): { lat: number; lon: number } | null {
   const r = rowInverse(frame, y);
   if (!r) return null;
-  const lon = (x - frame.tx) * r.lonPerUnit;
-  return Math.abs(lon) > 180 ? null : { lat: r.lat, lon };
+  const rel = (x - frame.tx) * r.lonPerUnit;
+  return Math.abs(rel) > 180 ? null : { lat: r.lat, lon: frame.c ? wrapLon(rel + frame.c) : rel };
 }
 
 /** Codes on a latitude and longitude grid: centre of the first pixel and the step, rows running south. */
@@ -165,8 +171,9 @@ export function renderOnMap(
     const inRow = row >= 0 && row < grid.height;
     const base = row * grid.width;
     for (let i = 0; i < pxW; i++) {
-      const lon = (rect.x + (i + 0.5) * sx - frame.tx) * r.lonPerUnit;
-      if (lon < -180 || lon > 180) continue;
+      const rel = (rect.x + (i + 0.5) * sx - frame.tx) * r.lonPerUnit;
+      if (rel < -180 || rel > 180) continue;
+      const lon = frame.c ? wrapLon(rel + frame.c) : rel;
       let code = 0;
       if (inRow) {
         let col = Math.round((lon - grid.lon0) / grid.step);

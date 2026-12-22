@@ -48,8 +48,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mapLayer, type IntelReader } from '@tesserae/analysis';
-import type { ApiAttentionList, ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers, ApiMapNames, ApiMapOverview, ApiMapTowns } from '@tesserae/core';
+import { NEAR_PER_LAYER, mapLayer, type IntelReader } from '@tesserae/analysis';
+import type { ApiAttentionList, ApiGnssAreas, ApiItem, ApiMapLayer, ApiMapLayers, ApiMapNames, ApiMapNear, ApiMapOverview, ApiMapTowns } from '@tesserae/core';
 import { SOURCES, type EgressGateway } from '@tesserae/sources';
 import { buildApp } from '../src/app';
 import { ingestSamples } from '../src/collector';
@@ -601,6 +601,43 @@ describe('map layers', () => {
       ['conflict:25,45:country', 'country'],
       ['conflict:25,45', 'point'],
     ]);
+  });
+
+  it('lists what is held near a spot, from every layer and all held time, nearest first', async () => {
+    // Where the tanker stopped, in the North Sea: the stop and the finding it started, at the spot.
+    const res = await app.inject('/api/map/near?lat=56.1436&lon=6.3942');
+    expect(res.statusCode).toBe(200);
+    const n = res.json<ApiMapNear>();
+    expect(n.km).toBe(100);
+    expect(n.near?.words).toBe('North Sea');
+    expect(n.layers.slice(0, 2).map((l) => [l.layer, l.nearestKm])).toEqual([
+      ['ship-stops', 0],
+      ['findings', 0],
+    ]);
+    expect(n.items.find((i) => i.layer === 'findings')).toMatchObject({ kind: 'point', km: 0, severity: 'elevated', label: 'Ship stopped at sea: ANATOLY KOLODKIN' });
+    // Each layer's count is whole; only the nearest few are listed, nearest first.
+    for (const l of n.layers) {
+      const listed = n.items.filter((i) => i.layer === l.layer);
+      expect(listed.length).toBe(Math.min(l.n, NEAR_PER_LAYER));
+      expect(listed.map((i) => i.km)).toEqual([...listed.map((i) => i.km)].sort((a, b) => a - b));
+      expect(listed.every((i) => i.km <= 100)).toBe(true);
+      expect(l.sample).toBe(true);
+    }
+    // A layer that is off at first is read too: ship stops are off until chosen.
+    expect(n.layers.some((l) => l.layer === 'ship-stops')).toBe(true);
+    expect(n.notRead.map((x) => x.layer)).toEqual(['outages']);
+
+    // In Berlin, inside a shaded country and a cell: both are 0 km away.
+    const berlin = (await app.inject('/api/map/near?lat=52.5&lon=13.4')).json<ApiMapNear>();
+    expect(berlin.items.find((i) => i.layer === 'c2')).toMatchObject({ kind: 'country', id: 'DE', km: 0 });
+    expect(berlin.items.find((i) => i.layer === 'military')).toMatchObject({ kind: 'cell', km: 0 });
+
+    // Mid-Pacific: nothing held, and said so by an empty list, not a guess.
+    const pacific = (await app.inject('/api/map/near?lat=0&lon=-140')).json<ApiMapNear>();
+    expect([pacific.items, pacific.layers]).toEqual([[], []]);
+    expect((await app.inject('/api/map/near?lat=95&lon=0')).statusCode).toBe(400);
+    expect((await app.inject('/api/map/near?lat=10')).statusCode).toBe(400);
+    expect(contacted).toEqual([]);
   });
 
   it('pins what the brief raises, in its order, and lists what the map cannot place', async () => {

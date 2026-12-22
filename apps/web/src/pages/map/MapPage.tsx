@@ -4,11 +4,11 @@
  * marks are placed and what it leaves out. A list view carries the same
  * marks as text.
  */
-import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
+import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapNear, ApiMapNearItem, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER, type ApiMapEvidence } from '@tesserae/core';
 import { ExternalLink, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapOverview, useMapTowns, useProfile } from '../../api';
+import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapNear, useMapOverview, useMapTowns, useProfile } from '../../api';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
 import { BasisList } from '../../components/Basis';
 import { SeverityMark } from '../../components/SeverityMark';
@@ -348,15 +348,91 @@ function EvidenceList({ pieces }: { pieces: ApiMapEvidence[] }) {
   );
 }
 
+/** A position in words: "56.14° N, 6.39° E". */
+const positionWords = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}° ${lon < 0 ? 'W' : 'E'}`;
+
+/** Bring a card into view: beside the map at the top of its column; under the map on a phone, with the map; elsewhere, into view. */
+const revealCard = (where: 'side' | 'under' | 'list') => (el: HTMLElement | null) => {
+  if (!el) return;
+  if (where === 'side') el.parentElement?.scrollTo({ top: 0, behavior: glide() });
+  else if (where === 'under' && window.matchMedia(NARROW).matches) el.closest<HTMLElement>('[data-map]')?.scrollIntoView({ block: 'start', behavior: glide() });
+  else el.scrollIntoView({ block: 'nearest', behavior: glide() });
+};
+
+/**
+ * What is held near a spot clicked on the map (map audit, item 19): every
+ * layer, on or off, and all held time, nearest first. Choosing one shows it.
+ */
+function NearCard({ at, data, error, onClose, onPick, where }: { at: { lat: number; lon: number }; data: ApiMapNear | undefined; error: Error | null; onClose: () => void; onPick: (i: ApiMapNearItem) => void; where: 'side' | 'under' | 'list' }) {
+  const sources = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', '));
+  return (
+    <section className={s.card} aria-label="Held near here" ref={revealCard(where)} data-near-card="">
+      <div className={s.cardHead}>
+        <div>
+          <p className={s.cardKicker}>Held within {data?.km ?? 100} km · {positionWords(at.lat, at.lon)}</p>
+          <h2 className={s.cardTitle}>{data?.near?.words ? `Near here: ${data.near.words}` : 'Near here'}</h2>
+        </div>
+        <button type="button" className={s.close} onClick={onClose} aria-label="Close">
+          <X size={18} aria-hidden />
+        </button>
+      </div>
+      {error ? (
+        <p className={s.failed} role="alert">
+          Could not look: {error.message}
+        </p>
+      ) : !data ? (
+        <p className={s.muted}>Looking through every layer held. The first look after new data comes can take a few seconds.</p>
+      ) : data.layers.length ? (
+        <>
+          <p className={s.muted}>From every layer, on or off, and all the time held, nearest first. Choose one to show it on the map.</p>
+          {data.layers.map((l) => {
+            const listed = data.items.filter((i) => i.layer === l.layer);
+            return (
+              <div key={l.layer} className={s.nearGroup}>
+                <h3 className={s.nearLayer}>
+                  {l.title} <span className={s.muted}>· {l.n.toLocaleString('en-GB')}</span>
+                </h3>
+                <ul>
+                  {listed.map((i) => (
+                    <li key={`${i.kind}:${i.id}`}>
+                      <span>
+                        {i.severity && <SeverityMark level={i.severity} />}
+                        <button type="button" className={s.linkButton} onClick={() => onPick(i)}>
+                          {i.label}
+                        </button>
+                      </span>
+                      <span className={s.muted}>
+                        {i.km === 0 ? (i.kind === 'point' ? 'Here' : 'Here, inside it') : `${i.km} km away`}
+                        {i.time && (
+                          <>
+                            {' · '}
+                            <TimeText iso={i.time} />
+                          </>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className={s.faint}>
+                  {l.n > listed.length ? `And ${(l.n - listed.length).toLocaleString('en-GB')} more further off. ` : ''}From {sources(l.sources)}{l.sample ? ', a stored sample' : ''}.
+                </p>
+              </div>
+            );
+          })}
+        </>
+      ) : (
+        <p>Nothing held within {data.km} km, in any layer or time. That is what this computer holds, not proof that nothing happened there: each source sees only part of the world.</p>
+      )}
+      {data && data.countryPlaced > 0 && <p className={s.faint}>{data.countryPlaced === 1 ? 'One more mark near here is' : `${data.countryPlaced} more marks near here are`} placed only at a country’s middle, so {data.countryPlaced === 1 ? 'it is' : 'they are'} left out: {data.countryPlaced === 1 ? 'its' : 'their'} position is not where {data.countryPlaced === 1 ? 'it' : 'they'} happened.</p>}
+      {data && data.notRead.length > 0 && <p className={s.faint}>Not looked in, as nothing is held: {data.notRead.map((x) => x.title.toLowerCase()).join(', ')}.</p>}
+    </section>
+  );
+}
+
 function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], onPick }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; where: 'side' | 'under' | 'list'; alsoHere?: Here[]; onPick?: (s: Selection) => void }) {
   // Beside the map on a wide screen, at the top of its column; under the map on a narrower one; above the list in the list view.
   // On a phone the map comes to the top, with the card under it; elsewhere the card is brought into view.
-  const reveal = (el: HTMLElement | null) => {
-    if (!el) return;
-    if (where === 'side') el.parentElement?.scrollTo({ top: 0, behavior: glide() });
-    else if (where === 'under' && window.matchMedia(NARROW).matches) el.closest<HTMLElement>('[data-map]')?.scrollIntoView({ block: 'start', behavior: glide() });
-    else el.scrollIntoView({ block: 'nearest', behavior: glide() });
-  };
+  const reveal = revealCard(where);
   const point = selection.kind === 'point' ? layer.points.find((x) => x.id === selection.id) : undefined;
   const country = selection.kind === 'country' ? layer.countries.find((x) => x.iso2 === selection.id) : undefined;
   const area = selection.kind === 'area' ? layer.areas.find((x) => x.id === selection.id) : undefined;
@@ -764,16 +840,35 @@ export default function MapPage() {
   const select = useCallback((x: Selection | null) => setParam('sel', x ? formatSel(x) : null, { replace: true }), []);
   // Marks at the same place as one clicked: the card offers the others while one of them is chosen.
   const [here, setHere] = useState<Here[] | null>(null);
+  // A spot clicked with nothing on it: what is held near it (map audit, item 19). Not written into the address.
+  const [nearAt, setNearAt] = useState<{ lat: number; lon: number } | null>(null);
+  const near = useMapNear(nearAt);
   const selectOnMap = useCallback(
     (x: Selection | null, list?: Here[]) => {
       setHere(list ?? null);
+      setNearAt(null);
       select(x);
     },
     [select],
   );
+  // An empty spot: with a card open, the click closes it; with none, it asks what is held near.
+  const onEmpty = (at: { lat: number; lon: number } | null) => {
+    if (selected || nearAt || !at) {
+      setNearAt(null);
+      return select(null);
+    }
+    setNearAt(at);
+  };
   const alsoHere = selected && here?.some((h) => formatSel(h.sel) === selParam) ? here.filter((h) => formatSel(h.sel) !== selParam) : [];
   // The view the address asks for, read once: from then on the map writes it.
-  const [start] = useState(() => parseAt(new URLSearchParams(location.search).get('at'), K_MAX));
+  const [start, setStart] = useState(() => parseAt(new URLSearchParams(location.search).get('at'), K_MAX));
+  // The longitude in the middle: 0°, or 150° E to keep the Pacific whole (map audit, item 22). In the address, so a link keeps it.
+  const centre = search.get('centre') === 'pacific' ? 150 : 0;
+  // Turning the map opens it afresh on the whole world (or, on a phone, on what is going on).
+  const turn = (pacific: boolean) => {
+    setStart(null);
+    setParams({ centre: pacific ? 'pacific' : null, at: null }, { replace: true });
+  };
   // Written quietly: nothing on the page reads it after it opens, so the page is not drawn again each time the map stops moving.
   // After going to one of your places, no view is written: a followed place is shown, never put into a link (map audit, item 9).
   const privateView = useRef(false);
@@ -860,6 +955,18 @@ export default function MapPage() {
   };
   // Picked from the list: the map moves to it, with its surroundings, and on a phone comes back into view with the card under it.
   // It is framed once its layer has come (below): a finding with all its pieces.
+  // Chosen from what is held near a spot: its layer is turned on, the window widened if it is older, and it is shown.
+  const pickNear = (i: ApiMapNearItem) => {
+    const l = infos.find((x) => x.id === i.layer);
+    if (l?.kind === 'countries') {
+      if (countryId !== l.id) writeLayers(pointsOn, l.id);
+    } else if (l && !pointsOn.has(l.id)) writeLayers(new Set([...pointsOn, l.id]), countryId);
+    const from = overview.data?.window.from;
+    if (i.time && from && i.time < from) setParam('window', 'all', { replace: true });
+    setNearAt(null);
+    setHere(null);
+    select({ layer: i.layer, kind: i.kind, id: i.id });
+  };
   const pickRaised = (r: ApiMapRaised) => {
     privateView.current = false;
     const sel = selectionOf(r);
@@ -994,7 +1101,28 @@ export default function MapPage() {
   // Said aloud when something is chosen, by click, tap, keyboard or link: where its card is.
   const chosenTitle = !selected || !selData ? null : selected.kind === 'point' ? selData.points.find((x) => x.id === selected.id)?.label : selected.kind === 'area' ? selData.areas.find((x) => x.id === selected.id)?.label : selected.kind === 'cell' ? selData.cells.find((x) => x.id === selected.id)?.label : selData.countries.find((x) => x.iso2 === selected.id)?.name;
   const card = (where: 'side' | 'under' | 'list') =>
-    selected && selLayer && selData ? <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selData} info={selLayer.info} selection={selected} onClose={() => select(null)} where={where} alsoHere={alsoHere} onPick={select} /> : null;
+    selected && selLayer && selData ? (
+      chosenTitle || win === 'all' ? (
+        <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selData} info={selLayer.info} selection={selected} onClose={() => select(null)} where={where} alsoHere={alsoHere} onPick={select} />
+      ) : (
+        // Chosen, but not drawn in this window: say so, rather than show nothing.
+        <section className={s.card} aria-label="Not in this window" ref={revealCard(where)}>
+          <div className={s.cardHead}>
+            <p>
+              What was chosen, from {selLayer.info.title.toLowerCase()}, is not drawn in the last {WINDOWS.find((w) => w.id === win)?.label}.{' '}
+              <button type="button" className={s.linkButton} onClick={() => setParam('window', 'all', { replace: true })}>
+                Show all held
+              </button>
+            </p>
+            <button type="button" className={s.close} onClick={() => select(null)} aria-label="Close">
+              <X size={18} aria-hidden />
+            </button>
+          </div>
+        </section>
+      )
+    ) : nearAt && !selected ? (
+      <NearCard at={nearAt} data={near.data} error={near.error} onClose={() => setNearAt(null)} onPick={pickNear} where={where} />
+    ) : null;
   const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
 
   return (
@@ -1043,7 +1171,7 @@ export default function MapPage() {
               />
             )}
             <span className={`${s.faint} ${s.hint}`}>
-              {view === 'map' ? 'Zoom with the buttons, a pinch, or the scroll wheel with Ctrl held (or after a click on the map), and drag to move. Hover or tap a mark for what it is; with the keyboard, arrows move the map and Tab steps through what is raised.' : 'The marks shown on the map, as text: raised first, then newest.'}
+              {view === 'map' ? 'Zoom with the buttons, a pinch, or the scroll wheel with Ctrl held (or after a click on the map), and drag to move. Hover or tap a mark for what it is, or an empty spot for what is held near it; with the keyboard, arrows move the map and Tab steps through what is raised.' : 'The marks shown on the map, as text: raised first, then newest.'}
             </span>
           </div>
           {itemAway && (
@@ -1064,6 +1192,8 @@ export default function MapPage() {
                 </p>
               )}
               <WorldMap
+                key={centre}
+                centre={centre}
                 basemap={(basemap.data as unknown as BasemapGeo) ?? null}
                 disputed={disputed.data ?? null}
                 layers={drawn}
@@ -1084,6 +1214,8 @@ export default function MapPage() {
                 home={home}
                 evidence={evidence}
                 yourPlaces={ringsOn ? rings : []}
+                onEmpty={onEmpty}
+                near={nearAt && !selected ? { ...nearAt, km: near.data?.km ?? 100 } : null}
                 start={start}
                 onView={onView}
                 corner={
@@ -1103,10 +1235,18 @@ export default function MapPage() {
             </>
           )}
           <p className="visually-hidden" role="status">
-            {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'beside the map' : 'under the map'}.` : ''}
+            {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'beside the map' : 'under the map'}.` : nearAt && !selected ? `What is held near ${positionWords(nearAt.lat, nearAt.lon)}: its card is ${wide ? 'beside the map' : 'under the map'}.` : ''}
           </p>
           {view === 'map' && <RaisedList yoursOf={yoursOf} overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
           <div className={s.legend}>
+            <div className={s.legendRow}>
+              <span>
+                {centre ? 'Centred on the Pacific, at 150° E: the map’s edge runs down the Atlantic, at 30° W.' : 'Centred on 0°: the map’s edge runs down the Pacific, at 180°.'}{' '}
+                <button type="button" className={s.linkButton} onClick={() => turn(!centre)}>
+                  {centre ? 'Centre on 0°' : 'Centre on the Pacific'}
+                </button>
+              </span>
+            </div>
             <div className={s.legendRow}>
               <span className={s.legendItem}>
                 <PinBadge n={1} severity="elevated" /> Raised by the brief, numbered in its order, over everything else. Its colour is the brief’s level:

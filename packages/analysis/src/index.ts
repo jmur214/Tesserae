@@ -19,6 +19,7 @@ export * from './news';
 export * from './health';
 export * from './map';
 export * from './map-overview';
+export * from './map-near';
 export * from './map-window';
 export * from './map-busiest';
 export * from './map-areas';

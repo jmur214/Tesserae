@@ -287,6 +287,9 @@ export function WorldMap({
   start = null,
   onView,
   yourPlaces = [],
+  onEmpty,
+  near = null,
+  centre = 0,
 }: {
   basemap: BasemapGeo | null;
   disputed: DisputedGeo | null;
@@ -324,9 +327,16 @@ export function WorldMap({
   onView?: (at: At | null) => void;
   /** Your followed places, from Yours: a quiet dashed ring each. */
   yourPlaces?: YourPlace[];
+  /** A click or tap on no mark, with its position; null off the globe. In place of choosing nothing. */
+  onEmpty?: (at: { lat: number; lon: number } | null) => void;
+  /** A spot asked about, and how far round it was looked at: marked, with its circle. */
+  near?: { lat: number; lon: number; km: number } | null;
+  /** The longitude in the middle: 0, or 150 to centre on the Pacific. */
+  centre?: number;
 }) {
-  const projection = useMemo(() => geoEqualEarth().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), []);
-  const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }), [projection]);
+  // Equal Earth, turned so `centre` is in the middle: 0°, or 150° E to keep the Pacific whole (map audit, item 22).
+  const projection = useMemo(() => geoEqualEarth().rotate([-centre, 0]).fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), [centre]);
+  const frame = useMemo<ProjectionFrame>(() => ({ k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1], c: centre }), [projection, centre]);
   const { zone, theme } = usePrefs();
   // A mark's layer, its time and its own sources, in a line for the hover box.
   const metaOf = (layer: ApiMapLayerInfo, time: string | null, own?: string[] | null) => {
@@ -336,6 +346,8 @@ export function WorldMap({
   };
 
   const path = useMemo(() => geoPath(projection), [projection]);
+  const nearRing = useMemo(() => (near ? (path(geoCircle().center([near.lon, near.lat]).radius(near.km / 111.2).precision(2)()) ?? '') : null), [near, path]);
+  const nearXY = near ? projection([near.lon, near.lat]) : null;
   // Your places: the circle of each, as stated on Yours, drawn true on the ground.
   const rings = useMemo(() => yourPlaces.map((p) => ({ p, d: path(geoCircle().center([p.lon, p.lat]).radius(p.radiusKm / 111.2).precision(2)()) ?? '' })), [yourPlaces, path]);
   const sphere = useMemo(() => path({ type: 'Sphere' }) ?? '', [path]);
@@ -750,7 +762,14 @@ export function WorldMap({
     if (marks.length) return;
     const data = byIso.get(base?.getAttribute('data-iso') ?? '');
     if (data && countryLayer) return onSelect({ layer: countryLayer.id, kind: 'country', id: data.iso2 });
-    onSelect(null);
+    if (!onEmpty) return onSelect(null);
+    // Where on the globe: a point off its edge projects back elsewhere, and is no place.
+    const p = toView(e.clientX, e.clientY);
+    const x = (p.x - view.x) / view.k;
+    const y = (p.y - view.y) / view.k;
+    const ll = projection.invert?.([x, y]);
+    const back = ll && projection(ll);
+    onEmpty(ll && back && Math.hypot(back[0] - x, back[1] - y) < 0.5 && Math.abs(ll[1]) <= 90 ? { lat: ll[1], lon: ((((ll[0] + 180) % 360) + 360) % 360) - 180 } : null);
   };
 
   // The keyboard, with the map in focus: arrows move it, plus and minus zoom, 0 shows the whole world; Enter chooses the mark in focus; Escape closes the card.
@@ -791,8 +810,10 @@ export function WorldMap({
         setView({ k: 1, x: 0, y: 0 });
         break;
       case 'Escape':
-        if (!selected) return;
-        onSelect(null);
+        // The chosen mark's card, or what is held near a spot.
+        if (selected) onSelect(null);
+        else if (near && onEmpty) onEmpty(null);
+        else return;
         break;
       default:
         return;
@@ -1094,6 +1115,12 @@ export function WorldMap({
             ),
           )}
         </g>
+        {nearRing && nearXY && (
+          <g aria-hidden className={s.nearMark} data-near="">
+            <path d={nearRing} transform={`translate(${view.x},${view.y}) scale(${k})`} />
+            <circle cx={nearXY[0] * k + view.x} cy={nearXY[1] * k + view.y} r={4 / px} />
+          </g>
+        )}
         {goToXY && (
           <g aria-hidden className={s.goToMark} transform={`translate(${goToXY[0] * k + view.x},${goToXY[1] * k + view.y})`}>
             <circle r={9 / px} />
