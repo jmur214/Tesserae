@@ -1,10 +1,33 @@
 .page {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
+/* What is going on, in words across the page, with the time window above it. */
 .head {
   display: grid;
+  gap: var(--space-1);
+}
+
+.headTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.lead {
+  max-width: none;
+  font-size: 1.625rem;
+  text-wrap: pretty;
+}
+
+.headTools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: end;
   gap: var(--space-2);
 }
 
@@ -71,17 +94,20 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
+}
+
+/* The layers beside the map, when asked for. */
+.layoutOpen {
+  grid-template-columns: minmax(0, 1fr) 320px;
 }
 
 .stage {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-  position: sticky;
-  top: calc(var(--shell-top, var(--topbar-h)) + var(--space-3));
 }
 
 .side {
@@ -89,6 +115,22 @@
   gap: var(--space-3);
   min-width: 0;
   align-content: start;
+}
+
+/* Beside the map the layers scroll by themselves, so what a change does is seen. */
+.layoutOpen .side {
+  position: sticky;
+  top: calc(var(--shell-top, var(--topbar-h)) + var(--space-3));
+  max-height: calc(100svh - var(--shell-top, var(--topbar-h)) - 2 * var(--space-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: var(--space-2);
+}
+
+.cardLevel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .layersBox {
@@ -110,13 +152,17 @@
 }
 
 @media (max-width: 1100px) {
-  .layout {
-    grid-template-columns: 1fr;
+  .layoutOpen {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .stage {
+  .layoutOpen .side {
     position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
   }
+
 }
 
 /* ---- The map ---- */
@@ -141,6 +187,13 @@
   scroll-margin-top: calc(var(--shell-top, var(--topbar-h)) + var(--space-2));
 }
 
+/* The whole width of the page, in the world's own shape, but never taller than the screen has room for: a short one cuts the far south. */
+.mapBoxWide {
+  width: 100%;
+  aspect-ratio: 960 / 470;
+  max-height: max(380px, calc(100svh - var(--shell-top, var(--topbar-h)) - 208px));
+}
+
 /* On a phone: about half the screen, framed on what is going on. */
 .mapBoxTall {
   height: clamp(300px, 46svh, 460px);
@@ -149,17 +202,14 @@
 .svg {
   display: block;
   width: 100%;
-  height: auto;
-  user-select: none;
-}
-
-.svgTall {
   height: 100%;
+  user-select: none;
 }
 
 /* The map's three layers: the land, the picture of the dense marks, and the marks that can be clicked, focused and read out. */
 .stack {
   position: relative;
+  height: 100%;
   overflow: hidden;
   cursor: grab;
 }
@@ -171,10 +221,6 @@
 .stack:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-}
-
-.stackTall {
-  height: 100%;
 }
 
 /* Under the marks that can be clicked; moved and scaled as it stands between drawings. */
@@ -209,6 +255,45 @@
   top: var(--space-2);
   left: var(--space-2);
   z-index: 2;
+}
+
+/* A layer drawn from an older day: its date, on the map itself. */
+.mapNote {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 1;
+  margin: 0;
+  padding: 3px 10px;
+  font-size: var(--fs-12);
+  color: var(--text);
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+}
+
+.mapNoteAside {
+  left: auto;
+  right: var(--space-2);
+}
+
+/* The chosen item's card, over the side of the map away from the item. */
+.mapAside {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-2);
+  right: 56px;
+  width: 336px;
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-raised);
+}
+
+.mapAsideLeft {
+  right: auto;
+  left: var(--space-2);
 }
 
 .mapNotice {
@@ -434,17 +519,13 @@
   stroke: color-mix(in oklab, var(--pin) 50%, #000);
 }
 
-.pinNum {
-  font-family: var(--font-sans, inherit);
-  font-weight: 700;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: #16130a;
+.pinIcon {
+  color: #16130a;
   pointer-events: none;
 }
 
-.pin_severe .pinNum {
-  fill: #fff;
+.pin_severe .pinIcon {
+  color: #fff;
 }
 
 .pin:hover .pinDot {
@@ -483,28 +564,27 @@
 .pinLabel {
   position: absolute;
   display: grid;
-  gap: 1px;
+  align-content: center;
   text-align: left;
   font: inherit;
   font-size: var(--fs-13);
-  line-height: 1.3;
+  line-height: 1.25;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 4px solid var(--pin);
-  border-radius: var(--radius-m);
-  box-shadow: var(--shadow-raised);
-  padding: 4px 8px;
+  border-radius: var(--radius-s);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 22%);
+  padding: 0 7px;
   cursor: pointer;
   z-index: 1;
 }
 
 .pinLabel strong {
   font-weight: 600;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pinLabel span {
@@ -911,10 +991,54 @@ rect.shape {
 .below {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
 }
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* One row above the map where it fits: the search box gives way first. */
+@media (min-width: 1240px) {
+  .layout:not(.layoutOpen) .below {
+    flex-wrap: nowrap;
+  }
+
+  .layout:not(.layoutOpen) .tools {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .layout:not(.layoutOpen) .tools .goTo {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+}
+
+.layersToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.layersToggle:hover { background: var(--surface-hover); }
+.layersToggle[aria-expanded='true'] { background: var(--accent-soft); border-color: var(--accent); }
 
 .toggle {
   display: inline-flex;
@@ -1133,6 +1257,31 @@ rect.shape {
   stroke: var(--map-border);
   stroke-width: 1;
 }
+
+/* Under the map, in one line: what its colours and shapes are. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--fs-13);
+  color: var(--text-muted);
+}
+
+.keyRest {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border-strong);
+}
+
+.keyEnd { margin-left: auto; }
+
+.fullKey > summary {
+  cursor: pointer;
+  font-size: var(--fs-14);
+  color: var(--accent);
+}
+
+.fullKey[open] > summary { margin-bottom: var(--space-2); }
 
 .legend {
   display: grid;
@@ -1545,9 +1694,18 @@ rect.shape {
 }
 
 @media (max-width: 700px) {
-  /* The headline gives the count; the labels and the list under the map name each. */
-  .leadMore {
-    display: none;
+  .lead {
+    font-size: 1.125rem;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* The search box takes its place in the rows above the map. */
+  .tools {
+    display: contents;
   }
 
   .below {

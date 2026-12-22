@@ -1695,6 +1695,9 @@ export interface ApiMapLayers {
  * these first and loudest, numbered in the brief's order, whichever layers
  * are on.
  */
+/** What kind of thing a raised item is: it chooses the icon on the map. */
+export type ApiMapRaisedKind = 'outage' | 'quake' | 'flood' | 'storm' | 'volcano' | 'drought' | 'fire' | 'hazard' | 'ship' | 'gnss' | 'radar' | 'aircraft' | 'radiation' | 'radio' | 'explosion' | 'finding';
+
 export interface ApiMapRaised {
   /** Its number on the map: 1 is the brief's first. */
   n: number;
@@ -1710,8 +1713,17 @@ export interface ApiMapRaised {
   iso2: string | null;
   /** What it is: the mark's own label. */
   what: string;
-  /** A few words for the headline: the rule's title, or the kind of event. */
+  /** The rule's title, or the kind of event. */
   short: string;
+  kind: ApiMapRaisedKind;
+  /** What it is in two to four words, for its label on the map: "Internet outage", "M5.8 earthquake". */
+  tag: string;
+  /** Where in a few words, for its label: "Tunisia", "34 km ESE of Erciş, Turkey", "near Al Fujayrah". */
+  at: string | null;
+  /** The country, sea or region alone, for the headline: "Turkey". */
+  region: string | null;
+  /** How long it has lasted, for something that goes on: "13 days", "11 h, ended". */
+  lasted: string | null;
   /** Where, in words, when the label does not already say it. */
   where: string | null;
   /** Where, from the bundled place names; null for a country, which the label names. */
@@ -1792,7 +1804,7 @@ export interface ApiMapWindow {
  * not limit.
  */
 export interface ApiMapLayerWindow {
-  by: 'item' | 'period' | 'whole' | 'upcoming';
+  by: 'item' | 'period' | 'whole' | 'latest' | 'upcoming';
   /** Marks held before the window was applied. */
   held: number;
   /** Marks left out because they are older than the window. */
@@ -1801,6 +1813,8 @@ export interface ApiMapLayerWindow {
   newest: string | null;
   /** What the window did, in a sentence; null when it changed nothing. */
   note: string | null;
+  /** Its newest day held is older than the window and is drawn all the same: wherever it shows, its date is said. */
+  dated?: boolean;
 }
 
 export interface ApiMapOverview {

@@ -134,6 +134,23 @@ describe('what a layer keeps', () => {
     expect(out.window!.note).toBe('Its data, from 31 Oct 2026, is older than the last 7 days, so nothing is drawn. Choose a longer window to see it.');
   });
 
+  it('newest day fetched on request: drawn with its date up to 30 days past the window, never when only 24 hours were asked for', () => {
+    const cells = [{ id: 'c', boundary: [], lat: 0, lon: 0, step: 1, label: '', detail: null, facts: [], compare: null }];
+    const of = (dataTime: string) => layer({ cells, bases: [{ sourceId: 's', sourceName: 's', mode: 'live', dataTime, obtainedAt: dataTime, stale: false }] });
+    const live: ApiMapWindow = { id: '7d', label: '7 days', from: '2026-12-15T16:00:00Z', to: '2026-12-22T16:00:00Z', anchored: 'now' };
+    // Inside the window: as any other whole day.
+    expect(windowLayer(of('2026-12-20T00:00:00Z'), 'latest', live).window).toEqual({ by: 'latest', held: 1, older: 0, newest: '2026-12-20T00:00:00Z', note: null });
+    // The day of 15 December, seven days and 16 hours old: kept, and its date said.
+    const kept = windowLayer(of('2026-12-15T00:00:00Z'), 'latest', live);
+    expect(kept.cells).toHaveLength(1);
+    expect(kept.window).toMatchObject({ older: 0, dated: true, note: 'Its newest day held, 15 Dec 2026, is older than the last 7 days. It is fetched only on request, so it is drawn all the same, with its date.' });
+    expect(windowLayer(of('2026-12-15T00:00:00Z'), 'latest', { ...live, id: '24h', label: '24 hours', from: '2026-12-21T16:00:00Z' })).toMatchObject({ state: 'empty', cells: [] });
+    // More than 30 days old: left out, as before.
+    const old = windowLayer(of('2026-11-20T00:00:00Z'), 'latest', live);
+    expect(old.state).toBe('empty');
+    expect(old.window!.dated).toBeUndefined();
+  });
+
   it('upcoming launches, everything held, and a layer that is not shown are left as they are', () => {
     const due = layer({ points: [point('launch', null)] });
     expect(windowLayer(due, 'upcoming', w7).points).toHaveLength(1);

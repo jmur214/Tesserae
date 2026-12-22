@@ -1,61 +1,88 @@
 /**
- * The numbered pins: where their labels go, and the words that name what
- * the brief raises. Positions are in CSS pixels on a 795 by 389 map, the
- * size the Map screen has on a 1440 by 900 laptop.
+ * The pins: where their labels go, and the words that name what the brief
+ * raises. Positions are in CSS pixels on a 1158 by 485 map, the size the
+ * Map screen has in a browser window on a 1440 by 900 laptop.
  */
 import { describe, expect, it } from 'vitest';
 import type { ApiMapBusy, ApiMapOverview, ApiMapRaised } from '@tesserae/core';
-import { LABEL_W, MAX_LABELS, PIN_R, controlsOn, labelHeight, leader, placeLabels, type Rect } from '../src/pages/map/pins';
-import { beforeWindow, busiestShown, headlineOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
+import { LABEL_H, LABEL_H1, MAX_LABELS, PIN_R, controlsOn, leader, placeLabels, sameSpot, type Labelled, type Rect } from '../src/pages/map/pins';
+import { beforeWindow, busiestShown, headlineOf, labelOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
 
-const box = { w: 795, h: 389 };
+const box = { w: 1158, h: 485 };
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (r: Rect) => r.x >= 4 && r.y >= 4 && r.x + r.w <= box.w - 4 && r.y + r.h <= box.h - 4;
 const zoom: Rect = { x: box.w - 52, y: 0, w: 52, h: 120 };
+/** A pin whose full label is `w` wide, with a shorter one to fall back on. */
+const pin = (x: number, y: number, w = 150): Labelled => ({ x, y, sizes: [{ w, h: LABEL_H }, { w: 70, h: LABEL_H1 }] });
 
 describe('pin labels', () => {
   it('puts each label beside its pin, inside the map, clear of the zoom buttons, the other labels and every pin', () => {
-    // The two pins in the stored samples (North Sea, Gulf of Oman), and two more close by.
-    const pins = [
-      { x: 418, y: 50, what: 'Ship stopped at sea: ANATOLY KOLODKIN' },
-      { x: 525, y: 127, what: 'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' },
-      { x: 430, y: 70, what: 'Strong earthquake' },
-      { x: 785, y: 375, what: 'In the corner' },
-    ];
+    const pins = [pin(595, 50), pin(750, 160, 190), pin(607, 78), pin(1146, 470)];
     const labels = placeLabels(pins, box);
     expect(labels.every((r) => r !== null)).toBe(true);
     labels.forEach((r, i) => {
       expect(inside(r!), `label ${i + 1}`).toBe(true);
       expect(overlaps(r!, zoom), `label ${i + 1}`).toBe(false);
-      expect(r!.w).toBe(LABEL_W);
-      expect(r!.h).toBe(labelHeight(pins[i]!.what));
+      expect({ w: r!.w, h: r!.h }).toEqual(pins[i]!.sizes[r!.size]);
       for (const [j, o] of labels.entries()) if (j !== i) expect(overlaps(r!, o!), `labels ${i + 1} and ${j + 1}`).toBe(false);
       for (const p of pins) expect(overlaps(r!, { x: p.x - PIN_R, y: p.y - PIN_R, w: 2 * PIN_R, h: 2 * PIN_R })).toBe(false);
     });
-    // With nothing to avoid, the nearest place wins: the label touches its pin's gap, no further.
-    const l = leader(pins[0]!, labels[0]!)!;
-    expect(Math.hypot(l.x2 - pins[0]!.x, l.y2 - pins[0]!.y)).toBeLessThanOrEqual(20);
+    // With nothing to avoid, the nearest place wins, with the full label: it stands beside its pin and needs no line.
+    expect(labels[0]!.size).toBe(0);
+    expect(leader(pins[0]!, labels[0]!)).toBeNull();
   });
 
   it('moves a label off what it would hide, a little further from its pin', () => {
-    const pin = { x: 400, y: 200, what: 'Ship stopped at sea' };
-    const near = placeLabels([pin], box)[0]!;
+    const p = pin(600, 240);
+    const near = placeLabels([p], box)[0]!;
     // Say everything right of the pin is busy: the label goes left.
-    const left = placeLabels([pin], box, (r) => (r.x + r.w > pin.x ? 10 : 0))[0]!;
-    expect(left.x + left.w).toBeLessThanOrEqual(pin.x);
+    const left = placeLabels([p], box, (r) => (r.x + r.w > p.x ? 10 : 0))[0]!;
+    expect(left.x + left.w).toBeLessThanOrEqual(p.x);
     expect(near).not.toEqual(left);
+  });
+
+  it('gives a pin with no room for its full label its place alone, and none when that does not fit either', () => {
+    // Walls round the pin leave a gap 90 wide on its right.
+    const p = pin(600, 240);
+    const walls: Rect[] = [
+      { x: 0, y: 0, w: 580, h: 485 },
+      { x: 710, y: 0, w: 448, h: 485 },
+      { x: 580, y: 0, w: 130, h: 215 },
+      { x: 580, y: 265, w: 130, h: 220 },
+    ];
+    expect(placeLabels([p], box, undefined, walls)[0]).toMatchObject({ size: 1, w: 70, h: LABEL_H1 });
+    expect(placeLabels([p], box, undefined, [...walls, { x: 640, y: 215, w: 70, h: 50 }])).toEqual([null]);
+  });
+
+  it('never draws a label’s line across another label or pin', () => {
+    // A tight cluster, as round the eastern Mediterranean.
+    const pins = [pin(600, 200), pin(640, 215), pin(620, 245), pin(665, 250), pin(585, 240), pin(650, 180)];
+    const labels = placeLabels(pins, box);
+    expect(labels.filter(Boolean).length).toBeGreaterThanOrEqual(5);
+    labels.forEach((r, i) => {
+      const l = r && leader(pins[i]!, r);
+      if (!l) return;
+      for (let t = 0.02; t < 0.99; t += 0.02) {
+        const at = { x: l.x1 + (l.x2 - l.x1) * t, y: l.y1 + (l.y2 - l.y1) * t };
+        for (const [j, o] of labels.entries()) if (o && j !== i) expect(at.x > o.x && at.x < o.x + o.w && at.y > o.y && at.y < o.y + o.h, `line ${i + 1}, label ${j + 1}`).toBe(false);
+        for (const [j, p] of pins.entries()) if (j !== i) expect(Math.hypot(at.x - p.x, at.y - p.y), `line ${i + 1}, pin ${j + 1}`).toBeGreaterThan(PIN_R);
+      }
+    });
+  });
+
+  it('leaves a pin under a card unlabelled: a label would point at nothing seen', () => {
+    const card: Rect = { x: 760, y: 0, w: 360, h: 485 };
+    const labels = placeLabels([pin(700, 200), pin(900, 200)], box, undefined, [card]);
+    expect(labels[0]).not.toBeNull();
+    expect(overlaps(labels[0]!, card)).toBe(false);
+    expect(labels[1]).toBeNull();
   });
 
   it('on a phone, keeps labels off the Layers button top left and the zoom buttons bottom right', () => {
     const phone = { w: 358, h: 403 };
     const controls = controlsOn(phone, true);
-    // A pin near each corner the buttons hold: left alone, each label's nearest place would cover a button.
-    const pins = [
-      { x: 90, y: 80, what: 'Ship stopped at sea' },
-      { x: 280, y: 330, what: 'GNSS interference' },
-    ];
-    const free = placeLabels(pins, phone, undefined, []);
-    expect(free.every((r) => r !== null && controls.some((c) => overlaps(r, c)))).toBe(true);
+    // Beside each corner the buttons hold: left alone, each label's nearest place would cover a button.
+    const pins = [pin(135, 30), pin(200, 370)].map((p, i) => ({ ...p, sizes: [{ w: i ? 140 : 110, h: LABEL_H }] }));
     const labels = placeLabels(pins, phone, undefined, controls);
     expect(labels.every((r) => r !== null)).toBe(true);
     for (const r of labels) for (const c of controls) expect(overlaps(r!, c)).toBe(false);
@@ -65,28 +92,33 @@ describe('pin labels', () => {
 
   it('on a phone, labels a pin near the middle too, above or below it and slid to stay in the map', () => {
     const phone = { w: 356, h: 386 };
-    // Too far right for the label to go left of it, too far left for it to go right.
-    const pin = { x: 253, y: 250, what: 'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' };
-    const r = placeLabels([pin], phone, undefined, controlsOn(phone, true))[0];
+    // Too far right for the label to go right of it, too far left for it to go left.
+    const p = { x: 180, y: 250, sizes: [{ w: 180, h: LABEL_H }] };
+    const r = placeLabels([p], phone, undefined, controlsOn(phone, true))[0];
     expect(r).not.toBeNull();
     expect(r!.x).toBeGreaterThanOrEqual(4);
     expect(r!.x + r!.w).toBeLessThanOrEqual(phone.w - 4);
-    expect(r!.y + r!.h <= pin.y - PIN_R || r!.y >= pin.y + PIN_R).toBe(true);
+    expect(r!.y + r!.h <= p.y - PIN_R || r!.y >= p.y + PIN_R).toBe(true);
   });
 
-  it('labels six at most, and none on a map too small to hold one', () => {
-    const many = Array.from({ length: 9 }, (_, i) => ({ x: 60 + i * 85, y: 30 + (i % 3) * 140, what: `Item ${i + 1}` }));
-    const labels = placeLabels(many, box);
+  it('labels every pin that has room, up to a limit, and none on a map too small to hold one', () => {
+    const many = Array.from({ length: 20 }, (_, i) => pin(60 + (i % 5) * 200, 40 + Math.floor(i / 5) * 110, 120));
+    const labels = placeLabels(many, box, undefined, []);
+    expect(labels.slice(0, MAX_LABELS).every((r) => r !== null)).toBe(true);
     expect(labels.slice(MAX_LABELS).every((r) => r === null)).toBe(true);
-    expect(placeLabels([{ x: 50, y: 50, what: 'Item' }], { w: 200, h: 100 })).toEqual([null]);
+    expect(placeLabels([pin(30, 20)], { w: 60, h: 40 }, undefined, [])).toEqual([null]);
+  });
+
+  it('knows the pins at one spot on screen, which share the first one’s label', () => {
+    expect(sameSpot([{ x: 100, y: 100 }, { x: 300, y: 100 }, { x: 106, y: 104 }, { x: 100, y: 130 }, { x: 301, y: 99 }])).toEqual([0, 1, 0, 3, 1]);
   });
 
   it('draws the line from the pin’s edge to the nearest point of its label, and none when they touch', () => {
-    const l = leader({ x: 100, y: 100 }, { x: 140, y: 80, w: LABEL_W, h: 61 })!;
+    const l = leader({ x: 100, y: 100 }, { x: 140, y: 80, w: 150, h: LABEL_H })!;
     expect(l.x2).toBe(140);
     expect(l.y2).toBe(100);
     expect(l.x1).toBe(100 + PIN_R);
-    expect(leader({ x: 100, y: 100 }, { x: 110, y: 80, w: LABEL_W, h: 61 })).toBeNull();
+    expect(leader({ x: 100, y: 100 }, { x: 117, y: 80, w: 150, h: LABEL_H })).toBeNull();
   });
 });
 
@@ -106,18 +138,49 @@ const raised = (n: number, short: string, extra: Partial<ApiMapRaised> = {}): Ap
   time: null,
   basis: null,
   headline: short,
+  kind: 'finding',
+  tag: short,
+  at: null,
+  region: null,
+  lasted: null,
   ...extra,
 });
 const overview = (...r: ApiMapRaised[]) => ({ raised: r, offMap: [], busiest: [], busiestMethod: [] }) as unknown as ApiMapOverview;
 
 describe('the words', () => {
-  it('names up to three raised items in the headline, keeps acronyms, and counts more', () => {
+  it('says in the headline what is raised and where, by kind, in the brief’s order', () => {
+    const out = (n: number, region: string) => raised(n, 'Internet outage', { kind: 'outage', region });
+    const quake = (n: number, region: string | null, near: ApiMapRaised['near'] = null) => raised(n, 'M5.8 earthquake', { kind: 'quake', region, near });
     expect(headlineOf(undefined)).toBe('Map');
     expect(headlineOf(overview())).toBe('Nothing the brief raises has a place on the map');
-    expect(headlineOf(overview(raised(1, 'Ship stopped at sea')))).toBe('1 raised on the map: ship stopped at sea');
-    expect(headlineOf(overview(raised(1, 'Ship stopped at sea'), raised(2, 'GNSS warning measured')))).toBe('2 raised on the map: ship stopped at sea and GNSS warning measured');
-    expect(headlineOf(overview(raised(1, 'A'), raised(2, 'B'), raised(3, 'Raised radiation')))).toBe('3 raised on the map: a, b, and raised radiation');
-    expect(headlineOf(overview(...[1, 2, 3, 4].map((n) => raised(n, 'X'))))).toBe('4 raised on the map');
+    expect(headlineOf(overview(raised(1, 'Ship stopped at sea', { kind: 'ship' })))).toBe('Ship stopped at sea');
+    expect(headlineOf(overview(out(1, 'Tunisia')))).toBe('Internet outage in Tunisia');
+    expect(headlineOf(overview(out(1, 'Tunisia'), out(2, 'Brazil')))).toBe('Internet outages in Tunisia and Brazil');
+    // Seven outages and two earthquakes, as on 22 December 2026: named however many there are.
+    const seven = ['Tunisia', 'Brazil', 'Nigeria', 'Tanzania', 'Botswana', 'Venezuela', 'French Polynesia'].map((r, i) => out(i + 1, r));
+    expect(headlineOf(overview(...seven, quake(8, 'Turkey'), quake(9, 'Japan')))).toBe('Internet outages in 7 countries and earthquakes (Turkey, Japan)');
+  });
+
+  it('never counts two items in one place as two events: they may be one, told by two sources', () => {
+    const near = { words: 'near Erciş, Turkey', short: 'near Erciş', area: 'Turkey', areaKind: 'country' as const, town: null };
+    const two = [1, 2].map((n) => raised(n, 'M5.8 earthquake', { kind: 'quake', region: 'Turkey', near }));
+    expect(headlineOf(overview(...two))).toBe('M5.8 earthquake near Erciş (2 items)');
+  });
+
+  it('names four kinds when there are more than five, and counts the rest', () => {
+    const kinds = ['quake', 'flood', 'fire', 'ship', 'gnss', 'radio', 'radiation'] as const;
+    const items = kinds.map((kind, i) => raised(i + 1, `Kind ${i + 1}`, { kind }));
+    expect(headlineOf(overview(...items.slice(0, 5)))).toBe('Kind 1, kind 2, kind 3, kind 4 and kind 5');
+    expect(headlineOf(overview(...items))).toBe('Kind 1, kind 2, kind 3, kind 4 and 3 more');
+  });
+
+  it('labels a pin with what it is, where, and how long it has lasted or its day', () => {
+    const now = new Date('2026-12-21T12:00:00Z');
+    expect(labelOf(raised(1, 'Internet outage', { at: 'Tunisia', region: 'Tunisia', lasted: '13 days', time: '2026-12-08T23:20:00Z' }), now)).toEqual({ tag: 'Internet outage', line: 'Tunisia · 13 days', brief: 'Tunisia' });
+    expect(labelOf(raised(1, 'M5.8 earthquake', { at: '34 km ESE of Erciş, Turkey', region: 'Turkey', time: '2026-12-19T01:00:00Z' }), now)).toMatchObject({ line: 'near Erciş, Turkey · 19 Dec', brief: 'Turkey' });
+    // Further than 50 km is not near: said as the source says it.
+    expect(labelOf(raised(1, 'M5.8 earthquake', { at: '120 km E of Kushiro, Japan', time: '2026-12-19T01:00:00Z' }), now).line).toBe('120 km E of Kushiro, Japan · 19 Dec');
+    expect(labelOf(raised(1, 'Raised radiation'), now)).toEqual({ tag: 'Raised radiation', line: '', brief: 'Raised radiation' });
   });
 
   it('says where, the UTC day and the kinds of evidence in a pin’s second line, leaving out what is not known', () => {
@@ -133,9 +196,7 @@ describe('the words', () => {
     const town = { words: 'near Al Fujayrah, United Arab Emirates', short: 'near Al Fujayrah', area: 'United Arab Emirates', areaKind: 'country' as const, town: { name: 'Al Fujayrah', country: 'United Arab Emirates', km: 0 } };
     const ship = raised(1, 'Ship stopped at sea', { near: sea, where: '56.14° N, 6.39° E', time: '2026-12-15T05:10:07.000Z' });
     const gnss = raised(2, 'GNSS warning measured', { near: town });
-    expect(headlineOf(overview(ship, gnss))).toBe('2 raised on the map: ship stopped at sea in the North Sea and GNSS warning measured near Al Fujayrah');
-    // Three or more are named without places, to keep the headline short.
-    expect(headlineOf(overview(ship, gnss, raised(3, 'Raised radiation')))).toBe('3 raised on the map: ship stopped at sea, GNSS warning measured, and raised radiation');
+    expect(headlineOf(overview(ship, gnss))).toBe('Ship stopped at sea in the North Sea and GNSS warning measured near Al Fujayrah');
     expect(moreOf(ship, now)).toBe('North Sea · 56.14° N, 6.39° E · 15 Dec UTC');
   });
 

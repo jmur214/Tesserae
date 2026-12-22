@@ -14,7 +14,7 @@ import { geoEqualEarth } from 'd3-geo';
 import { decodePng } from '../../../packages/sources/src/formats/png';
 import { cellPlace, decodeLines, lineAt, timeOfLine } from '../src/imagery/pass';
 import { codeAt } from '../src/imagery/raster';
-import { screenshotter, watch, layersPanel } from './support';
+import { screenshotter, watch, layersPanel, openKey } from './support';
 
 const shot8 = screenshotter('m8');
 const SAMPLES = resolve(import.meta.dirname, '../../../packages/sources/samples');
@@ -133,6 +133,8 @@ test.describe('imagery', () => {
     for (const name of ['GOES-West', 'GOES-East', 'Meteosat 0°', 'Meteosat 45.5° E', 'Himawari']) await expect(map.getByText(name, { exact: true })).toBeVisible();
     // With all five held there is no wide gap at mid-latitudes to label; only the poles stay blank.
     await expect(map.getByText('No infrared image here', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Key' })).toContainText('Clouds now (infrared), colder is stronger (stippled: no satellite held sees)');
+    await openKey(page);
     await expect(page.getByText(/Colder is stronger: none at 285 K \(12 °C\), full at 205 K \(−68 °C\)/)).toBeVisible();
     await expect(page.getByText('None of the satellites held sees here')).toBeVisible();
     await shot8(page, 'map-clouds', info.project.name);
@@ -146,24 +148,29 @@ test.describe('imagery', () => {
       const projection = geoEqualEarth().fitExtent([[4, 4], [956, 466]], { type: 'Sphere' });
       const box = (await map.boundingBox())!;
       const scale = box.width / 960;
+      // Where the world's top edge is: a map a little short of the world's height cuts some of the far north and south.
+      const [, down] = /translate\(0,(-?[\d.]+)\) scale\(1\)/.exec((await map.locator('g[transform^="translate"]').first().getAttribute('transform'))!)!;
+      const top = box.y + Number(down) * scale;
+      // The pointer stands on whole pixels, and one covers several cells: aim at the nearest, and give back the place it stands for.
       const pointAt = async (lat: number, lon: number) => {
         const [x, y] = projection([lon, lat])!;
-        await page.mouse.move(box.x + x * scale, box.y + (box.height - 470 * scale) / 2 + y * scale);
+        const at = { x: Math.round(box.x + x * scale), y: Math.round(top + y * scale) };
+        await page.mouse.move(at.x, at.y);
+        const [lo, la] = projection.invert!([(at.x - box.x) / scale, (at.y - top) / scale])!;
+        return { lat: la, lon: lo };
       };
       // Open Pacific, seen by GOES-West; empty of marks.
-      const lat = -8.35;
-      const lon = -128.35;
-      const code = codeAt(grid, lat, lon);
+      const spot = await pointAt(-8.35, -128.35);
+      const code = codeAt(grid, spot.lat, spot.lon);
       expect(code).toBeGreaterThan(0);
-      await pointAt(lat, lon);
       const k = kelvinOfCode(code)!;
       const c = Math.round(k - 273.15);
       const tip = page.getByRole('presentation').filter({ hasText: /^Infrared/ });
       await expect(tip).toContainText(`Infrared ${Math.round(k)} K (${c < 0 ? '−' : ''}${Math.abs(c)} °C)`);
       await expect(tip).toContainText('GOES-West, scan ended 17 Dec 18:19 UTC.');
-      // Central Africa, seen by Meteosat 0°.
-      expect(codeAt(grid, 2, 22)).toBeGreaterThan(0);
-      await pointAt(2, 22);
+      // Southern Africa, seen by Meteosat 0°, clear of the pins' labels.
+      expect(codeAt(grid, -12, 20)).toBeGreaterThan(0);
+      await pointAt(-12, 20);
       await expect(tip).toContainText('Meteosat 0°, scan ended 17 Dec 22:12 UTC.');
       // Inland Antarctica: no geostationary satellite sees it within 80° of straight down.
       expect(codeAt(grid, -80, 30)).toBe(0);

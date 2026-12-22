@@ -167,7 +167,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'cells',
     glyph: 'hex',
     defaultOn: true,
-    timing: 'whole',
+    timing: 'latest',
     mark: 'A cell where aircraft reported their position accuracy dropping from good to poor, over one UTC day: a sign of GNSS jamming or spoofing nearby, not proof.',
     scale: 'Stronger means a larger share of the aircraft seen there.',
     method: [
@@ -204,7 +204,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'points',
     glyph: 'triangle-down',
     defaultOn: true,
-    timing: 'whole',
+    timing: 'latest',
     mark: 'A position that two or more aircraft at cruise height reported while barely moving, over one UTC day: a position no aircraft could have flown, the clearest sign of GNSS spoofing.',
     scale: 'Larger means more aircraft.',
     method: [
@@ -222,7 +222,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     kind: 'cells',
     glyph: 'hex',
     defaultOn: false,
-    timing: 'whole',
+    timing: 'latest',
     mark: 'A cell of about 120 km where aircraft adsb.lol’s database flags as military were heard over one UTC day, shaded by how many: in grey, as a count of what flies, not a measure of anything wrong.',
     scale: 'Darker means more different aircraft.',
     method: [

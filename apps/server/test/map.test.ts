@@ -657,6 +657,11 @@ describe('map layers', () => {
     expect(o.raised[0]!.what).toBe('Ship stopped at sea: ANATOLY KOLODKIN');
     // Every source here shows a stored sample, and a sample is never new.
     expect(o.raised.map((r) => r.isNew)).toEqual([false, false]);
+    // What each pin's icon and label say: what it is, and where in a few words.
+    expect(o.raised.map((r) => [r.kind, r.tag, r.at, r.region, r.lasted])).toEqual([
+      ['ship', 'Ship stopped at sea', 'North Sea', 'North Sea', null],
+      ['gnss', 'GNSS interference', 'near Al Fujayrah', 'United Arab Emirates', null],
+    ]);
     // Each pin stands for a mark the layer itself draws, at the same place.
     const findings = await layer('findings');
     for (const r of o.raised) {

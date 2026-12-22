@@ -81,11 +81,11 @@
   --data-radio: #2a6b1a;
 
   /* The map: quiet land and water, so only marks and shading carry meaning. */
-  --map-water: #e8edf0;
+  --map-water: #d3dfe7;
   --map-land: #fbfbf9;
-  --map-border: #c4c3bc;
+  --map-border: #bdbcb5;
   --map-graticule: rgb(20 22 26 / 6%);
-  --map-mark: #39424d;
+  --map-mark: #6f7a85;
   --map-disputed: #8a8f97;
   /* Countries shaded by a count: a quiet slate of their own, so a shaded country never reads as GNSS cells (map audit, item 20). */
   --map-country: #4d5f86;
@@ -145,7 +145,7 @@
   --map-land: #20252b;
   --map-border: #3d434b;
   --map-graticule: rgb(255 255 255 / 5%);
-  --map-mark: #cfd5dc;
+  --map-mark: #939ea9;
   --map-disputed: #79808a;
   --map-country: #9cb0d6;
 }

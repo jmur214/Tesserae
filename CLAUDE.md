@@ -35,7 +35,7 @@ licence.
   holder's word, after trying it. The map's tests count the canvas's
   marks by its `data-drawn` attribute.
   Built:
-  step 1 (pins, headline, legend by level, only the layers that are on
+  step 1 (pins, headline, key by level, only the layers that are on
   fetched, launch hazards off), step 2 (the time window, 7 days at first,
   each layer by item, period, whole or upcoming), step 3 (Natural Earth
   names, place words, "Busiest, not raised", "Go to place"), step 4
@@ -51,6 +51,15 @@ licence.
   24 hours, never a sample, countries in their own colour, "near here"
   from `/api/map/near`, and `centre=pacific`). All seven steps are
   built. Not yet tried on a real phone, only emulated.
+  Then the account holder said it "still looks pretty much the same", so
+  the page was redesigned (2026-12-22, PLAN's last M10 entry): the map
+  takes the page's width; layers and the full key wait behind a button and
+  a fold; pins carry an icon and a two-line label, not a number; the
+  headline names kinds and places; the card lies over the map; the
+  aircraft days stay up to 30 days, dated (window timing `latest`).
+  Judge the map on a day of live data as well as the samples: run a
+  scratch data directory outside the repository, with the EUMETSAT
+  variables unset, and never keep a picture of it (it holds IODA data).
   Where the audit asks the account holder a question
   (its part 6), take its own suggestion and say so in PLAN's entry.
 - **Next, besides the map:** M7 is built (2026-12-18) except webhook and email delivery,

@@ -5,7 +5,7 @@
  * ones apps/server/test/map.test.ts checks against the sample files.
  */
 import { expect, test } from '@playwright/test';
-import { screenshotter, watch, layersPanel } from './support';
+import { screenshotter, watch, layersPanel, openKey } from './support';
 
 const shot = screenshotter('m5');
 const shot6 = screenshotter('m6');
@@ -20,39 +20,44 @@ test.describe('map', () => {
       if (m) asked.push(m[1] ?? m[2]!);
     });
     await page.goto('/map');
-    // The headline names what the brief raises, in its order.
+    // The headline says what is raised and where, in the brief's order.
     const lead = page.getByRole('heading', { level: 1 });
-    await expect(lead).toHaveText('2 raised on the map: ship stopped at sea in the North Sea and GNSS warning measured near Al Fujayrah', { timeout: 20_000 });
-    // The two-second check: the headline and the map are on the first screen; on a phone the whole map, with the headline cut to its count.
+    await expect(lead).toHaveText('Ship stopped at sea in the North Sea and GNSS interference near Al Fujayrah', { timeout: 20_000 });
+    // The two-second check: the headline and the whole map are on the first screen; on a laptop the map takes the width of the page.
     const map = page.getByRole('application', { name: 'World map' });
     await expect(map).toBeVisible();
     expect((await lead.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height);
+    const opened = (await map.boundingBox())!;
     if (info.project.name === 'phone') {
-      await expect(lead).toHaveText('2 raised on the map', { useInnerText: true });
-      const box = (await map.boundingBox())!;
-      expect(box.y + box.height, 'the whole map on the first screen').toBeLessThan(page.viewportSize()!.height - 60);
-      expect(box.height, 'about half the screen').toBeGreaterThan(page.viewportSize()!.height * 0.4);
+      expect(opened.y + opened.height, 'the whole map on the first screen').toBeLessThan(page.viewportSize()!.height - 60);
+      expect(opened.height, 'about half the screen').toBeGreaterThan(page.viewportSize()!.height * 0.4);
+    } else {
+      expect(opened.y + opened.height, 'the whole map on the first screen').toBeLessThanOrEqual(page.viewportSize()!.height);
+      expect(opened.width, 'as wide as the page').toBeGreaterThan((await page.locator('main').boundingBox())!.width - 60);
+      expect(opened.height, 'more than half the screen').toBeGreaterThan(page.viewportSize()!.height * 0.55);
     }
-    // Each is a numbered pin over everything else, in the brief's level colour, and listed under the map with the same number.
-    const ship = map.locator('g[data-tip="1. Ship stopped at sea: ANATOLY KOLODKIN"]');
-    const gnssPin = map.locator('g[data-tip="2. GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured"]');
+    // Each is a pin over everything else, with an icon for what it is, in the brief's level colour, and listed under the map with the same pin.
+    const ship = map.locator('g[data-tip="Ship stopped at sea: ANATOLY KOLODKIN"]:has(svg.lucide)');
+    const gnssPin = map.locator('g[data-tip="GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured"]:has(svg.lucide)');
     await expect(ship).toBeVisible();
     await expect(gnssPin).toBeVisible();
     await expect(ship).toHaveAttribute('data-tip-text', 'North Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
     expect(await ship.getAttribute('class')).toMatch(/pin_elevated/);
+    await expect(ship.locator('svg.lucide-ship')).toHaveCount(1);
+    await expect(gnssPin.locator('svg.lucide-locate-off')).toHaveCount(1);
     const raised = page.getByRole('region', { name: 'Raised by the brief' });
     await expect(raised.getByRole('listitem')).toHaveText([
-      '1Ship stopped at sea: ANATOLY KOLODKINNorth Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial',
-      '2GNSS interference, Arabian Sea and Gulf of Oman: warned of and measurednear Al Fujayrah, United Arab Emirates · 15 Dec UTC · published reporting + signals',
+      'Ship stopped at sea: ANATOLY KOLODKINNorth Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial',
+      'GNSS interference, Arabian Sea and Gulf of Oman: warned of and measurednear Al Fujayrah, United Arab Emirates · 15 Dec UTC · published reporting + signals',
     ]);
-    // Each pin carries its words beside it: on a laptop over the whole world, on a phone over what is going on.
-    const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea: ANATOLY KOLODKIN North Sea · 56\.14° N/ });
-    await expect(shipLabel).toBeVisible();
-    await expect(page.getByRole('button', { name: /^GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured near Al Fujayrah/ })).toBeVisible();
+    // Each pin carries its words beside it, what it is and where: on a laptop over the whole world, on a phone over what is going on.
+    const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea, North Sea · 15 Dec\. Ship stopped at sea: ANATOLY KOLODKIN/ });
+    await expect(shipLabel).toHaveText('Ship stopped at seaNorth Sea · 15 Dec');
+    await expect(page.getByRole('button', { name: /^GNSS interference, near Al Fujayrah · 15 Dec\. / })).toHaveText('GNSS interferencenear Al Fujayrah · 15 Dec');
     const pinBox = (await ship.boundingBox())!;
     const labelBox = (await shipLabel.boundingBox())!;
     const gap = Math.hypot(Math.max(labelBox.x - (pinBox.x + pinBox.width), pinBox.x - (labelBox.x + labelBox.width), 0), Math.max(labelBox.y - (pinBox.y + pinBox.height), pinBox.y - (labelBox.y + labelBox.height), 0));
-    expect(gap, 'label near its pin').toBeLessThan(150);
+    expect(gap, 'label near its pin').toBeLessThan(90);
     // A finger's width to tap a pin.
     expect((await ship.locator('circle').first().boundingBox())!.width).toBeGreaterThanOrEqual(43);
     // What the map cannot show is said under it, with where to find it.
@@ -84,30 +89,48 @@ test.describe('map', () => {
     const picture = map.locator('canvas[data-drawn]');
     await expect(picture).toHaveAttribute('data-drawn', 'gnss:1082 quakes:1 hazards:2 conflict:90 spoofing:11');
     await expect(map.locator('g[data-tip]')).toHaveCount(2);
+    // The one-line key names each layer drawn, and says that blank is no data, not nothing there.
+    await expect(page.getByRole('group', { name: 'Key' })).toContainText('GNSS interference (blank: none heard)');
+    await openKey(page);
     await expect(page.getByText('Under them, not raised: 104 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
     // Only the layers that are on are fetched; the towns not at all at the whole-world view.
     expect([...new Set(asked)].sort()).toEqual(['conflict', 'findings', 'gnss', 'hazards', 'outages', 'quakes', 'spoofing']);
     expect(asked.length, 'each asked once').toBe(7);
     // The first screen, as it opens.
+    if (info.project.name !== 'phone') await layers.getByRole('button', { name: 'Close' }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'map', info.project.name);
 
-    // A pin opens its finding's card, beside the map on a laptop and under it on a phone, never over it.
+    // A pin opens its finding's card: under the map on a phone; on a laptop over the side of the map away from the pin, never over the pin or its pieces.
     // The map moves to fit the finding's pieces, joined to it, with the rest faded; the card names only the finding's own sources.
     const reset = page.getByRole('button', { name: 'Show the whole world' });
     await gnssPin.click();
     const picked = page.getByRole('region', { name: 'Selected: GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured' });
     await expect(picked).toContainText('Corroborated');
+    // The many other marks under a pin at the whole-world view wait in a fold, and the hover box has gone.
+    if (info.project.name !== 'phone') {
+      await expect(picked.getByText(/^\d+ more marks are at this place$/)).toBeAttached();
+      await expect(page.locator('[data-tooltip]')).toHaveCount(0);
+    }
     await expect(picked).toContainText('Its pieces with a place are drawn on the map, joined to it, up to 137 km from where it started.');
     await expect(map.locator('g[data-tip^="Signals: "][data-tip$="aircraft reported position accuracy dropping from good to poor"]')).toHaveCount(3);
     await expect(picked).toContainText('Navigational warnings');
     await expect(picked).toContainText('Aircraft archive, by day');
     await expect(picked).not.toContainText('Bluesky');
     await expect(page).toHaveURL(/sel=findings%2Fpoint%2Ffinding%3Agnss-warning/);
-    await expect(page).toHaveURL(/at=25\.\d+%2C55\.\d+%2C32/);
-    const [cardBox, mapBox] = [await picked.boundingBox(), await map.boundingBox()];
-    const apart = cardBox!.x >= mapBox!.x + mapBox!.width || cardBox!.y >= mapBox!.y + mapBox!.height;
-    expect(apart, 'the card does not cover the map').toBe(true);
+    await expect(page).toHaveURL(/at=25\.\d+%2C5\d\.\d+%2C32/);
+    const [cardBox, mapBox] = [(await picked.boundingBox())!, (await map.boundingBox())!];
+    if (info.project.name === 'phone') expect(cardBox.y, 'the card is under the map').toBeGreaterThanOrEqual(mapBox.y + mapBox.height);
+    else {
+      expect(cardBox.width, 'the card leaves most of the map').toBeLessThan(mapBox.width * 0.45);
+      const over = page.locator('[data-aside]');
+      const aside = (await over.boundingBox())!;
+      expect(aside.y + aside.height, 'the card stays inside the map').toBeLessThanOrEqual(mapBox.y + mapBox.height + 1);
+      for (const mark of [gnssPin, ...(await map.locator('g[data-tip^="Signals: "][data-tip$="aircraft reported position accuracy dropping from good to poor"]').all())]) {
+        const b = (await mark.boundingBox())!;
+        expect(b.x + b.width / 2 < aside.x || b.x + b.width / 2 > aside.x + aside.width, 'a piece is not under the card').toBe(true);
+      }
+    }
     await shot(page, 'map-evidence', info.project.name);
     await picked.getByRole('button', { name: 'Close' }).click();
     await expect(map.locator('g[data-tip^="Signals: "][data-tip$="aircraft reported position accuracy dropping from good to poor"]')).toHaveCount(0);
@@ -167,7 +190,7 @@ test.describe('map', () => {
     page.on('request', (r) => r.url().includes('/api/basemap/towns') && towns.push(r.url()));
     await page.goto('/map');
     const map = page.getByRole('application', { name: 'World map' });
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('raised on the map', { timeout: 20_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ship stopped at sea', { timeout: 20_000 });
     // Quiet names of countries and seas where they fit, from Natural Earth: on a laptop over the whole world; a phone opens on what is going on, Europe to the Gulf.
     const phone = info.project.name === 'phone';
     await expect(map.locator('text', { hasText: /^BRAZIL$/ })).toHaveCount(phone ? 0 : 1);
@@ -195,7 +218,7 @@ test.describe('map', () => {
       'Persian Gulf: 9 aircraft',
       'near Amman, Jordan: 8 aircraft',
     ]);
-    // Each group's name and count is on the map too, in the data colour; on a phone, a finger's height to tap.
+    // Each group's name and count is on the map too, in the data colour, where there is room; on a phone, a finger's height to tap.
     // On a phone the pins' labels come first, and the busiest are labelled where room is left.
     const balticLabel = page.getByRole('button', { name: 'Baltic Sea · 104 cells' });
     if (phone) {
@@ -205,7 +228,9 @@ test.describe('map', () => {
     } else await expect(balticLabel).toBeVisible();
     expect(towns, 'towns are not fetched at the whole-world view').toEqual([]);
     // A layer that is off is not fetched, and does not claim to be loading.
-    await expect(page.getByRole('complementary', { name: 'Layers' })).not.toContainText('Loading…');
+    const panel = await layersPanel(page, info.project.name);
+    await expect(panel).not.toContainText('Loading…');
+    await panel.getByRole('button', { name: phone ? 'Back to the map' : 'Close' }).click();
     if (phone) await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'map-where', info.project.name);
     if (!phone) {
@@ -265,7 +290,7 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
-  test('on a phone the map comes first and the layers wait behind a button; an item picked from the list is shown on the map', async ({ page, baseURL }, info) => {
+  test('the map comes first and the layers wait behind a button; an item picked from the list is shown on the map', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');
     if (info.project.name === 'phone') {
@@ -286,7 +311,7 @@ test.describe('map', () => {
       await page.reload();
       expect(await opened()).toBe(first);
     }
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('raised on the map', { timeout: 20_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ship stopped at sea', { timeout: 20_000 });
     const map = page.getByRole('application', { name: 'World map' });
     const panel = page.getByRole('complementary', { name: 'Layers' });
     if (info.project.name === 'phone') {
@@ -316,9 +341,22 @@ test.describe('map', () => {
       expect(await drawn.getAttribute('transform')).toBe(before);
       await expect(page.getByRole('status').filter({ hasText: 'Use two fingers to move the map' })).toHaveCount(0, { timeout: 5000 });
     } else {
-      // On a laptop the layers stay beside the map, with no button on it.
+      // On a laptop they open beside the map, which stays in view, and closing them gives the map its width back.
+      await expect(panel).toHaveCount(0);
+      const wide = (await map.boundingBox())!.width;
+      const button = page.getByRole('button', { name: 'Layers · 7 on' });
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
       await expect(panel.getByLabel('Earthquakes')).toBeChecked();
-      await expect(page.getByRole('button', { name: /^Layers · / })).toHaveCount(0);
+      const beside = (await map.boundingBox())!;
+      expect(beside.width).toBeLessThan(wide - 300);
+      expect((await panel.boundingBox())!.x).toBeGreaterThanOrEqual(beside.x + beside.width);
+      await panel.getByLabel('US airspace restrictions').scrollIntoViewIfNeeded();
+      await expect(map).toBeInViewport({ ratio: 0.9 });
+      await panel.getByRole('button', { name: 'Close' }).click();
+      await expect(panel).toHaveCount(0);
+      await expect.poll(async () => (await map.boundingBox())!.width).toBe(wide);
     }
     // Picked from the list under the map: the map moves to it and its card opens; on a phone the map comes back into view, with the card under it.
     await page.getByRole('region', { name: 'Raised by the brief' }).getByRole('button', { name: /^GNSS interference, Arabian Sea/ }).click();
@@ -326,7 +364,7 @@ test.describe('map', () => {
     await expect(card).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeEnabled();
     // The pin is on the map, and the map on the screen.
-    const pin = (await map.locator('g[data-tip^="2. GNSS interference"] circle').first().boundingBox())!;
+    const pin = (await map.locator('g[data-tip^="GNSS interference"] circle').first().boundingBox())!;
     const box = (await map.boundingBox())!;
     expect(pin.x).toBeGreaterThan(box.x);
     expect(pin.x + pin.width).toBeLessThan(box.x + box.width);
@@ -344,7 +382,7 @@ test.describe('map', () => {
     const w = await watch(page, baseURL!);
     await page.goto('/map');
     const map = page.getByRole('application', { name: 'World map' });
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('raised on the map', { timeout: 20_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ship stopped at sea', { timeout: 20_000 });
     await expect(page).not.toHaveURL(/[?&](layers|at|sel)=/);
 
     // A layer turned on is written into the address.
@@ -374,7 +412,8 @@ test.describe('map', () => {
     await expect.poll(async () => (await viewOf())[2]).toBeCloseTo(before[2]!, 1);
     const after = await viewOf();
     expect(Math.abs(after[0]! - before[0]!)).toBeLessThan(before[2]! * 0.05);
-    expect(Math.abs(after[1]! - before[1]!)).toBeLessThan(before[2]! * 0.05);
+    // The map is wider now, with the layers closed, and its height in its own units is a whole number: up to one more unit apart.
+    expect(Math.abs(after[1]! - before[1]!)).toBeLessThan(before[2]! * 0.05 + 1);
     layers = await layersPanel(page, info.project.name);
     await expect(layers.getByLabel('Radiation now, Germany')).toBeChecked();
     // Closing the card takes it out of the address. On a laptop the whole world, where the map opens, takes the view out;
@@ -433,7 +472,7 @@ test.describe('map', () => {
     test.skip(info.project.name === 'phone', 'a keyboard, on a laptop');
     const w = await watch(page, baseURL!);
     await page.goto('/map');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('raised on the map', { timeout: 20_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ship stopped at sea', { timeout: 20_000 });
     // The first stop skips the navigation's links.
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Skip to the page' });
@@ -466,11 +505,11 @@ test.describe('map', () => {
     // Tab steps from the map to what the brief raises: each pin once, by the label beside it, not twice.
     await expect(map.locator('[data-sel][tabindex="0"]')).toHaveCount(0);
     await page.keyboard.press('Tab');
-    const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea: ANATOLY KOLODKIN North Sea/ });
+    const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea, North Sea/ });
     await expect(shipLabel).toBeFocused();
     await page.keyboard.press('Enter');
     // The choice is said aloud, with where its card is; Escape closes it.
-    await expect(page.getByRole('status').filter({ hasText: 'Chosen: Ship stopped at sea: ANATOLY KOLODKIN. Its card is beside the map.' })).toBeAttached();
+    await expect(page.getByRole('status').filter({ hasText: 'Chosen: Ship stopped at sea: ANATOLY KOLODKIN. Its card is over the map’s side.' })).toBeAttached();
     const card = page.getByRole('region', { name: 'Selected: Ship stopped at sea: ANATOLY KOLODKIN' });
     await expect(card).toBeVisible();
     await page.keyboard.press('Escape');
@@ -478,6 +517,7 @@ test.describe('map', () => {
     await expect(page).not.toHaveURL(/sel=/);
 
     // A mark the brief raises, not stood for by a pin, can be reached by Tab and chosen with Enter.
+    await openKey(page);
     await page.getByLabel('Show them').uncheck();
     const finding = map.locator('[data-sel^="findings/point/"][tabindex="0"]');
     await expect(finding).toHaveCount(2);
@@ -495,8 +535,8 @@ test.describe('map', () => {
     const phone = info.project.name === 'phone';
     await page.goto('/map');
     const panel = page.getByRole('complementary', { name: 'Layers' });
-    const sets = panel.getByRole('group', { name: 'Layer sets' });
-    // The sets show even while a phone's list waits behind its button.
+    const sets = page.getByRole('group', { name: 'Layer sets' });
+    // The sets show while the list waits behind its button: above the map on a laptop, under it on a phone.
     await expect(sets.getByRole('button')).toHaveText(['What’s going on', 'Interference', 'Maritime', 'Conflict', 'Air', 'Hazards and space', 'Cyber']);
     await expect(sets.getByRole('button', { name: 'What’s going on' })).toHaveAttribute('aria-pressed', 'true');
     if (phone) for (const b of await sets.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -504,13 +544,13 @@ test.describe('map', () => {
     await sets.getByRole('button', { name: 'Interference' }).click();
     await expect(page).toHaveURL(/layers=findings%2Cgnss%2Cgnss-live%2Cspoofing%2Crfi(&|$)/);
     await expect(sets.getByRole('button', { name: 'Interference' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel).toContainText('GNSS interference from aircraft and in the sampled areas, GNSS spoofing, and radar interference seen from orbit.');
     const map = page.getByRole('application', { name: 'World map' });
     await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /^gnss:\d+ rfi:\d+ spoofing:\d+$/, { timeout: 20_000 });
     await shot(page, 'map-set-interference', info.project.name);
 
     // The full list is still there: one layer changed makes the choice one's own.
     const layers = await layersPanel(page, info.project.name);
+    await expect(panel).toContainText('GNSS interference from aircraft and in the sampled areas, GNSS spoofing, and radar interference seen from orbit.');
     await expect(layers.getByRole('heading', { name: 'All layers' })).toBeVisible();
     await expect(layers.getByLabel('Internet outages')).not.toBeChecked();
     await layers.getByLabel('Radar interference, from Sentinel-1').uncheck();
@@ -522,6 +562,7 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Command-and-control servers')).toBeChecked();
     await expect(layers.getByLabel('Corroborated findings')).toBeChecked();
     await expect(layers.getByLabel('GNSS interference, from aircraft')).not.toBeChecked();
+    await openKey(page);
     await expect(page.getByText(/with command-and-control servers shading 28 countries/)).toBeVisible();
     // The findings' twenty sources wait behind one line.
     await expect(layers.getByText('Sources (20)')).toBeVisible();
@@ -544,9 +585,10 @@ test.describe('map', () => {
     await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:1082/, { timeout: 20_000 });
     const m = (await map.boundingBox())!;
     const pinX = async () => {
-      const b = (await page.locator('g[role="button"][aria-label^="2. "]').boundingBox())!;
+      const b = (await page.locator('g[role="button"][aria-label^="GNSS interference"]').boundingBox())!;
       return b.x + b.width / 2 - m.x;
     };
+    await openKey(page);
     await expect(page.getByText('Centred on 0°: the map’s edge runs down the Pacific, at 180°.')).toBeVisible();
     // The GNSS finding off Al Fujayrah, at 56° E, is east of the middle; centred on 150° E it is west of it.
     if (!phone) expect(await pinX()).toBeGreaterThan(m.width / 2);
@@ -643,7 +685,8 @@ test.describe('map', () => {
     await page.goto('/map');
     const map = page.getByRole('application', { name: 'World map' });
     await expect(map.locator('[data-new]')).toHaveCount(1);
-    await expect(map.locator('[data-new]')).toHaveAttribute('data-tip', '1. New: Ship stopped at sea: ANATOLY KOLODKIN');
+    await expect(map.locator('[data-new]')).toHaveAttribute('data-tip', 'New: Ship stopped at sea: ANATOLY KOLODKIN');
+    await openKey(page);
     await expect(page.getByText('Ringed: new since yesterday, first seen in the last 24 hours. A stored sample is never new.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Raised by the brief' }).getByRole('listitem').first().getByRole('button')).toHaveText('New: Ship stopped at sea: ANATOLY KOLODKIN');
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
@@ -663,6 +706,7 @@ test.describe('map', () => {
       await page.goto('/map');
       const map = page.getByRole('application', { name: 'World map' });
       await expect(map.locator('path[data-tip="Yours: North Sea watch"]')).toHaveCount(1);
+      await openKey(page);
       await expect(page.getByText('Your places (1), from Yours: a dashed ring each, drawn in this browser only.')).toBeVisible();
       // The tanker stopped inside the place: its pin and its line in the list say so first.
       const raisedList = page.getByRole('region', { name: 'Raised by the brief' });
@@ -744,6 +788,7 @@ test.describe('map', () => {
     await toggle.check();
     await expect(layers).toContainText('15 Dec 2026, UTC day: 109,320 thermal hotspots in 60,358 places of about 1 km, in 2,906 cells; 450 with 50 or more.');
     await expect(layers).toContainText('1 to 49 hotspots');
+    await openKey(page);
     await expect(page.getByText('226 marks and 3,988 shaded cells from 7 layers.')).toBeVisible();
     await shot6(page, 'map-hotspots', info.project.name);
 
@@ -773,6 +818,7 @@ test.describe('map', () => {
     );
     await expect(layers).toContainText('Heard on 2 or more passes');
     await expect(layers).toContainText('Half or more, of 4+ passes');
+    await openKey(page);
     await expect(page.getByText('Tint: measured, heard on fewer than 2 passes. Blank: not measured')).toBeVisible();
     await expect(page.getByText('226 marks and 6,953 shaded cells from 7 layers.')).toBeVisible();
     await shot8(page, 'map-rfi', info.project.name);
@@ -804,6 +850,7 @@ test.describe('map', () => {
     await expect(layers).toContainText('15 Dec 2026, UTC day: 2,716 military-flagged aircraft heard in 2,137 cells; 131 with 20 or more. The busiest: 133 flagged aircraft, over United States of America.');
     await expect(layers).toContainText('1 to 4 aircraft');
     await expect(layers).toContainText('20 or more');
+    await openKey(page);
     await expect(page.getByText('Tint: aircraft heard, none flagged. Blank: none heard')).toBeVisible();
     await expect(page.getByText('226 marks and 3,219 shaded cells from 7 layers.')).toBeVisible();
     // GNSS interference is on at first, with a grey tint of its own: off, so the grey counts read alone.
@@ -854,6 +901,7 @@ test.describe('map', () => {
 
     await now.check();
     await expect(layers).toContainText('List of 02:51 UTC, 18 Dec 2026: 480 ships heard in the last hour, kept by IMO number; 22 named on a sanctions list held, most of them tankers.');
+    await openKey(page);
     await expect(page.getByText('Tint: cells of about 40 km where ships were heard. Blank: no coverage')).toBeVisible();
     await shot8(page, 'map-ships', info.project.name);
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -941,6 +989,7 @@ test.describe('map', () => {
     await expect(toggle).not.toBeChecked();
     await toggle.check();
     await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
+    await openKey(page);
     await expect(page.getByText('1,673 marks and 1,082 shaded cells from 7 layers.')).toBeVisible();
     // A monthly release dated by its events' days: shown as a date, never as midnight UTC.
     await expect(layers).toContainText('data 31 October 2026');
@@ -976,6 +1025,7 @@ test.describe('map', () => {
     );
     // A day, not a moment.
     await expect(layers).toContainText('data 15 December 2026');
+    await openKey(page);
     const legend = page.getByText('Tint: aircraft seen, under 2%. Blank: none heard');
     await expect(legend).toBeVisible();
 
@@ -1141,6 +1191,7 @@ test.describe('map', () => {
     await expect(layers.getByLabel('Internet outages')).not.toBeChecked();
     await expect(layers).toContainText('206 listed addresses placed in 28 countries; most in China 79, Singapore 26 and United States of America 24.');
     await expect(layers.getByRole('button', { name: 'IP to country (server-country)' })).toBeVisible();
+    await openKey(page);
     await expect(page.getByText(/with command-and-control servers shading 28 countries/)).toBeVisible();
     await page.getByRole('application', { name: 'World map' }).scrollIntoViewIfNeeded();
     await shot(page, 'map-c2', info.project.name);

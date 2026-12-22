@@ -3,7 +3,7 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell, type ApiMapCountry, type ApiMapEvidence, type ApiMapImage, type ApiMapLayerInfo, type ApiMapNames, type ApiMapPoint, type ApiMapTowns, type Severity } from '@tesserae/core';
+import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell, type ApiMapCountry, type ApiMapEvidence, type ApiMapImage, type ApiMapLayerInfo, type ApiMapNames, type ApiMapPoint, type ApiMapRaisedKind, type ApiMapTowns, type Severity } from '@tesserae/core';
 import { geoArea, geoCentroid, geoCircle, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -17,7 +17,8 @@ import { MarkPicture, glyphPath, pictureHits, pictureItems, type PictureItem } f
 import { formatSel, parseSel, type At } from './address';
 import type { YourPlace } from './yours';
 import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
-import { LABEL_MIN_MAP_W, PIN_R, controlsOn, leader, placeLabels, type Rect } from './pins';
+import { KIND_ICON } from './icons';
+import { LABEL_H, LABEL_H1, LABEL_MAX_W, LABEL_MIN_MAP_W, PIN_R, controlsOn, crosses, leader, placeLabels, sameSpot, type Line, type Rect } from './pins';
 import s from './Map.module.css';
 
 export const W = 960;
@@ -56,10 +57,19 @@ export interface Selection {
   id: string;
 }
 
-/** Something the brief raises: drawn on top of everything, numbered, at the same size whatever the zoom. */
+/** The card laid over a wide map: its width, and the room kept clear of it for the zoom buttons. */
+const ASIDE_W = 344;
+const ASIDE_RIGHT = 56;
+/** Of the world's height that a short map cannot show, how much is cut from the top: the rest is Antarctica's and the Southern Ocean's. */
+const CUT_TOP = 0.22;
+
+/** Something the brief raises: drawn on top of everything, with an icon for what it is, at the same size whatever the zoom. */
 export interface Pin {
   n: number;
   severity: Severity;
+  kind: ApiMapRaisedKind;
+  /** Its label: what it is; where and when; and its place alone, for when only that fits. */
+  label: { tag: string; line: string; brief: string };
   /** The source's position; for a country, null, and the pin goes on its largest piece of land. */
   lat: number | null;
   lon: number | null;
@@ -97,15 +107,19 @@ export interface GoTo {
 
 const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
 
-/** A small numbered pin, for lists beside the map. */
-export function PinBadge({ n, severity, isNew = false }: { n: number; severity: Severity; isNew?: boolean }) {
+/** A pin's icon, centred on it. */
+function PinIcon({ kind, size }: { kind: ApiMapRaisedKind; size: number }) {
+  const Icon = KIND_ICON[kind];
+  return <Icon x={-size / 2} y={-size / 2} width={size} height={size} strokeWidth={2.4} className={s.pinIcon} aria-hidden />;
+}
+
+/** A small pin, for the lists and the key. */
+export function PinBadge({ kind, severity, isNew = false }: { kind: ApiMapRaisedKind; severity: Severity; isNew?: boolean }) {
   return (
-    <svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden className={`${s.pinBadge} ${s[`pin_${severity}`]}`}>
-      {isNew && <circle r={10.25} className={s.pinNew} />}
-      <circle r={isNew ? 7.5 : 9.5} className={s.pinDot} />
-      <text className={s.pinNum} style={{ fontSize: 11 }}>
-        {n}
-      </text>
+    <svg width="26" height="26" viewBox="-13 -13 26 26" aria-hidden className={`${s.pinBadge} ${s[`pin_${severity}`]}`}>
+      {isNew && <circle r={12.25} className={s.pinNew} />}
+      <circle r={isNew ? 9.5 : 11.5} className={s.pinDot} />
+      <PinIcon kind={kind} size={isNew ? 12 : 14} />
     </svg>
   );
 }
@@ -283,6 +297,9 @@ export function WorldMap({
   tall = false,
   home = null,
   corner = null,
+  aside = null,
+  asideKey = null,
+  note = null,
   evidence = null,
   start = null,
   onView,
@@ -333,6 +350,12 @@ export function WorldMap({
   near?: { lat: number; lon: number; km: number } | null;
   /** The longitude in the middle: 0, or 150 to centre on the Pacific. */
   centre?: number;
+  /** The chosen item's card, laid over the map on a wide screen, on the side away from the item. */
+  aside?: ReactNode;
+  /** Changes with what the card is about, so its side is chosen once for each. */
+  asideKey?: string | null;
+  /** Said on the map, bottom left: a layer drawn from an older day, with its date. */
+  note?: ReactNode;
 }) {
   // Equal Earth, turned so `centre` is in the middle: 0°, or 150° E to keep the Pacific whole (map audit, item 22).
   const projection = useMemo(() => geoEqualEarth().rotate([-centre, 0]).fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' }), [centre]);
@@ -362,7 +385,8 @@ export function WorldMap({
   );
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso2, c])), [countries]);
 
-  const [viewAsked, setView] = useState<View>({ k: 1, x: 0, y: 0 });
+  // Null until the map is moved: it then shows where it opens by itself, whatever its size becomes.
+  const [viewAsked, setViewAsked] = useState<View | null>(null);
   const setHover = useRef<(h: Hover | null) => void>(() => {});
   const bindTooltip = useCallback((set: (h: Hover | null) => void) => {
     setHover.current = set;
@@ -374,18 +398,66 @@ export function WorldMap({
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setCssSize({ w: el.clientWidth, h: el.clientHeight }));
+    // The exact size, not whole pixels: the place read under the pointer is worked out from it.
+    const ro = new ResizeObserver(([e]) => e && setCssSize({ w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
   const cssWidth = cssSize.w;
-  // How tall the map is in its own units: the world's height, or more on a phone's taller map.
-  const VH = tall && cssSize.w > 0 && cssSize.h > 0 ? Math.round((W * cssSize.h) / cssSize.w) : H;
+  const sized = cssSize.w > 0 && cssSize.h > 0;
+  // How tall the map is in its own units: the world's height, more on a phone's taller map, less on a wide, short one.
+  const VH = sized ? Math.round((100 * W * cssSize.h) / cssSize.w) / 100 : H;
+  // Where the map opens by itself: the world, cut mostly from the far south where it is short; on a phone, what is going on (set below).
+  const [homeAt, setHomeAt] = useState<View | null>(null);
+  const world = useMemo<View>(() => ({ k: 1, x: 0, y: VH < H ? -(H - VH) * CUT_TOP : 0 }), [VH]);
+  const opened = homeAt ?? world;
+  const setView = useCallback((v: View | ((asked: View) => View)) => setViewAsked((a) => (typeof v === 'function' ? v(a ?? opened) : v)), [opened]);
 
   const clamp = useCallback((v: View) => clampView(v, { w: W, h: VH }, { w: W, h: H }, K_MAX), [VH]);
   // The view as shown: kept on the world, whatever the map's size became since it was asked for.
-  const view = clamp(viewAsked);
-  const fit = (bounds: [number, number, number, number], kMax = K_MAX) => fitView((p) => projection(p), bounds, { w: W, h: VH }, kMax, { w: W, h: H });
+  const view = clamp(viewAsked ?? opened);
+  const atOpened = (() => {
+    const o = clamp(opened);
+    return Math.abs(view.k - o.k) < 0.01 && Math.abs(view.x - o.x) < 0.5 && Math.abs(view.y - o.y) < 0.5;
+  })();
+  /** The middle of a country's largest piece of land, before zoom. */
+  const countryXY = useCallback(
+    (iso2: string | null) => {
+      const g = basemap?.features.find((x) => x.properties.iso2 === iso2)?.geometry as { type: string; coordinates: unknown } | null | undefined;
+      if (!g) return null;
+      const piece =
+        g.type === 'MultiPolygon'
+          ? (g.coordinates as unknown[]).map((c) => ({ type: 'Polygon', coordinates: c }) as GeoPermissibleObjects).reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a))
+          : (g as GeoPermissibleObjects);
+      return projection(geoCentroid(piece));
+    },
+    [basemap, projection],
+  );
+  /** Where what is chosen, or a spot asked about, sits before zoom. */
+  const chosenXY = (): [number, number] | null => {
+    if (!selected) return nearXY;
+    if (selected.kind === 'country') return countryXY(selected.id);
+    const l = layers.find((x) => x.info.id === selected.layer);
+    const pin = pins.find((p) => same(selected, p.selection));
+    const at = pin?.lat != null && pin.lon != null ? { lat: pin.lat, lon: pin.lon } : selected.kind === 'point' ? l?.points.find((p) => p.id === selected.id) : selected.kind === 'cell' ? l?.cells.find((c) => c.id === selected.id) : undefined;
+    if (at) return projection([at.lon, at.lat]);
+    const area = selected.kind === 'area' ? l?.areas.find((a) => a.id === selected.id) : undefined;
+    return area ? projection(geoCentroid(smallSide(area.geometry) as GeoPermissibleObjects)) : null;
+  };
+  // The card goes on the side away from what it is about, chosen once for each: it does not jump as the map moves.
+  const [asideAt, setAsideAt] = useState<{ key: string | null; left: boolean }>({ key: null, left: false });
+  let asideLeft = asideAt.left;
+  if (sized && (aside ? asideKey : null) !== asideAt.key) {
+    const xy = aside ? chosenXY() : null;
+    asideLeft = !!xy && xy[0] * view.k + view.x > W * 0.6;
+    setAsideAt({ key: aside ? asideKey : null, left: asideLeft });
+  }
+  const asideW = aside && sized ? ((ASIDE_W + (asideLeft ? 8 : ASIDE_RIGHT)) * W) / cssSize.w : 0;
+  /** Frame a place in the part of the map no card covers. */
+  const fit = (bounds: [number, number, number, number], kMax = K_MAX): View => {
+    const v = fitView((p) => projection(p), bounds, { w: W - asideW, h: VH }, kMax, { w: W, h: H });
+    return asideLeft ? { ...v, x: v.x + asideW } : v;
+  };
   /** Zoom by a factor about a point in viewBox units. */
   const zoomAt = useCallback(
     (factor: number, cx = W / 2, cy = VH / 2) =>
@@ -395,11 +467,11 @@ export function WorldMap({
         const f = k / v.k;
         return clamp({ k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f });
       }),
-    [clamp, VH],
+    [clamp, VH, setView],
   );
   // A place asked for: frame it, once for each time it is asked.
   const [framed, setFramed] = useState<number | null>(null);
-  if (goTo && goTo.nonce !== framed && (!tall || VH !== H)) {
+  if (goTo && goTo.nonce !== framed && sized) {
     setFramed(goTo.nonce);
     setView(fit(goTo.bounds, goTo.kMax ?? K_MAX));
   }
@@ -424,6 +496,8 @@ export function WorldMap({
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      // Over the card, the wheel scrolls the card.
+      if ((e.target as Element | null)?.closest?.('[data-aside]')) return;
       if (!armed.current && !e.ctrlKey && !e.metaKey) {
         showHint.current();
         return;
@@ -755,6 +829,9 @@ export function WorldMap({
   // A click or a tap: the top mark there, with any others at the same place; else the country; else nothing chosen.
   const onMapClick = (e: { clientX: number; clientY: number }) => {
     if (!clicked()) return;
+    // What the box said is now the card's to say, and the map may move from under it.
+    setHover.current(null);
+    setHoverMark.current(null);
     const { marks, base } = hitsAt(e.clientX, e.clientY, lastPointer.current === 'touch');
     const chosen = marks.filter((m): m is Here => !!m.sel);
     if (chosen[0]) return onSelect(chosen[0].sel, chosen.length > 1 ? chosen : undefined);
@@ -807,7 +884,7 @@ export function WorldMap({
         zoomAt(1 / 1.5);
         break;
       case '0':
-        setView({ k: 1, x: 0, y: 0 });
+        setView(world);
         break;
       case 'Escape':
         // The chosen mark's card, or what is held near a spot.
@@ -826,47 +903,33 @@ export function WorldMap({
     () =>
       pins.map((p) => {
         if (p.lat !== null && p.lon !== null) return projection([p.lon, p.lat]);
-        const f = basemap?.features.find((x) => x.properties.iso2 === p.iso2);
-        const g = f?.geometry as { type: string; coordinates: unknown } | null | undefined;
-        if (!g) return null;
-        const piece =
-          g.type === 'MultiPolygon'
-            ? (g.coordinates as unknown[]).map((c) => ({ type: 'Polygon', coordinates: c }) as GeoPermissibleObjects).reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a))
-            : (g as GeoPermissibleObjects);
-        return projection(geoCentroid(piece));
+        return countryXY(p.iso2);
       }),
-    [pins, basemap, projection],
+    [pins, countryXY, projection],
   );
-  // A tall map opens on what is going on, once its size is known, unless moved already.
-  // Where the map opens by itself: the world, or on a phone what is going on. The address is not written while the map is there.
-  const [opened, setOpened] = useState<View>({ k: 1, x: 0, y: 0 });
   // A view from the address: its middle put in the middle of the map, once the map's height is known.
   const [started, setStarted] = useState(false);
-  if (start && !started && (!tall || VH !== H)) {
+  if (start && !started && sized) {
     setStarted(true);
     const c = projection([start.lon, start.lat]);
     if (c) setView(clamp({ k: start.k, x: W / 2 - c[0] * start.k, y: VH / 2 - c[1] * start.k }));
   }
-  const [homed, setHomed] = useState(false);
-  if (tall && home && !homed && VH !== H) {
-    setHomed(true);
+  // A tall map opens on what is going on, once its size is known; one moved already stays where it is.
+  if (tall && home && !homeAt && sized) {
     const at = pinXY.filter((p): p is [number, number] => !!p);
-    const v = homeView((p) => projection(p), home, at, { w: W, h: VH }, { w: W, h: H }, 6);
-    setOpened(v);
-    if (viewAsked.k === 1 && viewAsked.x === 0 && viewAsked.y === 0) setView(v);
+    setHomeAt(homeView((p) => projection(p), home, at, { w: W, h: VH }, { w: W, h: H }, 6));
   }
   // The view, told to the page once it has been still for a moment: its middle and zoom, or null where the map opens by itself.
   useEffect(() => {
     // Not before the address's own view is shown: it would be cleared first.
     if (!onView || (start && !started)) return;
     const t = setTimeout(() => {
-      const o = clamp(opened);
-      if (Math.abs(view.k - o.k) < 0.01 && Math.abs(view.x - o.x) < 0.5 && Math.abs(view.y - o.y) < 0.5) return onView(null);
+      if (atOpened) return onView(null);
       const c = projection.invert?.([(W / 2 - view.x) / view.k, (VH / 2 - view.y) / view.k]);
       if (c) onView({ lat: c[1], lon: c[0], k: view.k });
     }, 400);
     return () => clearTimeout(t);
-  }, [onView, start, started, opened, view.k, view.x, view.y, VH, clamp, projection]);
+  }, [onView, start, started, atOpened, view.k, view.x, view.y, VH, projection]);
   // Land, drawn once into a small picture, so a label can tell whether it would cover land or sea.
   const landMask = useMemo(() => {
     if (!basemap || typeof document === 'undefined') return null;
@@ -944,19 +1007,49 @@ export function WorldMap({
     return cost + under * 0.3;
   };
   const mapH = (cssWidth * VH) / W;
-  // The map's own buttons: nothing placed on the map covers them.
-  const controls = controlsOn({ w: cssWidth, h: mapH }, tall);
+  // The map's own buttons, and the card over it: nothing placed on the map goes under them.
+  const controls = [...controlsOn({ w: cssWidth, h: mapH }, tall), ...(aside ? [{ x: asideLeft ? 0 : cssWidth - ASIDE_W - ASIDE_RIGHT, y: 0, w: ASIDE_W + 16, h: mapH }] : []), ...(note && !tall ? [{ x: aside && asideLeft ? cssWidth - 420 : 0, y: mapH - 40, w: 420, h: 40 }] : [])];
+  // Pins at one spot on screen share a label: the first one's, with how many more are there.
+  const spot = sameSpot(onScreen.map((p) => ({ x: p.x * px, y: p.y * px })));
+  const moreAt = (i: number) => spot.filter((l, j) => l === i && j !== i).length;
+  const lines = onScreen.map(({ pin }, i) => ({ ...pin.label, tag: moreAt(i) ? `${pin.label.tag}, +${moreAt(i)} here` : pin.label.tag }));
   // Labels where the map is wide enough, or tall: a phone's map is framed on what is going on, so there is room.
-  const labels: (Rect | null)[] = cssWidth >= LABEL_MIN_MAP_W || tall ? placeLabels(onScreen.map((p) => ({ x: p.x * px, y: p.y * px, what: p.pin.what })), { w: cssWidth, h: mapH }, hides, controls) : [];
+  const leads = onScreen.map((_, i) => i).filter((i) => spot[i] === i);
+  const w1 = (t: string, size: number, weight: number) => textWidth(t, size, weight) ?? t.length * size * 0.55;
+  const placedLabels =
+    cssWidth >= LABEL_MIN_MAP_W || tall
+      ? placeLabels(
+          leads.map((i) => {
+            const t = lines[i]!;
+            const news = onScreen[i]!.pin.isNew ? w1('New: ', 13, 700) : 0;
+            const pad = 24;
+            return {
+              x: onScreen[i]!.x * px,
+              y: onScreen[i]!.y * px,
+              sizes: [
+                { w: Math.min(tall ? 180 : LABEL_MAX_W, Math.ceil(Math.max(news + w1(t.tag, 13, 600), w1(t.line, 12, 400)) + pad)), h: LABEL_H },
+                { w: Math.min(140, Math.ceil(w1(t.brief, 12, 600) + pad)), h: LABEL_H1 },
+              ],
+            };
+          }),
+          { w: cssWidth, h: mapH },
+          hides,
+          controls,
+        )
+      : [];
+  const labels: ((Rect & { size: number }) | null)[] = onScreen.map((_, i) => placedLabels[leads.indexOf(i)] ?? null);
 
   // What is already on the map, in CSS pixels: the zoom buttons, the pins and their labels. The busiest labels and the place names keep clear of them.
   const taken: Rect[] = [
     ...controls,
     ...onScreen.map((p) => ({ x: p.x * px - PIN_R - 2, y: p.y * px - PIN_R - 2, w: 2 * PIN_R + 4, h: 2 * PIN_R + 4 })),
-    ...labels.filter((r): r is Rect => !!r),
+    ...labels.filter((r): r is Rect & { size: number } => !!r),
   ];
   // The busiest groups: a label above each, else below or beside, where it overlaps nothing; on a phone's whole-world view the list under the map carries them.
   const busyPlaced: { b: BusyLabel; r: Rect; x: number; y: number }[] = [];
+  // Lines from pins and groups to their labels: no label lies over another's line, and no line crosses a label or a pin.
+  const lineTo = (x: number, y: number, r: Rect | null) => (r ? leader({ x, y }, r) : null);
+  const leaders: Line[] = onScreen.flatMap((p, i) => lineTo(p.x * px, p.y * px, labels[i] ?? null) ?? []);
   if (cssWidth >= LABEL_MIN_MAP_W || k >= 2) {
     for (const b of busiest) {
       const xy = projection([b.lon, b.lat]);
@@ -981,9 +1074,16 @@ export function WorldMap({
           { x: x - w - 4 - d * 0.7, y: y + 4 + d * 0.7, w, h },
         ] : []),
       ]);
-      const r = spots.find((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH && !taken.some((t) => c.x < t.x + t.w && t.x < c.x + c.w && c.y < t.y + t.h && t.y < c.y + c.h));
+      // Its own group may lie under a pin or its label: only what the line passes on its way counts.
+      const crossed = (c: Rect) => {
+        const l = lineTo(x, y, c);
+        return !!l && taken.some((t) => crosses(l, t) && !(x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h));
+      };
+      const r = spots.find((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH && !taken.some((t) => c.x < t.x + t.w && t.x < c.x + c.w && c.y < t.y + t.h && t.y < c.y + c.h) && !leaders.some((l) => crosses(l, c)) && !crossed(c));
       if (!r) continue;
       taken.push(r);
+      const l = lineTo(x, y, r);
+      if (l) leaders.push(l);
       busyPlaced.push({ b, r, x, y });
     }
   }
@@ -1024,11 +1124,11 @@ export function WorldMap({
 
   return (
     // Keys from anywhere in the map's box: the map itself, a mark in focus, or a pin's label.
-    <div className={`${s.mapBox} ${tall ? s.mapBoxTall : ''}`} ref={box} onKeyDown={onKey}>
+    <div className={`${s.mapBox} ${tall ? s.mapBoxTall : s.mapBoxWide}`} ref={box} onKeyDown={onKey}>
       {/* Three layers: the land, the picture of the dense marks, and over them the marks that can be clicked, focused and read out. */}
       <div
         ref={stack}
-        className={`${s.stack} ${tall ? s.stackTall : ''}`}
+        className={s.stack}
         role="application"
         aria-roledescription="map"
         aria-label="World map"
@@ -1051,7 +1151,7 @@ export function WorldMap({
       <p id={hintId} className="visually-hidden">
         Arrow keys move the map, plus and minus zoom, and 0 shows the whole world. Tab steps through what the brief raises; Enter chooses, Escape closes the card. The list view gives every mark as text.
       </p>
-      <svg ref={svg} className={`${s.svg} ${tall ? s.svgTall : ''}`} viewBox={`0 0 ${W} ${VH}`} aria-hidden data-base="">
+      <svg ref={svg} className={s.svg} viewBox={`0 0 ${W} ${VH}`} aria-hidden data-base="">
         <defs>
           <pattern id="map-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="4" className={s.hatchLine} />
@@ -1154,28 +1254,30 @@ export function WorldMap({
               const l = r && leader({ x: x * px, y: y * px }, r);
               return l ? <line key={pin.n} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.pinLeader} ${s[`pin_${pin.severity}`]}`} aria-hidden /> : null;
             })}
-            {onScreen.map(({ pin, x, y }, i) => (
+            {/* Those sharing a spot first, so the one that carries its label is on top. */}
+            {[...onScreen.keys()].sort((a, b) => Number(spot[a] === a) - Number(spot[b] === b)).map((i) => {
+              const { pin, x, y } = onScreen[i]!;
+              return (
               <g
                 key={pin.n}
                 transform={`translate(${x},${y})`}
                 className={`${s.pin} ${s[`pin_${pin.severity}`]} ${same(selected, pin.selection) ? s.pinSelected : ''}`}
-                data-tip={`${pin.n}. ${pin.isNew ? 'New: ' : ''}${pin.what}`}
+                data-tip={`${pin.isNew ? 'New: ' : ''}${pin.what}`}
                 data-tip-text={pin.more}
                 data-new={pin.isNew ? '' : undefined}
                 data-sel={formatSel(pin.selection)}
                 // Its label beside it is a button already: one stop for the keyboard, not two.
                 tabIndex={labels[i] ? -1 : 0}
                 role="button"
-                aria-label={`${pin.n}. ${pin.isNew ? 'New since yesterday: ' : ''}${pin.what}. ${pin.more}`}
+                aria-label={`${pin.isNew ? 'New since yesterday: ' : ''}${pin.what}. ${pin.more}`}
               >
                 <circle r={22 / px} className={s.hit} />
                 {pin.isNew && <circle r={(PIN_R + 4) / px} className={s.pinNew} />}
                 <circle r={PIN_R / px} className={s.pinDot} />
-                <text className={s.pinNum} style={{ fontSize: 12 / px }}>
-                  {pin.n}
-                </text>
+                <PinIcon kind={pin.kind} size={16 / px} />
               </g>
-            ))}
+              );
+            })}
           </g>
         )}
       </svg>
@@ -1183,19 +1285,30 @@ export function WorldMap({
       {onScreen.map(({ pin }, i) => {
         const r = labels[i];
         if (!r) return null;
+        const t = lines[i]!;
+        // Its label chooses it, and offers the others at its spot, as a click on the pin does.
+        const all = onScreen.flatMap((o, j) => (spot[j] === i ? [{ sel: o.pin.selection, title: o.pin.what, text: o.pin.more, meta: null }] : []));
         return (
           <button
             key={pin.n}
             type="button"
             className={`${s.pinLabel} ${s[`pin_${pin.severity}`]} ${same(selected, pin.selection) ? s.pinLabelSelected : ''}`}
-            style={{ left: r.x, top: r.y, width: r.w }}
-            onClick={() => onSelect(pin.selection)}
+            style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+            // What it shows, then the whole of it.
+            aria-label={`${pin.isNew ? 'New since yesterday: ' : ''}${r.size === 0 ? `${t.tag}, ${t.line}` : t.brief}. ${pin.what}. ${pin.more}`}
+            onClick={() => onSelect(pin.selection, all.length > 1 ? all : undefined)}
           >
-            <strong>
-              {pin.isNew && <span className={s.newWord}>New: </span>}
-              {pin.what}
-            </strong>
-            <span>{pin.more}</span>
+            {r.size === 0 ? (
+              <>
+                <strong>
+                  {pin.isNew && <span className={s.newWord}>New: </span>}
+                  {t.tag}
+                </strong>
+                <span>{t.line}</span>
+              </>
+            ) : (
+              <strong>{t.brief}</strong>
+            )}
           </button>
         );
       })}
@@ -1218,6 +1331,19 @@ export function WorldMap({
       <Tooltip bind={bindTooltip} />
       <WheelHint bind={bindHint} mac={mac} />
       {corner && <div className={s.mapCorner}>{corner}</div>}
+      {note && !tall && <p className={`${s.mapNote} ${aside && asideLeft ? s.mapNoteAside : ''}`}>{note}</p>}
+      {aside && (
+        <div
+          className={`${s.mapAside} ${asideLeft ? s.mapAsideLeft : ''}`}
+          data-aside=""
+          // Its own keys (scrolling, its links) are not the map's; Escape still closes it.
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') e.stopPropagation();
+          }}
+        >
+          {aside}
+        </div>
+      )}
       {twoFingers && (
         <div className={s.mapNotice} role="status">
           Use two fingers to move the map
@@ -1230,7 +1356,7 @@ export function WorldMap({
         <button type="button" onClick={() => zoomAt(0.5)} aria-label="Zoom out" disabled={k <= 1}>
           <Minus size={16} aria-hidden />
         </button>
-        <button type="button" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label="Show the whole world" disabled={k === 1}>
+        <button type="button" onClick={() => setView(world)} aria-label="Show the whole world" disabled={tall ? k === 1 : atOpened}>
           <RotateCcw size={16} aria-hidden />
         </button>
       </div>

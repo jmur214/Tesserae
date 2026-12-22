@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit*
+*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit, and the page redesigned round the map*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -3920,6 +3920,64 @@ you say otherwise; each step's entry says which it took.
     from east of the middle to west of it, every GNSS cell still drawn,
     the hover at the middle reading 150° E from Himawari, a reload
     keeping it, and back to 0°.
+
+**Built, the page redesigned (2026-12-22): what and where, at a glance**
+
+You tried the finished seven steps and said the map still looked pretty
+much the same. You were right. The steps had put new things on the old
+page, and they had been judged on the stored samples, which raise two
+items. With a day of live data the page raised twelve, and it failed the
+glance test: the headline said only "12 raised on the map", ten of the
+twelve pins were bare numbers, the interference was gone because its one
+day had just left the 7-day window, and the map was still the same small
+box beside a column of layers. The page is now built round the map:
+
+- **The map takes the width of the page** and fills the first screen: at
+  1440 by 900 it covers a little over twice the area it did. Where the
+  window is short, the far south is cut first. On wide screens the page may be up to
+  1,800 px wide. The layers wait behind "Layers · 7 on"; they open beside
+  the map and scroll by themselves, so what a change does is seen.
+- **A pin says what it is.** An icon for the kind of thing (outage,
+  earthquake, ship, interference and so on) in the brief's level colour
+  takes the place of a number, with a two-line label: "Internet outage /
+  Tunisia · 13 days". Every pin with room gets one, up to 16, not six.
+  Where there is no room near a pin its place alone is shown, and no
+  label's line crosses another label or pin. Pins at one spot share a
+  label ("+1 here").
+- **The headline names what is going on, however much there is,** by kind
+  and place: "Internet outages in 7 countries, earthquakes (Turkey,
+  Japan), ship stopped at sea in the North Sea and GNSS interference near
+  Al Fujayrah". Two items in one place are not called two events: USGS and
+  GDACS can report the same earthquake, and Tesserae never joins them by
+  a name.
+- **An older aircraft day stays, with its date.** GNSS interference,
+  spoofing and military aircraft come from one day of the aircraft
+  archive, fetched only when you ask (3 to 4 GB). Its newest day is now
+  drawn for up to 30 days, and the map says so: "GNSS interference and
+  GNSS spoofing: from 15 Dec UTC, the newest day held". With 24 hours
+  chosen it is still left out. This is a fifth way for a layer to take the
+  window, *latest*, beside the four in step 2.
+- **Colours that let the raised items stand out:** quieter grey for the
+  marks nothing raises, in both themes, and deeper water in the light one.
+- **A chosen item's card lies over the map,** on the side away from the
+  item, and the map frames the item in the part left clear. When many
+  other marks are under the same click, they wait in a fold below the
+  card's own words.
+- **A one-line key under the map,** which also says what blank means
+  ("blank: none heard"). The full key, the switches for the pins and your
+  places, and the help are in a fold below it.
+- **On a phone** the page keeps its order, with the new pins, labels and
+  headline.
+- **Tested.** Checked by eye on both a day of live data and the stored
+  samples, at laptop, wide and phone sizes, light and dark. Unit tests
+  cover the labels (none overlapping, no line crossed, none for a pin
+  under a card), the headline on a day like 22 December and the 30-day
+  rule. The browser tests check that the map takes the page's width and
+  fits the first screen, that a card covers none of its item's pieces,
+  and the layers panel. The live day holds IODA's data, which may not be
+  shared, so no picture of it is kept here.
+- **The lesson:** judge a screen on a day of live data, not only on the
+  samples.
 
 ---
 

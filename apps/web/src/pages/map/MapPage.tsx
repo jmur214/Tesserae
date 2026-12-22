@@ -6,7 +6,7 @@
  */
 import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapNear, ApiMapNearItem, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER, type ApiMapEvidence } from '@tesserae/core';
-import { ExternalLink, X } from 'lucide-react';
+import { Layers, ExternalLink, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useBasemap, useDisputed, useMapLayerData, useMapLayers, useMapNames, useMapNear, useMapOverview, useMapTowns, useProfile } from '../../api';
 import { DOMAIN_LABEL, DOMAIN_ORDER } from '../../domains';
@@ -22,7 +22,7 @@ import { cloudSwatch, useCloudGrid } from './CloudPicture';
 import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type Pin, type Selection } from './WorldMap';
 import { GoToPlace, boundsOfCountry } from './GoToPlace';
 import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
-import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
+import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, labelOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
 import { formatUtcDay } from '../../time';
 import { evidenceBounds, formatAt, formatSel, geometryBounds, parseAt, parseLayers, parseSel, type At } from './address';
 import { LAYER_SETS, matchingSet, setLayers, type LayerSet } from './sets';
@@ -40,6 +40,7 @@ const TIMING_WORDS: Record<ApiMapLayerInfo['timing'], string> = {
   item: 'The time window keeps each mark by its own time.',
   period: 'The time window keeps each mark by the time it lasted: one still going on is kept, however long ago it began.',
   whole: 'The layer is one day, hour, scan or list: the time window keeps it or leaves it out whole, by its data time.',
+  latest: 'The layer is one day, fetched only on request: when its newest day is older than the time window, up to 30 days, it is drawn with its date. In 24 hours it is left out.',
   upcoming: 'What is due: the time window does not limit it.',
 };
 
@@ -48,6 +49,15 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
   track: 'Track',
   circle: 'Circle',
   points: 'Positions only',
+};
+
+/** A layer's title without how it was measured, for the key: "GNSS interference". */
+const shortTitle = (title: string) => title.replace(/, from aircraft$/, '');
+
+/** What a blank part of a layer means, for the key: no data there is never "nothing there". */
+const blankWords = (label: string | null) => {
+  const m = /Blank: (.+)$/.exec(label ?? '');
+  return m && ` (blank: ${m[1]})`;
 };
 
 /** How many of the busiest a phone lists before "Show more". */
@@ -87,7 +97,7 @@ const ask = () => ++asks;
 
 const busySelection = (b: ApiMapBusy): Selection => ({ layer: b.layer, kind: b.mark.kind, id: b.mark.id });
 
-/** What the brief raises, numbered as on the map, and what it raises that the map cannot show. */
+/** What the brief raises, with the pin each has on the map, and what it raises that the map cannot show. */
 function RaisedList({
   overview,
   notHeld,
@@ -127,7 +137,7 @@ function RaisedList({
           <ol className={s.raised}>
             {overview.raised.map((r) => (
               <li key={r.n}>
-                <PinBadge n={r.n} severity={r.severity} isNew={r.isNew} />
+                <PinBadge kind={r.kind} severity={r.severity} isNew={r.isNew} />
                 <span>
                   <button type="button" className="linklike" onClick={() => onRaised(r)}>
                     {r.isNew && <span className={s.newWord}>New: </span>}
@@ -351,22 +361,49 @@ function EvidenceList({ pieces }: { pieces: ApiMapEvidence[] }) {
 /** A position in words: "56.14° N, 6.39° E". */
 const positionWords = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}° ${lon < 0 ? 'W' : 'E'}`;
 
-/** Bring a card into view: beside the map at the top of its column; under the map on a phone, with the map; elsewhere, into view. */
-const revealCard = (where: 'side' | 'under' | 'list') => (el: HTMLElement | null) => {
-  if (!el) return;
-  if (where === 'side') el.parentElement?.scrollTo({ top: 0, behavior: glide() });
-  else if (where === 'under' && window.matchMedia(NARROW).matches) el.closest<HTMLElement>('[data-map]')?.scrollIntoView({ block: 'start', behavior: glide() });
-  else el.scrollIntoView({ block: 'nearest', behavior: glide() });
-};
+/** Bring a card into view, once, as it opens: over the map on a wide screen, from its top; under the map on a phone, with the map; elsewhere, into view. */
+function useReveal(where: 'side' | 'under' | 'list') {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const map = el.closest<HTMLElement>('[data-map]');
+    if (where === 'side') map?.scrollIntoView({ block: 'nearest', behavior: glide() });
+    else if (where === 'under' && window.matchMedia(NARROW).matches) map?.scrollIntoView({ block: 'start', behavior: glide() });
+    else el.scrollIntoView({ block: 'nearest', behavior: glide() });
+  }, [where]);
+  return ref;
+}
+
+/** Chosen, but not drawn in this window: said, rather than nothing shown. */
+function NotDrawnCard({ title, within, onClose, where }: { title: string; within: string | undefined; onClose: () => void; where: 'side' | 'under' | 'list' }) {
+  const reveal = useReveal(where);
+  return (
+    <section className={s.card} aria-label="Not in this window" ref={reveal}>
+      <div className={s.cardHead}>
+        <p>
+          What was chosen, from {title.toLowerCase()}, is not drawn in the last {within}.{' '}
+          <button type="button" className={s.linkButton} onClick={() => setParam('window', 'all', { replace: true })}>
+            Show all held
+          </button>
+        </p>
+        <button type="button" className={s.close} onClick={onClose} aria-label="Close">
+          <X size={18} aria-hidden />
+        </button>
+      </div>
+    </section>
+  );
+}
 
 /**
  * What is held near a spot clicked on the map (map audit, item 19): every
  * layer, on or off, and all held time, nearest first. Choosing one shows it.
  */
 function NearCard({ at, data, error, onClose, onPick, where }: { at: { lat: number; lon: number }; data: ApiMapNear | undefined; error: Error | null; onClose: () => void; onPick: (i: ApiMapNearItem) => void; where: 'side' | 'under' | 'list' }) {
+  const reveal = useReveal(where);
   const sources = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', '));
   return (
-    <section className={s.card} aria-label="Held near here" ref={revealCard(where)} data-near-card="">
+    <section className={s.card} aria-label="Held near here" ref={reveal} data-near-card="">
       <div className={s.cardHead}>
         <div>
           <p className={s.cardKicker}>Held within {data?.km ?? 100} km · {positionWords(at.lat, at.lon)}</p>
@@ -429,10 +466,13 @@ function NearCard({ at, data, error, onClose, onPick, where }: { at: { lat: numb
   );
 }
 
+/** How many others at the same place are listed at the top of a chosen mark's card. */
+const ALSO_SHOWN = 3;
+
 function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], onPick }: { layer: ApiMapLayer; info: ApiMapLayerInfo; selection: Selection; onClose: () => void; where: 'side' | 'under' | 'list'; alsoHere?: Here[]; onPick?: (s: Selection) => void }) {
   // Beside the map on a wide screen, at the top of its column; under the map on a narrower one; above the list in the list view.
   // On a phone the map comes to the top, with the card under it; elsewhere the card is brought into view.
-  const reveal = revealCard(where);
+  const reveal = useReveal(where);
   const point = selection.kind === 'point' ? layer.points.find((x) => x.id === selection.id) : undefined;
   const country = selection.kind === 'country' ? layer.countries.find((x) => x.iso2 === selection.id) : undefined;
   const area = selection.kind === 'area' ? layer.areas.find((x) => x.id === selection.id) : undefined;
@@ -444,6 +484,31 @@ function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], o
   const link = area?.url ? { label: 'At the source', url: area.url } : (cell?.compare ?? null);
   // Only the sources this mark came from, where its layer reads several: a finding's pieces, a ship's own lists.
   const own = point?.sources ?? (area ? [area.sourceId] : null);
+  const alsoList = (
+    <ul>
+      {alsoHere.map((h) => (
+        <li key={formatSel(h.sel)}>
+          <button type="button" className={s.linkButton} onClick={() => onPick?.(h.sel)}>
+            {h.title}
+          </button>
+          {h.meta && <span className={s.muted}> · {h.meta}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+  // A few others here come first, as one of them may be what was meant; many wait in a fold under the card's own words.
+  const also =
+    !alsoHere.length || !onPick ? null : alsoHere.length <= ALSO_SHOWN ? (
+      <div className={s.alsoHere}>
+        <p className={s.muted}>{alsoHere.length === 1 ? 'One more mark is at this place:' : `${alsoHere.length} more marks are at this place:`}</p>
+        {alsoList}
+      </div>
+    ) : (
+      <details className={s.alsoHere}>
+        <summary>{alsoHere.length} more marks are at this place</summary>
+        {alsoList}
+      </details>
+    );
   return (
     <section className={s.card} aria-label={`Selected: ${title}`} ref={reveal}>
       <div className={s.cardHead}>
@@ -455,25 +520,9 @@ function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], o
           <X size={18} aria-hidden />
         </button>
       </div>
-      {alsoHere.length > 0 && onPick && (
-        <div className={s.alsoHere}>
-          <p className={s.muted}>
-            {alsoHere.length === 1 ? 'One more mark is at this place:' : `${alsoHere.length} more marks are at this place:`}
-          </p>
-          <ul>
-            {alsoHere.map((h) => (
-              <li key={formatSel(h.sel)}>
-                <button type="button" className={s.linkButton} onClick={() => onPick(h.sel)}>
-                  {h.title}
-                </button>
-                {h.meta && <span className={s.muted}> · {h.meta}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {alsoHere.length <= ALSO_SHOWN && also}
       {severity && (
-        <p>
+        <p className={s.cardLevel}>
           <SeverityMark level={severity} /> <span className={s.muted}>Raised in the brief</span>
         </p>
       )}
@@ -524,6 +573,7 @@ function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], o
           )}
         </div>
       )}
+      {alsoHere.length > ALSO_SHOWN && also}
     </section>
   );
 }
@@ -546,18 +596,23 @@ function Steps({ steps, cells, layer }: { steps: NonNullable<ApiMapLayer['steps'
 /** A layer with more sources than this lists them behind "Sources (n)". */
 const SOURCES_SHOWN = 3;
 
-/** The ready-made sets, above the full list: one press turns on a set's layers. */
-function LayerSets({ sets, current, onChoose }: { sets: LayerSet[]; current: LayerSet | null; onChoose: (x: LayerSet) => void }) {
+/** What the layers that are on add up to, above the full list. */
+function SetWords({ current }: { current: LayerSet | null }) {
+  return <p className={s.faint}>{current ? current.what : 'Your own choice of layers. A set replaces it; the list below changes any one.'}</p>;
+}
+
+/** The ready-made sets: one press turns on a set's layers. */
+function LayerSets({ sets, current, onChoose, words = true }: { sets: LayerSet[]; current: LayerSet | null; onChoose: (x: LayerSet) => void; words?: boolean }) {
   return (
-    <div className={s.sets}>
+    <div className={words ? s.sets : undefined}>
       <div className={s.setButtons} role="group" aria-label="Layer sets">
         {sets.map((x) => (
-          <button key={x.id} type="button" aria-pressed={current?.id === x.id} onClick={() => onChoose(x)}>
+          <button key={x.id} type="button" title={words ? undefined : x.what} aria-pressed={current?.id === x.id} onClick={() => onChoose(x)}>
             {x.title}
           </button>
         ))}
       </div>
-      <p className={s.faint}>{current ? current.what : 'Your own choice of layers. A set replaces it; the list below changes any one.'}</p>
+      {words && <SetWords current={current} />}
     </div>
   );
 }
@@ -818,7 +873,7 @@ export default function MapPage() {
   const [goTo, setGoTo] = useState<GoTo | null>(null);
   const narrow = useMedia(NARROW);
   const wide = useMedia(WIDE);
-  // On a phone the layers wait behind a button.
+  // The layers wait behind a button, so the map has the width of the page.
   const [layersOpen, setLayersOpen] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<HTMLElement>(null);
@@ -932,7 +987,7 @@ export default function MapPage() {
   // What the brief raises, numbered in its order: drawn over everything, whichever layers are on.
   const raised = useMemo(() => overview.data?.raised ?? [], [overview.data]);
   const pins = useMemo<Pin[]>(
-    () => (pinsOn ? raised.map((r) => ({ n: r.n, severity: r.severity, lat: r.lat, lon: r.lon, iso2: r.iso2, what: r.what, more: [yoursOf.get(r.subjectId), moreOf(r)].filter(Boolean).join(' · '), selection: selectionOf(r), isNew: r.isNew })) : []),
+    () => (pinsOn ? raised.map((r) => ({ n: r.n, severity: r.severity, kind: r.kind, label: labelOf(r), lat: r.lat, lon: r.lon, iso2: r.iso2, what: r.what, more: [yoursOf.get(r.subjectId), moreOf(r)].filter(Boolean).join(' · '), selection: selectionOf(r), isNew: r.isNew })) : []),
     [raised, pinsOn, yoursOf],
   );
   // The busiest activity of the layers that are on: labelled on the map where there is room, and listed under it.
@@ -1056,8 +1111,9 @@ export default function MapPage() {
     if (selected && selected.layer !== country && !points.has(selected.layer as ApiMapLayerId)) select(null);
   };
   const openLayers = () => {
+    if (layersOpen && !narrow) return setLayersOpen(false);
     setLayersOpen(true);
-    requestAnimationFrame(() => layersRef.current?.scrollIntoView({ block: 'start', behavior: glide() }));
+    if (!wide) requestAnimationFrame(() => layersRef.current?.scrollIntoView({ block: 'start', behavior: glide() }));
   };
   // A pin stands for its mark: the mark is not drawn again under it.
   const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
@@ -1094,10 +1150,13 @@ export default function MapPage() {
     areaCount ? `${areaCount.toLocaleString('en-GB')} ${areaCount === 1 ? 'area' : 'areas'}` : null,
     cellCount ? `${cellCount.toLocaleString('en-GB')} shaded ${cellCount === 1 ? 'cell' : 'cells'}` : null,
   ].filter((x): x is string => !!x);
-  // The headline: on a phone only its count, since the labels and the list under the map name each.
   const headline = overview.error ? 'Map' : headlineOf(overview.data);
-  const cut = headline.indexOf(': ');
-  const headParts = cut > 0 ? { count: headline.slice(0, cut), more: headline.slice(cut) } : { count: headline, more: '' };
+  // Layers drawn from a day older than the window: their date is said on the map itself.
+  const dated = drawn.flatMap((l) => {
+    const w = byId.get(l.info.id)?.q.data?.window;
+    return w?.dated && w.newest ? [{ title: l.info.title, day: formatUtcDay(w.newest) }] : [];
+  });
+  const datedNote = dated.length ? `${dated.map((x, n) => (n ? lowerFirst(shortTitle(x.title)) : shortTitle(x.title))).join(dated.length > 2 ? ', ' : ' and ')}: from ${[...new Set(dated.map((x) => x.day))].join(' and ')}, the newest day held` : null;
   // Said aloud when something is chosen, by click, tap, keyboard or link: where its card is.
   const chosenTitle = !selected || !selData ? null : selected.kind === 'point' ? selData.points.find((x) => x.id === selected.id)?.label : selected.kind === 'area' ? selData.areas.find((x) => x.id === selected.id)?.label : selected.kind === 'cell' ? selData.cells.find((x) => x.id === selected.id)?.label : selData.countries.find((x) => x.iso2 === selected.id)?.name;
   const card = (where: 'side' | 'under' | 'list') =>
@@ -1105,31 +1164,45 @@ export default function MapPage() {
       chosenTitle || win === 'all' ? (
         <SelectedCard key={`${selected.layer}:${selected.id}`} layer={selData} info={selLayer.info} selection={selected} onClose={() => select(null)} where={where} alsoHere={alsoHere} onPick={select} />
       ) : (
-        // Chosen, but not drawn in this window: say so, rather than show nothing.
-        <section className={s.card} aria-label="Not in this window" ref={revealCard(where)}>
-          <div className={s.cardHead}>
-            <p>
-              What was chosen, from {selLayer.info.title.toLowerCase()}, is not drawn in the last {WINDOWS.find((w) => w.id === win)?.label}.{' '}
-              <button type="button" className={s.linkButton} onClick={() => setParam('window', 'all', { replace: true })}>
-                Show all held
-              </button>
-            </p>
-            <button type="button" className={s.close} onClick={() => select(null)} aria-label="Close">
-              <X size={18} aria-hidden />
-            </button>
-          </div>
-        </section>
+        <NotDrawnCard key={selKey} title={selLayer.info.title} within={WINDOWS.find((w) => w.id === win)?.label} onClose={() => select(null)} where={where} />
       )
     ) : nearAt && !selected ? (
-      <NearCard at={nearAt} data={near.data} error={near.error} onClose={() => setNearAt(null)} onPick={pickNear} where={where} />
+      <NearCard key={`${nearAt.lat},${nearAt.lon}`} at={nearAt} data={near.data} error={near.error} onClose={() => setNearAt(null)} onPick={pickNear} where={where} />
     ) : null;
+  const viewToggle = (
+    <div className={`${s.toggle} ${s.viewToggle}`} role="group" aria-label="View">
+      <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>
+        Map
+      </button>
+      <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+        List
+      </button>
+    </div>
+  );
+  const windowToggle = (
+    <div className={`${s.toggle} ${s.windowToggle}`} role="group" aria-label="Time window">
+      {WINDOWS.map((w) => (
+        <button key={w.id} type="button" aria-pressed={win === w.id} onClick={() => setParam('window', w.id === '7d' ? null : w.id, { replace: true })}>
+          {w.label}
+        </button>
+      ))}
+    </div>
+  );
   const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
 
   return (
-    <div className={s.page}>
+    <div className={s.page} data-wide-page="">
       <header className={s.head}>
-        <p className={p.kicker}>{windowLine(overview.data?.window, zone)}</p>
-        <h1 className={p.lead}>{headParts.more ? (<>{headParts.count}<span className={s.leadMore}>{headParts.more}</span></>) : headParts.count}</h1>
+        <div className={s.headTop}>
+          <p className={p.kicker}>{windowLine(overview.data?.window, zone)}</p>
+          {!narrow && (
+            <div className={s.headTools}>
+              {viewToggle}
+              {windowToggle}
+            </div>
+          )}
+        </div>
+        <h1 className={`${p.lead} ${s.lead}`}>{headline}</h1>
         {overview.error && (
           <p className={s.failed} role="alert">
             What the brief raises could not load: {overview.error.message}. The layers are still drawn.
@@ -1137,43 +1210,41 @@ export default function MapPage() {
         )}
       </header>
 
-      <div className={s.layout}>
+      <div className={`${s.layout} ${layersOpen && !narrow ? s.layoutOpen : ''}`}>
         <div className={s.stage}>
           <div className={s.below}>
-            <div className={`${s.toggle} ${s.viewToggle}`} role="group" aria-label="View">
-              <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>
-                Map
-              </button>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-                List
-              </button>
-            </div>
-            <div className={`${s.toggle} ${s.windowToggle}`} role="group" aria-label="Time window">
-              {WINDOWS.map((w) => (
-                <button key={w.id} type="button" aria-pressed={win === w.id} onClick={() => setParam('window', w.id === '7d' ? null : w.id, { replace: true })}>
-                  {w.label}
-                </button>
-              ))}
-            </div>
-            {view === 'map' && (
-              <GoToPlace
-                names={names.data ?? null}
-                towns={towns.data ?? null}
-                basemap={(basemap.data as unknown as BasemapGeo) ?? null}
-                onGo={goToPlace}
-                onWantTowns={() => setTownsWanted(true)}
-                current={goTo?.name || null}
-                onClear={() => {
-                  privateView.current = false;
-                  setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: ask() });
-                }}
-                yours={yoursHits}
-              />
+            {narrow ? (
+              <>
+                {viewToggle}
+                {windowToggle}
+              </>
+            ) : (
+              infos.length > 0 && <LayerSets sets={LAYER_SETS} current={currentSet} onChoose={chooseSet} words={false} />
             )}
-            <span className={`${s.faint} ${s.hint}`}>
-              {view === 'map' ? 'Zoom with the buttons, a pinch, or the scroll wheel with Ctrl held (or after a click on the map), and drag to move. Hover or tap a mark for what it is, or an empty spot for what is held near it; with the keyboard, arrows move the map and Tab steps through what is raised.' : 'The marks shown on the map, as text: raised first, then newest.'}
-            </span>
+            <div className={s.tools}>
+              {view === 'map' && (
+                <GoToPlace
+                  names={names.data ?? null}
+                  towns={towns.data ?? null}
+                  basemap={(basemap.data as unknown as BasemapGeo) ?? null}
+                  onGo={goToPlace}
+                  onWantTowns={() => setTownsWanted(true)}
+                  current={goTo?.name || null}
+                  onClear={() => {
+                    privateView.current = false;
+                    setGoTo({ name: '', bounds: [-180, -90, 180, 90], point: null, nonce: ask() });
+                  }}
+                  yours={yoursHits}
+                />
+              )}
+              {!narrow && (
+                <button type="button" className={s.layersToggle} aria-expanded={layersOpen} aria-controls="map-layers" onClick={openLayers}>
+                  <Layers size={16} aria-hidden /> Layers · {layersOnCount} on
+                </button>
+              )}
+            </div>
           </div>
+          {view === 'list' && <p className={s.faint}>The marks shown on the map, as text: raised first, then newest.</p>}
           {itemAway && (
             <p className={s.itemAway} role="status">
               {itemAway}: not on the map, as its source gives no place to put it. <Link to="/">On the Brief</Link>
@@ -1218,6 +1289,9 @@ export default function MapPage() {
                 near={nearAt && !selected ? { ...nearAt, km: near.data?.km ?? 100 } : null}
                 start={start}
                 onView={onView}
+                aside={wide ? card('side') : null}
+                asideKey={selKey ?? (nearAt ? `${nearAt.lat},${nearAt.lon}` : null)}
+                note={datedNote}
                 corner={
                   narrow ? (
                     <button type="button" aria-expanded={layersOpen} aria-controls="map-layers" onClick={openLayers}>
@@ -1235,21 +1309,61 @@ export default function MapPage() {
             </>
           )}
           <p className="visually-hidden" role="status">
-            {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'beside the map' : 'under the map'}.` : nearAt && !selected ? `What is held near ${positionWords(nearAt.lat, nearAt.lon)}: its card is ${wide ? 'beside the map' : 'under the map'}.` : ''}
+            {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'over the map’s side' : 'under the map'}.` : nearAt && !selected ? `What is held near ${positionWords(nearAt.lat, nearAt.lon)}: its card is ${wide ? 'over the map’s side' : 'under the map'}.` : ''}
           </p>
-          {view === 'map' && <RaisedList yoursOf={yoursOf} overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
-          <div className={s.legend}>
-            <div className={s.legendRow}>
-              <span>
-                {centre ? 'Centred on the Pacific, at 150° E: the map’s edge runs down the Atlantic, at 30° W.' : 'Centred on 0°: the map’s edge runs down the Pacific, at 180°.'}{' '}
-                <button type="button" className={s.linkButton} onClick={() => turn(!centre)}>
-                  {centre ? 'Centre on 0°' : 'Centre on the Pacific'}
-                </button>
-              </span>
+          {view === 'map' && narrow && datedNote && <p className={s.faint}>{datedNote}.</p>}
+          {view === 'map' && (
+            <div className={s.key} role="group" aria-label="Key">
+              <span className={s.legendItem}>Raised by the brief:</span>
+              <SeverityMark level="elevated" />
+              <SeverityMark level="high" />
+              <SeverityMark level="severe" />
+              {(drawn.length > 0 || pictured?.image) && <span className={s.keyRest}>Not raised:</span>}
+              {pictured?.image && (
+                <span className={s.legendItem}>
+                  <i className={s.swatchCloud} style={{ backgroundImage: cloudSwatch(theme === 'dark') }} aria-hidden /> {pictured.info.title}, colder is stronger (stippled: no satellite held sees)
+                </span>
+              )}
+              {cellLayers
+                .filter((l) => l.cells.length)
+                .map((l) => (
+                  <span key={l.info.id} className={s.legendItem}>
+                    <GlyphIcon glyph="hex" step={byId.get(l.info.id)?.q.data?.steps?.at(-1)?.step ?? 2} layer={l.info.id} /> {shortTitle(l.info.title)}
+                    {blankWords(l.coverageLabel)}
+                  </span>
+                ))}
+              {drawn
+                .filter((l) => (l.points.length || l.areas.length) && l.info.id !== 'findings')
+                .map((l) => (
+                  <span key={l.info.id} className={s.legendItem}>
+                    <GlyphIcon glyph={l.info.glyph} layer={l.info.id} /> {shortTitle(l.info.title)}
+                    {!l.cells.length && blankWords(l.coverageLabel)}
+                  </span>
+                ))}
+              {countryInfo && countries.some((c) => !c.severity) && (
+                <span className={s.legendItem}>
+                  <svg width="14" height="12" aria-hidden>
+                    <rect x="0.5" y="0.5" width="13" height="11" rx="2" className={`${s.stepSwatch} ${s.step4}`} />
+                  </svg>{' '}
+                  {countryInfo.title}, by country
+                </span>
+              )}
+              <button type="button" className={`${s.linkButton} ${s.keyEnd}`} onClick={() => turn(!centre)}>
+                {centre ? 'Centre on 0°' : 'Centre on the Pacific'}
+              </button>
             </div>
+          )}
+          {view === 'map' && <RaisedList yoursOf={yoursOf} overview={overview.data} notHeld={notHeld} outOfWindow={outOfWindow} failed={failed} busiest={busiest} onRaised={pickRaised} onBusy={pickBusy} compact={narrow} />}
+          <details className={s.fullKey}>
+            <summary>What the marks mean, and how to use the map</summary>
+            <div className={s.legend}>
+            <p>
+              Zoom with the buttons, a pinch, or the scroll wheel with Ctrl held (or after a click on the map), and drag to move. Hover or tap a mark for what it is, or an empty spot for what is held near it; with the keyboard, arrows move the map and Tab steps through what is raised.
+            </p>
+            <p>{centre ? 'Centred on the Pacific, at 150° E: the map’s edge runs down the Atlantic, at 30° W.' : 'Centred on 0°: the map’s edge runs down the Pacific, at 180°.'}</p>
             <div className={s.legendRow}>
               <span className={s.legendItem}>
-                <PinBadge n={1} severity="elevated" /> Raised by the brief, numbered in its order, over everything else. Its colour is the brief’s level:
+                <PinBadge kind="quake" severity="elevated" /> Raised by the brief, over everything else. The icon says what it is; its colour is the brief’s level:
               </span>
               <SeverityMark level="elevated" />
               <SeverityMark level="high" />
@@ -1261,7 +1375,7 @@ export default function MapPage() {
             {raised.some((r) => r.isNew) && (
               <div className={s.legendRow}>
                 <span className={s.legendItem}>
-                  <PinBadge n={1} severity="elevated" isNew /> Ringed: new since yesterday, first seen in the last 24 hours. A stored sample is never new.
+                  <PinBadge kind="quake" severity="elevated" isNew /> Ringed: new since yesterday, first seen in the last 24 hours. A stored sample is never new.
                 </span>
               </div>
             )}
@@ -1339,24 +1453,25 @@ export default function MapPage() {
               )}
             </div>
             {info.data && <p className={s.faint}>{info.data.basemap.notes.join(' ')}</p>}
-          </div>
+            </div>
+          </details>
         </div>
 
+        {(narrow || layersOpen) && (
         <div className={s.side}>
-        {view === 'map' && wide && card('side')}
         <aside className={s.layersBox} aria-label="Layers" id="map-layers" ref={layersRef}>
           <div className={s.sideHead}>
             <h2 className={p.sectionTitle}>Layers</h2>
-            {narrow && layersOpen && (
+            {layersOpen && (
               <button
                 type="button"
                 className="linklike"
                 onClick={() => {
                   setLayersOpen(false);
-                  showMap();
+                  if (!wide) showMap();
                 }}
               >
-                Back to the map
+                {wide ? 'Close' : 'Back to the map'}
               </button>
             )}
           </div>
@@ -1365,7 +1480,7 @@ export default function MapPage() {
               The list of layers could not load: {info.error.message}.
             </p>
           )}
-          {infos.length > 0 && <LayerSets sets={LAYER_SETS} current={currentSet} onChoose={chooseSet} />}
+          {infos.length > 0 && (narrow ? <LayerSets sets={LAYER_SETS} current={currentSet} onChoose={chooseSet} /> : <SetWords current={currentSet} />)}
           {narrow && !layersOpen ? (
             <p className={s.layersShut}>
               <span>
@@ -1401,6 +1516,7 @@ export default function MapPage() {
           </p>
         </aside>
         </div>
+        )}
       </div>
     </div>
   );

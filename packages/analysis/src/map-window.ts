@@ -6,8 +6,10 @@
  * Each layer takes the window in its own terms (ApiMapLayerWindow): marks
  * by their own time, things that last by the time they lasted, and a layer
  * that is one day, hour, scan or list kept or left out whole by its data
- * time. A layer the window empties says so, and how old its newest data is,
- * rather than drawing nothing.
+ * time. A day fetched only on request (the aircraft archive, 3 to 4 GB) is
+ * drawn a while longer, with its date, or the map would lose its fullest
+ * picture a week after each fetch. A layer the window empties says so, and
+ * how old its newest data is, rather than drawing nothing.
  */
 import type { ApiMapLayer, ApiMapLayerWindow, ApiMapWindow, ApiMapWindowId } from '@tesserae/core';
 import type { IntelReader } from './reader';
@@ -20,6 +22,9 @@ export const MAP_WINDOWS: { id: ApiMapWindowId; label: string; seconds: number |
 ];
 
 export const DEFAULT_MAP_WINDOW: ApiMapWindowId = '7d';
+
+/** How old the newest day of a layer fetched on request may be and still be drawn, dated, in a 7-day window. */
+export const LATEST_KEEP_DAYS = 30;
 
 export function isMapWindow(x: unknown): x is ApiMapWindowId {
   return MAP_WINDOWS.some((w) => w.id === x);
@@ -71,7 +76,7 @@ const after = (t: string | null | undefined, from: string) => !!t && Date.parse(
 export function windowLayer(l: ApiMapLayer, by: ApiMapLayerWindow['by'], w: ApiMapWindow): ApiMapLayer {
   const held = l.points.length + l.areas.length + l.cells.length + l.countries.length;
   const newest =
-    by === 'whole'
+    by === 'whole' || by === 'latest'
       ? layerAsOf(l)
       : ([...l.points.map((p) => p.until ?? p.time), ...l.areas.map((a) => a.until ?? a.time)]
           .filter((t): t is string => !!t)
@@ -82,9 +87,14 @@ export function windowLayer(l: ApiMapLayer, by: ApiMapLayerWindow['by'], w: ApiM
   const from = w.from;
   const within = `the last ${w.label}`;
 
-  if (by === 'whole') {
+  if (by === 'whole' || by === 'latest') {
     const asOf = newest;
     if (!asOf || after(asOf, from)) return same();
+    // Asked for the last 24 hours, only the last 24 hours will do.
+    if (by === 'latest' && w.id !== '24h' && Date.parse(w.to) - Date.parse(asOf) <= LATEST_KEEP_DAYS * 86_400_000) {
+      const kept = same(`Its newest day held, ${day(asOf)}, is older than ${within}. It is fetched only on request, so it is drawn all the same, with its date.`);
+      return { ...kept, window: { ...kept.window!, dated: true } };
+    }
     return {
       ...l,
       state: 'empty',

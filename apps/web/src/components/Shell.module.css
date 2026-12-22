@@ -230,6 +230,12 @@
   padding: var(--space-6) var(--space-5) var(--space-7);
 }
 
+/* A page that is mostly one picture (the map) takes the width there is, and starts near the top. */
+.content:has([data-wide-page]) {
+  max-width: 1800px;
+  padding-top: var(--space-4);
+}
+
 .bottomNav {
   display: none;
 }

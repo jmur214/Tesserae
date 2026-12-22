@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4620;
+// Its own port for each part, when the suite is run in parts at the same time.
+const PORT = Number(process.env.TESSERAE_E2E_PORT ?? 4620);
 const dataDir = mkdtempSync(join(tmpdir(), 'tesserae-e2e-'));
 
 export default defineConfig({

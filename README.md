@@ -253,19 +253,24 @@ name and says that is not evidence of being the same.
 
 ![Headlines that name something Tesserae holds](docs/screenshots/m4/news-desktop.png)
 
-**The Map screen** opens on what the brief raises. Each raised item with a
-place is a numbered pin, drawn over everything in the brief's level colour,
-with a label beside it saying what it is, where, the day and the kinds of
-evidence; the headline names them ("2 raised on the map: ship stopped at
-sea and GNSS warning measured"). Under the map, the same numbers are listed
+**The Map screen** opens on what the brief raises, on a map that takes the
+width of the page. The headline says what is going on and where, by kind:
+"Ship stopped at sea in the North Sea and GNSS interference near Al
+Fujayrah", or, on a busy day, "Internet outages in 7 countries,
+earthquakes (Turkey, Japan), …". Each raised item with a place is a pin,
+drawn over everything in the brief's level colour, with an icon for what it
+is and a short label beside it: what, where, and how long or which day.
+Under the map, a one-line key, and the same pins listed
 in full, and "Not on this map" says what the map cannot show: brief items
 with no place, layers that are on but hold no data, and layers with nothing
 in the time window. The window is 24 hours, 7 days (at first), 30 days or
 everything held; with stored samples it ends at the newest data held, and
 the line above the headline says where it ends. Each layer takes it in its
 own terms: a quake by its time, a flood by how long it lasted, a day of
-aircraft by its day, and upcoming launches not at all. Only the layers
-that are on are fetched. Country, sea and ocean names from Natural Earth
+aircraft by its day, and upcoming launches not at all. The aircraft days,
+fetched only when you ask, stay for up to 30 days, with their date on the
+map. Only the layers that are on are fetched; they are chosen from a panel
+behind the "Layers" button. Country, sea and ocean names from Natural Earth
 show where they fit, and towns once you zoom in; each raised place says
 where in words ("near Al Fujayrah, United Arab Emirates"). "Busiest, not
 raised" names and counts the busiest activity the brief did not raise,
@@ -274,9 +279,10 @@ grouped by area ("Baltic Sea: 104 cells", "around Damascus, Syria: 17
 cells") and the spoofing places with most aircraft. "Go to place" finds a
 country, sea, town or position in the bundled names and frames it. On a
 phone the map comes first, about half the screen, opened on what is going
-on rather than the whole world; the layers wait behind a button on the
-map. Choosing an item moves the map to it, and its card sits beside the
-map (under it on a phone) and names only the sources it came from. A
+on rather than the whole world, with the "Layers" button on the map.
+Choosing an item moves the map to it, and its card opens over the side of
+the map away from it (under the map on a phone) and names only the sources
+it came from. A
 finding's pieces are drawn joined to it, with the rest of the map faded.
 The layers, the view and what is chosen stay in the address, and the
 Brief, Fusion, cases and country pages link to the map ("Show on map").
@@ -286,19 +292,19 @@ the page, and zooms the map with Ctrl (⌘) held or after a click on it.
 The keyboard moves and zooms the map and steps through what is raised.
 The hover box names each mark's layer, time and source, and where marks
 overlap, the card lists them all. Ready-made layer sets (Interference,
-Maritime, Conflict, Air, Hazards and space, Cyber) sit above the full
-list. Your followed places show as quiet rings, drawn in your browser
+Maritime, Conflict, Air, Hazards and space, Cyber) sit above the map. Your followed places show as quiet rings, drawn in your browser
 only, and a raised item in one says so. A raised item first seen in the
 last day is ringed and says "New". A click on an empty spot lists what
 is held within 100 km, from every layer and all held time. The map can be
 centred on the Pacific. The work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps, all built.
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps, and a redesign of
+the page on 2026-12-22 after trying it with a day of live data.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 
 ![Gone to Moscow: towns named round it, and spoofing labelled near Moscow](docs/screenshots/m5/map-goto-moscow-desktop.png)
 
-![The GNSS finding chosen: its three measured cells joined to the warning, the rest faded, and its card beside the map](docs/screenshots/m5/map-picked-desktop.png)
+![The GNSS finding chosen: its three measured cells joined to the warning, the rest faded, and its card over the side of the map](docs/screenshots/m5/map-picked-desktop.png)
 
 <img src="docs/screenshots/m5/map-phone.png" alt="On a phone: the map first, opened on Europe to the Gulf, with both pins labelled" width="300">
 

@@ -1,7 +1,7 @@
 /** Shared by the end-to-end specs: block anything but the app itself, and take screenshots for the docs. */
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export interface Watch {
   external: string[];
@@ -34,9 +34,20 @@ export function screenshotter(milestone: string) {
   };
 }
 
-/** The map's layers panel. On a phone its list waits behind "Choose layers", so it is opened first. */
+/** The map's layers panel. It waits behind a button, above the map on a laptop and "Choose layers" under it on a phone, so it is opened first. */
 export async function layersPanel(page: Page, project: string): Promise<Locator> {
   const panel = page.getByRole('complementary', { name: 'Layers' });
   if (project === 'phone') await panel.getByRole('button', { name: 'Choose layers' }).click();
+  else {
+    const button = page.getByRole('button', { name: /^Layers · \d+ on$/ });
+    await expect(button).toBeVisible({ timeout: 20_000 });
+    if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+  }
   return panel;
+}
+
+/** The map's full key, folded under the one-line key. The page is left at its top, with the map in view. */
+export async function openKey(page: Page): Promise<void> {
+  await page.getByText('What the marks mean, and how to use the map').click();
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
