@@ -4,7 +4,7 @@
  * marks are placed and what it leaves out. A list view carries the same
  * marks as text.
  */
-import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapNear, ApiMapNearItem, ApiMapOverview, ApiMapPoint, ApiMapRaised, ApiMapSymbol } from '@tesserae/core';
+import type { ApiMapArea, ApiMapBusy, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapNear, ApiMapNearItem, ApiMapOverview, ApiMapPoint, ApiMapRaised, ApiMapSymbol } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER, type ApiMapEvidence } from '@tesserae/core';
 import { Layers, ExternalLink, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -18,10 +18,10 @@ import p from '../Page.module.css';
 import { GnssAreas } from './GnssAreas';
 import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
-import { cloudSwatch, useCloudGrid } from './CloudPicture';
+import { cloudSwatch, scanSpan, useCloudGrid } from './CloudPicture';
 import { LayerIcon, SymbolIcon } from './SymbolMark';
 import { FAMILY, SYMBOL_WORDS } from './symbols';
-import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, tintsOf, spansTheWorld, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type Pin, type Selection } from './WorldMap';
+import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, tintsOf, spansTheWorld, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type MarkedCountries, type Pin, type Selection } from './WorldMap';
 import { GoToPlace, boundsOfCountry } from './GoToPlace';
 import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
 import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, labelOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
@@ -669,7 +669,7 @@ function LayerRow({
     <li>
       <div className={s.layerRow}>
         <label htmlFor={id}>
-          <input id={id} type={info.kind === 'countries' ? 'radio' : 'checkbox'} name={info.kind === 'countries' ? 'country-layer' : undefined} checked={on} onChange={(e) => onToggle(e.target.checked)} onClick={() => info.kind === 'countries' && on && onToggle(false)} />
+          <input id={id} type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} />
           <LayerIcon info={info} />
           <span>{info.title}</span>
         </label>
@@ -746,14 +746,13 @@ function ShowAll({ total, open, onOpen }: { total: number; open: boolean; onOpen
 
 function ListView({
   drawn,
-  countryLayer,
-  countries,
+  byCountry,
   onSelect,
   summaries,
 }: {
   drawn: DrawnLayer[];
-  countryLayer: ApiMapLayerInfo | null;
-  countries: ApiMapCountry[];
+  /** The country layers that are on. */
+  byCountry: MarkedCountries[];
   onSelect: (x: Selection) => void;
   summaries: Map<string, string>;
 }) {
@@ -834,32 +833,35 @@ function ListView({
         <ShowAll total={l.points.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
       </section>
     ));
-  const byCountry = countryLayer && countries.length > 0 && (
-    <section aria-label={countryLayer.title}>
-      <h3>{countryLayer.title}</h3>
-      <ul>
-        {cap(countryLayer.id, countries).map((c) => (
-          <li key={c.iso2}>
-            <button type="button" className="linklike" onClick={() => onSelect({ layer: countryLayer.id, kind: 'country', id: c.iso2 })}>
-              {c.name}
-            </button>
-            <span className={s.listMeta}>
-              {c.severity && <SeverityMark level={c.severity} />}
-              {c.label}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <ShowAll total={countries.length} open={all.has(countryLayer.id)} onOpen={() => more(countryLayer.id)} />
-    </section>
-  );
+  const countryLists = (ls: MarkedCountries[]) =>
+    ls
+      .filter((l) => l.countries.length)
+      .map((l) => (
+        <section key={l.info.id} aria-label={l.info.title}>
+          <h3>{l.info.title}</h3>
+          <ul>
+            {cap(l.info.id, l.countries).map((c) => (
+              <li key={c.iso2}>
+                <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'country', id: c.iso2 })}>
+                  {c.name}
+                </button>
+                <span className={s.listMeta}>
+                  {c.severity && <SeverityMark level={c.severity} />}
+                  {c.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ShowAll total={l.countries.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
+        </section>
+      ));
   // What holds something the brief raises comes first, then the rest.
   const isRaised = (l: DrawnLayer) => l.points.some((p) => p.severity) || l.areas.some((a) => a.severity);
   const [raised, rest] = [drawn.filter(isRaised), drawn.filter((l) => !isRaised(l))];
-  const countriesRaised = countries.some((c) => c.severity);
+  const countryRaised = (l: MarkedCountries) => l.countries.some((c) => c.severity);
   return (
     <div className={s.listView}>
-      {countriesRaised && byCountry}
+      {countryLists(byCountry.filter(countryRaised))}
       {places(raised)}
       {areas(raised)}
       {drawn
@@ -872,7 +874,7 @@ function ListView({
             </p>
           </section>
         ))}
-      {!countriesRaised && byCountry}
+      {countryLists(byCountry.filter((l) => !countryRaised(l)))}
       {drawn
         .filter((l) => l.cells.length)
         .map((l) => (
@@ -899,6 +901,9 @@ function ListView({
     </div>
   );
 }
+
+/** More layers drawn than this, and the map is full. */
+const CROWDED_FROM = 12;
 
 export default function MapPage() {
   const { theme, zone } = usePrefs();
@@ -979,46 +984,52 @@ export default function MapPage() {
   const onParam = search.get('on');
   const asked = infos.find((l) => l.id === onParam) ?? null;
   const askedLayers = useMemo(() => parseLayers(search.get('layers')), [search]);
-  const countryLayers = useMemo(() => infos.filter((l) => l.kind === 'countries'), [infos]);
-  const pointDefaults = useMemo(() => new Set(infos.filter((l) => l.kind !== 'countries' && l.defaultOn).map((l) => l.id)), [infos]);
-  const countryDefault = countryLayers.find((l) => l.defaultOn)?.id ?? null;
-  const pointsOn = useMemo(
-    () =>
-      askedLayers
-        ? new Set(infos.filter((l) => l.kind !== 'countries' && askedLayers.includes(l.id)).map((l) => l.id))
-        : new Set([...pointDefaults, ...(asked && asked.kind !== 'countries' ? [asked.id] : [])]),
-    [askedLayers, infos, pointDefaults, asked],
+  const defaults = useMemo(() => new Set(infos.filter((l) => l.defaultOn).map((l) => l.id)), [infos]);
+  const layersOn = useMemo(
+    () => new Set(askedLayers ? infos.filter((l) => askedLayers.includes(l.id)).map((l) => l.id) : [...defaults, ...(asked ? [asked.id] : [])]),
+    [askedLayers, infos, defaults, asked],
   );
-  // The default country layer stays chosen even when it holds nothing: its row then says why.
-  const countryId = askedLayers ? (countryLayers.find((l) => askedLayers.includes(l.id))?.id ?? null) : asked?.kind === 'countries' ? asked.id : countryDefault;
   /** Write the layers that are on into the address: nothing when they are the defaults. */
-  const writeLayers = (points: Set<ApiMapLayerId>, country: ApiMapLayerId | null) => {
-    const plain = country === countryDefault && points.size === pointDefaults.size && [...points].every((id) => pointDefaults.has(id));
-    const ids = infos.filter((l) => (l.kind === 'countries' ? l.id === country : points.has(l.id))).map((l) => l.id);
+  const writeLayers = (on: Set<ApiMapLayerId>) => {
+    const plain = on.size === defaults.size && [...on].every((id) => defaults.has(id));
+    const ids = infos.filter((l) => on.has(l.id)).map((l) => l.id);
     setParams({ layers: plain ? null : ids.join(','), on: null }, { replace: true });
   };
 
   // Only the layers that are on are fetched, and the layer of what is selected, for its card.
   const results = useMapLayerData(
     infos.map((l) => l.id),
-    (id) => pointsOn.has(id as ApiMapLayerId) || id === countryId || id === selected?.layer,
+    (id) => layersOn.has(id as ApiMapLayerId) || id === selected?.layer,
     win,
   );
   const byId = useMemo(() => new Map(infos.map((l, i) => [l.id, { info: l, q: results[i]! }])), [infos, results]);
 
-  const countryInfo = countryLayers.find((l) => l.id === countryId) ?? null;
+  // Two shades on one country can't both be read. A country layer shades where nothing else does; a count by country gives way to
+  // the fighting's shade and to another country layer's, and has a mark on each country instead.
+  const countriesOf = (l: ApiMapLayerInfo) => byId.get(l.id)?.q.data?.countries;
+  const countsShade = (l: ApiMapLayerInfo) => !!countriesOf(l)?.some((c) => c.step);
+  const landTaken = infos.some((l) => l.kind !== 'countries' && layersOn.has(l.id) && countsShade(l));
+  const countriesOn = infos.filter((l) => l.kind === 'countries' && layersOn.has(l.id));
+  const countryInfo = countriesOn.find((l) => countriesOf(l)?.length !== 0 && !(landTaken && countsShade(l))) ?? null;
+  const markedInfos = countriesOn.filter((l) => l !== countryInfo);
   const countryData = countryInfo ? byId.get(countryInfo.id)?.q.data : undefined;
   const countries = countryData?.state === 'shown' ? countryData.countries : [];
+  const markedKey = markedInfos.map((l) => `${l.id}:${byId.get(l.id)?.q.dataUpdatedAt ?? 0}`).join('|');
+  const marked = useMemo<MarkedCountries[]>(
+    () => markedInfos.flatMap((l) => (byId.get(l.id)?.q.data?.countries.length ? [{ info: l, countries: byId.get(l.id)!.q.data!.countries }] : [])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [markedKey, infos],
+  );
   // The layers drawn, built again only when one is turned on or off or new data comes: the map then keeps its marks as they are
   // when the page changes for anything else (the view written into the address, a card opened).
   const drawnKey = infos
-    .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
+    .filter((l) => l.kind !== 'countries' && layersOn.has(l.id))
     .map((l) => `${l.id}:${byId.get(l.id)?.q.dataUpdatedAt ?? 0}`)
     .join('|');
   const drawn = useMemo<DrawnLayer[]>(
     () =>
       infos
-        .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
+        .filter((l) => l.kind !== 'countries' && layersOn.has(l.id))
         .map((l) => {
           const d = byId.get(l.id)?.q.data;
           return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], countries: d?.countries ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null, image: d?.image ?? null };
@@ -1033,6 +1044,10 @@ export default function MapPage() {
   /** Where this layer has data is not drawn while the land is shaded, unless it is only a stretch of sea or a circle. */
   const untinted = (l: DrawnLayer) => !!tinted && spansTheWorld(l.coverage);
   const tintSteps = (tinted && byId.get(tinted.id)?.q.data?.steps) || [];
+  // Clouds are drawn fainter where they would hide a country's shade.
+  const landShaded = !!tinted || countries.length > 0;
+  // With most layers on there is no room for the scans' names and times on the map: they are in the key.
+  const crowded = drawn.length > CROWDED_FROM;
   const cloud = useCloudGrid(pictured?.image ?? null);
 
   // What the brief raises, numbered in its order: drawn over everything, whichever layers are on.
@@ -1042,7 +1057,7 @@ export default function MapPage() {
     [raised, pinsOn, yoursOf],
   );
   // The busiest activity of the layers that are on: labelled on the map where there is room, and listed under it.
-  const busiest = useMemo(() => busiestShown(overview.data?.busiest ?? [], (id) => pointsOn.has(id)), [overview.data, pointsOn]);
+  const busiest = useMemo(() => busiestShown(overview.data?.busiest ?? [], (id) => layersOn.has(id)), [overview.data, layersOn]);
   // On the map the other countries shaded for their count follow, where there is room.
   const busyLabels = useMemo<BusyLabel[]>(() => {
     const first = busiest.map((b) => ({ id: b.id, name: b.name, says: b.says, symbol: b.symbol, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) }));
@@ -1072,9 +1087,7 @@ export default function MapPage() {
   // Chosen from what is held near a spot: its layer is turned on, the window widened if it is older, and it is shown.
   const pickNear = (i: ApiMapNearItem) => {
     const l = infos.find((x) => x.id === i.layer);
-    if (l?.kind === 'countries') {
-      if (countryId !== l.id) writeLayers(pointsOn, l.id);
-    } else if (l && !pointsOn.has(l.id)) writeLayers(new Set([...pointsOn, l.id]), countryId);
+    if (l && !layersOn.has(l.id)) writeLayers(new Set([...layersOn, l.id]));
     const from = overview.data?.window.from;
     if (i.time && from && i.time < from) setParam('window', 'all', { replace: true });
     setNearAt(null);
@@ -1160,14 +1173,13 @@ export default function MapPage() {
   // Only once both the brief's items and the list of layers have come: until then the busiest are not known, and the map would open on the pins alone.
   const settled = !!overview.data && !!info.data;
   const home = useMemo(() => (narrow && settled ? homeOf(pins, busiest) : null), [narrow, settled, pins, busiest]);
-  const layersOnCount = infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id))).length;
   // The sets, and the one the layers on make up, if any.
   const known = useMemo(() => new Set(infos.map((l) => l.id)), [infos]);
-  const currentSet = infos.length ? matchingSet(pointsOn, countryId, known, pointDefaults, countryDefault) : null;
+  const currentSet = infos.length ? matchingSet(layersOn, known, defaults) : null;
   const chooseSet = (x: LayerSet) => {
-    const { points, country } = setLayers(x, known, pointDefaults, countryDefault);
-    writeLayers(points, country);
-    if (selected && selected.layer !== country && !points.has(selected.layer as ApiMapLayerId)) select(null);
+    const next = setLayers(x, known, defaults);
+    writeLayers(next);
+    if (selected && !next.has(selected.layer as ApiMapLayerId)) select(null);
   };
   const openLayers = () => {
     if (layersOpen && !narrow) return setLayersOpen(false);
@@ -1177,25 +1189,19 @@ export default function MapPage() {
   // A pin stands for its mark: the mark is not drawn again under it.
   const hidden = useMemo(() => new Set(pins.filter((p) => p.selection.kind !== 'country').map((p) => `${p.selection.layer}:${p.selection.id}`)), [pins]);
   // Layers that are on but hold nothing on this computer: said under the map, not only in their rows.
-  const isOn = (l: ApiMapLayerInfo) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id));
-  const notHeld = infos.filter((l) => isOn(l) && byId.get(l.id)?.q.data?.state === 'not-held');
-  const failed = infos.filter((l) => isOn(l) && (byId.get(l.id)?.q.data?.state === 'failed' || byId.get(l.id)?.q.error));
+  const notHeld = infos.filter((l) => layersOn.has(l.id) && byId.get(l.id)?.q.data?.state === 'not-held');
+  const failed = infos.filter((l) => layersOn.has(l.id) && (byId.get(l.id)?.q.data?.state === 'failed' || byId.get(l.id)?.q.error));
   // Layers on that hold data, but none in the window: said under the map, so a quiet map is not read as a calm world.
   const outOfWindow = infos.flatMap((l) => {
     const d = byId.get(l.id)?.q.data;
-    return isOn(l) && d?.state === 'empty' && d.window?.older ? [{ info: l, newest: d.window.newest }] : [];
+    return layersOn.has(l.id) && d?.state === 'empty' && d.window?.older ? [{ info: l, newest: d.window.newest }] : [];
   });
 
   const toggle = (l: ApiMapLayerInfo, on: boolean) => {
-    if (l.kind === 'countries') {
-      writeLayers(pointsOn, on ? l.id : null);
-      if (!on && selected?.layer === l.id) select(null);
-      return;
-    }
-    const next = new Set(pointsOn);
+    const next = new Set(layersOn);
     if (on) next.add(l.id);
     else next.delete(l.id);
-    writeLayers(next, countryId);
+    writeLayers(next);
     if (!on && selected?.layer === l.id) select(null);
   };
 
@@ -1217,6 +1223,10 @@ export default function MapPage() {
     const w = byId.get(l.info.id)?.q.data?.window;
     return w?.dated && w.newest ? [{ title: l.info.plain, day: `${l.info.id === 'violence' ? 'to ' : ''}${formatUtcDay(w.newest).replace(/ UTC$/, '')}` }] : [];
   });
+  if (pictured?.image && crowded) {
+    const { oldDay } = scanSpan(pictured.image, zone);
+    if (oldDay) dated.push({ title: 'Clouds', day: oldDay });
+  }
   const datedDays = [...new Set(dated.map((x) => x.day))].map((day) => `${dated.filter((x) => x.day === day).map((x, n) => (n ? lowerFirst(x.title) : x.title)).join(', ')}: ${day}`);
   const datedNote = dated.length ? `Newest held · ${datedDays.join(' · ')}` : null;
   // Said aloud when something is chosen, by click, tap, keyboard or link: where its card is.
@@ -1250,7 +1260,10 @@ export default function MapPage() {
       ))}
     </div>
   );
-  const loadingAny = info.isPending || results.some((r) => r.isPending && r.fetchStatus !== 'idle');
+  const loadingCount = results.filter((r) => r.isPending && r.fetchStatus !== 'idle').length;
+  const loadingAny = info.isPending || loadingCount > 0;
+  // While layers are still coming the map says so: a place still blank is not yet a quiet one.
+  const mapNote = loadingCount ? `Loading ${loadingCount} more ${loadingCount === 1 ? 'layer' : 'layers'}…` : datedNote;
 
   return (
     <div className={s.page} data-wide-page="">
@@ -1301,7 +1314,7 @@ export default function MapPage() {
               )}
               {!narrow && (
                 <button type="button" className={s.layersToggle} aria-expanded={layersOpen} aria-controls="map-layers" onClick={openLayers}>
-                  <Layers size={16} aria-hidden /> Layers · {layersOnCount} on
+                  <Layers size={16} aria-hidden /> Layers · {layersOn.size} on
                 </button>
               )}
             </div>
@@ -1333,9 +1346,10 @@ export default function MapPage() {
                 countryLayer={countryInfo}
                 countries={countries}
                 steps={countryData?.steps?.length ?? 5}
+                marked={marked}
                 selected={selected}
                 onSelect={selectOnMap}
-                picture={pictured?.image && cloud.grid ? { image: pictured.image, grid: cloud.grid } : null}
+                picture={pictured?.image && cloud.grid ? { image: pictured.image, grid: cloud.grid, faint: landShaded, labelled: !crowded } : null}
                 pins={pins}
                 hidden={hidden}
                 names={names.data ?? null}
@@ -1353,11 +1367,11 @@ export default function MapPage() {
                 onView={onView}
                 aside={wide ? card('side') : null}
                 asideKey={selKey ?? (nearAt ? `${nearAt.lat},${nearAt.lon}` : null)}
-                note={datedNote}
+                note={mapNote}
                 corner={
                   narrow ? (
                     <button type="button" aria-expanded={layersOpen} aria-controls="map-layers" onClick={openLayers}>
-                      Layers · {layersOnCount} on
+                      Layers · {layersOn.size} on
                     </button>
                   ) : null
                 }
@@ -1367,13 +1381,13 @@ export default function MapPage() {
           ) : (
             <>
               {card('list')}
-              <ListView drawn={drawn} countryLayer={countryInfo} countries={countries} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
+              <ListView drawn={drawn} byCountry={[...(countryInfo ? [{ info: countryInfo, countries }] : []), ...marked]} onSelect={select} summaries={new Map(infos.map((l) => [l.id, byId.get(l.id)?.q.data?.summary ?? '']))} />
             </>
           )}
           <p className="visually-hidden" role="status">
             {chosenTitle ? `Chosen: ${chosenTitle}. Its card is ${view === 'list' ? 'above the list' : wide ? 'over the map’s side' : 'under the map'}.` : nearAt && !selected ? `What is held near ${positionWords(nearAt.lat, nearAt.lon)}: its card is ${wide ? 'over the map’s side' : 'under the map'}.` : ''}
           </p>
-          {view === 'map' && narrow && datedNote && <p className={s.faint}>{datedNote}.</p>}
+          {view === 'map' && narrow && mapNote && <p className={s.faint}>{loadingCount ? mapNote : `${mapNote}.`}</p>}
           {view === 'map' && (
             <div className={s.key} role="group" aria-label="Key">
               <span className={s.legendItem}>Raised by the brief:</span>
@@ -1383,7 +1397,7 @@ export default function MapPage() {
               {(drawn.length > 0 || pictured?.image) && <span className={s.keyRest}>Not raised:</span>}
               {pictured?.image && (
                 <span className={s.legendItem}>
-                  <i className={s.swatchCloud} style={{ backgroundImage: cloudSwatch(theme === 'dark') }} aria-hidden /> {pictured.info.title}, colder is stronger (stippled: no satellite held sees)
+                  <i className={s.swatchCloud} style={{ backgroundImage: cloudSwatch(theme === 'dark', landShaded) }} aria-hidden /> {pictured.info.title}, {crowded ? `scanned ${scanSpan(pictured.image, zone).words}, ` : ''}colder is stronger (stippled: no satellite held sees)
                 </span>
               )}
               {cellLayers
@@ -1409,6 +1423,11 @@ export default function MapPage() {
                   <LayerIcon info={countryInfo} /> {countryInfo.plain}, by country
                 </span>
               )}
+              {marked.map((l) => (
+                <span key={l.info.id} className={s.legendItem}>
+                  <SymbolIcon symbol={l.info.symbol} placed="country" /> {l.info.plain}, one mark for a country (more as you zoom in)
+                </span>
+              ))}
               <button type="button" className={`${s.linkButton} ${s.keyEnd}`} onClick={() => turn(!centre)}>
                 {centre ? 'Centre on Europe and Africa' : 'Centre on the Pacific'}
               </button>
@@ -1454,7 +1473,7 @@ export default function MapPage() {
               <div className={s.legendRow}>
                 <span>
                   {pins.length ? 'Under them, not raised: ' : 'Drawn: '}{counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted.at(-1)}` : counted[0]} from {drawn.length} {drawn.length === 1 ? 'layer' : 'layers'}
-                  {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}.
+                  {countryInfo && countries.length ? `, with ${countryInfo.title.toLowerCase()} shading ${countries.length} countries` : ''}{marked.map((l) => `, and ${lowerFirst(l.info.title)} marked in ${l.countries.length}`).join('')}.
                 </span>
                 {drawn
                   .filter((l) => l.points.length || l.areas.length)
@@ -1480,7 +1499,7 @@ export default function MapPage() {
               <div className={s.legendRow}>
                 <span>{pictured.info.title}:</span>
                 <span className={s.legendItem}>
-                  <i className={s.swatchCloud} style={{ backgroundImage: cloudSwatch(theme === 'dark') }} aria-hidden /> Colder is stronger: none at {CLOUD_CLEAR_K} K ({CLOUD_CLEAR_K - 273} °C), full at {CLOUD_FULL_K} K (−{273 - CLOUD_FULL_K} °C)
+                  <i className={s.swatchCloud} style={{ backgroundImage: cloudSwatch(theme === 'dark', landShaded) }} aria-hidden /> Colder is stronger: none at {CLOUD_CLEAR_K} K ({CLOUD_CLEAR_K - 273} °C), full at {CLOUD_FULL_K} K (−{273 - CLOUD_FULL_K} °C)
                 </span>
                 <span className={s.legendItem}>
                   <i className={s.swatchStipple} aria-hidden /> None of the satellites held sees here
@@ -1558,7 +1577,7 @@ export default function MapPage() {
           {narrow && !layersOpen ? (
             <p className={s.layersShut}>
               <span>
-                {layersOnCount} of {infos.length} on: {infos.filter((l) => (l.kind === 'countries' ? l.id === countryId : pointsOn.has(l.id))).map((l) => l.title).join(', ')}.
+                {layersOn.size === infos.length ? `All ${infos.length} layers are on.` : `${layersOn.size} of ${infos.length} on: ${infos.filter((l) => layersOn.has(l.id)).map((l) => l.title).join(', ')}.`}
               </span>
               <button type="button" className={s.layersButton} aria-expanded={false} aria-controls="map-layers" onClick={() => setLayersOpen(true)}>
                 Choose layers
@@ -1577,7 +1596,7 @@ export default function MapPage() {
                   layer={r?.data}
                   error={r?.error ?? null}
                   loading={!!r?.isLoading}
-                  on={l.kind === 'countries' ? countryId === l.id : pointsOn.has(l.id)}
+                  on={layersOn.has(l.id)}
                   onToggle={(on) => toggle(l, on)}
                 />
               );
@@ -1586,7 +1605,7 @@ export default function MapPage() {
           </>
           )}
           <p className={s.faint}>
-            Internet outages and command-and-control servers shade the map one at a time. <Link to="/methods">Methods</Link> explains every rule the brief uses.
+            Command-and-control servers shade the countries only when nothing else does; otherwise each country with some has a mark. <Link to="/methods">Methods</Link> explains every rule the brief uses.
           </p>
         </aside>
         </div>

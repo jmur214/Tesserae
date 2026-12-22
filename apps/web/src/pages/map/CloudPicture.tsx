@@ -40,6 +40,9 @@ export function useCloudGrid(image: ApiMapImage | null): { grid: LatLonGrid | nu
 /** Cloud is one ink over the theme's quiet land and water: slate on light, near white on dark. */
 const INK = { light: { rgb: [46, 58, 74] as [number, number, number], alpha: 0.6 }, dark: { rgb: [232, 236, 242] as [number, number, number], alpha: 0.66 } };
 
+/** How strongly it is drawn over shaded countries, so that their shade still shows. */
+const FAINT = 0.45;
+
 /** Cloud ink and the no-data stipple, for the theme's map colours. */
 function paints(dark: boolean) {
   const ink = dark ? INK.dark : INK.light;
@@ -49,9 +52,10 @@ function paints(dark: boolean) {
 }
 
 /** The legend's swatch: the same ink, from faint to full. */
-export function cloudSwatch(dark: boolean): string {
+export function cloudSwatch(dark: boolean, faint = false): string {
   const { rgb, alpha } = dark ? INK.dark : INK.light;
-  return `linear-gradient(to right, rgb(${rgb.join(' ')} / 8%), rgb(${rgb.join(' ')} / ${Math.round(alpha * 100)}%))`;
+  const by = faint ? FAINT : 1;
+  return `linear-gradient(to right, rgb(${rgb.join(' ')} / ${Math.round(8 * by)}%), rgb(${rgb.join(' ')} / ${Math.round(alpha * 100 * by)}%))`;
 }
 
 /** Dots on a faint tint, sized in screen pixels: blank reads as no data, not as clear sky, and never as the hatch of a disputed area. */
@@ -87,9 +91,21 @@ const scanWords = (iso: string, zone: TimeZoneMode, now = new Date()) => {
   return { old, day: dayOf(t), words: old ? t : t.split(' ').slice(-2).join(' ') };
 };
 
+/** When the scans in the picture ended, the oldest and the newest; and the oldest one's day, unless that is today. */
+export function scanSpan(image: ApiMapImage, zone: TimeZoneMode, now = new Date()): { words: string; oldDay: string | null } {
+  const ends = image.parts.map((p) => p.scanEnd).sort();
+  const [first, last] = [ends[0], ends.at(-1)];
+  if (!first || !last) return { words: 'time not given', oldDay: null };
+  const [a, b] = [formatTime(first, zone, now), formatTime(last, zone, now)];
+  const w = scanWords(first, zone, now);
+  return { words: a === b ? a : `${a} to ${b}`, oldDay: w.old ? w.day : null };
+}
+
 export function CloudPicture({
   image,
   grid,
+  faint = false,
+  labelled = true,
   frame,
   view,
   size,
@@ -98,6 +114,10 @@ export function CloudPicture({
 }: {
   image: ApiMapImage;
   grid: LatLonGrid;
+  /** Drawn fainter, over countries that are shaded. */
+  faint?: boolean;
+  /** Each satellite's part named, with its scan's time; else the map's key gives the times. */
+  labelled?: boolean;
   frame: ProjectionFrame;
   view: { k: number; x: number; y: number };
   /** The map's own width and height, in its units. */
@@ -156,22 +176,25 @@ export function CloudPicture({
   const fs = ((narrow ? 10 : 12) * (size.w / (cssWidth || size.w))) / view.k;
   return (
     <g className={s.picture}>
-      {base && <image href={base.url} x={0} y={0} width={size.w} height={size.h} preserveAspectRatio="none" />}
-      {/* The part in view, drawn sharper; one drawn for an earlier view still sits where it belongs until the next is ready. */}
-      {zoomed && part && <image href={part.url} x={part.rect.x} y={part.rect.y} width={part.rect.w} height={part.rect.h} preserveAspectRatio="none" />}
+      <g opacity={faint ? FAINT : undefined}>
+        {base && <image href={base.url} x={0} y={0} width={size.w} height={size.h} preserveAspectRatio="none" />}
+        {/* The part in view, drawn sharper; one drawn for an earlier view still sits where it belongs until the next is ready. */}
+        {zoomed && part && <image href={part.url} x={part.rect.x} y={part.rect.y} width={part.rect.w} height={part.rect.h} preserveAspectRatio="none" />}
+      </g>
       <g className={s.pictureLabels} style={{ fontSize: fs }}>
-        {labels.parts.map((p) => (
-          <text key={p.key} x={p.x} y={p.y} textAnchor="middle">
-            <tspan x={p.x} className={s.pictureName}>
-              {p.name}
-            </tspan>
-            {(p.time.old || !narrow) && (
-              <tspan x={p.x} dy="1.2em">
-                {narrow ? p.time.day : p.time.words}
+        {labelled &&
+          labels.parts.map((p) => (
+            <text key={p.key} x={p.x} y={p.y} textAnchor="middle">
+              <tspan x={p.x} className={s.pictureName}>
+                {p.name}
               </tspan>
-            )}
-          </text>
-        ))}
+              {(p.time.old || !narrow) && (
+                <tspan x={p.x} dy="1.2em">
+                  {narrow ? p.time.day : p.time.words}
+                </tspan>
+              )}
+            </text>
+          ))}
         {labels.gap && (
           <text x={labels.gap.x} y={labels.gap.y} textAnchor="middle">
             <tspan x={labels.gap.x} className={s.pictureName}>

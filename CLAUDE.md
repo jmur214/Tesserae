@@ -79,6 +79,11 @@ licence.
   A label never drops its month, and a short pin label says what, not
   where. The headline tells items older than the window apart ("Still
   raised:").
+  Then "Everything" was added as the last layer set (2026-12-22, the account
+  holder's ask): every layer the server lists. Both country layers can be on
+  at once: a count by country shades only when nothing else does, else it is
+  a mark on each country. Clouds are fainter over shaded countries. While
+  layers load, the map's corner says how many are still coming.
   Judge the map on a day of live data as well as the samples: run a
   scratch data directory outside the repository, with the EUMETSAT
   variables unset, and never keep a picture of it (it holds IODA data).

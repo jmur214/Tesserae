@@ -304,9 +304,12 @@ quick with every layer on, even on a slow phone. The scroll wheel scrolls
 the page, and zooms the map with Ctrl (⌘) held or after a click on it.
 The keyboard moves and zooms the map and steps through what is raised.
 The hover box names each mark's layer, time and source, and where marks
-overlap, the card lists them all. Ready-made layer sets (Interference,
-Maritime, Conflict, Air, Hazards and space, Cyber) sit above the map. Your followed places show as quiet rings, drawn in your browser
-only, and a raised item in one says so. A raised item first seen in the
+overlap, the card lists them all. Ready-made layer sets sit above the map
+(under it on a phone): What's going on, which it opens on, then
+Interference, Maritime, Conflict, Air, Hazards and space, Cyber, and last
+Everything, which turns on every layer at once. Your followed places show
+as quiet rings, drawn in your browser only, and a raised item in one says
+so. A raised item first seen in the
 last day is ringed and says "New". A click on an empty spot lists what
 is held within 100 km, from every layer and all held time. The map can be
 centred on the Pacific. The work follows an audit of the screen,
@@ -319,6 +322,8 @@ what was still hard to read.
 ![Gone to Moscow: towns named round it, and spoofing labelled near Moscow](docs/screenshots/m5/map-goto-moscow-desktop.png)
 
 ![The GNSS finding chosen: its three measured cells joined to the warning, the rest faded, and its card over the side of the map](docs/screenshots/m5/map-picked-desktop.png)
+
+![Everything: every layer on at once, with what the brief raises on top and the wars next](docs/screenshots/m5/map-set-everything-desktop.png)
 
 <img src="docs/screenshots/m5/map-phone.png" alt="On a phone: the map first, opened on Europe to the Gulf, with both pins labelled" width="300">
 

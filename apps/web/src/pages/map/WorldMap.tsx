@@ -66,6 +66,12 @@ export interface DrawnLayer {
   image: ApiMapImage | null;
 }
 
+/** A country layer with a mark on each country, while another shades them. */
+export interface MarkedCountries {
+  info: ApiMapLayerInfo;
+  countries: ApiMapCountry[];
+}
+
 /** The countries shaded behind the marks, by code: none where a layer of countries already shades them by a count of its own. */
 export function tintsOf(layers: Pick<DrawnLayer, 'info' | 'countries'>[], countries: Pick<ApiMapCountry, 'step'>[]): Map<string, { layer: ApiMapLayerInfo; c: ApiMapCountry }> {
   if (countries.some((c) => c.step)) return new Map();
@@ -97,6 +103,10 @@ export function spansTheWorld(g: ApiGeometry | null): boolean {
 export interface MapPicture {
   image: ApiMapImage;
   grid: LatLonGrid;
+  /** Drawn fainter, over countries that are shaded. */
+  faint?: boolean;
+  /** Each satellite's part named on the map, with its scan's time. */
+  labelled?: boolean;
 }
 
 export interface Selection {
@@ -297,6 +307,7 @@ export function WorldMap({
   countryLayer,
   countries,
   steps,
+  marked = [],
   selected,
   onSelect,
   picture = null,
@@ -327,6 +338,8 @@ export function WorldMap({
   countryLayer: ApiMapLayerInfo | null;
   countries: ApiMapCountry[];
   steps: number;
+  /** Country layers that are on beside the one that shades. */
+  marked?: MarkedCountries[];
   selected: Selection | null;
   /** A mark chosen, with every mark at the same place (the chosen one first) when there are several. */
   onSelect: (s: Selection | null, here?: Here[]) => void;
@@ -668,10 +681,10 @@ export function WorldMap({
   // Areas, and the countries a count shades most, carry a picture at their middle where there is room.
   const badges = useMemo(() => {
     const out: PictureBadge[] = [];
-    const add = (layer: ApiMapLayerInfo, of: PictureBadge['of'], id: string, symbol: ApiMapSymbol, xy: [number, number] | null | undefined, title: string, text: string | null, weight: number, tag?: string) => {
+    const add = (layer: ApiMapLayerInfo, of: PictureBadge['of'], id: string, symbol: ApiMapSymbol, xy: [number, number] | null | undefined, title: string, text: string | null, weight: number, tag?: string, placed?: PictureBadge['placed']) => {
       if (!xy || !Number.isFinite(xy[0]) || !Number.isFinite(xy[1])) return;
       const look: Look = { form: 'badge', symbol, family: FAMILY[symbol], r: 8.5, dot: 0, heading: 0 };
-      out.push({ kind: 'badge', layer, of, id, title, text, look, x: xy[0], y: xy[1], r: look.r, weight, ...(tag ? { tag } : {}) });
+      out.push({ kind: 'badge', layer, of, id, title, text, look, x: xy[0], y: xy[1], r: look.r, weight, ...(tag ? { tag } : {}), ...(placed ? { placed } : {}) });
     };
     for (const l of layers)
       l.areas.forEach((a, i) => {
@@ -694,8 +707,13 @@ export function WorldMap({
         });
       }
     if (countryLayer) for (const c of countries) if (!c.severity && (c.step ?? 0) >= steps - 1) add(countryLayer, 'country', c.iso2, countryLayer.symbol, countryXY(c.iso2), c.name, c.label, 2 + (c.step ?? 0) * 0.01, c.value.toLocaleString('en-GB'));
+    // The highest counts stand with the other pictures; the rest only where nothing else wants the room.
+    for (const l of marked) {
+      const top = Math.max(...l.countries.map((c) => c.step ?? 0));
+      for (const c of l.countries) add(l.info, 'country', c.iso2, l.info.symbol, countryXY(c.iso2), c.name, c.label, ((c.step ?? 0) >= top - 1 ? 2 : 0) + (c.step ?? 0) * 0.01, c.value.toLocaleString('en-GB'), 'country');
+    }
     return out;
-  }, [layers, countries, countryLayer, steps, projection, path, hidden, countryXY]);
+  }, [layers, countries, countryLayer, marked, steps, projection, path, hidden, countryXY]);
   const items = useMemo(
     () => pictureItems(layers, projection, (c) => path(smallSide({ type: 'Polygon', coordinates: [c.boundary] })) ?? '', (layer, step) => `${s.cell} ${cellShade(layer, step)}`, hidden, badges),
     [layers, projection, path, hidden, badges],
@@ -1373,7 +1391,7 @@ export function WorldMap({
           <path d={sphere} className={s.water} />
           <path d={graticule} className={s.graticule} />
           {landLayer}
-          {picture && <CloudPicture image={picture.image} grid={picture.grid} frame={frame} view={view} size={{ w: W, h: H }} viewH={VH} cssWidth={cssWidth} />}
+          {picture && <CloudPicture image={picture.image} grid={picture.grid} faint={picture.faint} labelled={picture.labelled} frame={frame} view={view} size={{ w: W, h: H }} viewH={VH} cssWidth={cssWidth} />}
           {picture && (
             // Borders again over the picture, so a place can be found under cloud.
             <g className={s.bordersOver} aria-hidden>

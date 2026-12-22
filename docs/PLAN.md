@@ -4128,6 +4128,40 @@ with no sense of where the wars are.
   folder in the machine's temporary folder; after enough runs the disk was
   full. The folder is now deleted when the run ends.
 
+**Built, one view with everything (2026-12-22)**
+
+The account holder liked the redesign and asked for "one view with
+everything at the end", with "What's going on" kept as it is.
+
+- **"Everything", the last of the sets.** It turns on every layer the
+  server lists, so a new layer is in it without being named. The map still
+  opens on What's going on. As with any set, the address keeps its layers.
+- **Nothing is left out quietly.** Only one of the two country layers could
+  be on at a time, so one was always missing. Now both can be. Two
+  shades on one country can't both be read, so the servers controlling
+  malware shade countries only when nothing else does, as in Cyber.
+  Otherwise each country has a mark at its middle, dashed as for "country
+  only", with its number of addresses. The highest numbers have room first.
+- **The wars still show through.** At full strength the cloud picture hid
+  the shade of the countries at war. Over shaded countries it is now drawn
+  at under half strength, and its swatch in the key with it. With more than
+  twelve layers drawn, the satellites' names give up their room on the map:
+  the scans' times are then in the key, and an old scan's day in the note
+  in the map's corner. With fewer, as from the Imagery screen's link, each
+  satellite's part keeps its name and time.
+- **It says when it is not finished.** Every layer together takes about 3
+  to 4 seconds to load on the build machine, against about 1 for the opening
+  view. Until then the map's corner says "Loading 14 more layers…". Once
+  drawn, zooming and moving stay as smooth as before.
+- **What it cannot show.** Most marks are dots at the whole-world view, as
+  there is no room for thousands of pictures. Layers that hold nothing for
+  the time window are on but draw nothing, and are named under the map.
+- **Tested.** Unit tests: the last set is every layer, a new one too, and
+  one layer short of it is a choice of one's own. A browser test presses
+  the button on both sizes and checks every layer is on, the pins are all
+  still there, the fighting and the servers have their pictures, and a
+  reload keeps it.
+
 ---
 
 ## 7. Quality bar

@@ -589,7 +589,7 @@ test.describe('map', () => {
     const panel = page.getByRole('complementary', { name: 'Layers' });
     const sets = page.getByRole('group', { name: 'Layer sets' });
     // The sets show while the list waits behind its button: above the map on a laptop, under it on a phone.
-    await expect(sets.getByRole('button')).toHaveText(['What’s going on', 'Interference', 'Maritime', 'Conflict', 'Air', 'Hazards and space', 'Cyber']);
+    await expect(sets.getByRole('button')).toHaveText(['What’s going on', 'Interference', 'Maritime', 'Conflict', 'Air', 'Hazards and space', 'Cyber', 'Everything']);
     await expect(sets.getByRole('button', { name: 'What’s going on' })).toHaveAttribute('aria-pressed', 'true');
     if (phone) for (const b of await sets.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
@@ -624,6 +624,48 @@ test.describe('map', () => {
     await sets.getByRole('button', { name: 'What’s going on' }).click();
     await expect(page).not.toHaveURL(/layers=/);
     await expect(layers.getByLabel('Internet outages')).toBeChecked();
+
+    expect(w.external, 'requests to anything but the app itself').toEqual([]);
+    expect(w.problems, 'console errors').toEqual([]);
+  });
+
+  test('the last set turns on every layer: what the brief raises and the wars stay on top, and nothing is left out', async ({ page, baseURL }, info) => {
+    test.slow();
+    const w = await watch(page, baseURL!);
+    const phone = info.project.name === 'phone';
+    await page.goto('/map');
+    const sets = page.getByRole('group', { name: 'Layer sets' });
+    const pins = page.locator('g[class*="pin_"][data-sel]');
+    await expect(pins.first()).toBeVisible();
+    const raised = await pins.count();
+    await sets.getByRole('button').last().click();
+    const everything = sets.getByRole('button', { name: 'Everything' });
+    await expect(everything).toHaveAttribute('aria-pressed', 'true');
+    // Every layer the server lists is on, and in the address.
+    const listed = ((await (await page.request.get('/api/map/layers')).json()) as { layers: { id: string }[] }).layers.map((l) => l.id);
+    expect(new URL(page.url()).searchParams.get('layers')?.split(',')).toEqual(listed);
+    await expect(page.getByRole('button', { name: `Layers · ${listed.length} on` })).toBeVisible();
+    if (phone) await expect(page.getByText(`All ${listed.length} layers are on.`)).toBeVisible();
+    // Said while it loads, then drawn: marks of the dense layers, and pictures of each kind there is room for.
+    const canvas = page.getByRole('application', { name: 'World map' }).locator('canvas[data-drawn]');
+    for (const id of ['hotspots', 'gnss', 'military', 'rfi', 'violence', 'ships', 'radiation', 'launches']) await expect(canvas).toHaveAttribute('data-drawn', new RegExp(`\\b${id}:\\d`), { timeout: 30_000 });
+    await expect(page.getByText(/^Loading \d+ more layers?…$/)).toHaveCount(0);
+    await expect(canvas).toHaveAttribute('data-pictured', /fighting/);
+    await expect(canvas).toHaveAttribute('data-pictured', /server/);
+    await expect(pins).toHaveCount(raised);
+    // The land keeps the wars' shade under the clouds, whose times are in the key.
+    await openKey(page);
+    await expect(page.getByText(/, and command-and-control servers marked in 28\./)).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Key', exact: true })).toContainText(/Clouds now \(infrared\), scanned \d+ Dec.*colder is stronger/);
+    await page.getByText('What the marks mean, and how to use the map').click();
+    await page.getByRole('application', { name: 'World map' }).scrollIntoViewIfNeeded();
+    await shot(page, 'map-set-everything', info.project.name);
+
+    // A reload keeps it, and what is going on is one step back.
+    await page.reload();
+    await expect(everything).toHaveAttribute('aria-pressed', 'true');
+    await sets.getByRole('button', { name: 'What’s going on' }).click();
+    await expect(page).not.toHaveURL(/layers=/);
 
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
     expect(w.problems, 'console errors').toEqual([]);
@@ -1249,11 +1291,15 @@ test.describe('map', () => {
     const w = await watch(page, baseURL!);
     await page.goto('/map?window=all');
     const layers = await layersPanel(page, info.project.name);
+    // Beside the fighting, which shades the land, each country with servers has a mark; no other layer is turned off for it.
     await layers.getByLabel('Command-and-control servers').check();
-    await expect(layers.getByLabel('Internet outages')).not.toBeChecked();
+    await expect(layers.getByLabel('Internet outages')).toBeChecked();
+    await openKey(page);
+    await expect(page.getByText(/, and command-and-control servers marked in 28\./)).toBeVisible();
+    // With nothing else shading, the count shades the countries itself.
+    await page.getByRole('group', { name: 'Layer sets' }).getByRole('button', { name: 'Cyber' }).click();
     await expect(layers).toContainText('206 listed addresses placed in 28 countries; most in China 79, Singapore 26 and United States of America 24.');
     await expect(layers.getByRole('button', { name: 'IP to country (server-country)' })).toBeVisible();
-    await openKey(page);
     await expect(page.getByText(/with command-and-control servers shading 28 countries/)).toBeVisible();
     await page.getByRole('application', { name: 'World map' }).scrollIntoViewIfNeeded();
     await shot(page, 'map-c2', info.project.name);

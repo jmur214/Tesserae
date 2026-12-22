@@ -477,7 +477,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     symbol: 'server',
     defaultOn: false,
     timing: 'whole',
-    mark: 'Countries shaded by how many listed command-and-control addresses an estimate places there: where a server is rented, not who runs it.',
+    mark: 'Countries shaded by how many listed command-and-control addresses an estimate places there, or marked with that number where something else shades the land: where a server is rented, not who runs it.',
     scale: 'A stronger shade means more addresses.',
     method: [
       'Every IPv4 address C2IntelFeeds lists as answering like command-and-control software, and every address its domain list gives, placed in a country by sapics server-country.',
