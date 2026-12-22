@@ -261,9 +261,15 @@ earthquakes (Turkey, Japan), …". Each raised item with a place is a pin,
 drawn over everything in the brief's level colour, with an icon for what it
 is and a short label beside it: what, where, and how long or which day.
 Everything else is a picture of what it is, in a quiet colour: crossed
-swords for fighting, rings for an earthquake, a pin struck out for GPS
-interference, ships and aircraft pointing the way they are going. Where
-there is no room a mark is a dot, and becomes its picture as you zoom in.
+swords for fighting, rings for an earthquake with its strength and day, a
+pin struck out for GPS interference, a newspaper for conflict in the news,
+ships and aircraft pointing the way they are going. A country where
+UCDP's researchers counted 100 deaths or more from organised violence
+(fighting, and attacks on civilians) in their newest month is shaded, darker from 1,000, with one mark, its name and the count
+("Yemen, ~1,600 killed, Oct"), or a range where their estimates lie far
+apart ("Ethiopia, 380 to 4,900 killed, Oct"). Where
+there is no room, and for lesser things while the whole world is in view, a
+mark is a dot, and becomes its picture as you zoom in.
 Under the map, a one-line key, and the same pins listed
 in full, and "Not on this map" says what the map cannot show: brief items
 with no place, layers that are on but hold no data, and layers with nothing
@@ -279,13 +285,14 @@ behind the "Layers" button. Country, sea and ocean names from Natural Earth
 show where they fit, and towns once you zoom in; each raised place says
 where in words ("near Al Fujayrah, United Arab Emirates"). "Also going
 on" names and counts what the brief did not raise, on the map and in a list
-under it: the countries with most deaths from fighting in UCDP's newest
+under it: the countries with most deaths from organised violence in UCDP's newest
 month ("Ukraine: 6,194 deaths", by its best estimates), GPS interference
 grouped by area ("Baltic Sea: 104 cells") and the places where most
 aircraft reported false positions. "Go to place" finds a
 country, sea, town or position in the bundled names and frames it. On a
 phone the map comes first, about half the screen, opened on what is going
-on rather than the whole world, with the "Layers" button on the map.
+on rather than the whole world, with the "Layers" button on the map and a
+count of what is raised outside the view.
 Choosing an item moves the map to it, and its card opens over the side of
 the map away from it (under the map on a phone) and names only the sources
 it came from. A
@@ -303,8 +310,9 @@ only, and a raised item in one says so. A raised item first seen in the
 last day is ringed and says "New". A click on an empty spot lists what
 is held within 100 km, from every layer and all held time. The map can be
 centred on the Pacific. The work follows an audit of the screen,
-[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps, and a redesign of
-the page on 2026-12-22 after trying it with a day of live data.
+[docs/MAP-AUDIT.md](docs/MAP-AUDIT.md), in seven steps, and three rounds of
+redesign on 2026-12-22, after trying it with a day of live data and hearing
+what was still hard to read.
 
 ![Names on the map and the busiest activity, labelled and counted](docs/screenshots/m5/map-where-desktop.png)
 
@@ -319,12 +327,14 @@ GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,
 not verified") and UCDP's researched conflict events (weeks
 behind, with its own estimates and flags), launch pads with the launches due from each, launch and
 re-entry hazard areas (off at first), firing and security warnings at sea, US airspace
-restrictions, GNSS interference, and, shaded by country, internet outages or
-command-and-control addresses. GNSS interference is computed by Tesserae from
+restrictions, GNSS interference, and, shaded by country, deadly fighting,
+internet outages or command-and-control addresses. GNSS interference is computed by Tesserae from
 a day of adsb.lol's open aircraft archive: each grid cell is shaded by the
 share of aircraft whose reported position accuracy dropped from good to poor
 there, a sign of jamming or spoofing, not proof. Cells where aircraft were
-seen are tinted, so blank reads as no data, not clear. For 15 December 2026,
+seen are tinted while deadly fighting is off, so blank reads as no data, not
+clear; with it on, the land is shaded by the fighting instead and the key says
+"not measured everywhere". For 15 December 2026,
 97.2% of the cells it shares with GPSJam fall in the same band. Spoofing is
 found separately, from movement: places where two or more aircraft at cruise
 height, by barometric altitude, reported barely moving at one point for five
@@ -389,8 +399,9 @@ a count of what flies, not a measure of anything wrong. On 15 December
 Florida panhandle, were mostly T-6 trainers (71) and AW119 helicopters (30),
 by the database's types. Each cell gives its
 six-hour counts, all aircraft heard there in the same hours, and the 7 days
-before. Blank is no data: only where volunteer receivers hear aircraft is
-tinted, and many military aircraft fly unheard, so every count is a floor.
+before. Blank is no data: with deadly fighting off, a faint tint shows where
+volunteer receivers heard aircraft. Many military aircraft fly unheard, so
+every count is a floor.
 
 ![Military-flagged aircraft per cell on 15 December 2026, in grey](docs/screenshots/m8/map-military-desktop.png)
 

@@ -89,15 +89,23 @@ test.describe('map', () => {
     const picture = map.locator('canvas[data-drawn]');
     await expect(picture).toHaveAttribute('data-drawn', 'gnss:1082 quakes:1 hazards:2 violence:1447 conflict:90 spoofing:11');
     // Where there is room each is a picture of what it is, not a shape that needs a key: fighting and interference show at once.
-    await expect(picture).toHaveAttribute('data-pictured', /(^| )fighting:\d{2}/);
+    // Fighting has one mark for each country with 100 or more killed in the month, 15 of them, and its land is shaded; the places are dots under them.
+    if (info.project.name === 'phone') await expect(picture).toHaveAttribute('data-pictured', /(^| )fighting:\d/);
+    else {
+      await expect(picture).toHaveAttribute('data-pictured', /(^| )fighting:15( |$)/);
+      await expect(map.locator('path[data-tip="Ukraine"]')).toHaveAttribute('data-tip-text', /^6,194 deaths in 256 events of organised violence in October 2026/);
+      await expect(map.locator('path[data-tip="Palestine"]')).toHaveAttribute('data-tip-text', /^Israel and Palestine: 147 deaths/);
+    }
+    // News read by a machine is never a picture of fighting, nor any picture at this view.
+    await expect(picture).not.toHaveAttribute('data-pictured', /news/);
     await expect(picture).toHaveAttribute('data-pictured', /(^| )gnss:\d/);
     await expect(picture).toHaveAttribute('data-pictured', /(^| )spoofing:\d/);
     // UCDP publishes some weeks behind: what is drawn of it carries its date, on the map's own page.
     await expect(page.getByText(/^Newest held · Deadly fighting: to 31 Oct/)).toBeVisible();
     await expect(map.locator('g[data-tip]')).toHaveCount(2);
     // The one-line key names each layer drawn, and says that blank is no data, not nothing there.
-    await expect(page.getByRole('group', { name: 'Key' })).toContainText('GPS interference (blank: none heard)');
-    await expect(page.getByRole('group', { name: 'Key' })).toContainText('Deadly fighting');
+    await expect(page.getByRole('group', { name: 'Key' })).toContainText('GPS interference (not measured everywhere)');
+    await expect(page.getByRole('group', { name: 'Key' })).toContainText('Deadly fighting100 or more killed1,000 or more killed');
     await openKey(page);
     await expect(page.getByText('Under them, not raised: 1,551 marks and 1,082 shaded cells from 7 layers.')).toBeVisible();
     // Only the layers that are on are fetched; the towns not at all at the whole-world view.
@@ -203,8 +211,8 @@ test.describe('map', () => {
     await expect(map.locator('text', { hasText: /^BRAZIL$/ })).toHaveCount(phone ? 0 : 1);
     await expect(map.locator('text', { hasText: /^SOUTH ATLANTIC OCEAN$/ })).toHaveCount(phone ? 0 : 1);
     if (phone) {
-      // Named where it opens: the countries round the pins.
-      await expect(map.locator('text', { hasText: /^(PAKISTAN|AFGHANISTAN|TURKMENISTAN|SUDAN|EGYPT|ESTONIA)$/ }).first()).toBeVisible();
+      // Named where it opens: countries round the pins, besides those named with their count.
+      await expect(map.locator('text', { hasText: /^(TUNISIA|NEPAL|UGANDA|SRI LANKA|IRAN|EGYPT)$/ }).first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeEnabled();
     }
     // What else is going on: the deadliest fighting by country, then interference grouped and counted, then the spoofing places with most aircraft.
@@ -238,6 +246,7 @@ test.describe('map', () => {
       // Measured in one go: labels move as the last of the marks come in.
       for (const h of await onMap.evaluateAll((all) => all.map((l) => l.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
     } else await expect(balticLabel).toBeVisible();
+    // Always with its month: October's deaths must not read as this week's.
     await expect(ukraineLabel).toHaveText('Ukraine~6,200 killed, Oct');
     expect(towns, 'towns are not fetched at the whole-world view').toEqual([]);
     // A layer that is off is not fetched, and does not claim to be loading.
@@ -295,6 +304,31 @@ test.describe('map', () => {
     // Back to the whole world.
     await page.getByRole('button', { name: 'Whole world', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeDisabled();
+
+    // Choosing a country frames it and opens its own card: its count, then its deadliest events. Zoomed in, its places have marks of their own.
+    await busiest.getByRole('button', { name: 'Ukraine: 6,194 deaths' }).click();
+    const ukraine = page.getByRole('region', { name: 'Selected: Ukraine' });
+    await expect(ukraine).toContainText('6,194 deaths in 256 events of organised violence in October 2026, by UCDP’s best estimates');
+    await expect(ukraine.getByRole('button', { name: 'Kramatorsk town: Russia - Ukraine' })).toBeVisible();
+    await expect(page).toHaveURL(/sel=violence%2Fcountry%2FUA/);
+    await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-pictured', /(^| )fighting:\d{3}/);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    // A snapshot in the moment of the scroll catches the picture of the marks half painted.
+    await page.waitForTimeout(1000);
+    await shot(page, 'map-country', info.project.name);
+
+    // A click on a country's shaded land opens the country's card, not that of a place in it.
+    if (!phone) {
+      await page.getByRole('button', { name: 'Show the whole world' }).click();
+      await ukraine.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('region', { name: /^Selected: / })).toHaveCount(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const congo = (await map.locator('path[data-tip="Dem. Rep. Congo"]').boundingBox())!;
+      await page.mouse.click(congo.x + congo.width * 0.62, congo.y + congo.height * 0.62);
+      const picked = page.getByRole('region', { name: /^Selected: Dem(\.|ocratic) Rep/ });
+      await expect(picked).toContainText(/\d+ deaths in \d+ events of organised violence in October 2026/);
+      await picked.getByRole('button', { name: 'Close' }).click();
+    }
 
     // Choosing a group frames it and opens its strongest cell.
     await busiest.getByRole('button', { name: 'Baltic Sea: 104 cells' }).click();
@@ -379,13 +413,16 @@ test.describe('map', () => {
     await expect(card).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeEnabled();
     // The pin is on the map, and the map on the screen.
+    // Measured once the map is in view and the page has stopped gliding to it: two boxes taken as it moves do not agree.
+    await expect(map).toBeInViewport({ ratio: 0.9 });
+    let y = NaN;
+    await expect.poll(async () => { const was = y; y = await page.evaluate(() => window.scrollY); return y === was; }, { intervals: [150] }).toBe(true);
     const pin = (await map.locator('g[data-tip^="GNSS interference"] circle').first().boundingBox())!;
     const box = (await map.boundingBox())!;
     expect(pin.x).toBeGreaterThan(box.x);
     expect(pin.x + pin.width).toBeLessThan(box.x + box.width);
     expect(pin.y).toBeGreaterThan(box.y);
     expect(pin.y + pin.height).toBeLessThan(box.y + box.height);
-    await expect(map).toBeInViewport({ ratio: 0.9 });
     await page.waitForTimeout(400);
     await shot(page, 'map-picked', info.project.name);
 
@@ -625,8 +662,8 @@ test.describe('map', () => {
     }
     // A reload keeps it; the button turns it back.
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Centre on 0°' })).toBeVisible();
-    await page.getByRole('button', { name: 'Centre on 0°' }).click();
+    await expect(page.getByRole('button', { name: 'Centre on Europe and Africa' })).toBeVisible();
+    await page.getByRole('button', { name: 'Centre on Europe and Africa' }).click();
     await expect(page).not.toHaveURL(/centre=/);
     await expect(map.locator('canvas[data-drawn]')).toHaveAttribute('data-drawn', /gnss:1082/);
     expect(w.external, 'requests to anything but the app itself').toEqual([]);
@@ -837,8 +874,10 @@ test.describe('map', () => {
     await expect(layers).toContainText('Heard on 2 or more passes');
     await expect(layers).toContainText('Half or more, of 4+ passes');
     await openKey(page);
-    await expect(page.getByText('Tint: measured, heard on fewer than 2 passes. Blank: not measured')).toBeVisible();
+    await expect(page.getByText('Turn deadly fighting off to see where there is data').first()).toBeVisible();
     await expect(page.getByText('1,673 marks and 6,953 shaded cells from 8 layers.')).toBeVisible();
+    await layers.getByLabel('Researched conflict events').uncheck();
+    await expect(page.getByText('Tint: measured, heard on fewer than 2 passes. Blank: not measured')).toBeVisible();
     await shot8(page, 'map-rfi', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -869,11 +908,14 @@ test.describe('map', () => {
     await expect(layers).toContainText('1 to 4 aircraft');
     await expect(layers).toContainText('20 or more');
     await openKey(page);
-    await expect(page.getByText('Tint: aircraft heard, none flagged. Blank: none heard')).toBeVisible();
+    // While deadly fighting shades the land, where aircraft were heard is not shaded too: the key says so, and turning it off brings the shade back.
+    await expect(page.getByText('Turn deadly fighting off to see where there is data').first()).toBeVisible();
     await expect(page.getByText('1,673 marks and 3,219 shaded cells from 8 layers.')).toBeVisible();
     // GNSS interference is on at first, with a grey tint of its own: off, so the grey counts read alone.
     await layers.getByLabel('GNSS interference, from aircraft').uncheck();
     await expect(page.getByText('1,673 marks and 2,137 shaded cells from 7 layers.')).toBeVisible();
+    await layers.getByLabel('Researched conflict events').uncheck();
+    await expect(page.getByText('Tint: aircraft heard, none flagged. Blank: none heard')).toBeVisible();
     await shot8(page, 'map-military', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -1013,9 +1055,11 @@ test.describe('map', () => {
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
     const list = page.getByRole('region', { name: 'Researched conflict events' });
+    // Each country with 100 or more killed first, then each place.
+    await expect(list.getByRole('list', { name: 'Researched conflict events, by country' }).getByRole('listitem')).toHaveCount(15);
     await list.getByRole('button', { name: 'Ukraine (country only)' }).click();
     const card = page.getByRole('region', { name: 'Selected: Ukraine (country only)' });
-    await expect(card).toContainText('1 to 31 Oct 2026 · 5,640 deaths (UCDP’s low 5,640, high 4,157)');
+    await expect(card).toContainText('1 to 31 Oct 2026 · 5,640 deaths (UCDP’s low 5,640, high 4,157, as published)');
     await expect(card).toContainText('Placed only at the country’s centre: not a location');
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'map-ucdp', info.project.name);
@@ -1043,6 +1087,7 @@ test.describe('map', () => {
     // A day, not a moment.
     await expect(layers).toContainText('data 15 December 2026');
     await openKey(page);
+    await layers.getByLabel('Researched conflict events').uncheck();
     const legend = page.getByText('Tint: aircraft seen, under 2%. Blank: none heard');
     await expect(legend).toBeVisible();
 
@@ -1059,7 +1104,7 @@ test.describe('map', () => {
         await page.mouse.move(cx - 40, cy - 40);
         await page.mouse.move(cx, cy, { steps: 4 });
         const tip = page.locator('[data-tooltip]').filter({ hasText: '88% of aircraft, centre over water' });
-        await expect(tip).toContainText('8 of 8 aircraft reported accuracy dropping from good to poor · few aircraft');
+        await expect(tip).toContainText('8 of 8 aircraft reported accuracy dropping from good to poor; the share leaves one out · few aircraft');
         await expect(tip).toContainText('GNSS interference, from aircraft · from Aircraft archive, by day');
         await shot(page, 'map-gnss-zoomed', info.project.name);
         await page.mouse.click(cx, cy);

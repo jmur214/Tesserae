@@ -11,23 +11,35 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { DisputedGeo } from '../../api';
 import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
-import { formatTime } from '../../time';
+import { formatTime, formatUtcDay } from '../../time';
 import { CloudPicture, cloudTip } from './CloudPicture';
 import { MarkPicture, hexPath, pictureHits, pictureItems, type PictureBadge, type PictureItem, type PicturePoint } from './MarkPicture';
 import { PinBadge, SymbolMark, SymbolPath } from './SymbolMark';
-import { FAMILY, lookOf, roomFor, type Look } from './symbols';
+import { FAMILY, countryR, lookOf, roomFor, tagsFor, type Look } from './symbols';
 import { formatSel, parseSel, type At } from './address';
 import type { YourPlace } from './yours';
 import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
-import { LABEL_H, LABEL_H1, LABEL_MAX_W, LABEL_MIN_MAP_W, PIN_R, controlsOn, crosses, leader, placeLabels, sameSpot, type Line, type Rect } from './pins';
+import { LABEL_H, LABEL_H1, LABEL_MAX_W, LABEL_MIN_MAP_W, PIN_R, controlsOn, crosses, leader, meet, placeLabels, sameSpot, type Line, type Rect } from './pins';
 import s from './Map.module.css';
 
 export const W = 960;
 export const H = 470;
 /** The deepest zoom: a finding's pieces a few kilometres apart stay apart, even on a phone. */
 export const K_MAX = 32;
-/** How many pictures a busiest label may lie over, at most. */
-const COVERS_MAX = 1;
+/** A busiest label's height, with its two lines of words. */
+const BUSY_H = 32;
+/** With its name alone, and what that costs beside the whole of it. */
+const NAME_H = 18;
+const NAME_ONLY = 2.5;
+/** A busy label beside its mark may stand this much higher or lower, to clear a neighbour's. */
+const ASLANT = 14;
+/** A label is joined to a small mark from this far from its middle. */
+const DOT_R = 9;
+const TAP_H = 44;
+/** The weight of a country's mark from which its label is placed before the pins' own: about 1,000 deaths in a month. */
+const GRAVE = 5.49;
+/** From this weight, about 250 deaths, a country's label may go further out for a clear place: a lesser one far from its mark would name somewhere else. */
+const FAR_FROM = 5.2;
 /** How fast marks grow with the zoom: not at all at 1, a little under it. */
 const GROWS = 0.93;
 /** From this many CSS pixels to one of the map's units a layer's minor marks have their pictures too: about three times zoomed on a laptop, more on a phone. */
@@ -44,12 +56,41 @@ export interface DrawnLayer {
   points: ApiMapPoint[];
   areas: ApiMapArea[];
   cells: ApiMapCell[];
+  /** In a layer of points: the countries one mark each stands for, and those shaded for their count. */
+  countries: ApiMapCountry[];
   /** Where a cell layer has data at all. */
   coverage: ApiGeometry | null;
   /** What the tint and blank mean, for the legend. */
   coverageLabel: string | null;
   /** An image layer's picture. */
   image: ApiMapImage | null;
+}
+
+/** The countries shaded behind the marks, by code: none where a layer of countries already shades them by a count of its own. */
+export function tintsOf(layers: Pick<DrawnLayer, 'info' | 'countries'>[], countries: Pick<ApiMapCountry, 'step'>[]): Map<string, { layer: ApiMapLayerInfo; c: ApiMapCountry }> {
+  if (countries.some((c) => c.step)) return new Map();
+  return new Map(layers.flatMap((l) => l.countries.filter((c) => c.step).flatMap((c) => [c.iso2, ...(c.with ?? [])].map((iso) => [iso, { layer: l.info, c }] as const))));
+}
+
+/** A layer with data over more than this many square kilometres covers much of the world's land, not a stretch of sea or a few circles. */
+const WIDE_KM2 = 10_000_000;
+const KM_PER_DEG = 111.2;
+/** Whether the tint showing where a layer has data would lie over much of the world's land: two shades on one country can't both be read, so while countries are shaded it is not drawn. */
+export function spansTheWorld(g: ApiGeometry | null): boolean {
+  if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return false;
+  let km2 = 0;
+  for (const poly of g.type === 'Polygon' ? [g.coordinates] : g.coordinates) {
+    const ring = poly[0] ?? [];
+    // Its size to within a few percent, which is all this asks: each slice of the outline narrows with its latitude.
+    let sum = 0;
+    for (let i = 1; i < ring.length; i++) {
+      const [[x1, y1], [x2, y2]] = [ring[i - 1]!, ring[i]!];
+      if (Math.abs(x2 - x1) < 180) sum += (x2 - x1) * (Math.sin((y1 * Math.PI) / 180) + Math.sin((y2 * Math.PI) / 180));
+    }
+    km2 += (Math.abs(sum) / 2) * (180 / Math.PI) * KM_PER_DEG ** 2;
+    if (km2 > WIDE_KM2) return true;
+  }
+  return false;
 }
 
 /** A picture to lay under everything, once its codes have loaded. */
@@ -117,6 +158,7 @@ export interface GoTo {
 }
 
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const around = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by });
 const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
 
 export { PinBadge };
@@ -407,8 +449,11 @@ export function WorldMap({
   /** Where what is chosen, or a spot asked about, sits before zoom. */
   const chosenXY = (): [number, number] | null => {
     if (!selected) return nearXY;
-    if (selected.kind === 'country') return countryXY(selected.id);
     const l = layers.find((x) => x.info.id === selected.layer);
+    if (selected.kind === 'country') {
+      const mark = l?.countries.find((c) => c.iso2 === selected.id)?.mark;
+      return mark ? projection([mark.lon, mark.lat]) : countryXY(selected.id);
+    }
     const pin = pins.find((p) => same(selected, p.selection));
     const at = pin?.lat != null && pin.lon != null ? { lat: pin.lat, lon: pin.lon } : selected.kind === 'point' ? l?.points.find((p) => p.id === selected.id) : selected.kind === 'cell' ? l?.cells.find((c) => c.id === selected.id) : undefined;
     if (at) return projection([at.lon, at.lat]);
@@ -493,7 +538,7 @@ export function WorldMap({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
   // Names are fitted by the width of the page's own type: once a face arrives, fit them again.
-  const [, setFaces] = useState(0);
+  const [faces, setFaces] = useState(0);
   useEffect(() => {
     const fonts = typeof document === 'undefined' ? undefined : document.fonts;
     if (!fonts) return;
@@ -567,9 +612,11 @@ export function WorldMap({
   };
   const clicked = () => moved.current < 6;
 
+  const tints = useMemo(() => tintsOf(layers, countries), [layers, countries]);
   const fillOf = (iso2: string | null) => {
     const c = iso2 ? byIso.get(iso2) : undefined;
-    if (!c) return undefined;
+    const tint = iso2 ? tints.get(iso2)?.c.step : undefined;
+    if (!c) return tint ? s[`fought${tint}`] : undefined;
     if (c.severity) return s[`sev_${c.severity}`];
     return s[`step${Math.round(((c.step ?? 1) / steps) * 5)}`];
   };
@@ -581,13 +628,16 @@ export function WorldMap({
     () =>
       land.map((c) => {
         const data = c.iso2 ? byIso.get(c.iso2) : undefined;
-        const sel = selected?.kind === 'country' && selected.id === c.iso2;
+        const tint = c.iso2 ? tints.get(c.iso2)?.c : undefined;
+        // A count its source gives for two countries together names both.
+        const counted = tint && (tint.name === c.name ? tint.label : `${tint.name}: ${tint.label}`);
+        const sel = selected?.kind === 'country' && (selected.id === c.iso2 || (selected.id === tint?.iso2 && !data));
         return (
           <path
             key={c.key}
             d={c.d}
             data-tip={c.name}
-            data-tip-text={data?.label}
+            data-tip-text={data?.label ?? counted}
             data-land=""
             data-iso={data && countryLayer ? c.iso2 : undefined}
             className={`${s.land} ${fillOf(c.iso2) ?? ''} ${data ? s.hasData : ''} ${sel ? s.selectedLand : ''}`}
@@ -595,7 +645,7 @@ export function WorldMap({
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [land, byIso, selected, countryLayer, steps],
+    [land, byIso, tints, selected, countryLayer, steps],
   );
 
   // Shapes are projected once per change of data; drawn under the point marks, largest first.
@@ -613,7 +663,7 @@ export function WorldMap({
   );
 
   // Where each cell layer has data at all, tinted faintly under its cells.
-  const coverage = useMemo(() => layers.flatMap((l) => (l.coverage ? [{ id: l.info.id, d: path(smallSide(l.coverage)) ?? '' }] : [])), [layers, path]);
+  const coverage = useMemo(() => layers.flatMap((l) => (l.coverage ? [{ id: l.info.id, wide: spansTheWorld(l.coverage), d: path(smallSide(l.coverage)) ?? '' }] : [])), [layers, path]);
   // The cells, and every point the brief does not raise, go into one picture, projected once per change of data.
   // Areas, and the countries a count shades most, carry a picture at their middle where there is room.
   const badges = useMemo(() => {
@@ -630,6 +680,19 @@ export function WorldMap({
         const at = a.geometry.type === 'MultiPoint' ? (a.geometry.coordinates[0] ? projection(a.geometry.coordinates[0]) : null) : path.centroid(smallSide(a.geometry));
         add(l.info, 'area', a.id, a.symbol ?? l.info.symbol, at, a.label, [a.detail, a.when].filter(Boolean).join(' · ') || null, 1.6 - i * 0.001);
       });
+    // One mark for each country, at its largest place, until the map is zoomed in to its places.
+    for (const l of layers)
+      for (const c of l.countries) {
+        const mark = c.mark;
+        if (!mark) continue;
+        const r = countryR(mark.size);
+        const look: Look = { form: 'badge', symbol: mark.symbol, family: FAMILY[mark.symbol], r, dot: 0, heading: 0 };
+        [[mark.lon, mark.lat] as [number, number], ...mark.others].forEach((at, i) => {
+          const xy = projection(at);
+          // Where its largest place is under a pin or a graver country's mark, it stands at the next.
+          if (xy) out.push({ kind: 'badge', stands: true, one: `${l.info.id}:${c.iso2}`, layer: l.info, of: 'country', id: c.iso2, title: c.name, text: c.label, look, x: xy[0], y: xy[1], r, weight: 5 + mark.size - i * 1e-4, placed: mark.placed });
+        });
+      }
     if (countryLayer) for (const c of countries) if (!c.severity && (c.step ?? 0) >= steps - 1) add(countryLayer, 'country', c.iso2, countryLayer.symbol, countryXY(c.iso2), c.name, c.label, 2 + (c.step ?? 0) * 0.01, c.value.toLocaleString('en-GB'));
     return out;
   }, [layers, countries, countryLayer, steps, projection, path, hidden, countryXY]);
@@ -662,15 +725,52 @@ export function WorldMap({
   );
   // The marks with room for their picture at this size, the gravest first and none under a pin; the rest are dots until the map is zoomed in.
   const minorToo = px * sizedK >= MINOR_FROM;
+  // Layers whose countries have a mark each: seen whole, their places are the dots under it.
+  const stoodFor = useMemo(() => new Set<string>(minorToo ? [] : layers.filter((l) => l.countries.some((c) => c.mark)).map((l) => l.info.id)), [layers, minorToo]);
   const whole = useMemo(
     () =>
       roomFor<PicturePoint | PictureBadge>(
-        [...items.points.filter((m) => m.look.form !== 'dot' && (minorToo || !m.p.minor)), ...items.badges],
+        [...items.points.filter((m) => m.look.form !== 'dot' && (minorToo || !m.p.minor) && !stoodFor.has(m.layer.id)), ...items.badges.filter((m) => !m.stands || !minorToo)],
         unit,
         pinXY.flatMap((xy) => (xy ? [{ x: xy[0], y: xy[1], r: PIN_R }] : [])),
       ),
-    [items, unit, minorToo, pinXY],
+    [items, unit, minorToo, stoodFor, pinXY],
   );
+  // What is written beside them, where there is room: an earthquake's magnitude, with its day where that fits too.
+  const tags = useMemo(
+    () =>
+      tagsFor(
+        whole,
+        (m) => {
+          const tag = m.kind === 'point' ? m.p.tag : m.tag;
+          if (!tag) return [];
+          if (m.kind !== 'point' || !m.p.time) return [tag];
+          const day = (iso: string) => formatUtcDay(iso).replace(/ UTC$/, '');
+          // What lasts, as a drought does, is dated by its start, or by its end: said, so that its first day is not read as news.
+          const when = m.p.until === null ? `, since ${day(m.p.time)}` : m.p.until && m.p.until !== m.p.time ? `, to ${day(m.p.until)}` : ` · ${day(m.p.time)}`;
+          return [`${tag}${when}`, tag];
+        },
+        (t) => textWidth(t, 11.5, 600) ?? t.length * 6.4,
+        unit,
+        // Inside the map; seen whole, clear of its buttons too.
+        (r) => r.x >= 2 && r.x + r.w <= W * unit - 2 && (minorToo || !controlsOn({ w: W * unit, h: VH * unit }, tall).some((c) => overlap(c, r))),
+      ),
+    // The words are measured again once the page's own typeface has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [whole, unit, minorToo, tall, VH, faces],
+  );
+  // Seen whole, a country's mark and its label are what to read first: the brief's labels keep off them where they can.
+  const standing = useMemo(() => [...whole].flatMap((m) => (m.kind === 'badge' && m.stands ? [m] : [])), [whole]);
+  /** Zoom in: from the whole world, on what is going on nearest its middle, as the middle itself is empty sea. What is raised comes first. */
+  const zoomIn = (factor: number) => {
+    if (view.k > 1) return zoomAt(factor);
+    const raised = pinXY.flatMap((xy) => (xy ? [{ x: xy[0], y: xy[1] }] : []));
+    const from = raised.length ? raised : standing;
+    const far = (m: { x: number; y: number }) => Math.hypot(m.x + view.x - W / 2, m.y + view.y - VH / 2);
+    const to = from.length ? from.reduce((a, b) => (far(b) < far(a) ? b : a)) : null;
+    if (!to) return zoomAt(factor);
+    setView(clamp({ k: factor, x: W / 2 - to.x * factor, y: VH / 2 - to.y * factor }));
+  };
   // The areas whose picture is drawn: a position is not marked twice.
   const pictures = useMemo(() => new Set([...whole].flatMap((m) => (m.kind === 'badge' && m.of === 'area' ? [`${m.layer.id}:${m.id}`] : []))), [whole]);
   const areaMarks = useMemo(
@@ -853,6 +953,9 @@ export function WorldMap({
     if (marks.length) return;
     const data = byIso.get(base?.getAttribute('data-iso') ?? '');
     if (data && countryLayer) return onSelect({ layer: countryLayer.id, kind: 'country', id: data.iso2 });
+    // Seen whole, a shaded country's land opens its card, as its mark does; zoomed in, what is near that spot.
+    const fought = tints.get(base?.getAttribute('data-iso') ?? '');
+    if (fought && stoodFor.has(fought.layer.id)) return onSelect({ layer: fought.layer.id, kind: 'country', id: fought.c.iso2 });
     if (!onEmpty) return onSelect(null);
     // Where on the globe: a point off its edge projects back elsewhere, and is no place.
     const p = toView(e.clientX, e.clientY);
@@ -891,7 +994,7 @@ export function WorldMap({
         break;
       case '+':
       case '=':
-        zoomAt(1.5);
+        zoomIn(1.5);
         break;
       case '-':
       case '_':
@@ -978,8 +1081,13 @@ export function WorldMap({
       return x < -PIN_R / px || x > W + PIN_R / px || y < -PIN_R / px || y > VH + PIN_R / px ? null : { pin, x, y };
     })
     .filter((p): p is { pin: Pin; x: number; y: number } => !!p);
+  /** A mark's box on screen, in CSS pixels. */
+  const boxOn = (m: { x: number; y: number; r: number }): Rect => {
+    const r = (m.r * px * k) / unit;
+    return { x: (m.x * k + view.x) * px - r, y: (m.y * k + view.y) * px - r, w: 2 * r, h: 2 * r };
+  };
   // How much of the map a label would hide: the share of it over land, and the marks under it.
-  const hides = (r: Rect) => {
+  const hides = (r: Rect, line: Line | null) => {
     let cost = 0;
     if (landMask) {
       let on = 0;
@@ -1007,11 +1115,123 @@ export function WorldMap({
         if (!at) continue;
         for (let i = 0; i < at.length && under < 10; i += 2) if (at[i]! >= x0 && at[i]! <= x1 && at[i + 1]! >= y0 && at[i + 1]! <= y1) under++;
       }
-    return cost + under * 0.3;
+    // A country's mark costs more the larger its count, under the label or its line; so does the room beside it, where its own label goes.
+    const marks = standing.reduce((n, m) => {
+      const size = m.weight - 5;
+      const box = boxOn(m);
+      if (overlap(r, box) || (line && crosses(line, box))) return n + 10 + 8 * size;
+      return m.weight < GRAVE && overlap(r, { x: box.x + box.w, y: box.y + box.h / 2 - 16, w: 110, h: 32 }) ? n + 1.5 + 3 * size : n;
+    }, 0);
+    // The pictures and what is written by them: the largest things not raised must not be lost under what is.
+    const shown = pictured.filter((q) => overlap(r, q)).length;
+    return cost + under * 0.3 + marks + shown * 2.5;
   };
   const mapH = (cssWidth * VH) / W;
   // The map's own buttons, and the card over it: nothing placed on the map goes under them.
-  const controls = [...controlsOn({ w: cssWidth, h: mapH }, tall), ...(aside ? [{ x: asideLeft ? 0 : cssWidth - ASIDE_W - ASIDE_RIGHT, y: 0, w: ASIDE_W + 16, h: mapH }] : []), ...(note && !tall ? [{ x: aside && asideLeft ? cssWidth - 420 : 0, y: mapH - 40, w: 420, h: 40 }] : [])];
+  // On a phone the map opens on part of the world: what is raised outside it is counted, and a tap away.
+  const offView = tall && !selected ? pinXY.filter((xy) => xy).length - onScreen.length : 0;
+  const controls = [...controlsOn({ w: cssWidth, h: mapH }, tall), ...(offView ? [{ x: 0, y: mapH - 60, w: 170, h: 60 }] : []), ...(aside ? [{ x: asideLeft ? 0 : cssWidth - ASIDE_W - ASIDE_RIGHT, y: 0, w: ASIDE_W + 16, h: mapH }] : []), ...(note && !tall ? [{ x: aside && asideLeft ? cssWidth - 420 : 0, y: mapH - 40, w: 420, h: 40 }] : [])];
+  const grown = (px * k) / unit;
+  // The pictures in view, as boxes on screen: labels and names keep off them where they can.
+  const pictured = [...whole].flatMap((m) => {
+    const x = (m.x * k + view.x) * px;
+    const y = (m.y * k + view.y) * px;
+    const r = m.look.r * grown;
+    const tag = tags.get(m);
+    const beside = tag ? 4 + tag.w : 0;
+    return x < -r || y < -r || x > cssWidth + r || y > mapH + r ? [] : [{ x: x - r - (tag?.side === -1 ? beside : 0), y: y - r, w: 2 * r + beside, h: 2 * r }];
+  });
+  // What is already on the map, in CSS pixels: the zoom buttons, the pins and the labels placed so far. Each label keeps clear of them.
+  const taken: Rect[] = [...controls, ...onScreen.map((p) => ({ x: p.x * px - PIN_R - 2, y: p.y * px - PIN_R - 2, w: 2 * PIN_R + 4, h: 2 * PIN_R + 4 }))];
+  // Lines from pins and groups to their labels: no label lies over another's line, and no line crosses a label, a pin or another line.
+  const leaders: Line[] = [];
+  /** From a label's box to a mark's edge, in CSS pixels. */
+  const gapTo = (c: Rect, m: { x: number; y: number; r: number }) => {
+    const x = (m.x * k + view.x) * px;
+    const y = (m.y * k + view.y) * px;
+    return Math.hypot(Math.max(c.x - x, 0, x - c.x - c.w), Math.max(c.y - y, 0, y - c.y - c.h)) - m.r * grown;
+  };
+  /** The line from a group's mark to its label; none where they are close. */
+  const busyLine = (x: number, y: number, c: Rect, from: number) => {
+    const l = leader({ x, y }, c, from);
+    return l && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > 8 ? l : null;
+  };
+  // The busiest groups and the countries one mark stands for: a label beside each, else a little further out, joined to it by a thin line. On a phone's whole-world view the list under the map carries them.
+  const busyPlaced: { b: BusyLabel; full: boolean; r: Rect; x: number; y: number; line: Line | null }[] = [];
+  const ownOf = (b: BusyLabel) => (b.selection.kind === 'country' ? standing.find((m) => m.layer.id === b.selection.layer && m.id === b.selection.id) : undefined);
+  /** Where a tap finds a label: on a phone, as tall as a fingertip. No two of them overlap. */
+  const tapBox = (r: Rect): Rect => (tall ? { x: r.x, y: r.y + (r.h - TAP_H) / 2, w: r.w, h: TAP_H } : r);
+  const placeBusy = (b: BusyLabel) => {
+    // A place is not named twice. A country's label goes by its mark, wherever that stands; one with no room for its mark is shaded, and in the list under the map.
+    if (busyPlaced.some((o) => o.b.name === b.name)) return;
+    const own = ownOf(b);
+    if (!own && b.selection.kind === 'country' && stoodFor.has(b.selection.layer)) return;
+    const xy = own ? ([own.x, own.y] as const) : projection([b.lon, b.lat]);
+    if (!xy) return;
+    const x = (xy[0] * k + view.x) * px;
+    const y = (xy[1] * k + view.y) * px;
+    if (x < 0 || y < 0 || x > cssWidth || y > mapH) return;
+    // Under a pin, a label or a country's mark, what it names cannot be seen: its label would be read as something else's.
+    if (!own && standing.some((m) => overlap(boxOn(m), { x, y, w: 0, h: 0 }))) return;
+    if (taken.some((t) => x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h)) return;
+    const near = own ? own.r * grown + 3 : 11;
+    const at = { x: xy[0], y: xy[1], r: own?.r ?? 0 };
+    let best: { r: Rect; full: boolean; line: Line | null; cost: number } | null = null;
+    // Two lines: where, in bold, and what, always with its month: last month's deaths must not read as this week's. Where only the name fits, it stands alone, by its mark.
+    const nameW = Math.ceil(textWidth(b.name, 13, 700) ?? b.name.length * 7) + 8;
+    const fullW = Math.max(nameW, Math.ceil(textWidth(b.says, 12, 400) ?? b.says.length * 5.8) + 8);
+    for (const full of own ? [true, false] : [true]) {
+      const [w, h] = full ? [fullW, BUSY_H] : [nameW, NAME_H];
+      for (const d of own && own.weight < FAR_FROM ? [0, 16] : [0, 16, 34]) {
+        // Never far: a country's name must not sit on another.
+        const o = (near + d) * 0.71;
+        for (const c of [
+          { x: x + near + d, y: y - h / 2, w, h },
+          { x: x - w - near - d, y: y - h / 2, w, h },
+          { x: x + near + d, y: y - h / 2 - ASLANT, w, h },
+          { x: x + near + d, y: y - h / 2 + ASLANT, w, h },
+          { x: x - w - near - d, y: y - h / 2 - ASLANT, w, h },
+          { x: x - w - near - d, y: y - h / 2 + ASLANT, w, h },
+          { x: x - w / 2, y: y + near - 1 + d, w, h },
+          { x: x - w / 2, y: y - h - near + 1 - d, w, h },
+          { x: x + o, y: y - h - o, w, h },
+          { x: x - w - o, y: y - h - o, w, h },
+          { x: x + o, y: y + o, w, h },
+          { x: x - w - o, y: y + o, w, h },
+        ]) {
+          if (c.x < 0 || c.y < 0 || c.x + c.w > cssWidth || c.y + c.h > mapH || taken.some((t) => overlap(tapBox(c), t)) || leaders.some((l) => crosses(l, c))) continue;
+          const line = busyLine(x, y, c, own ? own.r * grown : DOT_R);
+          // Its own group may lie under a pin's edge: only what the line passes on its way counts.
+          if (line && (taken.some((t) => crosses(line, t) && !(x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h)) || leaders.some((l) => meet(l, line)))) continue;
+          const mine = gapTo(c, at);
+          const amiss = standing.some((m) => {
+            if (m === own) return false;
+            const gap = gapTo(c, m);
+            // Over a country's mark, or a line across it, it would hide it. Nearer to another's than to its own, it would be read as that one's, unless a line joins it to its own.
+            if (gap < 0 || (line && crosses(line, boxOn(m)))) return true;
+            return gap < (line ? Math.min(mine, 6) : mine);
+          });
+          const over = pictured.filter((q) => overlap(c, q)).length;
+          if (amiss || over > (own && own.weight >= GRAVE ? 1 : 0)) continue;
+          // Without a line, a wider area's label is not put nearer to another picture than to its own, where there is a choice.
+          const beside = own || line ? 0 : pictured.filter((q) => !(x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h) && overlap(around(c, mine), q)).length;
+          // A line across another picture reads as that one's; and the room round a country's mark not yet named is left to its own label where there is a choice.
+          const across = line ? pictured.filter((q) => crosses(line, q) && !(x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h)).length : 0;
+          const crowds = own ? standing.filter((m) => m !== own && !busyPlaced.some((o) => o.b.selection.id === m.id) && overlap(c, around(boxOn(m), 24))).length : 0;
+          const cost = over * 3 + across * 2 + crowds * 0.9 + beside * 1.5 + d / 12 + (full ? 0 : NAME_ONLY);
+          if (!best || cost < best.cost) best = { r: c, full, line, cost };
+        }
+      }
+    }
+    if (!best) return;
+    taken.push(tapBox(best.r));
+    if (best.line) leaders.push(best.line);
+    busyPlaced.push({ b, full: best.full, r: best.r, x, y, line: best.line });
+  };
+  const busyShown = cssWidth >= LABEL_MIN_MAP_W || k >= 2 ? busiest : [];
+  // The gravest first, before what the brief raises: a war that kills a thousand a month is never without its name.
+  for (const b of busyShown) if ((ownOf(b)?.weight ?? 0) >= GRAVE) placeBusy(b);
+
   // Pins at one spot on screen share a label: the first one's, with how many more are there.
   const spot = sameSpot(onScreen.map((p) => ({ x: p.x * px, y: p.y * px })));
   const moreAt = (i: number) => spot.filter((l, j) => l === i && j !== i).length;
@@ -1031,32 +1251,20 @@ export function WorldMap({
               y: onScreen[i]!.y * px,
               sizes: [
                 { w: Math.min(tall ? 180 : LABEL_MAX_W, Math.ceil(Math.max(news + w1(t.tag, 13, 600), w1(t.line, 12, 400)) + pad)), h: LABEL_H },
-                { w: Math.min(140, Math.ceil(w1(t.brief, 12, 600) + pad)), h: LABEL_H1 },
+                { w: Math.min(172, Math.ceil(w1(t.brief, 13, 600) + 20)), h: LABEL_H1 },
               ],
             };
           }),
           { w: cssWidth, h: mapH },
           hides,
-          controls,
+          // Never over the gravest countries' marks or names.
+          [...controls, ...busyPlaced.map((o) => tapBox(o.r)), ...standing.filter((m) => m.weight >= GRAVE).map(boxOn)],
         )
       : [];
   const labels: ((Rect & { size: number }) | null)[] = onScreen.map((_, i) => placedLabels[leads.indexOf(i)] ?? null);
 
-  // What is already on the map, in CSS pixels: the zoom buttons, the pins and their labels. The busiest labels and the place names keep clear of them.
-  const taken: Rect[] = [
-    ...controls,
-    ...onScreen.map((p) => ({ x: p.x * px - PIN_R - 2, y: p.y * px - PIN_R - 2, w: 2 * PIN_R + 4, h: 2 * PIN_R + 4 })),
-    ...labels.filter((r): r is Rect & { size: number } => !!r),
-  ];
-  // The pictures in view, as boxes on screen: labels and names keep off them where they can.
-  const grown = (px * k) / unit;
-  const pictured = [...whole].flatMap((m) => {
-    const x = (m.x * k + view.x) * px;
-    const y = (m.y * k + view.y) * px;
-    const r = m.look.r * grown;
-    const tag = m.kind === 'point' ? m.p.tag : m.tag;
-    return x < -r || y < -r || x > cssWidth + r || y > mapH + r ? [] : [{ x: x - r, y: y - r, w: 2 * r + (tag ? 4 + tag.length * 7 : 0), h: 2 * r }];
-  });
+  taken.push(...labels.filter((r): r is Rect & { size: number } => !!r));
+  leaders.push(...onScreen.flatMap((p, i) => (labels[i] ? (leader({ x: p.x * px, y: p.y * px }, labels[i]) ?? []) : [])));
   // A place asked for is always named, beside its ring: it is what the map was moved for, so the other labels make way.
   const goToXY = goTo?.point ? projection([goTo.point.lon, goTo.point.lat]) : null;
   const goToName = (() => {
@@ -1076,55 +1284,21 @@ export function WorldMap({
     taken.push(r, { x: x - 15, y: y - 15, w: 30, h: 30 });
     return { x: r.x, y: r.y + r.h / 2, w: r.w, name: goTo.name };
   })();
-  // The busiest groups: a label beside each, else below or above, where it overlaps no pin or label; on a phone's whole-world view the list under the map carries them.
-  const busyPlaced: { b: BusyLabel; r: Rect; x: number; y: number }[] = [];
-  // Lines from pins and groups to their labels: no label lies over another's line, and no line crosses a label or a pin.
-  const lineTo = (x: number, y: number, r: Rect | null) => (r ? leader({ x, y }, r) : null);
-  const leaders: Line[] = onScreen.flatMap((p, i) => lineTo(p.x * px, p.y * px, labels[i] ?? null) ?? []);
-  if (cssWidth >= LABEL_MIN_MAP_W || k >= 2) {
-    for (const b of busiest) {
-      const xy = projection([b.lon, b.lat]);
-      if (!xy) continue;
-      const x = (xy[0] * k + view.x) * px;
-      const y = (xy[1] * k + view.y) * px;
-      if (x < 0 || y < 0 || x > cssWidth || y > mapH) continue;
-      // Two lines beside its mark: where, in bold, and what.
-      const w = Math.ceil(Math.max(textWidth(b.name, 13, 700) ?? b.name.length * 7, textWidth(b.says, 12, 400) ?? b.says.length * 5.8)) + 8;
-      // On a phone the button is as tall as a fingertip.
-      const h = tall ? 44 : 32;
-      // Next to the mark first; a little further out, joined to it by a thin line, where the near places are taken. Never far: a country's name must not sit on another.
-      const near = 11;
-      const spots: Rect[] = [0, 16, 34].flatMap((d) => [
-        { x: x + near + d, y: y - h / 2, w, h },
-        { x: x - w - near - d, y: y - h / 2, w, h },
-        { x: x - w / 2, y: y + near - 1 + d, w, h },
-        { x: x - w / 2, y: y - h - near + 1 - d, w, h },
-        ...(d ? [
-          { x: x + 4 + d * 0.7, y: y - h - 4 - d * 0.7, w, h },
-          { x: x - w - 4 - d * 0.7, y: y - h - 4 - d * 0.7, w, h },
-          { x: x + 4 + d * 0.7, y: y + 4 + d * 0.7, w, h },
-          { x: x - w - 4 - d * 0.7, y: y + 4 + d * 0.7, w, h },
-        ] : []),
-      ]);
-      // Its own group may lie under a pin or its label: only what the line passes on its way counts.
-      const crossed = (c: Rect) => {
-        const l = lineTo(x, y, c);
-        return !!l && taken.some((t) => crosses(l, t) && !(x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h));
-      };
-      const fits = spots.filter((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH && !taken.some((t) => overlap(c, t)) && !leaders.some((l) => crosses(l, c)) && !crossed(c));
-      // Of the places that fit, the one covering fewest other pictures, the nearest first; one that could only cover several is left to the list under the map.
-      const covers = (c: Rect) => pictured.filter((q) => overlap(c, q)).length;
-      const r = fits.reduce<{ c: Rect; n: number } | null>((best, c) => {
-        const n = covers(c);
-        return n <= COVERS_MAX && (!best || n < best.n) ? { c, n } : best;
-      }, null)?.c;
-      if (!r) continue;
-      taken.push(r);
-      const l = lineTo(x, y, r);
-      if (l) leaders.push(l);
-      busyPlaced.push({ b, r, x, y });
-    }
-  }
+  // Then the countries with a mark, before the wider areas: a group in one of them must not take its name.
+  for (const b of busyShown) if (ownOf(b)) placeBusy(b);
+  for (const b of busyShown) placeBusy(b);
+  // A tag half under a label or a button says nothing: it is left out while they are there.
+  const underLabels = [...tags]
+    .flatMap(([m, t], i) => {
+      const o = boxOn(m);
+      const words = { x: t.side === 1 ? o.x + o.w + 3 : o.x - 3 - t.w, y: o.y + o.h / 2 - 7, w: t.w, h: 14 };
+      return taken.some((q) => overlap(q, words)) ? [i] : [];
+    })
+    .join();
+  const tagsShown = useMemo(() => {
+    const out = new Set(underLabels.split(',').filter(Boolean).map(Number));
+    return new Map([...tags].filter((_, i) => !out.has(i)));
+  }, [tags, underLabels]);
   // Place names, most important first, where they fit.
   const z = zoomLevel(cssWidth || W, k);
   const zStep = Math.floor(z * 2) / 2;
@@ -1218,13 +1392,14 @@ export function WorldMap({
             />
           ))}
           <g className={evidence ? s.faded : undefined}>
-            {coverage.map((c) => (
+            {/* Only where nothing else shades the land: two greys would say two things. */}
+            {coverage.filter((c) => !tints.size || !c.wide).map((c) => (
               <path key={c.id} d={c.d} className={s.coverage} />
             ))}
           </g>
         </g>
       </svg>
-      <MarkPicture items={items} view={view} css={{ w: cssSize.w, h: cssSize.h }} whole={whole} px={px} unit={unit} theme={theme} faded={!!evidence} />
+      <MarkPicture items={items} view={view} css={{ w: cssSize.w, h: cssSize.h }} whole={whole} tags={tagsShown} stoodFor={stoodFor} px={px} unit={unit} theme={theme} faded={!!evidence} />
       <svg className={s.overlay} viewBox={`0 0 ${W} ${VH}`} data-overlay="">
         <g transform={`translate(${view.x},${view.y}) scale(${k})`}>
           <g className={evidence ? s.faded : undefined} style={{ '--inv': 1 / unit } as CSSProperties}>
@@ -1284,11 +1459,7 @@ export function WorldMap({
           </g>
         )}
         <g aria-hidden className={evidence ? s.faded : undefined}>
-          {busyPlaced.map(({ b, r, x, y }) => {
-            // To the words drawn, not the taller button round them.
-            const l = leader({ x, y }, { ...r, y: r.y + (r.h - 32) / 2, h: 32 });
-            return l && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > 14 ? <line key={b.id} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.busyLeader} ${s[`fam_${FAMILY[b.symbol]}`]}`} /> : null;
-          })}
+          {busyPlaced.map(({ b, line: l }) => l && <line key={b.id} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.busyLeader} ${s[`fam_${FAMILY[b.symbol]}`]}`} />)}
         </g>
         {onScreen.length > 0 && (
           <g>
@@ -1355,12 +1526,13 @@ export function WorldMap({
           </button>
         );
       })}
-      {busyPlaced.map(({ b, r, x }) => (
+      {busyPlaced.map(({ b, full, r, x }) => (
         <button
           key={b.id}
           type="button"
           className={`${s.busyLabel} ${s[`fam_${FAMILY[b.symbol]}`]} ${r.x + r.w <= x ? s.busyLeft : r.x >= x ? '' : s.busyMid} ${same(selected, b.selection) ? s.busyLabelSelected : ''} ${evidence ? s.faded : ''}`}
-          style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+          // On a phone the button is as tall as a fingertip, round the same words.
+          style={{ left: tapBox(r).x, top: tapBox(r).y, width: r.w, height: tapBox(r).h }}
           aria-label={`${b.name}: ${b.says}, ${b.amount}`}
           onClick={() => {
             setView(fit(b.bounds, Math.min(K_MAX, 8)));
@@ -1368,12 +1540,17 @@ export function WorldMap({
           }}
         >
           <strong>{b.name}</strong>
-          <span>{b.says}</span>
+          {full && <span>{b.says}</span>}
         </button>
       ))}
       <Tooltip bind={bindTooltip} />
       <WheelHint bind={bindHint} mac={mac} />
       {corner && <div className={s.mapCorner}>{corner}</div>}
+      {offView > 0 && (
+        <button type="button" className={s.offView} onClick={() => setView(world)}>
+          {offView} more raised elsewhere
+        </button>
+      )}
       {note && !tall && <p className={`${s.mapNote} ${aside && asideLeft ? s.mapNoteAside : ''}`}>{note}</p>}
       {aside && (
         <div
@@ -1393,7 +1570,7 @@ export function WorldMap({
         </div>
       )}
       <div className={s.zoom}>
-        <button type="button" onClick={() => zoomAt(2)} aria-label="Zoom in" disabled={k >= K_MAX}>
+        <button type="button" onClick={() => zoomIn(2)} aria-label="Zoom in" disabled={k >= K_MAX}>
           <Plus size={16} aria-hidden />
         </button>
         <button type="button" onClick={() => zoomAt(0.5)} aria-label="Zoom out" disabled={k <= 1}>

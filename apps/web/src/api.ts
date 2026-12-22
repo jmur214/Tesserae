@@ -430,7 +430,8 @@ export const useProfileCountries = () => useQuery({ queryKey: ['profile', 'count
 
 export function useAlertActions() {
   const qc = useQueryClient();
-  const settle = () => void qc.invalidateQueries({ queryKey: ['alerts'] });
+  // Waited for: until the list is read again it holds the old state, and a rule just switched would spring back and lose the next click.
+  const settle = () => qc.invalidateQueries({ queryKey: ['alerts'] });
   return {
     read: useMutation({ mutationFn: (ids?: number[]) => sendJson<{ unread: number }>('POST', '/api/alerts/read', ids ? { ids } : {}), onSettled: settle }),
     rule: useMutation({ mutationFn: ({ id, on }: { id: ApiAlertRuleId; on: boolean }) => sendJson<unknown>('PUT', `/api/alerts/rules/${id}`, { on }), onSettled: settle }),

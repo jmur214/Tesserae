@@ -24,8 +24,8 @@ export function windowLine(w: ApiMapWindow | undefined, zone: TimeZoneMode, now 
   return w.anchored === 'newest-held' ? `Map · ${w.label} to the newest data held, ${to}` : `Map · the last ${w.label}, to ${to}`;
 }
 
-/** Whether a raised item is older than the window: it is still pinned, and says so. */
-export const beforeWindow = (r: ApiMapRaised, w: ApiMapWindow | undefined) => !!(w?.from && r.time && Date.parse(r.time) < Date.parse(w.from));
+/** Whether a raised item is older than the window: it is still pinned, and says so. What lasts, as an outage does, is dated by its start, so its date does not make it old. */
+export const beforeWindow = (r: ApiMapRaised, w: ApiMapWindow | undefined) => !!(w?.from && r.time && !r.lasted && Date.parse(r.time) < Date.parse(w.from));
 
 /** Where, when and on what evidence, in a line. */
 export const moreOf = (r: ApiMapRaised, now = new Date()) => [r.near?.words, r.where, r.time ? formatUtcDay(r.time, now) : null, r.basis].filter(Boolean).join(' · ');
@@ -83,12 +83,10 @@ function kindWords(items: ApiMapRaised[]): string {
   return regions.length > 3 ? `${many} in ${regions.length} places` : `${many} (${regions.join(', ')})`;
 }
 
-/** The headline says what is raised and where, by kind, in the brief's order, however many there are. */
-export function headlineOf(o: ApiMapOverview | undefined): string {
-  if (!o) return 'Map';
-  if (!o.raised.length) return 'Nothing the brief raises has a place on the map';
+/** What these are and where, by kind, in their order. */
+function wordsFor(raised: ApiMapRaised[]): string {
   const kinds = new Map<string, ApiMapRaised[]>();
-  for (const r of o.raised) {
+  for (const r of raised) {
     // Rules with no kind of their own are kept apart by what they are called.
     const key = r.kind === 'finding' || r.kind === 'hazard' ? `${r.kind}:${r.tag}` : r.kind;
     kinds.set(key, [...(kinds.get(key) ?? []), r]);
@@ -96,8 +94,19 @@ export function headlineOf(o: ApiMapOverview | undefined): string {
   const groups = [...kinds.values()];
   const named = groups.slice(0, groups.length > KINDS_NAMED + 1 ? KINDS_NAMED : groups.length);
   const rest = groups.slice(named.length).reduce((n, g) => n + g.length, 0);
-  const t = listed([...named.map(kindWords), ...(rest ? [`${rest} more`] : [])]);
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  return listed([...named.map(kindWords), ...(rest ? [`${rest} more`] : [])]);
+}
+
+const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** The headline says what is raised and where, by kind, in the brief's order, however many there are. What is older than the window is not told as if it were from it. */
+export function headlineOf(o: ApiMapOverview | undefined): string {
+  if (!o) return 'Map';
+  if (!o.raised.length) return 'Nothing the brief raises has a place on the map';
+  const within = o.raised.filter((r) => !beforeWindow(r, o.window));
+  const older = o.raised.filter((r) => beforeWindow(r, o.window));
+  if (!older.length) return upperFirst(wordsFor(within));
+  return within.length ? `${upperFirst(wordsFor(within))}. Still raised: ${wordsFor(older)}` : `Still raised from before: ${wordsFor(older)}`;
 }
 
 /** A source's "34 km ESE of Erciş, Turkey" as "near Erciş, Turkey", where that is no further than a label may round. The card has it in full. */
@@ -106,9 +115,9 @@ const nearer = (at: string) => {
   return m && Number(m[1]) <= 50 ? `near ${m[2]}` : at;
 };
 
-/** A pin's label: what it is, then where, and how long or when. */
+/** A pin's label: what it is, then where, and how long or when. Where only one line fits it says what: the map shows where. */
 export const labelOf = (r: ApiMapRaised, now = new Date()): { tag: string; line: string; brief: string } => ({
   tag: r.tag,
   line: [r.at && nearer(r.at), r.lasted ?? (r.time ? formatUtcDay(r.time, now).replace(/ UTC$/, '') : null)].filter(Boolean).join(' · '),
-  brief: r.region ?? r.at ?? r.tag,
+  brief: r.tag,
 });

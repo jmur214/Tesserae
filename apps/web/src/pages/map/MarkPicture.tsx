@@ -14,7 +14,7 @@ import type { GeoProjection } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View } from './names';
 import { SYMBOL_BOX, SYMBOL_PATHS } from './symbol-paths';
-import { FAMILIES, FAMILY, lookOf, type Family, type Look, type Wants } from './symbols';
+import { FAMILIES, FAMILY, lookOf, type Family, type Look, type Tag, type Wants } from './symbols';
 import s from './Map.module.css';
 
 /** How much is drawn beyond each edge of the view, as a share of the map's size: room to pan before it is drawn again. */
@@ -39,6 +39,9 @@ export interface PictureBadge extends Wants {
   text: string | null;
   look: Look;
   tag?: string;
+  /** It stands for all its country's places until the map is zoomed in to them. */
+  stands?: boolean;
+  placed?: 'point' | 'country';
 }
 
 export interface PictureCell {
@@ -211,7 +214,7 @@ function readPaints(host: Element, classes: string[]): Map<string, Paint> {
 }
 
 /** Draw the picture for a view: the part in view and a margin round it, at the screen's resolution. */
-function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet<PicturePoint | PictureBadge>, paints: Map<string, Paint>, view: View, css: { w: number; h: number }, px: number, unit: number, pictures: Map<string, Path2D>, font: string) {
+function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet<PicturePoint | PictureBadge>, tags: ReadonlyMap<PicturePoint | PictureBadge, Tag>, stoodFor: ReadonlySet<string>, paints: Map<string, Paint>, view: View, css: { w: number; h: number }, px: number, unit: number, pictures: Map<string, Path2D>, font: string) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const mx = css.w * MARGIN;
   const my = css.h * MARGIN;
@@ -274,8 +277,10 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet
     const p = paints.get(familyClass(m.look.family));
     if (!o || !p) continue;
     const quiet = m.look.form === 'dot';
-    rings(m.look.dot * z, o.x, o.y);
-    ctx.globalAlpha = quiet ? 0.45 : 0.8;
+    const under = stoodFor.has(m.layer.id);
+    rings((under ? 1.6 : m.look.dot) * z, o.x, o.y);
+    // Places one mark stands for together are the ground under it.
+    ctx.globalAlpha = quiet ? 0.45 : under ? 0.32 : 0.8;
     if (m.p.placed === 'point') {
       ctx.fillStyle = p.fill;
       ctx.fill();
@@ -292,7 +297,7 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet
     const p = paints.get(familyClass(m.look.family));
     if (!o || !p) continue;
     const r = m.look.r * z;
-    const placed = m.kind === 'point' ? m.p.placed : 'point';
+    const placed = m.kind === 'point' ? m.p.placed : (m.placed ?? 'point');
     ctx.globalAlpha = 1;
     if (m.look.form === 'ripple') {
       rings(r, o.x, o.y);
@@ -336,23 +341,24 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
   }
-  // What a mark says beside it: an earthquake's magnitude.
+  // What a mark says beside it, where there is room: an earthquake's magnitude and day.
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.font = `600 ${11.5 * dpr}px ${font}`;
   for (const m of marks) {
-    const tag = m.kind === 'point' ? m.p.tag : m.tag;
+    const tag = tags.get(m);
     const o = tag ? at(m) : null;
     const p = paints.get(familyClass(m.look.family));
     if (!tag || !o || !p) continue;
-    const x = o.x + m.look.r * z + 3 * dpr;
+    const x = o.x + tag.side * (m.look.r * z + 3 * dpr);
+    ctx.textAlign = tag.side === 1 ? 'left' : 'right';
     ctx.globalAlpha = 0.9;
     ctx.strokeStyle = p.stroke ?? '#fff';
     ctx.lineWidth = 3 * dpr;
-    ctx.strokeText(tag, x, o.y);
+    ctx.strokeText(tag.text, x, o.y);
     ctx.globalAlpha = 1;
     ctx.fillStyle = p.fill;
-    ctx.fillText(tag, x, o.y);
+    ctx.fillText(tag.text, x, o.y);
   }
   ctx.globalAlpha = 1;
 }
@@ -362,7 +368,7 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet
  * scaled as it stands, so a pan or zoom step costs almost nothing; once the
  * view has been still a moment it is drawn again, sharp, at the marks' size.
  */
-export function MarkPicture({ items, whole, view, css, px, unit, theme, faded }: { items: PictureItems; whole: ReadonlySet<PicturePoint | PictureBadge>; view: View; css: { w: number; h: number }; px: number; unit: number; theme: string; faded: boolean }) {
+export function MarkPicture({ items, whole, tags, stoodFor, view, css, px, unit, theme, faded }: { items: PictureItems; whole: ReadonlySet<PicturePoint | PictureBadge>; tags: ReadonlyMap<PicturePoint | PictureBadge, Tag>; /** Layers whose places one mark for each country stands for at this zoom. */ stoodFor: ReadonlySet<string>; view: View; css: { w: number; h: number }; px: number; unit: number; theme: string; faded: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // How the classes in use draw: read again when the theme changes.
   const [paints, setPaints] = useState<{ theme: string; key: string; map: Map<string, Paint> } | null>(null);
@@ -384,7 +390,7 @@ export function MarkPicture({ items, whole, view, css, px, unit, theme, faded }:
     const el = canvas.current;
     if (!el || !paints || css.w <= 0 || css.h <= 0) return;
     const go = () => {
-      draw(el, items, whole, paints.map, view, css, px, unit, pictures, getComputedStyle(el).fontFamily);
+      draw(el, items, whole, tags, stoodFor, paints.map, view, css, px, unit, pictures, getComputedStyle(el).fontFamily);
       setDrawnAt(view);
     };
     // The first drawing at once; later ones once the view is still.
@@ -395,7 +401,7 @@ export function MarkPicture({ items, whole, view, css, px, unit, theme, faded }:
     const t = setTimeout(go, SETTLE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, whole, paints, view.k, view.x, view.y, css.w, css.h, px, unit]);
+  }, [items, whole, tags, stoodFor, paints, view.k, view.x, view.y, css.w, css.h, px, unit]);
   // Placed for the view it was drawn for, then moved and scaled to the view shown.
   const mx = css.w * MARGIN;
   const my = css.h * MARGIN;
@@ -425,14 +431,23 @@ export function pictureHits(items: PictureItems, whole: ReadonlySet<PicturePoint
   const out: PictureItem[] = [];
   const slack = (touch ? 14 : 3) * perPx;
   const under = (m: PicturePoint | PictureBadge, r: number) => Math.abs(m.x - x) <= r && Math.abs(m.y - y) <= r && Math.hypot(m.x - x, m.y - y) <= r;
-  // The pictures lie over the dots.
-  for (const full of [true, false])
+  // As they are drawn: the pictures lie over the dots, whatever they stand for.
+  const points = (full: boolean, skip?: ReadonlySet<string>) => {
     for (let i = items.points.length - 1; i >= 0; i--) {
       const m = items.points[i]!;
-      if (whole.has(m) !== full) continue;
+      if (whole.has(m) !== full || skip?.has(m.layer.id)) continue;
       if (under(m, (full ? m.look.r : m.look.dot + 1) / unit + slack)) out.push(m);
     }
-  for (const m of items.badges) if (whole.has(m) && under(m, m.look.r / unit + slack)) out.push(m);
+  };
+  points(true);
+  // A country's mark stands for the places under it: they are on its card, and are not found beside it.
+  const stoodFor = new Set<string>();
+  for (const m of items.badges)
+    if (whole.has(m) && under(m, m.look.r / unit + slack)) {
+      out.push(m);
+      if (m.stands) stoodFor.add(m.layer.id);
+    }
+  points(false, stoodFor);
   // A cell a pixel wide at the whole-world view is still found: its box widened to a few pixels.
   const near = (touch ? 8 : 3) * perPx;
   for (let i = items.cells.length - 1; i >= 0; i--) {

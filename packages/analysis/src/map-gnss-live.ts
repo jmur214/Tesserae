@@ -138,7 +138,7 @@ export function gnssLive(r: IntelReader, countryAt: (lat: number, lon: number) =
       lon: round(lon, 4),
       step,
       label: `${pct} of aircraft, ${country ? `centre in ${country}` : 'centre over water'}`,
-      detail: `${n(affected)} of ${plural(aircraft, 'aircraft', 'aircraft')} reported accuracy dropping from good to poor${aircraft < FEW ? ' · few aircraft' : ''}`,
+      detail: `${n(affected)} of ${plural(aircraft, 'aircraft', 'aircraft')} reported accuracy dropping from good to poor; the share leaves one out${aircraft < FEW ? ' · few aircraft' : ''}`,
       facts,
       // GPSJam is daily: its newest day is the nearest thing to compare with.
       compare: { label: 'Same place at GPSJam, its newest day', url: `https://gpsjam.org/?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&z=6` },

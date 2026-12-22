@@ -367,6 +367,10 @@
 .step4 { fill: color-mix(in oklab, var(--map-country) 72%, var(--map-land)); }
 .step5 { fill: var(--map-country); }
 
+/* Where people are being killed: the ink of the fighting marks, laid thinly over the land. */
+.fought1 { fill: color-mix(in oklab, var(--map-fought) var(--map-fought-less), var(--map-land)); }
+.fought2 { fill: color-mix(in oklab, var(--map-fought) var(--map-fought-more), var(--map-land)); }
+
 /* ---- Cells: a share, in the same hue as counts, stronger with more ---- */
 
 /* Where the layer has data at all: blank is no data, not nothing found. */
@@ -986,6 +990,26 @@ rect.shape {
   background: var(--surface-hover);
 }
 
+/* On a phone: what is raised outside the view, a tap away. */
+.offView {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  min-height: 44px;
+  max-width: 160px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--fs-13);
+  line-height: 1.25;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
 /* ---- Under the map ---- */
 
 .below {
@@ -1298,6 +1322,14 @@ rect.shape {
   align-items: center;
 }
 
+.tintStep {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: var(--space-2);
+  white-space: nowrap;
+}
+
 .swatchCloud {
   width: 34px;
   height: 12px;
@@ -1373,6 +1405,12 @@ rect.shape {
 .listView h3 {
   font-size: var(--fs-16);
   margin-bottom: var(--space-1);
+}
+
+.listView h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--fs-14);
+  color: var(--text-muted);
 }
 
 .listView ul {
@@ -1578,7 +1616,7 @@ rect.shape {
   display: grid;
   gap: var(--space-2);
 }
-.busiest li { display: grid; gap: 2px; padding-left: var(--space-2); border-left: 3px solid color-mix(in oklab, var(--data) 60%, var(--surface)); }
+.busiest li { display: grid; gap: 2px; padding-left: var(--space-2); border-left: 3px solid color-mix(in oklab, var(--fam) 60%, var(--surface)); }
 .busiest button { text-align: left; }
 
 /* Go to place: a search box in the row above the map, its finds just under it. */
@@ -1721,7 +1759,14 @@ rect.shape {
 
   .viewToggle {
     order: 3;
+    justify-self: end;
   }
+
+  /* A fingertip's height for the folds and the links under the map. */
+  .fullKey > summary,
+  .method summary { padding-block: 12px; }
+
+  .keyEnd { min-height: 44px; }
 
   .goTo {
     order: 2;

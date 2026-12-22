@@ -131,6 +131,8 @@ test.describe('imagery', () => {
     // The whole picture; a phone opens zoomed in on what is going on, where a sharper picture of the part in view is drawn over it.
     await expect(map.locator('image')).toHaveCount(phone ? 2 : 1);
     for (const name of ['GOES-West', 'GOES-East', 'Meteosat 0°', 'Meteosat 45.5° E', 'Himawari']) await expect(map.getByText(name, { exact: true })).toBeVisible();
+    // Each with its day: a stored scan must not read as this evening's.
+    await expect(map.getByText(phone ? /^17 Dec( 2026)?$/ : /^17 Dec( 2026)? \d\d:\d\d UTC$/)).toHaveCount(5);
     // With all five held there is no wide gap at mid-latitudes to label; only the poles stay blank.
     await expect(map.getByText('No infrared image here', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Key' })).toContainText('Clouds now (infrared), colder is stronger (stippled: no satellite held sees)');
@@ -168,9 +170,9 @@ test.describe('imagery', () => {
       const tip = page.getByRole('presentation').filter({ hasText: /^Infrared/ });
       await expect(tip).toContainText(`Infrared ${Math.round(k)} K (${c < 0 ? '−' : ''}${Math.abs(c)} °C)`);
       await expect(tip).toContainText('GOES-West, scan ended 17 Dec 18:19 UTC.');
-      // Southern Africa, seen by Meteosat 0°, clear of the pins' labels.
-      expect(codeAt(grid, -12, 20)).toBeGreaterThan(0);
-      await pointAt(-12, 20);
+      // The sea west of southern Africa, seen by Meteosat 0°, clear of the marks and their labels.
+      expect(codeAt(grid, -30, 5)).toBeGreaterThan(0);
+      await pointAt(-30, 5);
       await expect(tip).toContainText('Meteosat 0°, scan ended 17 Dec 22:12 UTC.');
       // Inland Antarctica: no geostationary satellite sees it within 80° of straight down.
       expect(codeAt(grid, -80, 30)).toBe(0);

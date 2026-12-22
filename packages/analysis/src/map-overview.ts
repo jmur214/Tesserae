@@ -101,7 +101,9 @@ export function mapOverview(ctx: MapContext, items: ApiAttention[], window: ApiM
     const f = found.get(id);
     const known = f && RULE_TAGS[f.rule.id];
     // An earthquake's place is its source's own words; the rest are named from the bundled names.
-    if (f && known?.kind === 'quake' && f.place) return { ...known, at: f.place, region: regionOf(f.place), lasted: null };
+    // With its magnitude, as the other earthquakes on the map have.
+    const m = f && known?.kind === 'quake' ? quakes.get(f.id.slice(f.id.indexOf('event:')))?.body.magnitude : null;
+    if (f && known?.kind === 'quake' && f.place) return { ...known, ...(m ? { tag: `M${m.toFixed(1)} earthquake` } : {}), at: f.place, region: regionOf(f.place), lasted: null };
     return { kind: known?.kind ?? 'finding', tag: known?.tag ?? short, at, region, lasted: null };
   };
   const marks: Mark[] = [];

@@ -101,7 +101,8 @@ export function nearIndex(ctx: MapContext, now: Date): NearIndex {
       sources: [...new Set(l.bases.map((b) => b.sourceName))],
       sample: l.bases.length > 0 && l.bases.every((b) => b.mode === 'sample'),
       entries,
-      countries: new Map(l.countries.map((c) => [c.iso2, { label: c.label, severity: c.severity }])),
+      // A count of places drawn as marks of their own: they are listed by where they are, not again as the whole country.
+      countries: new Map(l.countries.filter((c) => !c.mark).map((c) => [c.iso2, { label: c.label, severity: c.severity }])),
     });
   }
   return { layers, readAt: now.toISOString() };

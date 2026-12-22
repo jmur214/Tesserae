@@ -1,11 +1,17 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 // Its own port for each part, when the suite is run in parts at the same time.
 const PORT = Number(process.env.TESSERAE_E2E_PORT ?? 4620);
-const dataDir = mkdtempSync(join(tmpdir(), 'tesserae-e2e-'));
+// One data directory for the run, about 340 MB: made by the first process to read this file, passed on to the rest, and deleted when that one ends.
+const made = process.env.TESSERAE_E2E_DATA ? null : mkdtempSync(join(tmpdir(), 'tesserae-e2e-'));
+if (made) {
+  process.env.TESSERAE_E2E_DATA = made;
+  process.on('exit', () => rmSync(made, { recursive: true, force: true }));
+}
+const dataDir = process.env.TESSERAE_E2E_DATA!;
 
 export default defineConfig({
   testDir: 'e2e',

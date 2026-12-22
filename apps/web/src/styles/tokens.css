@@ -89,6 +89,10 @@
   --map-disputed: #8a8f97;
   /* Countries shaded by a count: a quiet slate of their own, so a shaded country never reads as GNSS cells (map audit, item 20). */
   --map-country: #4d5f86;
+  /* Countries shaded for deadly fighting: near the fighting marks' ink, warmed a little so it never reads as "no data". */
+  --map-fought: #6b4654;
+  --map-fought-less: 24%;
+  --map-fought-more: 50%;
   /* What a mark is about, in one quiet colour for each kind of subject; --fam-ink is the picture on it. The severities stay the brief's alone. */
   --fam-ink: #ffffff;
   --fam-conflict: #2b333e;
@@ -146,7 +150,7 @@
 
   --data: #3fa3c6;
   --data-soft: color-mix(in oklab, var(--data) 40%, var(--surface));
-  --data-heat: #cf8160;
+  --data-heat: #b27a68;
   --data-radio: #4fa83a;
 
   --map-water: #0e1215;
@@ -156,6 +160,9 @@
   --map-mark: #939ea9;
   --map-disputed: #79808a;
   --map-country: #9cb0d6;
+  --map-fought: #c99aa9;
+  --map-fought-less: 30%;
+  --map-fought-more: 56%;
   --fam-ink: #12161a;
   --fam-conflict: #dfe4ea;
   --fam-hazard: #cba27c;

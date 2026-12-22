@@ -117,7 +117,7 @@ export function gnss(r: IntelReader, countryAt: (lat: number, lon: number) => st
         lon: round(lon, 4),
         step,
         label: `${pct} of aircraft, ${country ? `centre in ${country}` : 'centre over water'}`,
-        detail: `${n(affected)} of ${plural(aircraft, 'aircraft', 'aircraft')} reported accuracy dropping from good to poor${aircraft < FEW ? ' · few aircraft' : ''}`,
+        detail: `${n(affected)} of ${plural(aircraft, 'aircraft', 'aircraft')} reported accuracy dropping from good to poor; the share leaves one out${aircraft < FEW ? ' · few aircraft' : ''}`,
         facts,
         compare: { label: 'Same day at GPSJam', url: `https://gpsjam.org/?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&z=6&date=${d.day}` },
       },
@@ -152,7 +152,7 @@ export function gnss(r: IntelReader, countryAt: (lat: number, lon: number) => st
     steps: GNSS_STEPS,
     notes: [
       'What aircraft report, not proof of jamming: faulty equipment also reports poor accuracy, and spoofing can leave reported accuracy looking good.',
-      `Blank is no data, not clear: only cells where adsb.lol’s volunteer receivers heard aircraft are counted, and a faint tint marks them. ${n(low)} of the ${n(d.cells.length)} were under 2%.`,
+      `Blank is no data, not clear: only cells where adsb.lol’s volunteer receivers heard aircraft are counted, and a faint tint marks them unless deadly fighting shades the land. ${n(low)} of the ${n(d.cells.length)} were under 2%.`,
       `Only positions carrying the aircraft’s own accuracy report count: ${n(c.accuracyReports)} of the ${n(c.positions)} positions held. ${n(c.used)} reports from ${n(c.aircraftUsed)} of ${n(c.aircraft)} aircraft were used${left.length ? `; left out were ${left.join(', ')}` : ''}.`,
       `Computed by Tesserae from adsb.lol’s archive release ${d.release} with rule ${d.rule.version}. The archive itself is not kept; the SHA-256 of each of its ${plural(d.parts.length, 'part')} is in the stored file.`,
     ],

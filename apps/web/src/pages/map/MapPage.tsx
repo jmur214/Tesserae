@@ -4,7 +4,7 @@
  * marks are placed and what it leaves out. A list view carries the same
  * marks as text.
  */
-import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapNear, ApiMapNearItem, ApiMapOverview, ApiMapPoint, ApiMapRaised } from '@tesserae/core';
+import type { ApiMapArea, ApiMapBusy, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapNear, ApiMapNearItem, ApiMapOverview, ApiMapPoint, ApiMapRaised, ApiMapSymbol } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, SEVERITY_ORDER, type ApiMapEvidence } from '@tesserae/core';
 import { Layers, ExternalLink, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -20,8 +20,8 @@ import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
 import { LayerIcon, SymbolIcon } from './SymbolMark';
-import { SYMBOL_WORDS } from './symbols';
-import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type Pin, type Selection } from './WorldMap';
+import { FAMILY, SYMBOL_WORDS } from './symbols';
+import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, tintsOf, spansTheWorld, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type Pin, type Selection } from './WorldMap';
 import { GoToPlace, boundsOfCountry } from './GoToPlace';
 import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
 import { DEFAULT_WINDOW, WINDOWS, beforeWindow, busiestShown, headlineOf, labelOf, lowerFirst, moreOf, windowLine, windowOf } from './raised';
@@ -53,8 +53,16 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
   points: 'Positions only',
 };
 
-/** What a blank part of a layer means, for the key: no data there is never "nothing there". */
-const blankWords = (label: string | null) => {
+/** The pictures a layer is drawn as on the map now, for the one-line key: its kinds, where they are few and not its own picture. */
+const drawnAs = (l: DrawnLayer): (ApiMapSymbol | null)[] => {
+  if (l.info.id !== 'hazards') return [null];
+  const kinds = [...new Set(l.points.flatMap((p) => (p.symbol && !p.severity ? [p.symbol] : [])))];
+  return kinds.length ? kinds.slice(0, 3) : [null];
+};
+
+/** What a blank part of a layer means, for the key: no data there is never "nothing there". While another layer shades the land, where this one has data is not drawn, so blank says less. */
+const blankWords = (label: string | null, shaded: boolean) => {
+  if (shaded) return label && ' (not measured everywhere)';
   const m = /Blank: (.+)$/.exec(label ?? '');
   return m && ` (blank: ${m[1]})`;
 };
@@ -160,7 +168,7 @@ function RaisedList({
           <h2 className={s.colTitle}>Also going on, not raised by the brief</h2>
           <ul className={s.busiest}>
             {busyShown.map((b) => (
-              <li key={b.id}>
+              <li key={b.id} className={s[`fam_${FAMILY[b.symbol]}`]}>
                 <button type="button" className="linklike" onClick={() => onBusy(b)}>
                   {b.place}: {b.amount}
                 </button>
@@ -360,7 +368,7 @@ function EvidenceList({ pieces }: { pieces: ApiMapEvidence[] }) {
 /** A position in words: "56.14° N, 6.39° E". */
 const positionWords = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}° ${lon < 0 ? 'W' : 'E'}`;
 
-/** Bring a card into view, once, as it opens: over the map on a wide screen, from its top; under the map on a phone, with the map; elsewhere, into view. */
+/** Bring a card into view, once, as it opens: over the map on a wide screen, from its top; under the map on a smaller one, with the map; elsewhere, into view. */
 function useReveal(where: 'side' | 'under' | 'list') {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -368,7 +376,7 @@ function useReveal(where: 'side' | 'under' | 'list') {
     if (!el) return;
     const map = el.closest<HTMLElement>('[data-map]');
     if (where === 'side') map?.scrollIntoView({ block: 'nearest', behavior: glide() });
-    else if (where === 'under' && window.matchMedia(NARROW).matches) map?.scrollIntoView({ block: 'start', behavior: glide() });
+    else if (where === 'under') map?.scrollIntoView({ block: 'start', behavior: glide() });
     else el.scrollIntoView({ block: 'nearest', behavior: glide() });
   }, [where]);
   return ref;
@@ -577,6 +585,18 @@ function SelectedCard({ layer, info, selection, onClose, where, alsoHere = [], o
   );
 }
 
+/** The shades of a layer that marks whole countries, for the key. */
+function TintSwatches({ steps }: { steps: NonNullable<ApiMapLayer['steps']> }) {
+  return steps.map((x) => (
+    <span key={x.step} className={s.tintStep}>
+      <svg width="14" height="14" aria-hidden>
+        <rect x="0.5" y="0.5" width="13" height="13" rx="3" className={`${s.stepSwatch} ${s[`fought${x.step}`]}`} />
+      </svg>
+      {x.label}
+    </span>
+  ));
+}
+
 function Steps({ steps, cells, layer }: { steps: NonNullable<ApiMapLayer['steps']>; cells: boolean; layer: string }) {
   return (
     <div className={`${s.steps} ${cells ? s.stepsWorded : ''}`} aria-label="Shade steps">
@@ -683,7 +703,7 @@ function LayerRow({
             {info.mark}
             {info.scale ? ` ${info.scale}` : ''}
           </p>
-          {layer?.steps && <Steps steps={layer.steps} cells={info.kind === 'cells'} layer={info.id} />}
+          {layer?.steps && (layer.countries.some((c) => c.mark) ? <TintSwatches steps={layer.steps} /> : <Steps steps={layer.steps} cells={info.kind === 'cells'} layer={info.id} />)}
           {info.id === 'gnss-live' && <GnssAreas />}
           {layer?.state === 'not-held' &&
             layer.notes.map((n, i) => (
@@ -741,8 +761,107 @@ function ListView({
   const cap = <T,>(id: string, xs: T[]) => (all.has(id) ? xs : xs.slice(0, LIST_FIRST));
   const more = (id: string) => setAll((a) => new Set([...a, id]));
   const sorted = (pts: ApiMapPoint[]) => [...pts].sort((a, b) => (b.severity ? SEVERITY_ORDER[b.severity] + 1 : 0) - (a.severity ? SEVERITY_ORDER[a.severity] + 1 : 0) || (b.time ?? '').localeCompare(a.time ?? ''));
+  const areas = (ls: DrawnLayer[]) =>
+    ls
+      .filter((l) => l.areas.length)
+      .map((l) => (
+        <section key={l.info.id} aria-label={l.info.title}>
+          <h3>{l.info.title}</h3>
+          <ul>
+            {cap(l.info.id, [...l.areas].sort((a, b) => (a.from ?? a.time ?? '').localeCompare(b.from ?? b.time ?? '') * -1)).map((a) => (
+              <li key={a.id}>
+                <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'area', id: a.id })}>
+                  {a.label}
+                </button>
+                <span className={s.listMeta}>
+                  {a.severity && <SeverityMark level={a.severity} />}
+                  {a.detail}
+                  {a.drawn === 'chosen' && a.until ? (
+                    <span>
+                      sampled until <TimeText iso={a.until} />
+                    </span>
+                  ) : a.from ? (
+                    <span>
+                      from <TimeText iso={a.from} />
+                    </span>
+                  ) : a.when ? (
+                    <span>{a.when.length > 80 ? `${a.when.slice(0, 78)}…` : a.when}</span>
+                  ) : null}
+                  {a.drawn === 'read-from-text' && <span>read from text</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ShowAll total={l.areas.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
+        </section>
+      ));
+  const places = (ls: DrawnLayer[]) =>
+    ls
+      .filter((l) => l.points.length)
+      .map((l) => (
+      <section key={l.info.id} aria-label={l.info.title}>
+        <h3>{l.info.title}</h3>
+        {l.countries.length > 0 && (
+          <>
+            <ul aria-label={`${l.info.title}, by country`}>
+              {l.countries.map((c) => (
+                <li key={c.iso2}>
+                  <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'country', id: c.iso2 })}>
+                    {c.name}
+                  </button>
+                  <span className={s.listMeta}>{c.label}</span>
+                </li>
+              ))}
+            </ul>
+            <h4>Each place</h4>
+          </>
+        )}
+        <ul>
+          {cap(l.info.id, sorted(l.points)).map((x) => (
+            <li key={x.id}>
+              <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'point', id: x.id })}>
+                {x.label}
+              </button>
+              <span className={s.listMeta}>
+                {x.severity && <SeverityMark level={x.severity} />}
+                {x.detail}
+                {x.time && <TimeText iso={x.time} />}
+                {x.placed !== 'point' && <span>{x.placed === 'area' ? 'wider area' : 'country only'}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <ShowAll total={l.points.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
+      </section>
+    ));
+  const byCountry = countryLayer && countries.length > 0 && (
+    <section aria-label={countryLayer.title}>
+      <h3>{countryLayer.title}</h3>
+      <ul>
+        {cap(countryLayer.id, countries).map((c) => (
+          <li key={c.iso2}>
+            <button type="button" className="linklike" onClick={() => onSelect({ layer: countryLayer.id, kind: 'country', id: c.iso2 })}>
+              {c.name}
+            </button>
+            <span className={s.listMeta}>
+              {c.severity && <SeverityMark level={c.severity} />}
+              {c.label}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ShowAll total={countries.length} open={all.has(countryLayer.id)} onOpen={() => more(countryLayer.id)} />
+    </section>
+  );
+  // What holds something the brief raises comes first, then the rest.
+  const isRaised = (l: DrawnLayer) => l.points.some((p) => p.severity) || l.areas.some((a) => a.severity);
+  const [raised, rest] = [drawn.filter(isRaised), drawn.filter((l) => !isRaised(l))];
+  const countriesRaised = countries.some((c) => c.severity);
   return (
     <div className={s.listView}>
+      {countriesRaised && byCountry}
+      {places(raised)}
+      {areas(raised)}
       {drawn
         .filter((l) => l.image)
         .map((l) => (
@@ -753,25 +872,7 @@ function ListView({
             </p>
           </section>
         ))}
-      {countryLayer && countries.length > 0 && (
-        <section aria-label={countryLayer.title}>
-          <h3>{countryLayer.title}</h3>
-          <ul>
-            {cap(countryLayer.id, countries).map((c) => (
-              <li key={c.iso2}>
-                <button type="button" className="linklike" onClick={() => onSelect({ layer: countryLayer.id, kind: 'country', id: c.iso2 })}>
-                  {c.name}
-                </button>
-                <span className={s.listMeta}>
-                  {c.severity && <SeverityMark level={c.severity} />}
-                  {c.label}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <ShowAll total={countries.length} open={all.has(countryLayer.id)} onOpen={() => more(countryLayer.id)} />
-        </section>
-      )}
+      {!countriesRaised && byCountry}
       {drawn
         .filter((l) => l.cells.length)
         .map((l) => (
@@ -793,62 +894,8 @@ function ListView({
             <ShowAll total={l.cells.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
           </section>
         ))}
-      {drawn
-        .filter((l) => l.areas.length)
-        .map((l) => (
-          <section key={l.info.id} aria-label={l.info.title}>
-            <h3>{l.info.title}</h3>
-            <ul>
-              {cap(l.info.id, [...l.areas].sort((a, b) => (a.from ?? a.time ?? '').localeCompare(b.from ?? b.time ?? '') * -1)).map((a) => (
-                <li key={a.id}>
-                  <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'area', id: a.id })}>
-                    {a.label}
-                  </button>
-                  <span className={s.listMeta}>
-                    {a.severity && <SeverityMark level={a.severity} />}
-                    {a.detail}
-                    {a.drawn === 'chosen' && a.until ? (
-                      <span>
-                        sampled until <TimeText iso={a.until} />
-                      </span>
-                    ) : a.from ? (
-                      <span>
-                        from <TimeText iso={a.from} />
-                      </span>
-                    ) : a.when ? (
-                      <span>{a.when.length > 80 ? `${a.when.slice(0, 78)}…` : a.when}</span>
-                    ) : null}
-                    {a.drawn === 'read-from-text' && <span>read from text</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <ShowAll total={l.areas.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
-          </section>
-        ))}
-      {drawn
-        .filter((l) => l.points.length)
-        .map((l) => (
-        <section key={l.info.id} aria-label={l.info.title}>
-          <h3>{l.info.title}</h3>
-          <ul>
-            {cap(l.info.id, sorted(l.points)).map((x) => (
-              <li key={x.id}>
-                <button type="button" className="linklike" onClick={() => onSelect({ layer: l.info.id, kind: 'point', id: x.id })}>
-                  {x.label}
-                </button>
-                <span className={s.listMeta}>
-                  {x.severity && <SeverityMark level={x.severity} />}
-                  {x.detail}
-                  {x.time && <TimeText iso={x.time} />}
-                  {x.placed !== 'point' && <span>{x.placed === 'area' ? 'wider area' : 'country only'}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <ShowAll total={l.points.length} open={all.has(l.info.id)} onOpen={() => more(l.info.id)} />
-        </section>
-      ))}
+      {areas(rest)}
+      {places(rest)}
     </div>
   );
 }
@@ -974,13 +1021,18 @@ export default function MapPage() {
         .filter((l) => l.kind !== 'countries' && pointsOn.has(l.id))
         .map((l) => {
           const d = byId.get(l.id)?.q.data;
-          return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null, image: d?.image ?? null };
+          return { info: l, points: d?.points ?? [], areas: d?.areas ?? [], cells: d?.cells ?? [], countries: d?.countries ?? [], coverage: d?.coverage ?? null, coverageLabel: d?.coverageLabel ?? null, image: d?.image ?? null };
         })
         .filter((l) => l.points.length || l.areas.length || l.cells.length || l.coverage || l.image),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [drawnKey, infos],
   );
   const pictured = drawn.find((l) => l.image) ?? null;
+  // The layer whose counts shade whole countries, if one does.
+  const tinted = [...tintsOf(drawn, countries).values()][0]?.layer;
+  /** Where this layer has data is not drawn while the land is shaded, unless it is only a stretch of sea or a circle. */
+  const untinted = (l: DrawnLayer) => !!tinted && spansTheWorld(l.coverage);
+  const tintSteps = (tinted && byId.get(tinted.id)?.q.data?.steps) || [];
   const cloud = useCloudGrid(pictured?.image ?? null);
 
   // What the brief raises, numbered in its order: drawn over everything, whichever layers are on.
@@ -991,10 +1043,18 @@ export default function MapPage() {
   );
   // The busiest activity of the layers that are on: labelled on the map where there is room, and listed under it.
   const busiest = useMemo(() => busiestShown(overview.data?.busiest ?? [], (id) => pointsOn.has(id)), [overview.data, pointsOn]);
-  const busyLabels = useMemo<BusyLabel[]>(
-    () => busiest.map((b) => ({ id: b.id, name: b.name, says: b.says, symbol: b.symbol, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) })),
-    [busiest],
-  );
+  // On the map the other countries shaded for their count follow, where there is room.
+  const busyLabels = useMemo<BusyLabel[]>(() => {
+    const first = busiest.map((b) => ({ id: b.id, name: b.name, says: b.says, symbol: b.symbol, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) }));
+    const named = new Set(first.map((b) => formatSel(b.selection)));
+    const rest = drawn.flatMap((l) =>
+      l.countries.flatMap((c) => {
+        const selection: Selection = { layer: l.info.id, kind: 'country', id: c.iso2 };
+        return c.mark && c.step && !named.has(formatSel(selection)) ? [{ id: formatSel(selection), name: c.name, says: c.mark.says, symbol: c.mark.symbol, amount: c.label, lat: c.mark.lat, lon: c.mark.lon, bounds: c.mark.bounds, selection }] : [];
+      }),
+    );
+    return [...first, ...rest];
+  }, [busiest, drawn]);
   const goToPlace = (h: PlaceHit) => {
     privateView.current = !!h.yours;
     if (h.yours) setParam('at', null, { replace: true, quiet: true });
@@ -1331,15 +1391,17 @@ export default function MapPage() {
                 .map((l) => (
                   <span key={l.info.id} className={s.legendItem}>
                     <LayerIcon info={l.info} /> {l.info.plain}
-                    {blankWords(l.coverageLabel)}
+                    {blankWords(l.coverageLabel, untinted(l))}
                   </span>
                 ))}
               {drawn
                 .filter((l) => (l.points.length || l.areas.length) && l.info.id !== 'findings')
                 .map((l) => (
                   <span key={l.info.id} className={s.legendItem}>
-                    <LayerIcon info={l.info} /> {l.info.plain}
-                    {!l.cells.length && blankWords(l.coverageLabel)}
+                    {drawnAs(l).map((x) => (x ? <SymbolIcon key={x} symbol={x} /> : <LayerIcon key="layer" info={l.info} />))} {l.info.plain}
+                    {l.points.length > 0 && l.points.every((p) => p.minor) && ' (dots until you zoom in)'}
+                    {!l.cells.length && blankWords(l.coverageLabel, untinted(l))}
+                    {tinted?.id === l.info.id && <TintSwatches steps={tintSteps} />}
                   </span>
                 ))}
               {countryInfo && countries.some((c) => !c.severity) && (
@@ -1348,7 +1410,7 @@ export default function MapPage() {
                 </span>
               )}
               <button type="button" className={`${s.linkButton} ${s.keyEnd}`} onClick={() => turn(!centre)}>
-                {centre ? 'Centre on 0°' : 'Centre on the Pacific'}
+                {centre ? 'Centre on Europe and Africa' : 'Centre on the Pacific'}
               </button>
             </div>
           )}
@@ -1411,7 +1473,7 @@ export default function MapPage() {
                     <SymbolIcon symbol={x} /> {SYMBOL_WORDS[x]}
                   </span>
                 ))}
-                <span>A dot is one too, with no room for its picture: zoom in. Ships and aircraft on the move point the way they are going; an earthquake’s rings are wider the stronger it is. “GPS” stands for every satellite navigation system (GNSS).</span>
+                <span>A dot is one too, too small a matter for this view or with no room for its picture: zoom in. Ships and aircraft on the move point the way they are going; an earthquake’s rings are wider the stronger it is. “GPS” stands for every satellite navigation system (GNSS).</span>
               </div>
             )}
             {pictured?.image && (
@@ -1435,7 +1497,8 @@ export default function MapPage() {
                       <GlyphIcon glyph="hex" step={x.step} layer={l.info.id} /> {x.label}
                     </span>
                   ))}
-                  {l.coverage && l.coverageLabel && (
+                  {tinted && untinted(l) && <span>Not measured everywhere, so a blank place may only have no data. Turn {tinted.plain.toLowerCase()} off to see where there is data.</span>}
+                  {!untinted(l) && l.coverage && l.coverageLabel && (
                     <span className={s.legendItem}>
                       <i className={s.swatchCoverage} aria-hidden /> {l.coverageLabel}
                     </span>
@@ -1447,6 +1510,7 @@ export default function MapPage() {
               <span className={s.legendItem}>
                 <SymbolIcon symbol="fighting" /> Filled: placed at a point
               </span>
+              {tinted && <span className={s.legendItem}>With a country’s name and a count: one mark for all its organised violence, attacks on civilians too, at one of its deadliest places</span>}
               <span className={s.legendItem}>
                 <SymbolIcon symbol="fighting" placed="area" /> Hollow: stands for a wider area
               </span>
@@ -1522,7 +1586,7 @@ export default function MapPage() {
           </>
           )}
           <p className={s.faint}>
-            Only one country layer shades the map at a time. <Link to="/methods">Methods</Link> explains every rule the brief uses.
+            Internet outages and command-and-control servers shade the map one at a time. <Link to="/methods">Methods</Link> explains every rule the brief uses.
           </p>
         </aside>
         </div>

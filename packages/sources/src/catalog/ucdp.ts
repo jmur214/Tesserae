@@ -113,7 +113,8 @@ export function deathsText(e: Pick<UcdpEvent, 'best' | 'low' | 'high'>): string 
   const word = (v: number) => (v === 1 ? 'death' : 'deaths');
   if (e.best === 0 && e.high > 0) return `Up to ${n(e.high)} ${word(e.high)}: UCDP’s best estimate is 0`;
   if (e.low === e.best && e.best === e.high) return `${n(e.best)} ${word(e.best)}`;
-  return `${n(e.best)} ${word(e.best)} (UCDP’s low ${n(e.low)}, high ${n(e.high)})`;
+  // Where they do not nest it is the source's own doing, and is said to be.
+  return `${n(e.best)} ${word(e.best)} (UCDP’s low ${n(e.low)}, high ${n(e.high)}${e.low > e.best || e.high < e.best ? ', as published' : ''})`;
 }
 
 export const ucdpEventId = (id: string): string => eventId('ucdp-candidate', id);

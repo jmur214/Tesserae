@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ApiMapBusy, ApiMapOverview, ApiMapRaised } from '@tesserae/core';
-import { LABEL_H, LABEL_H1, MAX_LABELS, PIN_R, controlsOn, leader, placeLabels, sameSpot, type Labelled, type Rect } from '../src/pages/map/pins';
+import { LABEL_H, LABEL_H1, MAX_LABELS, PIN_R, controlsOn, crosses, leader, meet, placeLabels, sameSpot, type Labelled, type Rect } from '../src/pages/map/pins';
 import { beforeWindow, busiestShown, headlineOf, labelOf, moreOf, windowLine, windowOf } from '../src/pages/map/raised';
 
 const box = { w: 1158, h: 485 };
@@ -30,6 +30,18 @@ describe('pin labels', () => {
     // With nothing to avoid, the nearest place wins, with the full label: it stands beside its pin and needs no line.
     expect(labels[0]!.size).toBe(0);
     expect(leader(pins[0]!, labels[0]!)).toBeNull();
+  });
+
+  it('draws no line across a label already placed, and knows when two lines cross', () => {
+    const p = pin(600, 240);
+    const name: Rect = { x: 620, y: 190, w: 200, h: 100 };
+    const r = placeLabels([p], box, (c) => (c.x + c.w > 600 && c.y > 150 && c.y < 300 ? 0 : 5), [name])[0]!;
+    expect(overlaps(r, name)).toBe(false);
+    const l = leader(p, r);
+    expect(!l || !crosses(l, name)).toBe(true);
+    const a = { x1: 0, y1: 0, x2: 10, y2: 10 };
+    expect(meet(a, { x1: 0, y1: 10, x2: 10, y2: 0 })).toBe(true);
+    expect(meet(a, { x1: 0, y1: 5, x2: 3, y2: 10 })).toBe(false);
   });
 
   it('moves a label off what it would hide, a little further from its pin', () => {
@@ -161,6 +173,17 @@ describe('the words', () => {
     expect(headlineOf(overview(...seven, quake(8, 'Turkey'), quake(9, 'Japan')))).toBe('Internet outages in 7 countries and earthquakes (Turkey, Japan)');
   });
 
+  it('does not tell what is older than the window as if it were from it, but an outage under way is current', () => {
+    const window = { id: '24h' as const, label: '24 hours', from: '2026-12-21T18:00:00Z', to: '2026-12-22T18:00:00Z', anchored: 'now' as const };
+    const within = (...r: ApiMapRaised[]) => ({ ...overview(...r), window }) as ApiMapOverview;
+    // It began on 8 December and goes on: dated by its start, it is still from this day.
+    const out = raised(1, 'Internet outage', { kind: 'outage', region: 'Tunisia', lasted: '13 days', time: '2026-12-08T23:20:00Z' });
+    const ship = raised(2, 'Ship stopped at sea', { kind: 'ship', time: '2026-12-15T05:10:00Z' });
+    expect(headlineOf(within(out))).toBe('Internet outage in Tunisia');
+    expect(headlineOf(within(out, ship))).toBe('Internet outage in Tunisia. Still raised: ship stopped at sea');
+    expect(headlineOf(within(ship))).toBe('Still raised from before: ship stopped at sea');
+  });
+
   it('never counts two items in one place as two events: they may be one, told by two sources', () => {
     const near = { words: 'near Erciş, Turkey', short: 'near Erciş', area: 'Turkey', areaKind: 'country' as const, town: null };
     const two = [1, 2].map((n) => raised(n, 'M5.8 earthquake', { kind: 'quake', region: 'Turkey', near }));
@@ -176,8 +199,8 @@ describe('the words', () => {
 
   it('labels a pin with what it is, where, and how long it has lasted or its day', () => {
     const now = new Date('2026-12-21T12:00:00Z');
-    expect(labelOf(raised(1, 'Internet outage', { at: 'Tunisia', region: 'Tunisia', lasted: '13 days', time: '2026-12-08T23:20:00Z' }), now)).toEqual({ tag: 'Internet outage', line: 'Tunisia · 13 days', brief: 'Tunisia' });
-    expect(labelOf(raised(1, 'M5.8 earthquake', { at: '34 km ESE of Erciş, Turkey', region: 'Turkey', time: '2026-12-19T01:00:00Z' }), now)).toMatchObject({ line: 'near Erciş, Turkey · 19 Dec', brief: 'Turkey' });
+    expect(labelOf(raised(1, 'Internet outage', { at: 'Tunisia', region: 'Tunisia', lasted: '13 days', time: '2026-12-08T23:20:00Z' }), now)).toEqual({ tag: 'Internet outage', line: 'Tunisia · 13 days', brief: 'Internet outage' });
+    expect(labelOf(raised(1, 'M5.8 earthquake', { at: '34 km ESE of Erciş, Turkey', region: 'Turkey', time: '2026-12-19T01:00:00Z' }), now)).toMatchObject({ line: 'near Erciş, Turkey · 19 Dec', brief: 'M5.8 earthquake' });
     // Further than 50 km is not near: said as the source says it.
     expect(labelOf(raised(1, 'M5.8 earthquake', { at: '120 km E of Kushiro, Japan', time: '2026-12-19T01:00:00Z' }), now).line).toBe('120 km E of Kushiro, Japan · 19 Dec');
     expect(labelOf(raised(1, 'Raised radiation'), now)).toEqual({ tag: 'Raised radiation', line: '', brief: 'Raised radiation' });

@@ -5,7 +5,7 @@
  * and leaves the others standing.
  *
  * Colour is kept for meaning: a mark is coloured only when the brief raises
- * it, at the brief's severity. Counts shade countries in one hue.
+ * it, at the brief's severity. Counts shade countries in quiet hues of their own.
  */
 import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, ApiMapSymbol, ApiPlaceWords, Severity } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, defang, entityId, ipv4ToInt } from '@tesserae/core';
@@ -75,7 +75,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     defaultOn: true,
     timing: 'item',
     mark: 'One earthquake, at the epicentre USGS gives.',
-    scale: 'Larger is stronger (magnitude).',
+    scale: 'Larger is stronger (magnitude). Under magnitude 5.5 it is a small dot until the map is zoomed in.',
     method: [
       'Every earthquake held from USGS: magnitude 4.5 and above from its 7-day feed, and those it marks significant from its 30-day feed.',
       'Drawn at the epicentre USGS gives. USGS revises locations and magnitudes after first publication; the detail panel shows each one’s review status.',
@@ -128,12 +128,13 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     // On at first, with its month said: without it the map would show a war only as the news of the last day codes it.
     defaultOn: true,
     timing: 'latest',
-    mark: 'A place where UCDP’s researchers recorded deadly organised violence, in UCDP’s newest monthly release: one to two months behind, and preliminary.',
-    scale: 'Larger means more deaths at that place (UCDP’s best estimates, on a log scale).',
+    mark: 'Seen whole, a country where UCDP’s researchers counted 100 deaths or more from organised violence; zoomed in, each place where they recorded any. From UCDP’s newest monthly release: one to two months behind, and preliminary.',
+    scale: 'Larger means more deaths (UCDP’s best estimates, on a log scale).',
     method: [
-      'The Uppsala Conflict Data Program codes each event of organised violence with at least one death from news and local sources, read by researchers: fighting where a government is a side (state-based), fighting between groups (non-state), and attacks on civilians (one-sided). Its Candidate release comes monthly, about a month after the month it covers.',
+      'The Uppsala Conflict Data Program codes each event of organised violence with at least one death from news and local sources, read by researchers: fighting where a government is a side (state-based), fighting between groups (non-state), and attacks on civilians (one-sided). Its Candidate release comes monthly, about three weeks after the month ends.',
+      'The map shades each country with 100 deaths or more in the release’s month, darker from 1,000. Seen whole, it gives each of them one mark, at one of the deadliest places UCDP could place, and every place is a small dot. Zoomed in, each place has its own mark. A country is counted by UCDP’s own code, which puts Gaza and the West Bank with Israel: they are shaded alike. The shade follows the best estimates; where the high ones add up to at least twice as much, the label gives the range from the low ones to the high ones.',
       'Events UCDP places at the same point are drawn as one mark. UCDP says how precisely it knows each place: an exact place or within about 25 km is drawn solid; a district, province, road or region is drawn hollow at the point UCDP chose for it; a country is drawn as a ring at its centre, which is not a location.',
-      'Deaths are UCDP’s best estimate, with its low and high estimates beside it. Candidate events are preliminary: UCDP flags those it is still checking, and the flag is shown. Compare with news-coded conflict: GDELT is minutes old and unverified; UCDP is researched and weeks behind. It is on at first, because it is the best record of where people are being killed, with its month always said. Places with fewer than 10 deaths are small dots until the map is zoomed in. It is not raised in the brief.',
+      'Deaths are UCDP’s best estimate, with its low and high estimates beside it. Candidate events are preliminary: UCDP flags those it is still checking, and the flag is shown. Compare with news-coded conflict: GDELT is minutes old and unverified; UCDP is researched and weeks behind. It is on at first, because it is the best record of where people are being killed, with its month always said. It is not raised in the brief.',
     ],
   },
   {
@@ -143,15 +144,15 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     domain: 'geo',
     kind: 'points',
     glyph: 'symbol',
-    symbol: 'fighting',
+    symbol: 'news',
     defaultOn: true,
     timing: 'item',
     mark: 'A place where news reports were machine-coded as material conflict, in the newest 24 hours GDELT holds: reported, not verified.',
-    scale: 'Larger means more coded events at that place.',
+    scale: 'A small dot until the map is zoomed in, then a newspaper: larger means more coded events at that place.',
     method: [
       'GDELT reads world news every 15 minutes and codes each reported event by machine. The map keeps material conflict (CAMEO classes 15 to 20: shows of force, reduced relations, coercion, assault, fighting, mass violence) from the 24 hours before the newest file held.',
       'Events GDELT places at the same coordinates are drawn as one mark. GDELT places some only at a country (drawn as a ring at the country’s centre) or a region (hollow): those marks are not locations.',
-      'This is what was reported, not what happened. One incident reported many times can appear as several events, a place named in a story is not always where the event was, and nothing is verified. It is never raised in the brief.',
+      'This is what was reported, not what happened. One incident reported many times can appear as several events, a place named in a story is not always where the event was, much of it is ordinary crime, and nothing is verified. So it is never drawn as fighting, and never raised in the brief.',
     ],
   },
   {
@@ -189,7 +190,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     method: [
       'Aircraft broadcast their position by ADS-B and, with it, how accurate their satellite navigation says that position is (NACp). Where GNSS signals are jammed or spoofed, many aircraft report poor accuracy at once. Each cell is shaded by the share of aircraft seen in it that reported accuracy dropping from good to poor there.',
       'Tesserae reads one UTC day of adsb.lol’s open archive, fed by volunteer receivers, and keeps only counts per cell. An aircraft counts in a cell when it reports its accuracy there, and as affected when it reports poor accuracy there (NACp 6 or lower: worse than about 185 m) after reporting good accuracy (8 or higher: within about 93 m) earlier that day. Positions relayed by ground stations, from radar or multilateration, on the ground or stale are left out.',
-      'Cells are H3 hexagons averaging about 1,770 km² (resolution 4, as GPSJam uses). The share leaves one affected aircraft out, as GPSJam does, so a lone faulty receiver does not colour a cell. 2 to 10% is drawn light and over 10% strong; under 2% is only tinted as seen, and blank means no aircraft were heard.',
+      'Cells are H3 hexagons averaging about 1,770 km² (resolution 4, as GPSJam uses). The share leaves one affected aircraft out, as GPSJam does, so a lone faulty receiver does not colour a cell. 2 to 10% is drawn light and over 10% strong; under 2% is only tinted as seen, and blank means no aircraft were heard. While deadly fighting shades the land that tint is not drawn, so blank can be either.',
       'Checked against GPSJam (gpsjam.org), which reads other receiver networks, for 15 December 2026: of the 30,891 cells both had, 97.2% fell in the same band. Most differences are cells with few aircraft; GPSJam has more cells, from more receivers.',
       'A day behind at best: adsb.lol publishes each day’s archive after the day ends. Not raised in the brief.',
     ],
@@ -250,7 +251,7 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
     method: [
       'Tesserae reads one UTC day of adsb.lol’s open archive, every aircraft its volunteer receivers heard, and keeps those its database flags as military by their 24-bit ICAO address, with where each flew: placed at most once a minute on H3 cells of resolution 3 (about 120 km across), by any kind of position.',
       'Each cell shows how many different flagged aircraft were heard there, in each six-hour block, and on each of the days before held; their types and registrations from the database; and their states of registry, read from the block of addresses ICAO allots each state. Callsigns are not kept.',
-      'Aircraft whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) are left out, even when flagged. The flag is the database’s: a flag, not a verdict. Many military aircraft fly unheard, so a count is a floor; a faint tint marks where any aircraft were heard, and blank is no data.',
+      'Aircraft whose owners asked not to be tracked (the FAA’s LADD and PIA programmes) are left out, even when flagged. The flag is the database’s: a flag, not a verdict. Many military aircraft fly unheard, so a count is a floor; a faint tint marks where any aircraft were heard, unless deadly fighting shades the land, and blank is no data.',
       'A cell and block with at least 8 flagged aircraft and three times the most there on any of the 7 days before starts the fusion rule “Military aircraft gathering”. A day behind at best. Not raised in the brief on its own.',
     ],
   },
@@ -572,7 +573,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
   },
   'launch-hazards': (ctx) => launchHazards(ctx.r),
   'sea-hazards': (ctx) => seaHazards(ctx.r),
-  violence: (ctx) => violence(ctx.r),
+  violence: (ctx) => violence(ctx.r, (iso2) => ctx.countryName(iso2)),
   gnss: (ctx) => gnss(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   hotspots: (ctx) => hotspots(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
   rfi: (ctx) => rfi(ctx.r, (lat, lon) => ctx.countryAt(lat, lon)),
@@ -616,7 +617,8 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
           time: q.time,
           // Magnitude 4 to 8 across the range; anything outside is clamped.
           size: Math.min(1, Math.max(0, ((m ?? 4) - 4) / 4)),
-          ...(m !== null && m >= QUAKE_TAGGED ? { tag: `M${m.toFixed(1)}` } : {}),
+          ...(m !== null ? { tag: `M${m.toFixed(1)}` } : {}),
+          minor: (m ?? 0) < QUAKE_SHOWN,
           placed: 'point',
           severity: sev.get(q.id) ?? null,
           open: q.id,
@@ -690,9 +692,8 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
             .join(', ')}`,
           time: g.map((e) => e.time).sort().at(-1)!,
           size: Math.sqrt(g.length / max),
-          symbol: leading(byAction),
-          // Machine-coded and unverified: a single report, or words and arrests rather than force, is a dot until the map is zoomed in.
-          minor: g.length < NEWS_SHOWN || !FORCE.has(leading(byAction)),
+          // Machine-coded and unverified, and one crime story is enough: a dot until the map is zoomed in, never a sign of fighting.
+          minor: true,
           placed: p,
           severity: null,
           open: g.length === 1 ? first.id : null,
@@ -936,31 +937,8 @@ export function netText(net: string, precision: string | null): string {
   return `${at}, precision not stated`;
 }
 
-/** Earthquakes of this magnitude or more have it written beside them. */
-const QUAKE_TAGGED = 5.5;
-
-/** GDELT's own actions (CAMEO root codes 15 to 20), as pictures; the first listed wins a tie, the gravest first. */
-const ACTION_SYMBOL: [string, ApiMapSymbol][] = [
-  ['Mass violence', 'mass-violence'],
-  ['Fighting', 'fighting'],
-  ['Assault', 'assault'],
-  ['Coercion', 'arrest'],
-  ['Show of force', 'force'],
-  ['Reduced relations', 'relations'],
-];
-const FORCE = new Set<ApiMapSymbol>(['mass-violence', 'fighting', 'assault']);
-/** A place in the news needs this many coded events to have its picture before the map is zoomed in. */
-const NEWS_SHOWN = 2;
-
-/** The picture of the action coded most often at a place. */
-function leading(byAction: ReadonlyMap<string, number>): ApiMapSymbol {
-  let best: { symbol: ApiMapSymbol; count: number } = { symbol: 'fighting', count: 0 };
-  for (const [action, symbol] of ACTION_SYMBOL) {
-    const count = byAction.get(action) ?? 0;
-    if (count > best.count) best = { symbol, count };
-  }
-  return best.symbol;
-}
+/** Weaker earthquakes than this are small dots until the map is zoomed in. */
+const QUAKE_SHOWN = 5.5;
 
 const C2_LISTED = 25;
 const C2_STEPS = [
@@ -1012,6 +990,7 @@ function hazards(ctx: MapContext, older: boolean): Built {
       until: e.body.isCurrent ? null : (e.endTime ?? e.time),
       size: e.body.alertLevel.toLowerCase() === 'red' ? 1 : 0.5,
       symbol: GDACS_SYMBOL[e.body.eventType] ?? 'hazard',
+      tag: e.body.hazard,
       placed: POINT_HAZARDS.has(e.body.eventType) ? 'point' : 'area',
       severity: sev.get(e.id) ?? null,
       open: e.id,

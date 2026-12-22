@@ -194,7 +194,7 @@ export function rfi(r: IntelReader, countryAt: (lat: number, lon: number) => str
   const { cells, measured, once, strong, coverage, reduction } = step.value;
   const notes = [
     'What Sentinel-1 hears is radio energy in or near its own band, around 5.4 GHz, while it listens between its pulses: something transmitting on the ground or at sea, in the cell or strong enough to reach it from beside the strip. It does not say what transmitted.',
-    `Each place is passed over every few days, for well under a minute each time: the passes listen, they do not watch. Blank is not heard on two passes, or not measured; a faint tint marks the ${n(measured)} cells measured. ${plural(once, 'cell')} heard on one pass only ${once === 1 ? 'is' : 'are'} not drawn: once is too few to say it recurs.`,
+    `Each place is passed over every few days, for well under a minute each time: the passes listen, they do not watch. Blank is not heard on two passes, or not measured; a faint tint marks the ${n(measured)} cells measured, unless deadly fighting shades the land. ${plural(once, 'cell')} heard on one pass only ${once === 1 ? 'is' : 'are'} not drawn: once is too few to say it recurs.`,
     `Heard means ESA’s own flag on a noise measurement, tested on its statistics. Each measurement stands for its sub-swath, about 85 km across and 37 km along the track, and a cell counts when its centre lies in that strip: the strip, not the cell, is the precision.`,
     `Reduced by Tesserae (reduction ${reduction}, placement ${RFI_PLACEMENT.version}) from ESA’s reports for ${plural(days.length, 'UTC day')}. The images are not read or kept. Contains modified Copernicus Sentinel data, processed by ESA.`,
   ];

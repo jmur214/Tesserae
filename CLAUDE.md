@@ -53,7 +53,7 @@ licence.
   from `/api/map/near`, and `centre=pacific`). All seven steps are
   built. Not yet tried on a real phone, only emulated.
   Then the account holder said it "still looks pretty much the same", so
-  the page was redesigned (2026-12-22, PLAN's last M10 entry): the map
+  the page was redesigned (2026-12-22, in PLAN's M10 entries): the map
   takes the page's width; layers and the full key wait behind a button and
   a fold; pins carry an icon and a two-line label, not a number; the
   headline names kinds and places; the card lies over the map; the
@@ -67,6 +67,18 @@ licence.
   deadly fighting is on at first, dated, for up to 75 days. The map says
   "GPS"; the full key says it stands for GNSS. The tests read which
   pictures were drawn from the canvas's `data-pictured`.
+  Then the wars were made to show from across the room (2026-12-22, after
+  the account holder pointed to defconlevel.com's conflict map as the idea
+  to improve on). A country with 100 or more killed in UCDP's newest month
+  is shaded (`--map-fought`, never red) and has one mark, `countries[].mark`,
+  with its name and count; its places are dots until the map is zoomed in.
+  Where UCDP's high estimates add up to twice its best or more, the label
+  gives the range. GDELT is drawn as news, never as fighting, and only as
+  dots at the whole-world view. While fighting shades the land, a layer's
+  "has data here" tint is drawn only where it is local (`spansTheWorld`).
+  A label never drops its month, and a short pin label says what, not
+  where. The headline tells items older than the window apart ("Still
+  raised:").
   Judge the map on a day of live data as well as the samples: run a
   scratch data directory outside the repository, with the EUMETSAT
   variables unset, and never keep a picture of it (it holds IODA data).
@@ -207,6 +219,24 @@ licence.
   - `pnpm -s lint`
   - `pnpm -s test`
   - `cd apps/web && pnpm -s build && pnpm -s e2e`
+- Work in parallel where it finishes sooner: the account holder asked for
+  this on 2026-12-22 ("a swarm of agents"), so splitting work among agents
+  needs no further go-ahead.
+  - Good to split: separate sources or screens, research on several
+    sources, and, before each commit, a fresh review of the code, a check
+    of the docs against it, and a look at the screens at each size.
+  - One session leads. It splits the work, puts the parts together, runs
+    every check and is the only one to commit and push. Agents that only
+    look change nothing. Agents that write each get their own files or
+    their own git worktree.
+  - An agent knows only its brief: give it the goal, the files, and the
+    rules above that bear on its part (always: no requests to outside
+    hosts unless its part needs them, no credentials, no picture of live
+    data in the repository).
+  - The machine has 4 CPUs: one browser suite at a time, and nothing heavy
+    beside it.
+  - Keep a small job in one session. Agents use up the account holder's
+    plan faster, and handing over a small job takes longer than doing it.
 - The browser run rewrites every screenshot in `docs/screenshots`. Restore
   the ones that changed only because they show the clock time.
 - Style: single quotes and long lines. Never run prettier.

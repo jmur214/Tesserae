@@ -3,10 +3,11 @@
  * per place UCDP gives, sized by deaths. Placed only as precisely as UCDP
  * says it knows, and with UCDP's own flags for what it is still checking.
  */
-import type { ApiMapLayer, ApiMapMember, ApiMapPoint } from '@tesserae/core';
+import type { ApiMapCountry, ApiMapLayer, ApiMapMember, ApiMapPoint } from '@tesserae/core';
 import { VIOLENCE_TYPE_LABEL, conflictName, deathsText, sideName, statusText, ucdpEventId, type UcdpEvent } from '@tesserae/sources';
 import { basisOf, type IntelReader } from './reader';
 import { date, plural } from './text';
+import { GW_TO_ISO2 } from './gazetteer/gleditsch-ward';
 import type { BuiltLayer } from './map-built';
 
 const pointId = (e: UcdpEvent) => `violence:${e.lat},${e.lon},${placedOf(e)}`;
@@ -44,15 +45,63 @@ export interface ViolenceCountry {
   code: number;
   /** As UCDP names it. */
   country: string;
+  /** The sum of UCDP's best estimates, and of its low and high ones. */
   deaths: number;
+  low: number;
+  high: number;
   events: number;
   /** "October 2026", and its last day. */
   month: string;
   end: string;
   /** The deadliest place UCDP could place closer than the country, or the country's own mark where there is none. */
-  strongest: { id: string; lat: number; lon: number };
+  strongest: { id: string; lat: number; lon: number; placed: 'point' | 'country' };
+  /** The next deadliest places, each well apart from those before it, longitude first. */
+  next: [number, number][];
   /** Every place in it UCDP placed closer than the country. */
   places: [number, number][];
+  /** Its events within the month, the deadliest first. */
+  list: UcdpEvent[];
+}
+
+/** A country with fewer deaths than this in the month is neither shaded nor marked as a whole: a few deaths must not darken half a continent. Its places are dots until the map is zoomed in. */
+export const COUNTRY_MARKED = 100;
+/** How a country is shaded by its deaths in the month. */
+export const COUNTRY_STEPS: NonNullable<ApiMapLayer['steps']> = [
+  { step: 1, from: COUNTRY_MARKED, to: 999, label: '100 or more killed' },
+  { step: 2, from: 1000, to: null, label: '1,000 or more killed' },
+];
+/** Places a country's mark may stand at: this many, this far apart in degrees. */
+const MARK_PLACES = 6;
+const MARK_APART = 2;
+/** Members listed on a country's card. */
+const COUNTRY_LISTED = 12;
+
+/** "6,195" as "6,200", "736" as "740": UCDP's own low and high lie further apart than this rounds. */
+export const twoFigures = (v: number) => {
+  if (v < 1) return '0';
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1);
+  return (Math.round(v / unit) * unit).toLocaleString('en-GB');
+};
+
+/** Where the high estimates add up to this many times the best ones, one number would hide how little is known: the range is given instead. */
+export const RANGE_FROM = 2;
+const wide = (c: Pick<ViolenceCountry, 'deaths' | 'high'>) => c.high >= c.deaths * RANGE_FROM;
+/** "~6,200 killed, Oct", or "380 to 4,900 killed, Oct", from its low ones to its high ones, where UCDP's estimates lie that far apart. */
+export const killedWords = (c: Pick<ViolenceCountry, 'deaths' | 'low' | 'high' | 'month'>) => `${wide(c) ? `${twoFigures(c.low)} to ` : '~'}${twoFigures(wide(c) ? c.high : c.deaths)} killed, ${c.month.slice(0, 3)}`;
+export const countryDeaths = (c: Pick<ViolenceCountry, 'deaths' | 'low' | 'high' | 'events' | 'month'>) =>
+  `deaths in ${plural(c.events, 'event')} of organised violence in ${c.month}, by UCDP’s best estimates${wide(c) ? `; its low ones add up to ${n(c.low)}, its high ones to ${n(c.high)}` : ''}`;
+
+export function boundsOf(points: [number, number][]): [number, number, number, number] {
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of points) [w, s, e, n] = [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)];
+  return [w, s, e, n];
+}
+
+const PALESTINE = 'PS';
+/** What a country is called on the map. UCDP codes events in Gaza and the West Bank to Israel: the name says both. */
+export function violenceName(c: Pick<ViolenceCountry, 'code' | 'country'>, countryName: (iso2: string) => string | null): string {
+  const iso = GW_TO_ISO2[c.code];
+  return iso === 'IL' ? 'Israel and Palestine' : ((iso && countryName(iso)) ?? c.country);
 }
 
 export function violenceCountries(r: IntelReader): ViolenceCountry[] {
@@ -68,16 +117,26 @@ export function violenceCountries(r: IntelReader): ViolenceCountry[] {
       const placed = g.filter((e) => e.wherePrec !== 6);
       const at = new Map<string, { e: UcdpEvent; deaths: number }>();
       for (const e of placed.length ? placed : g) at.set(pointId(e), { e, deaths: (at.get(pointId(e))?.deaths ?? 0) + e.best });
-      const [id, top] = [...at].sort((a, b) => b[1].deaths - a[1].deaths || a[0].localeCompare(b[0]))[0]!;
+      const ranked = [...at].sort((a, b) => b[1].deaths - a[1].deaths || a[0].localeCompare(b[0]));
+      const [id, top] = ranked[0]!;
+      const stands: [number, number][] = [[top.e.lon, top.e.lat]];
+      for (const [, x] of ranked) {
+        if (stands.length >= MARK_PLACES) break;
+        if (stands.every(([lon, lat]) => Math.hypot(lon - x.e.lon, lat - x.e.lat) >= MARK_APART)) stands.push([x.e.lon, x.e.lat]);
+      }
       return {
         code: g[0]!.countryCode,
         country: g[0]!.country,
         deaths: g.reduce((s, e) => s + e.best, 0),
+        low: g.reduce((s, e) => s + e.low, 0),
+        high: g.reduce((s, e) => s + e.high, 0),
         events: g.length,
         month,
         end: g.map((e) => e.dateEnd).sort().at(-1)!,
-        strongest: { id, lat: top.e.lat, lon: top.e.lon },
+        strongest: { id, lat: top.e.lat, lon: top.e.lon, placed: placed.length ? 'point' : 'country' },
+        next: stands.slice(1),
         places: (placed.length ? placed : g).map((e): [number, number] => [e.lon, e.lat]),
+        list: [...g].sort((a, b) => b.best - a.best || b.dateStart.localeCompare(a.dateStart)),
       };
     })
     .sort((a, b) => b.deaths - a.deaths || a.code - b.code);
@@ -94,7 +153,7 @@ const empty = (bases: ApiMapLayer['bases'], summary: string, notes: string[] = [
   notes,
 });
 
-export function violence(r: IntelReader): Built {
+export function violence(r: IntelReader, countryName: (iso2: string) => string | null = () => null): Built {
   const src = r.source('ucdp-candidate');
   const st = r.endpoint<UcdpEvent>('ucdp-candidate', 'candidate');
   if (!src || !st) return empty([], 'No UCDP data is held.', [], 'not-held');
@@ -196,14 +255,46 @@ export function violence(r: IntelReader): Built {
     unidentified ? `${plural(unidentified, 'event')} involve${unidentified === 1 ? 's' : ''} a group UCDP has not identified.` : null,
   ].filter((x): x is string => !!x);
 
+  // Each country with a mark of its own, for the whole-world view: what its places add up to in the release's month.
+  const lands = violenceCountries(r).flatMap((c): ApiMapCountry[] => {
+    const iso2 = GW_TO_ISO2[c.code];
+    if (!iso2 || c.deaths < COUNTRY_MARKED) return [];
+    return [
+      {
+        iso2,
+        name: violenceName(c, countryName),
+        value: c.deaths,
+        step: COUNTRY_STEPS.findLast((x) => c.deaths >= x.from)?.step ?? null,
+        severity: null,
+        label: `${n(c.deaths)} ${countryDeaths(c)}`,
+        detail: iso2 === 'IL' ? 'UCDP codes events in Gaza and the West Bank to Israel, so they are counted together.' : null,
+        members: c.list.slice(0, COUNTRY_LISTED).map((e) => ({ ...member(e), label: `${e.place}: ${conflictName(e.conflict)}` })),
+        more: Math.max(0, c.list.length - COUNTRY_LISTED),
+        ...(iso2 === 'IL' ? { with: [PALESTINE] } : {}),
+        mark: {
+          // One picture for them all: what it counts is every kind of organised violence.
+          symbol: 'fighting',
+          lat: c.strongest.lat,
+          lon: c.strongest.lon,
+          others: c.next,
+          // From 100 deaths to 10,000, each tenfold the same step up.
+          size: Math.min(1, Math.log10(c.deaths / COUNTRY_MARKED) / 2),
+          says: killedWords(c),
+          bounds: boundsOf(c.places),
+          placed: c.strongest.placed,
+        },
+      },
+    ];
+  });
+
   return {
     id: 'violence',
     state: 'shown',
     bases,
     summary: `${plural(events.length, 'event')} at ${plural(points.length, 'place')} in ${plural(countries, 'country', 'countries')}${month ? `, from UCDP’s ${month} release` : ''}: ${n(best)} deaths by UCDP’s best estimates (low ${n(low)}, high ${n(high)}).`,
     points,
-    countries: [],
-    steps: null,
+    countries: lands,
+    steps: COUNTRY_STEPS,
     notes,
   };
 }

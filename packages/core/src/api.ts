@@ -1449,7 +1449,7 @@ export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' |
  */
 export type ApiMapSymbol =
   | ApiMapRaisedKind
-  | 'fighting' | 'assault' | 'arrest' | 'force' | 'relations' | 'mass-violence'
+  | 'fighting' | 'assault' | 'news'
   | 'spoofing' | 'anchor' | 'launch' | 'missile' | 'mine' | 'attack-at-sea' | 'closed' | 'no-fly' | 'server' | 'cloud';
 
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
@@ -1606,6 +1606,27 @@ export interface ApiMapCountry {
   members: ApiMapMember[];
   /** Members not listed. */
   more: number;
+  /** Other countries its source counts with it, shaded alike: UCDP codes Gaza and the West Bank to Israel. */
+  with?: string[];
+  /** In a layer of points: the one mark that stands for the country until the map is zoomed in to its places. */
+  mark?: ApiMapCountryMark;
+}
+
+/** One mark for a whole country's count, standing at its largest place. */
+export interface ApiMapCountryMark {
+  symbol: ApiMapSymbol;
+  lat: number;
+  lon: number;
+  /** Its next largest places, apart from one another, longitude first: where it stands when the first is under something graver. */
+  others: [number, number][];
+  /** 0 to 1, from the layer's scale. */
+  size: number;
+  /** What its label says beside the country's name: "~6,200 killed, Oct". */
+  says: string;
+  /** Every place counted: west, south, east, north. */
+  bounds: [number, number, number, number];
+  /** At one of its places, or, where its source placed none closer than the country, at the country's middle. */
+  placed: 'point' | 'country';
 }
 
 /** One grid cell a share was counted in, drawn as its own shape. */
@@ -1888,7 +1909,7 @@ export interface ApiMapBusy {
   amount: string;
   /** The picture beside its name. */
   symbol: ApiMapSymbol;
-  /** What is going on there, in the fewest everyday words, for its label on the map: "GPS interference", "6,195 killed, Oct". */
+  /** What is going on there, in the fewest everyday words, for its label on the map: "GPS interference", "~6,200 killed, Oct". */
   says: string;
   /** What is counted: "cells where over 10% of aircraft reported their position accuracy dropping". */
   what: string;
@@ -1901,8 +1922,8 @@ export interface ApiMapBusy {
   bounds: [number, number, number, number];
   /** The day or time its data is from. */
   time: string | null;
-  /** Its strongest mark, to select. */
-  mark: { kind: 'point' | 'cell'; id: string };
+  /** Its strongest mark, or its country, to select. */
+  mark: { kind: 'point' | 'cell' | 'country'; id: string };
 }
 
 /** The bundled Natural Earth names, for the map: [name, iso2, lon, lat, minZoom, rank] and [name, kind, lon, lat, minZoom, rank, west, south, east, north]. */

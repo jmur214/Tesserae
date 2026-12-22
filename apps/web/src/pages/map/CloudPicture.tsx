@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { blobUrlOf, loadCodes } from '../../imagery/decode';
 import { cloudLut, codeAt, invert, pack, project, renderOnMap, widestGap, type LatLonGrid, type ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
+import type { TimeZoneMode } from '../../prefs';
 import { formatTime } from '../../time';
 import s from './Map.module.css';
 
@@ -78,6 +79,14 @@ type Rect = { x: number; y: number; w: number; h: number };
 /** Where the gap is named: the open ocean at 40° S, where marks from other layers seldom fall. */
 const GAP_LABEL_LAT = -40;
 
+/** A scan's time, with its day unless that is today: an old picture must not read as this evening's. */
+const scanWords = (iso: string, zone: TimeZoneMode, now = new Date()) => {
+  const t = formatTime(iso, zone, now);
+  const dayOf = (x: string) => x.split(' ').slice(0, -2).join(' ');
+  const old = dayOf(t) !== dayOf(formatTime(now.toISOString(), zone, now));
+  return { old, day: dayOf(t), words: old ? t : t.split(' ').slice(-2).join(' ') };
+};
+
 export function CloudPicture({
   image,
   grid,
@@ -138,7 +147,7 @@ export function CloudPicture({
   const labels = useMemo(() => {
     const toXY = (lat: number, lon: number) => project(frame, lat, lon);
     // Neighbours at different latitudes, so their labels do not run into each other on a narrow screen.
-    const parts = image.parts.map((p, i) => ({ key: p.sourceId, ...toXY(i % 2 ? (narrow ? -66 : -62) : narrow ? -46 : -50, p.subsatelliteLon), name: p.position, time: formatTime(p.scanEnd, zone).split(' ').slice(-2).join(' ') }));
+    const parts = image.parts.map((p, i) => ({ key: p.sourceId, ...toXY(i % 2 ? (narrow ? -66 : -62) : narrow ? -46 : -50, p.subsatelliteLon), name: p.position, time: scanWords(p.scanEnd, zone) }));
     const gap = widestGap(grid, GAP_LABEL_LAT);
     return { parts, gap: gap && gap.widthDeg >= 20 ? toXY(GAP_LABEL_LAT, gap.lon) : null };
   }, [image, grid, frame, zone, narrow]);
@@ -156,9 +165,9 @@ export function CloudPicture({
             <tspan x={p.x} className={s.pictureName}>
               {p.name}
             </tspan>
-            {!narrow && (
+            {(p.time.old || !narrow) && (
               <tspan x={p.x} dy="1.2em">
-                {p.time}
+                {narrow ? p.time.day : p.time.words}
               </tspan>
             )}
           </text>

@@ -13,10 +13,7 @@ export const FAMILY: Record<ApiMapSymbol, Family> = {
   finding: 'conflict',
   fighting: 'conflict',
   assault: 'conflict',
-  arrest: 'conflict',
-  force: 'conflict',
-  relations: 'conflict',
-  'mass-violence': 'conflict',
+  news: 'news',
   explosion: 'conflict',
   missile: 'conflict',
   mine: 'conflict',
@@ -44,17 +41,14 @@ export const FAMILY: Record<ApiMapSymbol, Family> = {
   server: 'cyber',
 };
 
-export const FAMILIES: Family[] = [...new Set<Family>([...Object.values(FAMILY), 'news'])];
+export const FAMILIES: Family[] = [...new Set(Object.values(FAMILY))];
 
 /** Each picture in a few words, for the key. */
 export const SYMBOL_WORDS: Record<ApiMapSymbol, string> = {
   finding: 'Two or more kinds of evidence',
   fighting: 'Fighting',
   assault: 'Attack on people',
-  arrest: 'Arrests and coercion',
-  force: 'Show of force',
-  relations: 'Relations cut back',
-  'mass-violence': 'Mass violence',
+  news: 'Conflict in the news',
   explosion: 'Explosion or gunfire',
   missile: 'Missile firing',
   mine: 'Mine',
@@ -102,8 +96,7 @@ export interface Look {
 /** How a point is drawn where there is room. */
 export function lookOf(info: Pick<ApiMapLayerInfo, 'id' | 'symbol'>, p: Pick<ApiMapPoint, 'size' | 'symbol' | 'heading'>): Look {
   const symbol = p.symbol ?? info.symbol;
-  // Conflict coded by machine from the news is quieter than what researchers recorded.
-  const base = { symbol, family: info.id === 'conflict' ? ('news' as const) : FAMILY[symbol], dot: 1.7 + p.size * 1.7, heading: p.heading ?? 0 };
+  const base = { symbol, family: FAMILY[symbol], dot: 1.7 + p.size * 1.7, heading: p.heading ?? 0 };
   // Nothing out of the ordinary there: a small grey dot.
   if (p.symbol === null) return { ...base, form: 'dot', family: 'news', r: 1.2, dot: 1.2 };
   if (info.id === 'quakes') return { ...base, form: 'ripple', r: 5 + p.size * 17 };
@@ -121,14 +114,24 @@ export interface Wants {
   /** Marks of one group stand at least this far apart, in CSS pixels: a few pictures say what a field of cells is. */
   group?: string;
   apart?: number;
+  /** Several places one mark may stand at: only the first with room is used. */
+  one?: string;
 }
 
+/** How large the one mark that stands for a whole country is, by its count: from a small mark to one larger than the brief's own pins. */
+export const countryR = (size: number) => 9.5 + size * 8;
+
 const GRID = 40;
+/** Two marks are clear of one another when their centres are this share of their radii apart. */
+const CLEAR = 0.95;
+/** A mark that must be seen may be partly covered: no nearer than this. */
+const TUCKED = 0.65;
 
 /**
  * Which marks have room for their picture: the weightiest first, each where
  * it would not lie over one already placed. Worked out in the map's own
- * units at a zoom, so panning changes nothing.
+ * units at a zoom, so panning changes nothing. A mark with several places and
+ * room at none stands where it is covered least, if enough of it shows.
  */
 export function roomFor<T extends Wants>(wants: T[], perUnit: number, blocked: { x: number; y: number; r: number }[] = []): Set<T> {
   const grid = new Map<string, Wants[]>();
@@ -139,29 +142,80 @@ export function roomFor<T extends Wants>(wants: T[], perUnit: number, blocked: {
     else grid.set(key, [w]);
   };
   for (const b of blocked) put({ ...b, weight: Infinity });
-  const groups = new Map<string, Wants[]>();
-  const out = new Set<T>();
-  for (const w of [...wants].sort((a, b) => b.weight - a.weight)) {
+  /** How near the nearest mark is: 1 where the two just touch. */
+  const gapOf = (w: Wants) => {
     const X = w.x * perUnit;
     const Y = w.y * perUnit;
     const cx = Math.floor(X / GRID);
     const cy = Math.floor(Y / GRID);
-    let free = true;
-    for (let i = -1; i <= 1 && free; i++)
-      for (let j = -1; j <= 1 && free; j++)
-        for (const o of grid.get(`${cx + i},${cy + j}`) ?? [])
-          if (Math.hypot(o.x * perUnit - X, o.y * perUnit - Y) < (o.r + w.r) * 0.95) {
-            free = false;
-            break;
-          }
-    if (!free) continue;
+    let gap = Infinity;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get(`${cx + i},${cy + j}`) ?? []) gap = Math.min(gap, Math.hypot(o.x * perUnit - X, o.y * perUnit - Y) / (o.r + w.r));
+    return gap;
+  };
+  const groups = new Map<string, Wants[]>();
+  const stood = new Set<string>();
+  // The places of each mark that has several, still to be tried.
+  const left = new Map<string, number>();
+  for (const w of wants) if (w.one) left.set(w.one, (left.get(w.one) ?? 0) + 1);
+  const out = new Set<T>();
+  for (const w of [...wants].sort((a, b) => b.weight - a.weight)) {
+    if (w.one) {
+      left.set(w.one, left.get(w.one)! - 1);
+      if (stood.has(w.one)) continue;
+    }
+    if (gapOf(w) < CLEAR) {
+      // None of its places is clear: before any lighter mark is placed, it takes the one covered least.
+      if (w.one && !left.get(w.one)) {
+        const best = wants.filter((o) => o.one === w.one).map((o) => ({ o, gap: gapOf(o) })).sort((a, b) => b.gap - a.gap)[0]!;
+        if (best.gap >= TUCKED) {
+          stood.add(w.one);
+          put(best.o);
+          out.add(best.o);
+        }
+      }
+      continue;
+    }
     if (w.group) {
       const mates = groups.get(w.group) ?? [];
       if (mates.some((o) => Math.hypot((o.x - w.x) * perUnit, (o.y - w.y) * perUnit) < (w.apart ?? 0))) continue;
       groups.set(w.group, [...mates, w]);
     }
+    if (w.one) stood.add(w.one);
     put(w);
     out.add(w);
   }
+  return out;
+}
+
+/** What is written beside a mark, at its size on screen. */
+export interface Tag {
+  text: string;
+  w: number;
+  /** Which side of the mark: right, or left where the map ends or its buttons are. */
+  side: 1 | -1;
+}
+const TAG_H = 13;
+
+/**
+ * Which marks have room for the words beside them, the weightiest first:
+ * the longer words where they fit, else the shorter, else none. None lies
+ * over another mark or another's words, or where `open` says there is no map.
+ */
+export function tagsFor<T extends Wants>(marks: Iterable<T>, words: (m: T) => string[], width: (t: string) => number, perUnit: number, open: (r: { x: number; y: number; w: number; h: number }) => boolean = () => true): Map<T, Tag> {
+  const all = [...marks].map((m) => ({ m, x: m.x * perUnit, y: m.y * perUnit }));
+  const out = new Map<T, Tag>();
+  const boxes: { x: number; y: number; w: number }[] = [];
+  for (const { m, x, y } of [...all].sort((a, b) => b.m.weight - a.m.weight))
+    for (const [text, side] of words(m).flatMap((t) => [[t, 1], [t, -1]] as [string, 1 | -1][])) {
+      const w = width(text);
+      const x0 = side === 1 ? x + m.r + 3 : x - m.r - 3 - w;
+      const clear =
+        open({ x: x0, y: y - TAG_H / 2, w, h: TAG_H }) &&
+        all.every((o) => o.m === m || o.x + o.m.r < x0 || o.x - o.m.r > x0 + w || Math.abs(o.y - y) > o.m.r + TAG_H / 2) && boxes.every((b) => b.x + b.w < x0 || b.x > x0 + w || Math.abs(b.y - y) > TAG_H);
+      if (!clear) continue;
+      out.set(m, { text, w, side });
+      boxes.push({ x: x0, y, w });
+      break;
+    }
   return out;
 }

@@ -82,7 +82,9 @@ const after = (t: string | null | undefined, from: string) => !!t && Date.parse(
 
 /** A layer as the window shows it. With no start (everything held) only the count is added. */
 export function windowLayer(l: ApiMapLayer, by: ApiMapLayerWindow['by'], w: ApiMapWindow): ApiMapLayer {
-  const held = l.points.length + l.areas.length + l.cells.length + l.countries.length;
+  // A country with a mark of its own adds up points already counted.
+  const lands = l.countries.filter((c) => !c.mark).length;
+  const held = l.points.length + l.areas.length + l.cells.length + lands;
   const newest =
     by === 'whole' || by === 'latest'
       ? layerAsOf(l)
@@ -132,7 +134,7 @@ export function windowLayer(l: ApiMapLayer, by: ApiMapLayerWindow['by'], w: ApiM
   };
   const points = l.points.filter(keepPoint);
   const areas = l.areas.filter(keepArea);
-  const older = held - points.length - areas.length - l.cells.length - l.countries.length;
+  const older = held - points.length - areas.length - l.cells.length - lands;
   if (!older) return same();
   const shown = held - older;
   const note = shown

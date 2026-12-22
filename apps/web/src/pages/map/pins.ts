@@ -23,8 +23,10 @@ export const PIN_R = 13;
 const GAP = 17;
 /** How much further from its pin a label may go to find a clear place. */
 const FURTHER = [0, 22, 44, 66];
+/** On a phone's map, never so far: it would lie over another continent. */
+const FURTHER_NARROW = [0, 22, 44];
 /** What a shorter label costs, in the measure `hides` uses: it is taken when the full one would be far from its pin. */
-const SHORTER = 3;
+const SHORTER = 4.5;
 /** Labels are drawn only on a map at least this wide; below it, the pins alone. */
 export const LABEL_MIN_MAP_W = 600;
 /** At most this many labels: past it the map would be covered by its own words. */
@@ -53,7 +55,7 @@ const overlaps = (a: Rect, b: Rect, pad = 0) => a.x < b.x + b.w + pad && b.x < a
  */
 function candidates(p: { x: number; y: number }, w: number, h: number, box: { w: number }): Rect[] {
   const out: Rect[] = [];
-  for (const d of FURTHER) {
+  for (const d of box.w < LABEL_MIN_MAP_W ? FURTHER_NARROW : FURTHER) {
     const g = GAP + d;
     const right = p.x + g;
     const left = p.x - g - w;
@@ -64,6 +66,10 @@ function candidates(p: { x: number; y: number }, w: number, h: number, box: { w:
     out.push(
       { x: right, y: level, w, h },
       { x: left, y: level, w, h },
+      { x: right, y: level - h * 0.45, w, h },
+      { x: left, y: level - h * 0.45, w, h },
+      { x: right, y: level + h * 0.45, w, h },
+      { x: left, y: level + h * 0.45, w, h },
       { x: right, y: up, w, h },
       { x: left, y: up, w, h },
       { x: right, y: down, w, h },
@@ -85,14 +91,14 @@ export interface Labelled {
 /**
  * One place or null for each pin, in order: the first pins choose first,
  * and `size` says which of its sizes fitted. `hides` says how much of the
- * map a place would cover (land and other marks, say); the label goes where
+ * map a place and its line would cover (land and other marks, say); the label goes where
  * that, plus the length of its line, is least. Without it, the nearest
  * place that fits.
  */
 export function placeLabels(
   pins: Labelled[],
   box: { w: number; h: number },
-  hides: (r: Rect) => number = () => 0,
+  hides: (r: Rect, line: Line | null) => number = () => 0,
   controls: Rect[] = controlsOn(box, false),
   dotsToo: { x: number; y: number }[] = [],
 ): ((Rect & { size: number }) | null)[] {
@@ -109,10 +115,10 @@ export function placeLabels(
     for (const [size, { w, h }] of p.sizes.entries()) {
       for (const r of candidates(p, w, h, box)) {
         if (!fits(r)) continue;
-        // Its line crosses no other label or pin, and it covers no other label's line: each reads as its own pin's.
+        // Its line crosses no other label, pin or button, and it covers no other label's line: each reads as its own pin's.
         const l = leader(p, r);
-        if (lines.some((o) => crosses(o, r)) || (l && (placed.some((o) => crosses(l, o)) || dots.some((d, j) => j !== i && crosses(l, d))))) continue;
-        const cost = hides(r) + distance(p, r) / 14 + size * SHORTER;
+        if (lines.some((o) => crosses(o, r)) || (l && (placed.some((o) => crosses(l, o)) || controls.some((c) => crosses(l, c)) || dots.some((d, j) => j !== i && crosses(l, d))))) continue;
+        const cost = hides(r, l) + distance(p, r) / 10 + size * SHORTER;
         if (cost < bestCost) {
           best = { ...r, size };
           bestCost = cost;
@@ -164,6 +170,12 @@ export function crosses(l: Line, r: Rect): boolean {
   return from < to;
 }
 
+/** Whether two lines cross. */
+export function meet(a: Line, b: Line): boolean {
+  const side = (l: Line, x: number, y: number) => Math.sign((l.x2 - l.x1) * (y - l.y1) - (l.y2 - l.y1) * (x - l.x1));
+  return side(a, b.x1, b.y1) !== side(a, b.x2, b.y2) && side(b, a.x1, a.y1) !== side(b, a.x2, a.y2);
+}
+
 /** From a pin to the nearest point of a rectangle. */
 function distance(p: { x: number; y: number }, r: Rect): number {
   const x = Math.max(r.x, Math.min(p.x, r.x + r.w));
@@ -171,11 +183,11 @@ function distance(p: { x: number; y: number }, r: Rect): number {
   return Math.hypot(x - p.x, y - p.y);
 }
 
-/** The line from a pin's edge to the nearest point of its label. */
-export function leader(p: { x: number; y: number }, r: Rect): Line | null {
+/** The line from the edge of a pin, or of a mark of another size, to the nearest point of its label. */
+export function leader(p: { x: number; y: number }, r: Rect, from = PIN_R): Line | null {
   const x2 = Math.max(r.x, Math.min(p.x, r.x + r.w));
   const y2 = Math.max(r.y, Math.min(p.y, r.y + r.h));
   const d = Math.hypot(x2 - p.x, y2 - p.y);
-  if (d <= PIN_R + 5) return null;
-  return { x1: p.x + ((x2 - p.x) / d) * PIN_R, y1: p.y + ((y2 - p.y) / d) * PIN_R, x2, y2 };
+  if (d <= from + 5) return null;
+  return { x1: p.x + ((x2 - p.x) / d) * from, y1: p.y + ((y2 - p.y) / d) * from, x2, y2 };
 }

@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit, the page redesigned round the map, and every mark a picture of what it is*
+*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit, the page redesigned round the map, every mark a picture of what it is, and deadly fighting shown by country*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -4034,6 +4034,99 @@ shape. Now every mark is a picture of the thing itself:
   their distance. The server's tests check each layer's picture, UCDP's
   month under each window, and the deaths by country. The browser tests
   read which pictures the map drew (`data-pictured`).
+
+**Built, wars seen from across the room (2026-12-22): one mark for each country**
+
+You pointed to defconlevel.com's conflict map: cheesy, but the right idea,
+and one to improve on. What it does well: whole countries are tinted, the
+pictures are bold, and each mark carries its age. What it does badly:
+bubbles with a number and no word for what it counts, tints that show US
+military commands rather than fighting, and a year of events all in alarm
+colours. Tesserae's map had the opposite fault: hundreds of small swords,
+with no sense of where the wars are.
+
+- **A country where many were killed is shaded,** by the deaths from
+  organised violence, attacks on civilians included, that UCDP's
+  researchers counted in their newest month: one shade from 100, a darker one from 1,000. On
+  the stored samples that is 15 countries, and Palestine with Israel. The shade is a muted plum, not
+  red: it is a count, and red still means "raised by the brief".
+- **One mark for each of those countries,** larger with more deaths, with
+  its name and its count beside it: "Yemen / ~1,600 killed, Oct". The
+  places themselves are faint dots under it. Zoom in, and each place has
+  its own mark.
+- **A range where one number would mislead.** UCDP's best estimates for
+  Ethiopia add up to 388 deaths, its low ones to 378 and its high ones to
+  4,898. Where the high ones add up to at least twice the best, the label
+  runs from low to high: "380 to 4,900 killed, Oct". The shade and the
+  order follow the best estimates.
+- **A mark gives way to a pin, and is seldom lost.** Where its deadliest
+  place is covered, the mark stands at another deadly place in the same
+  country. Where none is clear, it may be partly covered. Where too little
+  of it would show it is left out: the country stays shaded, and choosing
+  its land opens its card.
+- **A country opens its own card,** from its mark, its label, its shaded
+  land or the list: its count, then its deadliest events,
+  and how many more there are. The list view has the countries first.
+- **Israel and Palestine** are counted together, because UCDP codes them
+  so. Both are shaded, and the card says why.
+- **News is no longer drawn as fighting.** GDELT's events are read from
+  the news by a machine, 15 minutes at a time, and nobody checks them. They
+  were small swords, police badges and shields beside UCDP's. They are now newspapers,
+  and only small dots until you zoom in.
+- **Every earthquake says its strength and day** beside its rings, where
+  there is room: "M5.7 · 19 Dec". One under 5.5 is a dot until you zoom
+  in.
+- **Labels keep out of each other's way:** no line crosses a label, a
+  country's line crosses no other line, and a country's label is not put
+  nearer to another country's mark unless a line joins it to its own.
+- **One shade over the world at a time.** With fighting shaded, the pale
+  tints that showed where aircraft were heard, or where the radar passed,
+  are not drawn, and the key says "not measured everywhere" instead. Small
+  ones, such as the sea where ships were heard, stay. Turn deadly fighting
+  off and the others are back.
+- **What it cannot show.** UCDP publishes some weeks behind, so on 22
+  December the shading is October's, and the map says so. Where there is
+  no room, a country may be shaded and marked with no name beside it;
+  hovering, choosing it or the list view names it.
+- **Four reviews before it was finished,** each by a separate agent that had
+  not built it: the code, the docs, a laptop's screen and a phone's. They
+  found what the tests had missed, and these are fixed:
+  - Clicking a country's mark opened a place under it, not the country.
+  - A tight label lost its month, so October's dead could read as this
+    week's. Now it keeps the month, or gives the name alone.
+  - With a short window the headline named older items as if they were from
+    it. Now it says "Still raised:" before them. An outage under way counts
+    as current, however long ago it began.
+  - A short pin label said only where ("Turkey"). Now it says what, as the
+    map already shows where. The strong earthquake off Hokkaido gives its
+    strength, "M7.1".
+  - A label for a wider area could cover another place's picture. Now it
+    does not, except for the gravest wars.
+  - "+" zoomed into empty sea. From the whole world it now goes to what is
+    raised nearest the middle.
+  - A phone opens on part of the world: a button now counts what is raised
+    outside it, and shows the whole world.
+  - The list view put raised items after 1,082 GPS cells. Now they are first.
+  - The cloud picture's labels gave a time without its day. Now an older one
+    is dated, on a phone too.
+  - A drought looked like GPS interference: a drop and an upside-down drop,
+    both struck out. It is now the sun over cracked ground, named where
+    there is room and dated as what lasts: "Drought, since 21 Apr".
+  - In dark mode the fires' colour was close to the orange for "High". It is
+    now a quieter brown.
+  - "Centre on 0°" now says "Centre on Europe and Africa".
+- **Tested.** Unit tests: the 15 countries, their counts, shades and
+  ranges against the captured release; the mark's places; which marks may
+  be partly covered; the words beside a mark; lines that cross; what a
+  click finds; the headline for a short window. The browser tests check
+  the shading, the marks at each zoom, and a country's card, from the list
+  and from its land.
+- **A switch that sprang back, on the Alerts screen.** Found while running
+  the tests: a rule just switched showed its old state for a moment, and a
+  second click in that moment was lost. Now it waits for the list.
+- **The browser suite cleans up after itself.** Each run left a 340 MB data
+  folder in the machine's temporary folder; after enough runs the disk was
+  full. The folder is now deleted when the run ends.
 
 ---
 

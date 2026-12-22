@@ -4,11 +4,12 @@
  * found from the list it is drawn from, the top mark first, so hovering,
  * clicking and tapping work as on the marks that stay on the page.
  */
-import type { ApiMapCell, ApiMapLayerInfo, ApiMapPoint, ApiMapSymbol } from '@tesserae/core';
+import type { ApiMapCell, ApiMapCountry, ApiMapLayerInfo, ApiMapPoint, ApiMapSymbol } from '@tesserae/core';
 import { describe, expect, it } from 'vitest';
 import { hexPath, pictureHits, picturedWords, type PictureBadge, type PictureCell, type PictureItems, type PicturePoint } from '../src/pages/map/MarkPicture';
 import { SYMBOL_PATHS } from '../src/pages/map/symbol-paths';
-import { FAMILIES, FAMILY, lookOf, roomFor, SYMBOL_WORDS } from '../src/pages/map/symbols';
+import { FAMILIES, FAMILY, countryR, lookOf, roomFor, SYMBOL_WORDS, tagsFor } from '../src/pages/map/symbols';
+import { spansTheWorld, tintsOf } from '../src/pages/map/WorldMap';
 
 const layer = (id: string, symbol: ApiMapSymbol = 'quake') => ({ id, title: id, glyph: 'symbol', symbol }) as unknown as ApiMapLayerInfo;
 const point = (layerId: string, id: string, x: number, y: number, r = 5, weight = 1): PicturePoint => ({
@@ -117,6 +118,88 @@ describe('room for the pictures', () => {
   });
 });
 
+describe('one mark for a country', () => {
+  const at = (id: string, x: number, weight: number, r = 10): PictureBadge => ({ ...badge(`${id}@${x}`, x, 50, r, weight), stands: true, one: id });
+
+  it('stands at the first of its places with room, and only there', () => {
+    // Its largest place is under a pin: the next is used, and the third is not.
+    const places = [at('NG', 100, 5.5), at('NG', 160, 5.4999), at('NG', 220, 5.4998)];
+    expect([...roomFor(places, 1, [{ x: 100, y: 50, r: 13 }])].map((m) => m.id)).toEqual(['NG@160']);
+    expect([...roomFor(places, 1)].map((m) => m.id)).toEqual(['NG@100']);
+  });
+
+  it('is partly covered rather than missing where no place has room, but never when little of it would show', () => {
+    const pin = [{ x: 100, y: 50, r: 13 }];
+    expect([...roomFor([at('NG', 100, 5.5), at('NG', 118, 5.4999)], 1, pin)].map((m) => m.id)).toEqual(['NG@118']);
+    expect(roomFor([at('NG', 100, 5.5), at('NG', 105, 5.4999)], 1, pin).size).toBe(0);
+  });
+
+  it('grows with the count, the largest larger than any pin', () => {
+    expect(countryR(0)).toBeLessThan(countryR(0.5));
+    expect(countryR(1)).toBeGreaterThan(13);
+  });
+
+  it('shades its country and those counted with it, unless another layer already shades countries by a count', () => {
+    const c = { iso2: 'IL', with: ['PS'], step: 1 } as unknown as ApiMapCountry;
+    const l = { info: layer('violence', 'fighting'), countries: [c] };
+    expect([...tintsOf([l], []).keys()]).toEqual(['IL', 'PS']);
+    // What the brief raises colours its own country and leaves the rest shaded.
+    expect(tintsOf([l], [{ step: null }]).size).toBe(2);
+    expect(tintsOf([l], [{ step: 3 }]).size).toBe(0);
+  });
+});
+
+describe('where a layer has data', () => {
+  it('gives way to shaded countries only where it covers much of the world', () => {
+    const box = (w: number, e: number): [number, number][][] => [[[w, 0], [e, 0], [e, 10], [w, 10], [w, 0]]];
+    expect(spansTheWorld({ type: 'MultiPolygon', coordinates: [box(-120, -80), box(60, 140)] })).toBe(true);
+    // Ships heard off Finland: a stretch of sea, drawn beside shaded land.
+    expect(spansTheWorld({ type: 'MultiPolygon', coordinates: [box(17, 20), box(22, 31)] })).toBe(false);
+    expect(spansTheWorld(null)).toBe(false);
+  });
+});
+
+describe('a country’s one mark', () => {
+  it('opens the country, and the places it stands for are not found under it', () => {
+    const own = { ...badge('ET', 100, 50, 10), stands: true, layer: layer('violence', 'fighting') } as PictureBadge;
+    const place = { ...point('violence', 'place', 102, 50, 5), look: { form: 'dot', symbol: 'fighting', family: 'conflict', r: 2, dot: 2, heading: 0 } } as PicturePoint;
+    const other = { ...point('conflict', 'news', 102, 50, 5), look: { form: 'dot', symbol: 'news', family: 'news', r: 2, dot: 2, heading: 0 } } as PicturePoint;
+    const i = { points: [place, other], badges: [own], cells: [], cover: [] } as unknown as PictureItems;
+    expect(ids(pictureHits(i, new Set([own]), 102, 50, 1, 1))).toEqual(['ET', 'news']);
+    // Zoomed in, the country has no mark: its places are found again.
+    expect(ids(pictureHits(i, new Set(), 102, 50, 1, 1))).toEqual(['news', 'place']);
+  });
+
+  it('partly covered, is not drawn over by a lighter mark placed after it', () => {
+    const pin = { x: 100, y: 50, r: 10 };
+    const country = { ...badge('ET', 114, 50, 10, 5), one: 'ET' } as PictureBadge;
+    const lighter = point('quakes', 'near', 118, 50, 10, 1);
+    const shown = roomFor<PicturePoint | PictureBadge>([lighter, country], 1, [pin]);
+    expect(shown.has(country)).toBe(true);
+    expect(shown.has(lighter)).toBe(false);
+  });
+});
+
+describe('the words beside a mark', () => {
+  const width = (t: string) => t.length * 6;
+  const words = () => ['M5.7 · 19 Dec', 'M5.7'];
+
+  it('are the longer where there is room, else the shorter, else none', () => {
+    const [a, b] = [point('quakes', 'a', 100, 50, 10, 2), point('quakes', 'b', 300, 50, 10, 1)];
+    expect(tagsFor([a, b], words, width, 1).get(a)).toMatchObject({ text: 'M5.7 · 19 Dec', side: 1 });
+    // A neighbour on each side leaves room for the magnitude alone, or for nothing.
+    const row = (gap: number) => [point('quakes', 'l', 100 - gap, 50, 10, 1), point('quakes', 'm', 100, 50, 10, 2), point('quakes', 'r', 100 + gap, 50, 10, 1)];
+    const [near, tight] = [row(60), row(30)];
+    expect(tagsFor(near, words, width, 1).get(near[1]!)?.text).toBe('M5.7');
+    expect(tagsFor(tight, words, width, 1).get(tight[1]!)).toBeUndefined();
+  });
+
+  it('go to the left where the map ends or a button is', () => {
+    const a = point('quakes', 'a', 380, 50, 10);
+    expect(tagsFor([a], words, width, 1, (r) => r.x + r.w <= 400).get(a)).toMatchObject({ text: 'M5.7 · 19 Dec', side: -1 });
+  });
+});
+
 describe('the pictures', () => {
   it('has a drawing, a word and a colour for every kind of mark', () => {
     for (const symbol of Object.keys(SYMBOL_WORDS) as ApiMapSymbol[]) {
@@ -135,8 +218,8 @@ describe('the pictures', () => {
     expect(strong.r).toBeGreaterThan(weak.r * 3);
     // A station reading as usual is a dot, not a radiation sign.
     expect(lookOf(layer('radiation', 'radiation'), { size: 0.1, symbol: null }).form).toBe('dot');
-    // Conflict coded by machine from the news is quieter than what researchers recorded.
-    expect(lookOf(layer('conflict', 'fighting'), p).family).toBe('news');
+    // Conflict coded by machine from the news is a newspaper, quieter than what researchers recorded.
+    expect(lookOf(layer('conflict', 'news'), p)).toMatchObject({ symbol: 'news', family: 'news' });
     expect(lookOf(layer('violence', 'fighting'), p).family).toBe('conflict');
   });
 });

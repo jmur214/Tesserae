@@ -144,7 +144,7 @@ describe('map layers', () => {
     expect(few.every((c) => c.step === 1 && /· few passes$/.test(c.detail ?? ''))).toBe(true);
     expect(few[0]!.facts.at(-1)!.value).toMatch(/^Only [23] passes in the 30 days held: too few to say how often it is heard\.$/);
     const notes = l.notes.join(' ');
-    expect(notes).toMatch(/a faint tint marks the 116,173 cells measured\. 8,179 cells heard on one pass only are not drawn/);
+    expect(notes).toMatch(/a faint tint marks the 116,173 cells measured, unless deadly fighting shades the land\. 8,179 cells heard on one pass only are not drawn/);
     expect(notes).toMatch(/It does not say what transmitted\./);
     expect(notes).toMatch(/Contains modified Copernicus Sentinel data, processed by ESA\./);
     expect(l.coverage?.type).toBe('MultiPolygon');
@@ -189,6 +189,10 @@ describe('map layers', () => {
     expect(countryOnly.reduce((n, p) => n + Math.max(1, p.members.length), 0)).toBe(32);
     expect(countryOnly.every((p) => p.label.endsWith('(country only)'))).toBe(true);
     expect(c.points.every((p) => p.severity === null)).toBe(true);
+    // A story read by a machine is never drawn as fighting: a newspaper, and only a dot until the map is zoomed in.
+    const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
+    expect(info.layers.find((l) => l.id === 'conflict')).toMatchObject({ symbol: 'news' });
+    expect(c.points.every((p) => p.symbol === undefined && p.minor)).toBe(true);
     expect(c.summary).toMatch(/newest 15 minutes/);
     expect(c.notes.join(' ')).toMatch(/not verified/);
   });
@@ -223,6 +227,53 @@ describe('map layers', () => {
     expect(v.points.filter((p) => !p.minor)).toHaveLength(153);
   });
 
+  it('adds UCDP’s deaths up by country for the release’s month, shades the countries with 100 or more, and gives each one mark', async () => {
+    const v = await layer('violence');
+    expect(v.steps?.map((x) => [x.step, x.label])).toEqual([
+      [1, '100 or more killed'],
+      [2, '1,000 or more killed'],
+    ]);
+    expect(v.countries.map((c) => [c.iso2, c.value, c.step])).toEqual([
+      ['UA', 6194, 2],
+      ['YE', 1573, 2],
+      ['NG', 969, 1],
+      ['SD', 730, 1],
+      ['PK', 545, 1],
+      ['ET', 388, 1],
+      ['CD', 345, 1],
+      ['CO', 309, 1],
+      ['MX', 267, 1],
+      ['BF', 174, 1],
+      ['ML', 168, 1],
+      ['SO', 158, 1],
+      ['IL', 147, 1],
+      ['MM', 132, 1],
+      ['SY', 121, 1],
+    ]);
+    // Never raised by it: the shade is a count, not a level.
+    expect(v.countries.every((c) => c.severity === null)).toBe(true);
+    // UCDP codes Gaza and the West Bank to Israel: both are named, shaded alike, and the card says why.
+    expect(v.countries.find((c) => c.iso2 === 'IL')).toMatchObject({ name: 'Israel and Palestine', with: ['PS'], detail: expect.stringMatching(/codes events in Gaza and the West Bank to Israel/) });
+    // Where UCDP's high estimates add up to twice its best ones or more, one number would hide how little is known.
+    expect(v.countries.map((c) => c.mark!.says).slice(0, 6)).toEqual(['~6,200 killed, Oct', '~1,600 killed, Oct', '~970 killed, Oct', '~730 killed, Oct', '~550 killed, Oct', '380 to 4,900 killed, Oct']);
+    expect(v.countries.find((c) => c.iso2 === 'ET')!.label).toBe('388 deaths in 219 events of organised violence in October 2026, by UCDP’s best estimates; its low ones add up to 378, its high ones to 4,898');
+    const ukraine = v.countries[0]!;
+    expect(ukraine.label).toBe('6,194 deaths in 256 events of organised violence in October 2026, by UCDP’s best estimates');
+    // Its deadliest events first, and how many more there are: the first is the country-wide total.
+    expect(ukraine.members[0]).toMatchObject({ label: 'Ukraine: Russia - Ukraine', detail: expect.stringMatching(/5,640 deaths/) });
+    expect(ukraine.members.length + ukraine.more).toBe(256);
+    // The mark stands at a place UCDP put closer than the country, and its size is the count's, whatever else is held.
+    for (const c of v.countries) {
+      const at = [[c.mark!.lon, c.mark!.lat], ...c.mark!.others];
+      for (const [lon, lat] of at) expect(v.points.some((p) => p.lon === lon && p.lat === lat && p.placed !== 'country'), c.name).toBe(true);
+      expect(c.mark!.size).toBeCloseTo(Math.log10(c.value! / 100) / 2, 5);
+    }
+    // The countries add up places already counted, so the window neither counts nor drops them.
+    const week = (await app.inject('/api/map/layers/violence?window=7d')).json<ApiMapLayer>();
+    expect(week.countries).toHaveLength(15);
+    expect(week.window!.held).toBe(v.points.length);
+  });
+
   it('shades GNSS interference cells from one day of aircraft reports, with GPSJam’s share and where aircraft were seen at all', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
     expect(info.layers.find((l) => l.id === 'gnss')).toMatchObject({ kind: 'cells', glyph: 'hex', sources: [{ id: 'adsb-history', name: 'Aircraft archive, by day' }] });
@@ -236,11 +287,11 @@ describe('map layers', () => {
     expect(g.cells.filter((c) => c.step === 2)).toHaveLength(347);
     expect(g.steps!.map((s) => s.label)).toEqual(['2 to 10% of aircraft', 'Over 10%']);
     expect(g.cells.slice(0, 5).map((c) => [c.id, c.label, c.detail])).toEqual([
-      ['842d231ffffffff', '88% of aircraft, centre over water', '8 of 8 aircraft reported accuracy dropping from good to poor · few aircraft'],
-      ['8411317ffffffff', '85% of aircraft, centre in Russia', '12 of 13 aircraft reported accuracy dropping from good to poor'],
-      ['8443135ffffffff', '81% of aircraft, centre over water', '18 of 21 aircraft reported accuracy dropping from good to poor'],
-      ['843d363ffffffff', '79% of aircraft, centre in India', '12 of 14 aircraft reported accuracy dropping from good to poor'],
-      ['84649bbffffffff', '77% of aircraft, centre in Myanmar', '11 of 13 aircraft reported accuracy dropping from good to poor'],
+      ['842d231ffffffff', '88% of aircraft, centre over water', '8 of 8 aircraft reported accuracy dropping from good to poor; the share leaves one out · few aircraft'],
+      ['8411317ffffffff', '85% of aircraft, centre in Russia', '12 of 13 aircraft reported accuracy dropping from good to poor; the share leaves one out'],
+      ['8443135ffffffff', '81% of aircraft, centre over water', '18 of 21 aircraft reported accuracy dropping from good to poor; the share leaves one out'],
+      ['843d363ffffffff', '79% of aircraft, centre in India', '12 of 14 aircraft reported accuracy dropping from good to poor; the share leaves one out'],
+      ['84649bbffffffff', '77% of aircraft, centre in Myanmar', '11 of 13 aircraft reported accuracy dropping from good to poor; the share leaves one out'],
     ]);
     expect(g.cells.filter((c) => c.facts.some((f) => f.label === 'Caution'))).toHaveLength(87);
     // 25 of 229, less one, is 10.48%: shown to a decimal, since 10% would read as the lighter band.
@@ -632,6 +683,11 @@ describe('map layers', () => {
     expect(n.notRead.map((x) => x.layer)).toEqual(['outages']);
 
     // In Berlin, inside a shaded country and a cell: both are 0 km away.
+    // Beside Ukraine's one mark: the places in it, never the whole country's dead as if they were at the spot.
+    const fought = (await layer('violence')).countries.find((c) => c.iso2 === 'UA')!.mark!;
+    const beside = (await app.inject(`/api/map/near?lat=${fought.lat}&lon=${fought.lon}`)).json<ApiMapNear>().items.filter((i) => i.layer === 'violence');
+    expect(beside.length).toBeGreaterThan(0);
+    expect(beside.every((i) => i.kind === 'point')).toBe(true);
     const berlin = (await app.inject('/api/map/near?lat=52.5&lon=13.4')).json<ApiMapNear>();
     expect(berlin.items.find((i) => i.layer === 'c2')).toMatchObject({ kind: 'country', id: 'DE', km: 0 });
     expect(berlin.items.find((i) => i.layer === 'military')).toMatchObject({ kind: 'cell', km: 0 });
@@ -812,9 +868,13 @@ describe('map layers', () => {
     expect([...new Set(o.busiest.filter((b) => b.layer !== 'violence').map((b) => b.says))]).toEqual(['GPS interference', 'False GPS positions']);
     const ukraine = o.busiest[0]!;
     expect(ukraine.what).toBe('deaths in 256 events of organised violence in October 2026, by UCDP’s best estimates');
-    // Its count is the sum of UCDP's best estimates for events within the month, and it stands on a mark its layer draws, never the country-wide ring.
+    // Its count is the sum of UCDP's best estimates for events within the month, and choosing it chooses its country in the layer, which says the same.
     const fought = await layer('violence');
-    expect(fought.points.find((p) => p.id === ukraine.mark.id)).toMatchObject({ symbol: 'fighting', placed: expect.stringMatching(/point|area/) });
+    expect(ukraine.mark).toEqual({ kind: 'country', id: 'UA' });
+    for (const b of o.busiest.filter((x) => x.layer === 'violence')) {
+      const c = fought.countries.find((x) => x.iso2 === b.mark.id)!;
+      expect([c.name, c.value, c.mark!.says]).toEqual([b.name, b.count, b.says]);
+    }
     const baltic = o.busiest.find((b) => b.layer === 'gnss')!;
     expect(baltic.also).toBe('Finland 21, Lithuania 14, Poland 11 and 8 more');
     expect(baltic.what).toBe('cells where over 10% of aircraft reported their position accuracy dropping');

@@ -10,7 +10,7 @@ import type { ApiMapBusy, ApiMapCell, ApiMapWindow, ApiPlaceWords } from '@tesse
 import type { InterferenceDay } from '@tesserae/sources';
 import { mapLayer, mapLayers, type MapContext } from './map';
 import { GW_TO_ISO2 } from './gazetteer/gleditsch-ward';
-import { violenceCountries } from './map-violence';
+import { boundsOf, countryDeaths, killedWords, violenceCountries, violenceName } from './map-violence';
 import { windowLayer } from './map-window';
 import { plural } from './text';
 
@@ -33,9 +33,9 @@ export const FIGHTING_MIN_DEATHS = 100;
 export const SPOOF_MIN_AIRCRAFT = 3;
 
 export const BUSIEST_METHOD = [
-  `Deadly fighting: the ${BUSIEST_FIGHTING} countries with most deaths, of ${FIGHTING_MIN_DEATHS} or more, in the month of UCDP’s newest release, by its best estimates and its own country codes. It codes Gaza and the West Bank to Israel. The label is rounded to two figures and stands at the deadliest place UCDP could place; the card gives the count.`,
-  `GNSS interference: cells where over 10% of aircraft reported their position accuracy dropping, grouped where each lies within ${GROUP_KM} km of another. A group needs ${GROUP_MIN_CELLS} such cells; the ${BUSIEST_GNSS} largest are named, with how many cells each holds.`,
-  `GNSS spoofing: the ${BUSIEST_SPOOF} places with most aircraft at cruise height reporting barely moving, of ${SPOOF_MIN_AIRCRAFT} aircraft or more.`,
+  `Deadly fighting: up to ${BUSIEST_FIGHTING} countries with most deaths, of ${FIGHTING_MIN_DEATHS} or more, in the month of UCDP’s newest release, by its best estimates and its own country codes. It codes Gaza and the West Bank to Israel. The label is rounded to two figures, and gives a range where UCDP’s high estimates add up to twice its best ones or more; the country’s mark stands at one of the deadliest places UCDP could place, and the card gives the count.`,
+  `GNSS interference: cells where over 10% of aircraft reported their position accuracy dropping, grouped where each lies within ${GROUP_KM} km of another. A group needs ${GROUP_MIN_CELLS} such cells; up to ${BUSIEST_GNSS} are named, the largest first, with how many cells each holds.`,
+  `GNSS spoofing: up to ${BUSIEST_SPOOF} places with most aircraft at cruise height reporting barely moving, of ${SPOOF_MIN_AIRCRAFT} aircraft or more.`,
   `Names are Natural Earth’s. A group is named by the country or sea holding most of its cells; a group mostly on land and no wider than ${AROUND_KM} km from its middle, by the most important town within ${AROUND_TOWN_KM} km of that middle (by Natural Earth’s own rank), where there is one. A place is named by the most important town within 50 km, else its country or sea. Sea outlines are drawn for labels and are approximate.`,
   'Only layers with data in the time window are grouped. This shows where most is recorded: what is out of the ordinary, the brief raises.',
 ];
@@ -86,12 +86,6 @@ function alsoWords(counts: Map<string | null, number>, except: string | null | u
   if (!rest.length) return null;
   const shown = rest.slice(0, 3).map(([k, n]) => `${k ?? 'open water'} ${n}`);
   return rest.length > 3 ? `${shown.join(', ')} and ${rest.length - 3} more` : shown.join(', ');
-}
-
-function boundsOf(points: [number, number][]): [number, number, number, number] {
-  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, y] of points) [w, s, e, n] = [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)];
-  return [w, s, e, n];
 }
 
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -176,12 +170,6 @@ function spoofPlaces(ctx: MapContext, window: ApiMapWindow, placeAt: (lat: numbe
     });
 }
 
-/** "6,195" as "6,200", "736" as "740": UCDP's own low and high lie further apart than this rounds. */
-const twoFigures = (v: number) => {
-  const unit = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1);
-  return (Math.round(v / unit) * unit).toLocaleString('en-GB');
-};
-
 function fightingCountries(ctx: MapContext, window: ApiMapWindow): ApiMapBusy[] {
   const timing = mapLayers(ctx.r).find((l) => l.id === 'violence')!.timing;
   const layer = windowLayer(mapLayer(ctx, 'violence'), timing, window);
@@ -190,9 +178,8 @@ function fightingCountries(ctx: MapContext, window: ApiMapWindow): ApiMapBusy[] 
     .filter((c) => c.deaths >= FIGHTING_MIN_DEATHS)
     .slice(0, BUSIEST_FIGHTING)
     .map((c, i): ApiMapBusy => {
-      const iso = GW_TO_ISO2[c.code];
-      // UCDP codes events in Gaza and the West Bank to Israel: the name says both.
-      const name = iso === 'IL' ? 'Israel and Palestine' : ((iso && ctx.countryName(iso)) ?? c.country);
+      const name = violenceName(c, (iso2) => ctx.countryName(iso2));
+      const iso2 = GW_TO_ISO2[c.code];
       return {
         id: `fighting:${c.code}`,
         layer: 'violence',
@@ -202,14 +189,14 @@ function fightingCountries(ctx: MapContext, window: ApiMapWindow): ApiMapBusy[] 
         count: c.deaths,
         amount: plural(c.deaths, 'death'),
         symbol: 'fighting',
-        says: `~${twoFigures(c.deaths)} killed, ${c.month.slice(0, 3)}`,
-        what: `deaths in ${plural(c.events, 'event')} of organised violence in ${c.month}, by UCDP’s best estimates`,
+        says: killedWords(c),
+        what: countryDeaths(c),
         also: null,
         lat: round(c.strongest.lat),
         lon: round(c.strongest.lon),
         bounds: boundsOf(c.places),
         time: `${c.end}T00:00:00.000Z`,
-        mark: { kind: 'point', id: c.strongest.id },
+        mark: iso2 ? { kind: 'country', id: iso2 } : { kind: 'point', id: c.strongest.id },
       };
     });
 }
