@@ -1442,10 +1442,22 @@ export interface ApiCase extends ApiCaseSummary {
 
 export type ApiMapLayerId = 'findings' | 'quakes' | 'hazards' | 'hazards-year' | 'violence' | 'conflict' | 'hotspots' | 'gnss' | 'gnss-live' | 'spoofing' | 'military' | 'military-live' | 'ships' | 'ship-stops' | 'radiation' | 'rfi' | 'clouds' | 'launches' | 'launch-hazards' | 'sea-hazards' | 'airspace' | 'outages' | 'c2';
 
+/**
+ * The picture a mark is drawn with: what the thing is, so it can be told
+ * without the key. Chosen from the source's own type for it, never guessed
+ * from its words.
+ */
+export type ApiMapSymbol =
+  | ApiMapRaisedKind
+  | 'fighting' | 'assault' | 'arrest' | 'force' | 'relations' | 'mass-violence'
+  | 'spoofing' | 'anchor' | 'launch' | 'missile' | 'mine' | 'attack-at-sea' | 'closed' | 'no-fly' | 'server' | 'cloud';
+
 /** What a layer is and how it is built: fixed, so the layer list draws before any data arrives. */
 export interface ApiMapLayerInfo {
   id: ApiMapLayerId;
   title: string;
+  /** What it shows in a few everyday words, for the key under the map: "GPS interference". */
+  plain: string;
   domain: Domain;
   /**
    * Points are placed by coordinates; areas are drawn as the shapes their
@@ -1455,8 +1467,10 @@ export interface ApiMapLayerInfo {
    * Only one country layer is shown at a time.
    */
   kind: 'points' | 'areas' | 'countries' | 'cells' | 'image';
-  /** Areas are told apart by their outline: solid, dashed or dotted. */
-  glyph: 'circle' | 'ring' | 'diamond' | 'square' | 'triangle' | 'triangle-down' | 'cross' | 'hex' | 'target' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  /** How it is drawn: a picture at a place, shaded cells, shaded countries, or an area by its outline (solid, dashed or dotted). */
+  glyph: 'symbol' | 'hex' | 'fill' | 'outline-solid' | 'outline-dashed' | 'outline-dotted';
+  /** The picture that stands for it, in the lists and on its marks. */
+  symbol: ApiMapSymbol;
   defaultOn: boolean;
   /** How the time window applies to it. */
   timing: ApiMapLayerWindow['by'];
@@ -1489,6 +1503,14 @@ export interface ApiMapPoint {
   time: string | null;
   /** 0 to 1, from the layer's scale. */
   size: number;
+  /** Its own picture, where it differs from the layer's; null for a plain dot: nothing out of the ordinary there. */
+  symbol?: ApiMapSymbol | null;
+  /** The way it is moving, degrees clockwise from north, as broadcast: it is then drawn pointing that way. */
+  heading?: number;
+  /** A few words drawn beside it where there is room: "M5.6". */
+  tag?: string;
+  /** Minor for its layer: a small dot until the map is zoomed in. */
+  minor?: boolean;
   /**
    * How precisely the source placed it: at a point, at a point standing for
    * a wider area (a flood, a region), or only at a country's centre.
@@ -1551,6 +1573,8 @@ export interface ApiMapArea {
   /** The times it applies, as the source writes them, where it gives no exact times. */
   when: string | null;
   shape: 'area' | 'track' | 'circle' | 'points';
+  /** Its own picture, where it differs from the layer's. */
+  symbol?: ApiMapSymbol;
   geometry: ApiGeometry;
   /**
    * Published: a shape the source itself publishes. Read from text: a shape
@@ -1862,6 +1886,10 @@ export interface ApiMapBusy {
   count: number;
   /** The count with its unit: "104 cells", "10 aircraft". */
   amount: string;
+  /** The picture beside its name. */
+  symbol: ApiMapSymbol;
+  /** What is going on there, in the fewest everyday words, for its label on the map: "GPS interference", "6,195 killed, Oct". */
+  says: string;
   /** What is counted: "cells where over 10% of aircraft reported their position accuracy dropping". */
   what: string;
   /** Other countries and seas the group reaches, with their cells: "Finland 21, Lithuania 14 and 6 more". Null for one place. */

@@ -200,12 +200,14 @@ describe('the words', () => {
     expect(moreOf(ship, now)).toBe('North Sea · 56.14° N, 6.39° E · 15 Dec UTC');
   });
 
-  it('shows a few spoofing places and fills the rest with the largest interference groups, for the layers that are on', () => {
-    const busy = (layer: 'gnss' | 'spoofing', rank: number) => ({ id: `${layer}:${rank}`, layer, rank }) as ApiMapBusy;
-    const all = [...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => busy('gnss', r)), ...[1, 2, 3].map((r) => busy('spoofing', r))];
-    expect(busiestShown(all, () => true).map((b) => b.id)).toEqual(['gnss:1', 'gnss:2', 'gnss:3', 'gnss:4', 'gnss:5', 'spoofing:1', 'spoofing:2', 'spoofing:3']);
+  it('names the deadliest fighting first, then the largest interference groups and a few spoofing places, for the layers that are on', () => {
+    const busy = (layer: 'violence' | 'gnss' | 'spoofing', rank: number) => ({ id: `${layer}:${rank}`, layer, rank }) as ApiMapBusy;
+    const all = [...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => busy('violence', r)), ...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => busy('gnss', r)), ...[1, 2, 3].map((r) => busy('spoofing', r))];
+    expect(busiestShown(all, () => true).map((b) => b.id)).toEqual(['violence:1', 'violence:2', 'violence:3', 'violence:4', 'violence:5', 'violence:6', 'gnss:1', 'gnss:2', 'gnss:3', 'spoofing:1', 'spoofing:2']);
     expect(busiestShown(all, (l) => l === 'gnss')).toHaveLength(8);
-    expect(busiestShown(all, (l) => l === 'spoofing').map((b) => b.id)).toEqual(['spoofing:1', 'spoofing:2', 'spoofing:3']);
+    // With no interference to name, fighting has its room.
+    expect(busiestShown(all, (l) => l === 'violence')).toHaveLength(8);
+    expect(busiestShown(all, (l) => l === 'spoofing').map((b) => b.id)).toEqual(['spoofing:1', 'spoofing:2']);
     expect(busiestShown(all, () => false)).toEqual([]);
   });
 });

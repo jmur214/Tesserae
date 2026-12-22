@@ -3,7 +3,7 @@
  * and nothing needs a GPU. Countries and disputed areas are projected once;
  * panning and zooming move one transform, and marks keep their screen size.
  */
-import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell, type ApiMapCountry, type ApiMapEvidence, type ApiMapImage, type ApiMapLayerInfo, type ApiMapNames, type ApiMapPoint, type ApiMapRaisedKind, type ApiMapTowns, type Severity } from '@tesserae/core';
+import { EVIDENCE_KIND_LABEL, type ApiGeometry, type ApiMapArea, type ApiMapCell, type ApiMapCountry, type ApiMapEvidence, type ApiMapImage, type ApiMapLayerInfo, type ApiMapNames, type ApiMapPoint, type ApiMapRaisedKind, type ApiMapSymbol, type ApiMapTowns, type Severity } from '@tesserae/core';
 import { geoArea, geoCentroid, geoCircle, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -13,11 +13,12 @@ import type { LatLonGrid, ProjectionFrame } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { formatTime } from '../../time';
 import { CloudPicture, cloudTip } from './CloudPicture';
-import { MarkPicture, glyphPath, pictureHits, pictureItems, type PictureItem } from './MarkPicture';
+import { MarkPicture, hexPath, pictureHits, pictureItems, type PictureBadge, type PictureItem, type PicturePoint } from './MarkPicture';
+import { PinBadge, SymbolMark, SymbolPath } from './SymbolMark';
+import { FAMILY, lookOf, roomFor, type Look } from './symbols';
 import { formatSel, parseSel, type At } from './address';
 import type { YourPlace } from './yours';
 import { NAME_PX, clampView, fitNames, fitView, homeView, nameCandidates, textWidth, zoomLevel, type View } from './names';
-import { KIND_ICON } from './icons';
 import { LABEL_H, LABEL_H1, LABEL_MAX_W, LABEL_MIN_MAP_W, PIN_R, controlsOn, crosses, leader, placeLabels, sameSpot, type Line, type Rect } from './pins';
 import s from './Map.module.css';
 
@@ -25,6 +26,12 @@ export const W = 960;
 export const H = 470;
 /** The deepest zoom: a finding's pieces a few kilometres apart stay apart, even on a phone. */
 export const K_MAX = 32;
+/** How many pictures a busiest label may lie over, at most. */
+const COVERS_MAX = 1;
+/** How fast marks grow with the zoom: not at all at 1, a little under it. */
+const GROWS = 0.93;
+/** From this many CSS pixels to one of the map's units a layer's minor marks have their pictures too: about three times zoomed on a laptop, more on a phone. */
+const MINOR_FROM = 3.4;
 /** The side, in the map's units, of the squares the marks a label would cover are kept in. */
 const BUSY_GRID = 8;
 
@@ -82,10 +89,14 @@ export interface Pin {
   isNew?: boolean;
 }
 
-/** The busiest activity not raised: a group's name and count, in the data colour, on the map. */
+/** The busiest activity not raised: where, and what is going on there, in its layer's colour, on the map. */
 export interface BusyLabel {
   id: string;
   name: string;
+  /** "GPS interference", "~6,200 killed, Oct". */
+  says: string;
+  symbol: ApiMapSymbol;
+  /** The count in full, for its accessible name: "104 cells". */
   amount: string;
   lat: number;
   lon: number;
@@ -105,24 +116,10 @@ export interface GoTo {
   kMax?: number;
 }
 
+const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const same = (a: Selection | null, b: Selection) => !!a && a.layer === b.layer && a.kind === b.kind && a.id === b.id;
 
-/** A pin's icon, centred on it. */
-function PinIcon({ kind, size }: { kind: ApiMapRaisedKind; size: number }) {
-  const Icon = KIND_ICON[kind];
-  return <Icon x={-size / 2} y={-size / 2} width={size} height={size} strokeWidth={2.4} className={s.pinIcon} aria-hidden />;
-}
-
-/** A small pin, for the lists and the key. */
-export function PinBadge({ kind, severity, isNew = false }: { kind: ApiMapRaisedKind; severity: Severity; isNew?: boolean }) {
-  return (
-    <svg width="26" height="26" viewBox="-13 -13 26 26" aria-hidden className={`${s.pinBadge} ${s[`pin_${severity}`]}`}>
-      {isNew && <circle r={12.25} className={s.pinNew} />}
-      <circle r={isNew ? 9.5 : 11.5} className={s.pinDot} />
-      <PinIcon kind={kind} size={isNew ? 12 : 14} />
-    </svg>
-  );
-}
+export { PinBadge };
 
 /**
  * Rings in the order d3 reads as the smaller side. A source can write an
@@ -168,6 +165,8 @@ export interface Here {
   text: string | null;
   meta: string | null;
 }
+
+const selOf = (m: PictureItem): Selection => (m.kind === 'point' ? { layer: m.layer.id, kind: 'point', id: m.p.id } : m.kind === 'cell' ? { layer: m.layer.id, kind: 'cell', id: m.c.id } : { layer: m.layer.id, kind: m.of, id: m.id });
 
 /** A mark of the picture's under the pointer, outlined over it. Its own state, so moving the pointer re-renders only it. */
 function HoverMark({ bind, draw }: { bind: (set: (m: PictureItem | null) => void) => void; draw: (m: PictureItem) => ReactNode }) {
@@ -229,44 +228,16 @@ function Tooltip({ bind }: { bind: (set: (h: Hover | null) => void) => void }) {
   );
 }
 
-/** Screen radius of a mark, in viewBox units before zoom. */
-export const radius = (p: Pick<ApiMapPoint, 'size' | 'severity'>) => 3 + p.size * 6 + (p.severity ? 1.5 : 0);
-
-export function Glyph({ glyph, x, y, r, className }: { glyph: ApiMapLayerInfo['glyph']; x: number; y: number; r: number; className?: string }) {
-  if (glyph === 'circle') return <circle className={className} cx={x} cy={y} r={r} />;
-  const g = glyphPath(glyph, x, y, r);
-  return <path className={className} fillRule={g.evenodd ? 'evenodd' : undefined} d={g.d} />;
-}
-
-/** Cell layers that measure heat or radio interference from orbit get their own hues, military aircraft a neutral grey (a count of what flies, not of anything wrong); the rest share the data hue. */
+/** Cell layers that measure heat or radio interference from orbit get their own hues, military aircraft a neutral grey (a count of what flies, not of anything wrong); the rest share the data hue. Each is its picture's colour. */
 const CELL_HUE: Record<string, string> = { hotspots: 'heat', rfi: 'radio', military: 'mil' };
 /** The class for a cell layer's shade step. */
 export const cellShade = (layer: string | undefined, step: number) => s[`${(layer && CELL_HUE[layer]) ?? 'cell'}${step}`];
 
-/** A small legend icon for a layer's glyph; a cell layer's, at one of its shade steps. */
-export function GlyphIcon({ glyph, placed = 'point', step = 2, layer }: { glyph: ApiMapLayerInfo['glyph']; placed?: ApiMapPoint['placed']; step?: number; layer?: string }) {
-  const line = LINE_CLASS[glyph];
-  if (glyph === 'hex')
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
-        <Glyph glyph="hex" x={8} y={8} r={5.6} className={`${s.cell} ${cellShade(layer, step)}`} />
-      </svg>
-    );
-  if (line)
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
-        <rect x="2" y="3.5" width="12" height="9" rx="1.5" className={`${s.shape} ${s[line]}`} />
-      </svg>
-    );
-  if (glyph === 'fill')
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
-        <rect x="1.5" y="3" width="13" height="10" rx="2" className={s.iconFill} />
-      </svg>
-    );
+/** A small key icon for a cell at one of its layer's shade steps, or an area's outline. */
+export function GlyphIcon({ glyph, step = 2, layer }: { glyph: ApiMapLayerInfo['glyph']; step?: number; layer?: string }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={s.icon}>
-      <Glyph glyph={glyph} x={8} y={8} r={4.5} className={`${s.mark} ${s[placed]}`} />
+      {glyph === 'hex' ? <path d={hexPath(8, 8, 6.7)} className={`${s.cell} ${cellShade(layer, step)}`} /> : <rect x="2" y="3.5" width="12" height="9" rx="1.5" className={`${s.shape} ${s[LINE_CLASS[glyph] ?? 'lineSolid']}`} />}
     </svg>
   );
 }
@@ -644,17 +615,27 @@ export function WorldMap({
   // Where each cell layer has data at all, tinted faintly under its cells.
   const coverage = useMemo(() => layers.flatMap((l) => (l.coverage ? [{ id: l.info.id, d: path(smallSide(l.coverage)) ?? '' }] : [])), [layers, path]);
   // The cells, and every point the brief does not raise, go into one picture, projected once per change of data.
+  // Areas, and the countries a count shades most, carry a picture at their middle where there is room.
+  const badges = useMemo(() => {
+    const out: PictureBadge[] = [];
+    const add = (layer: ApiMapLayerInfo, of: PictureBadge['of'], id: string, symbol: ApiMapSymbol, xy: [number, number] | null | undefined, title: string, text: string | null, weight: number, tag?: string) => {
+      if (!xy || !Number.isFinite(xy[0]) || !Number.isFinite(xy[1])) return;
+      const look: Look = { form: 'badge', symbol, family: FAMILY[symbol], r: 8.5, dot: 0, heading: 0 };
+      out.push({ kind: 'badge', layer, of, id, title, text, look, x: xy[0], y: xy[1], r: look.r, weight, ...(tag ? { tag } : {}) });
+    };
+    for (const l of layers)
+      l.areas.forEach((a, i) => {
+        // The brief's own have a pin.
+        if (a.severity || hidden?.has(`${l.info.id}:${a.id}`)) return;
+        const at = a.geometry.type === 'MultiPoint' ? (a.geometry.coordinates[0] ? projection(a.geometry.coordinates[0]) : null) : path.centroid(smallSide(a.geometry));
+        add(l.info, 'area', a.id, a.symbol ?? l.info.symbol, at, a.label, [a.detail, a.when].filter(Boolean).join(' · ') || null, 1.6 - i * 0.001);
+      });
+    if (countryLayer) for (const c of countries) if (!c.severity && (c.step ?? 0) >= steps - 1) add(countryLayer, 'country', c.iso2, countryLayer.symbol, countryXY(c.iso2), c.name, c.label, 2 + (c.step ?? 0) * 0.01, c.value.toLocaleString('en-GB'));
+    return out;
+  }, [layers, countries, countryLayer, steps, projection, path, hidden, countryXY]);
   const items = useMemo(
-    () =>
-      pictureItems(
-        layers,
-        projection,
-        (c) => path(smallSide({ type: 'Polygon', coordinates: [c.boundary] })) ?? '',
-        radius,
-        { cell: (layer, step) => `${s.cell} ${cellShade(layer, step)}`, point: (p) => `${s.mark} ${s[p.placed]}` },
-        hidden,
-      ),
-    [layers, projection, path, hidden],
+    () => pictureItems(layers, projection, (c) => path(smallSide({ type: 'Polygon', coordinates: [c.boundary] })) ?? '', (layer, step) => `${s.cell} ${cellShade(layer, step)}`, hidden, badges),
+    [layers, projection, path, hidden, badges],
   );
 
   // Marks keep roughly their size on screen as the map zooms: sized again once a zoom has stopped for a moment, not on every step,
@@ -666,7 +647,32 @@ export function WorldMap({
     const t = setTimeout(() => setSizedK(k), 160);
     return () => clearTimeout(t);
   }, [k, sizedK]);
-  const scale = Math.pow(sizedK, 0.85);
+  // CSS pixels per viewBox unit: marks, pins and labels keep their size on screen, on a phone as on a laptop.
+  const px = cssWidth > 0 ? cssWidth / W : 1;
+  // CSS pixels in one of the map's own units, as the marks were last sized: they grow a little with the zoom.
+  const unit = px * Math.pow(sizedK, GROWS);
+  // Where each pin sits before zoom: its position, or the middle of its country's largest piece of land.
+  const pinXY = useMemo(
+    () =>
+      pins.map((p) => {
+        if (p.lat !== null && p.lon !== null) return projection([p.lon, p.lat]);
+        return countryXY(p.iso2);
+      }),
+    [pins, countryXY, projection],
+  );
+  // The marks with room for their picture at this size, the gravest first and none under a pin; the rest are dots until the map is zoomed in.
+  const minorToo = px * sizedK >= MINOR_FROM;
+  const whole = useMemo(
+    () =>
+      roomFor<PicturePoint | PictureBadge>(
+        [...items.points.filter((m) => m.look.form !== 'dot' && (minorToo || !m.p.minor)), ...items.badges],
+        unit,
+        pinXY.flatMap((xy) => (xy ? [{ x: xy[0], y: xy[1], r: PIN_R }] : [])),
+      ),
+    [items, unit, minorToo, pinXY],
+  );
+  // The areas whose picture is drawn: a position is not marked twice.
+  const pictures = useMemo(() => new Set([...whole].flatMap((m) => (m.kind === 'badge' && m.of === 'area' ? [`${m.layer.id}:${m.id}`] : []))), [whole]);
   const areaMarks = useMemo(
     () =>
       shapes.map(({ layer, a, d, pts }) => {
@@ -690,15 +696,15 @@ export function WorldMap({
             {d && <path d={d} className={s.shapePath} />}
             {pts.map((p, i) => (
               <g key={i}>
-                <circle cx={p[0]} cy={p[1]} r={8 / scale} className={s.hit} />
-                <circle cx={p[0]} cy={p[1]} r={3.4 / scale} className={s.shapePoint} />
+                <circle cx={p[0]} cy={p[1]} r={9 / unit} className={s.hit} />
+                {!(i === 0 && pictures.has(`${layer.id}:${a.id}`)) && <circle cx={p[0]} cy={p[1]} r={3.6 / unit} className={s.shapePoint} />}
               </g>
             ))}
           </g>
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shapes, scale, selected, hidden, zone],
+    [shapes, unit, selected, hidden, zone, pictures],
   );
   const marks = useMemo(
     () =>
@@ -708,7 +714,7 @@ export function WorldMap({
           if (!p.severity || hidden?.has(`${l.info.id}:${p.id}`)) return null;
           const xy = projection([p.lon, p.lat]);
           if (!xy) return null;
-          const r = radius(p);
+          const look = lookOf(l.info, p);
           const sel = selected?.kind === 'point' && selected.layer === l.info.id && selected.id === p.id;
           // Drawn at its size on screen round its own place; the zoom shrinks it through one value on the marks' group (--inv), so nothing is drawn again.
           return (
@@ -725,8 +731,8 @@ export function WorldMap({
               aria-label={`${p.label}. ${l.info.title}`}
             >
               <g className={s.sized}>
-                <circle r={r + 5} className={s.hit} />
-                <Glyph glyph={l.info.glyph} x={0} y={0} r={r} className={`${s.mark} ${s[p.placed]} ${p.severity ? s[`sev_${p.severity}`] : ''}`} />
+                <circle r={look.r + 5} className={s.hit} />
+                <SymbolMark look={look} placed={p.placed} severity={p.severity} />
               </g>
             </g>
           );
@@ -747,12 +753,14 @@ export function WorldMap({
     ) : (
       <g
         transform={`translate(${m.x.toFixed(2)},${m.y.toFixed(2)})`}
-        className={`${s.point} ${chosen ? s.selectedPoint : s.pointHover}`}
-        {...(chosen ? { 'data-tip': m.p.label, 'data-tip-text': m.p.detail ?? undefined, 'data-meta': metaOf(m.layer, m.p.time, m.p.sources), 'data-sel': formatSel({ layer: m.layer.id, kind: 'point', id: m.p.id }) } : {})}
+        className={`${s.point} ${chosen ? s.selectedPoint : ''}`}
+        {...(chosen && m.kind === 'point' ? { 'data-tip': m.p.label, 'data-tip-text': m.p.detail ?? undefined, 'data-meta': metaOf(m.layer, m.p.time, m.p.sources), 'data-sel': formatSel({ layer: m.layer.id, kind: 'point', id: m.p.id }) } : {})}
       >
         <g className={s.sized}>
-          <circle r={m.r + 5} className={s.hit} />
-          <Glyph glyph={m.layer.glyph} x={0} y={0} r={m.r} className={`${s.mark} ${s[m.p.placed]}`} />
+          <circle r={m.look.r + 5} className={s.hit} />
+          {/* A chosen dot is shown as its picture. */}
+          <SymbolMark look={m.look} placed={m.kind === 'point' ? m.p.placed : 'point'} dot={!chosen && !whole.has(m)} />
+          {(chosen || whole.has(m)) && <circle r={m.look.r + (chosen ? 3 : 1.5)} className={s.markRing} />}
         </g>
       </g>
     );
@@ -787,13 +795,19 @@ export function WorldMap({
       marks.push({ sel: parseSel(m.getAttribute('data-sel')), title: m.getAttribute('data-tip') ?? '', text: m.getAttribute('data-tip-text'), meta: m.getAttribute('data-meta') });
     }
     const p = toView(clientX, clientY);
-    for (const h of pictureHits(items, (p.x - view.x) / view.k, (p.y - view.y) / view.k, scale, 1 / (px * view.k), touch)) {
-      const sel: Selection = h.kind === 'point' ? { layer: h.layer.id, kind: 'point', id: h.p.id } : { layer: h.layer.id, kind: 'cell', id: h.c.id };
+    for (const h of pictureHits(items, whole, (p.x - view.x) / view.k, (p.y - view.y) / view.k, unit, 1 / (px * view.k), touch)) {
+      const sel = selOf(h);
       const key = formatSel(sel);
       if (!marks.length) top ??= h;
       if (seen.has(key)) continue;
       seen.add(key);
-      marks.push(h.kind === 'point' ? { sel, title: h.p.label, text: h.p.detail, meta: metaOf(h.layer, h.p.time, h.p.sources) } : { sel, title: h.c.label, text: h.c.detail, meta: metaOf(h.layer, null) });
+      marks.push(
+        h.kind === 'point'
+          ? { sel, title: h.p.label, text: h.p.detail, meta: metaOf(h.layer, h.p.time, h.p.sources) }
+          : h.kind === 'cell'
+            ? { sel, title: h.c.label, text: h.c.detail, meta: metaOf(h.layer, null) }
+            : { sel, title: h.title, text: h.text, meta: metaOf(h.layer, null) },
+      );
     }
     return { marks, base, top };
   };
@@ -898,15 +912,6 @@ export function WorldMap({
     e.preventDefault();
   };
 
-  // Where each pin sits before zoom: its position, or the middle of its country's largest piece of land.
-  const pinXY = useMemo(
-    () =>
-      pins.map((p) => {
-        if (p.lat !== null && p.lon !== null) return projection([p.lon, p.lat]);
-        return countryXY(p.iso2);
-      }),
-    [pins, countryXY, projection],
-  );
   // A view from the address: its middle put in the middle of the map, once the map's height is known.
   const [started, setStarted] = useState(false);
   if (start && !started && sized) {
@@ -964,8 +969,6 @@ export function WorldMap({
     return { cols, grid };
   }, [layers, projection]);
 
-  // CSS pixels per viewBox unit: pins and labels keep their size on screen, on a phone as on a laptop.
-  const px = cssWidth > 0 ? cssWidth / W : 1;
   const onScreen = pins
     .map((pin, i) => {
       const xy = pinXY[i];
@@ -1045,7 +1048,35 @@ export function WorldMap({
     ...onScreen.map((p) => ({ x: p.x * px - PIN_R - 2, y: p.y * px - PIN_R - 2, w: 2 * PIN_R + 4, h: 2 * PIN_R + 4 })),
     ...labels.filter((r): r is Rect & { size: number } => !!r),
   ];
-  // The busiest groups: a label above each, else below or beside, where it overlaps nothing; on a phone's whole-world view the list under the map carries them.
+  // The pictures in view, as boxes on screen: labels and names keep off them where they can.
+  const grown = (px * k) / unit;
+  const pictured = [...whole].flatMap((m) => {
+    const x = (m.x * k + view.x) * px;
+    const y = (m.y * k + view.y) * px;
+    const r = m.look.r * grown;
+    const tag = m.kind === 'point' ? m.p.tag : m.tag;
+    return x < -r || y < -r || x > cssWidth + r || y > mapH + r ? [] : [{ x: x - r, y: y - r, w: 2 * r + (tag ? 4 + tag.length * 7 : 0), h: 2 * r }];
+  });
+  // A place asked for is always named, beside its ring: it is what the map was moved for, so the other labels make way.
+  const goToXY = goTo?.point ? projection([goTo.point.lon, goTo.point.lat]) : null;
+  const goToName = (() => {
+    if (!goTo?.name || !goToXY) return null;
+    const [x, y] = [(goToXY[0] * k + view.x) * px, (goToXY[1] * k + view.y) * px];
+    if (x < 0 || y < 0 || x > cssWidth || y > mapH) return null;
+    const w = Math.ceil(textWidth(goTo.name, 13, 700) ?? goTo.name.length * 7) + 8;
+    const spots: Rect[] = [
+      { x: x + 17, y: y - 10, w, h: 20 },
+      { x: x - 17 - w, y: y - 10, w, h: 20 },
+      { x: x - w / 2, y: y + 17, w, h: 20 },
+      { x: x - w / 2, y: y - 37, w, h: 20 },
+    ].filter((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH);
+    const over = (c: Rect) => 100 * taken.filter((t) => overlap(c, t)).length + pictured.filter((t) => overlap(c, t)).length;
+    const r = spots.sort((a, b) => over(a) - over(b))[0];
+    if (!r) return null;
+    taken.push(r, { x: x - 15, y: y - 15, w: 30, h: 30 });
+    return { x: r.x, y: r.y + r.h / 2, w: r.w, name: goTo.name };
+  })();
+  // The busiest groups: a label beside each, else below or above, where it overlaps no pin or label; on a phone's whole-world view the list under the map carries them.
   const busyPlaced: { b: BusyLabel; r: Rect; x: number; y: number }[] = [];
   // Lines from pins and groups to their labels: no label lies over another's line, and no line crosses a label or a pin.
   const lineTo = (x: number, y: number, r: Rect | null) => (r ? leader({ x, y }, r) : null);
@@ -1057,16 +1088,17 @@ export function WorldMap({
       const x = (xy[0] * k + view.x) * px;
       const y = (xy[1] * k + view.y) * px;
       if (x < 0 || y < 0 || x > cssWidth || y > mapH) continue;
-      // The name in bold, then " · " and the count; padding and border either side.
-      const w = Math.ceil((textWidth(b.name, 12, 600) ?? b.name.length * 6.2) + (textWidth(` · ${b.amount}`, 12) ?? (b.amount.length + 3) * 5.6) + 18);
-      // On a phone the button is as tall as a fingertip; the pill drawn inside it stays small.
-      const h = tall ? 44 : 22;
-      // Next to the group first; further out, joined to it by a thin line, where the near places are taken.
-      const spots: Rect[] = [0, 26, 52].flatMap((d) => [
-        { x: x - w / 2, y: y - h - 6 - d, w, h },
-        { x: x - w / 2, y: y + 6 + d, w, h },
-        { x: x + 8 + d, y: y - h / 2, w, h },
-        { x: x - w - 8 - d, y: y - h / 2, w, h },
+      // Two lines beside its mark: where, in bold, and what.
+      const w = Math.ceil(Math.max(textWidth(b.name, 13, 700) ?? b.name.length * 7, textWidth(b.says, 12, 400) ?? b.says.length * 5.8)) + 8;
+      // On a phone the button is as tall as a fingertip.
+      const h = tall ? 44 : 32;
+      // Next to the mark first; a little further out, joined to it by a thin line, where the near places are taken. Never far: a country's name must not sit on another.
+      const near = 11;
+      const spots: Rect[] = [0, 16, 34].flatMap((d) => [
+        { x: x + near + d, y: y - h / 2, w, h },
+        { x: x - w - near - d, y: y - h / 2, w, h },
+        { x: x - w / 2, y: y + near - 1 + d, w, h },
+        { x: x - w / 2, y: y - h - near + 1 - d, w, h },
         ...(d ? [
           { x: x + 4 + d * 0.7, y: y - h - 4 - d * 0.7, w, h },
           { x: x - w - 4 - d * 0.7, y: y - h - 4 - d * 0.7, w, h },
@@ -1079,7 +1111,13 @@ export function WorldMap({
         const l = lineTo(x, y, c);
         return !!l && taken.some((t) => crosses(l, t) && !(x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h));
       };
-      const r = spots.find((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH && !taken.some((t) => c.x < t.x + t.w && t.x < c.x + c.w && c.y < t.y + t.h && t.y < c.y + c.h) && !leaders.some((l) => crosses(l, c)) && !crossed(c));
+      const fits = spots.filter((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= cssWidth && c.y + c.h <= mapH && !taken.some((t) => overlap(c, t)) && !leaders.some((l) => crosses(l, c)) && !crossed(c));
+      // Of the places that fit, the one covering fewest other pictures, the nearest first; one that could only cover several is left to the list under the map.
+      const covers = (c: Rect) => pictured.filter((q) => overlap(c, q)).length;
+      const r = fits.reduce<{ c: Rect; n: number } | null>((best, c) => {
+        const n = covers(c);
+        return n <= COVERS_MAX && (!best || n < best.n) ? { c, n } : best;
+      }, null)?.c;
       if (!r) continue;
       taken.push(r);
       const l = lineTo(x, y, r);
@@ -1102,15 +1140,15 @@ export function WorldMap({
     ? []
     : fitNames(
         nameCands.flatMap((c) => {
-          if (!c.at) return [];
+          // A country named by its label already is not named twice.
+          if (!c.at || (c.kind === 'country' && busyPlaced.some((o) => o.b.name === c.text))) return [];
           const x = (c.at[0] * k + view.x) * px;
           const y = (c.at[1] * k + view.y) * px;
           return x < -50 || y < -20 || x > cssWidth + 50 || y > mapH + 20 ? [] : [{ text: c.kind === 'country' || c.kind === 'ocean' ? c.text.toUpperCase() : c.text, kind: c.kind, x, y }];
         }),
-        taken,
+        [...taken, ...pictured],
         { w: cssWidth, h: mapH },
       );
-  const goToXY = goTo?.point ? projection([goTo.point.lon, goTo.point.lat]) : null;
   // A chosen finding's pieces, in the map's own units on screen, as the pins are.
   const evidenceXY = (() => {
     const at = evidence && projection([evidence.lon, evidence.lat]);
@@ -1186,17 +1224,17 @@ export function WorldMap({
           </g>
         </g>
       </svg>
-      <MarkPicture items={items} view={view} css={{ w: cssSize.w, h: cssSize.h }} px={px} scale={scale} theme={theme} faded={!!evidence} />
+      <MarkPicture items={items} view={view} css={{ w: cssSize.w, h: cssSize.h }} whole={whole} px={px} unit={unit} theme={theme} faded={!!evidence} />
       <svg className={s.overlay} viewBox={`0 0 ${W} ${VH}`} data-overlay="">
         <g transform={`translate(${view.x},${view.y}) scale(${k})`}>
-          <g className={evidence ? s.faded : undefined} style={{ '--inv': 1 / scale } as CSSProperties}>
+          <g className={evidence ? s.faded : undefined} style={{ '--inv': 1 / unit } as CSSProperties}>
             {rings.map(({ p, d }) => (
               <path key={p.id} d={d} className={s.yourPlace} data-tip={`Yours: ${p.label}`} data-tip-text={`A place you follow, ${p.radiusKm} km round. From Yours, drawn in this browser only.`} />
             ))}
             {areaMarks}
             {marks}
             {chosenPic && picMark(chosenPic, true)}
-            <HoverMark bind={bindHoverMark} draw={(m) => (same(selected, m.kind === 'cell' ? { layer: m.layer.id, kind: 'cell', id: m.c.id } : { layer: m.layer.id, kind: 'point', id: m.p.id }) ? null : picMark(m, false))} />
+            <HoverMark bind={bindHoverMark} draw={(m) => (same(selected, selOf(m)) ? null : picMark(m, false))} />
           </g>
         </g>
         <g className={s.names} aria-hidden>
@@ -1227,6 +1265,11 @@ export function WorldMap({
             <path d={`M${-15 / px},0H${-5 / px}M${5 / px},0H${15 / px}M0,${-15 / px}V${-5 / px}M0,${5 / px}V${15 / px}`} />
           </g>
         )}
+        {goToName && (
+          <text aria-hidden x={(goToName.x + goToName.w / 2) / px} y={goToName.y / px} className={s.goToName} style={{ fontSize: 13 / px }}>
+            {goToName.name}
+          </text>
+        )}
         {evidenceXY && (
           <g className={s.evidence}>
             {evidenceXY.pieces.map((e, i) => (
@@ -1242,9 +1285,9 @@ export function WorldMap({
         )}
         <g aria-hidden className={evidence ? s.faded : undefined}>
           {busyPlaced.map(({ b, r, x, y }) => {
-            // To the pill drawn, not the taller button round it.
-            const l = leader({ x, y }, { ...r, y: r.y + (r.h - 22) / 2, h: 22 });
-            return l && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > 10 ? <line key={b.id} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={s.busyLeader} /> : null;
+            // To the words drawn, not the taller button round them.
+            const l = leader({ x, y }, { ...r, y: r.y + (r.h - 32) / 2, h: 32 });
+            return l && Math.hypot(l.x2 - l.x1, l.y2 - l.y1) > 14 ? <line key={b.id} x1={l.x1 / px} y1={l.y1 / px} x2={l.x2 / px} y2={l.y2 / px} className={`${s.busyLeader} ${s[`fam_${FAMILY[b.symbol]}`]}`} /> : null;
           })}
         </g>
         {onScreen.length > 0 && (
@@ -1274,7 +1317,7 @@ export function WorldMap({
                 <circle r={22 / px} className={s.hit} />
                 {pin.isNew && <circle r={(PIN_R + 4) / px} className={s.pinNew} />}
                 <circle r={PIN_R / px} className={s.pinDot} />
-                <PinIcon kind={pin.kind} size={16 / px} />
+                <SymbolPath symbol={pin.kind} size={17 / px} className={s.pinIcon} />
               </g>
               );
             })}
@@ -1312,20 +1355,20 @@ export function WorldMap({
           </button>
         );
       })}
-      {busyPlaced.map(({ b, r }) => (
+      {busyPlaced.map(({ b, r, x }) => (
         <button
           key={b.id}
           type="button"
-          className={`${s.busyLabel} ${same(selected, b.selection) ? s.busyLabelSelected : ''} ${evidence ? s.faded : ''}`}
+          className={`${s.busyLabel} ${s[`fam_${FAMILY[b.symbol]}`]} ${r.x + r.w <= x ? s.busyLeft : r.x >= x ? '' : s.busyMid} ${same(selected, b.selection) ? s.busyLabelSelected : ''} ${evidence ? s.faded : ''}`}
           style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+          aria-label={`${b.name}: ${b.says}, ${b.amount}`}
           onClick={() => {
             setView(fit(b.bounds, Math.min(K_MAX, 8)));
             onSelect(b.selection);
           }}
         >
-          <span className={s.busyPill}>
-            {b.name} <span>· {b.amount}</span>
-          </span>
+          <strong>{b.name}</strong>
+          <span>{b.says}</span>
         </button>
       ))}
       <Tooltip bind={bindTooltip} />

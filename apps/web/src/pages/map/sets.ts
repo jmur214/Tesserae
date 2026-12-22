@@ -19,11 +19,11 @@ export interface LayerSet {
 }
 
 export const LAYER_SETS: LayerSet[] = [
-  { id: 'now', title: 'What’s going on', what: 'The layers on at first: findings, earthquakes, disaster alerts, news-coded conflict, GNSS interference and spoofing, and internet outages by country.', layers: null },
-  { id: 'interference', title: 'Interference', what: 'GNSS interference from aircraft and in the sampled areas, GNSS spoofing, and radar interference seen from orbit.', layers: ['findings', 'gnss', 'gnss-live', 'spoofing', 'rfi'], country: null },
+  { id: 'now', title: 'What’s going on', what: 'The layers on at first: findings, earthquakes, disaster alerts, deadly fighting and conflict in the news, GPS interference and false GPS positions, and internet outages by country.', layers: null },
+  { id: 'interference', title: 'Interference', what: 'GPS interference from aircraft and in the sampled areas, false GPS positions, and radar interference seen from orbit.', layers: ['findings', 'gnss', 'gnss-live', 'spoofing', 'rfi'], country: null },
   { id: 'maritime', title: 'Maritime', what: 'Ships in Finnish waters, ships stopped in Danish waters, and firing, operations and attacks at sea.', layers: ['findings', 'ships', 'ship-stops', 'sea-hazards'], country: null },
-  { id: 'conflict', title: 'Conflict', what: 'News-coded conflict and UCDP’s researched conflict events.', layers: ['findings', 'conflict', 'violence'], country: null },
-  { id: 'air', title: 'Air', what: 'Military aircraft by day and now, US airspace restrictions, and GNSS interference and spoofing reported by aircraft.', layers: ['findings', 'military', 'military-live', 'airspace', 'gnss', 'spoofing'], country: null },
+  { id: 'conflict', title: 'Conflict', what: 'Deadly fighting as UCDP’s researchers recorded it, and conflict coded by machine from the newest news.', layers: ['findings', 'conflict', 'violence'], country: null },
+  { id: 'air', title: 'Air', what: 'Military aircraft by day and now, US airspace restrictions, and GPS interference and false positions reported by aircraft.', layers: ['findings', 'military', 'military-live', 'airspace', 'gnss', 'spoofing'], country: null },
   { id: 'hazards', title: 'Hazards and space', what: 'Earthquakes, disaster alerts this year, thermal hotspots, radiation in Germany, clouds now, and launches with their hazard areas.', layers: ['findings', 'quakes', 'hazards', 'hazards-year', 'hotspots', 'radiation', 'clouds', 'launches', 'launch-hazards'], country: null },
   { id: 'cyber', title: 'Cyber', what: 'Command-and-control servers, counted by the country their address is placed in.', layers: ['findings'], country: 'c2' },
 ];

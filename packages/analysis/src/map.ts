@@ -7,7 +7,7 @@
  * Colour is kept for meaning: a mark is coloured only when the brief raises
  * it, at the brief's severity. Counts shade countries in one hue.
  */
-import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, ApiPlaceWords, Severity } from '@tesserae/core';
+import type { ApiBasis, ApiMapCountry, ApiMapLayer, ApiMapLayerId, ApiMapLayerInfo, ApiMapMember, ApiMapPoint, ApiMapSymbol, ApiPlaceWords, Severity } from '@tesserae/core';
 import { EVIDENCE_KIND_LABEL, defang, entityId, ipv4ToInt } from '@tesserae/core';
 import type { CountryRange, LaunchRecord } from '@tesserae/sources';
 import type { InfraIndex } from './infra';
@@ -49,9 +49,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'findings',
     title: 'Corroborated findings',
+    plain: 'Two or more kinds of evidence',
     domain: 'geo',
     kind: 'points',
-    glyph: 'target',
+    glyph: 'symbol',
+    symbol: 'finding',
     defaultOn: true,
     timing: 'item',
     mark: 'One finding: two or more independent kinds of evidence linked by a fusion rule, drawn where the item that started it is placed.',
@@ -65,9 +67,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'quakes',
     title: 'Earthquakes',
+    plain: 'Earthquake',
     domain: 'geo',
     kind: 'points',
-    glyph: 'circle',
+    glyph: 'symbol',
+    symbol: 'quake',
     defaultOn: true,
     timing: 'item',
     mark: 'One earthquake, at the epicentre USGS gives.',
@@ -81,9 +85,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'hazards',
     title: 'Disaster alerts',
+    plain: 'Disaster alert',
     domain: 'geo',
     kind: 'points',
-    glyph: 'diamond',
+    glyph: 'symbol',
+    symbol: 'hazard',
     defaultOn: true,
     timing: 'period',
     mark: 'One GDACS orange or red alert that is current or ended in the last 30 days.',
@@ -97,9 +103,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'hazards-year',
     title: 'Earlier disaster alerts',
+    plain: 'Earlier disaster alert',
     domain: 'geo',
     kind: 'points',
-    glyph: 'diamond',
+    glyph: 'symbol',
+    symbol: 'hazard',
     defaultOn: false,
     timing: 'period',
     mark: 'One GDACS orange or red alert that ended more than 30 days ago and is still in GDACS’s feed.',
@@ -112,26 +120,30 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'violence',
     title: 'Researched conflict events',
+    plain: 'Deadly fighting',
     domain: 'geo',
     kind: 'points',
-    glyph: 'cross',
-    // A month's events cover much of Africa and the Middle East and would hide the newer layers.
-    defaultOn: false,
-    timing: 'whole',
+    glyph: 'symbol',
+    symbol: 'fighting',
+    // On at first, with its month said: without it the map would show a war only as the news of the last day codes it.
+    defaultOn: true,
+    timing: 'latest',
     mark: 'A place where UCDP’s researchers recorded deadly organised violence, in UCDP’s newest monthly release: one to two months behind, and preliminary.',
     scale: 'Larger means more deaths at that place (UCDP’s best estimates, on a log scale).',
     method: [
       'The Uppsala Conflict Data Program codes each event of organised violence with at least one death from news and local sources, read by researchers: fighting where a government is a side (state-based), fighting between groups (non-state), and attacks on civilians (one-sided). Its Candidate release comes monthly, about a month after the month it covers.',
       'Events UCDP places at the same point are drawn as one mark. UCDP says how precisely it knows each place: an exact place or within about 25 km is drawn solid; a district, province, road or region is drawn hollow at the point UCDP chose for it; a country is drawn as a ring at its centre, which is not a location.',
-      'Deaths are UCDP’s best estimate, with its low and high estimates beside it. Candidate events are preliminary: UCDP flags those it is still checking, and the flag is shown. Compare with news-coded conflict: GDELT is minutes old and unverified; UCDP is researched and weeks behind. It is off at first, because a month of events would hide the newer layers, and it is not raised in the brief.',
+      'Deaths are UCDP’s best estimate, with its low and high estimates beside it. Candidate events are preliminary: UCDP flags those it is still checking, and the flag is shown. Compare with news-coded conflict: GDELT is minutes old and unverified; UCDP is researched and weeks behind. It is on at first, because it is the best record of where people are being killed, with its month always said. Places with fewer than 10 deaths are small dots until the map is zoomed in. It is not raised in the brief.',
     ],
   },
   {
     id: 'conflict',
     title: 'News-coded conflict',
+    plain: 'Conflict in the news',
     domain: 'geo',
     kind: 'points',
-    glyph: 'square',
+    glyph: 'symbol',
+    symbol: 'fighting',
     defaultOn: true,
     timing: 'item',
     mark: 'A place where news reports were machine-coded as material conflict, in the newest 24 hours GDELT holds: reported, not verified.',
@@ -145,9 +157,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'hotspots',
     title: 'Thermal hotspots',
+    plain: 'Fires and heat',
     domain: 'geo',
     kind: 'cells',
     glyph: 'hex',
+    symbol: 'fire',
     // A day of the world's hotspots covers much of Africa and South America in their burning seasons.
     defaultOn: false,
     timing: 'whole',
@@ -163,9 +177,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'gnss',
     title: 'GNSS interference, from aircraft',
+    plain: 'GPS interference',
     domain: 'geo',
     kind: 'cells',
     glyph: 'hex',
+    symbol: 'gnss',
     defaultOn: true,
     timing: 'latest',
     mark: 'A cell where aircraft reported their position accuracy dropping from good to poor, over one UTC day: a sign of GNSS jamming or spoofing nearby, not proof.',
@@ -181,9 +197,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'gnss-live',
     title: 'GNSS interference, sampled areas',
+    plain: 'GPS interference, sampled now',
     domain: 'geo',
     kind: 'cells',
     glyph: 'hex',
+    symbol: 'gnss',
     // Over the daily layer's cells in the same places: on when asked for.
     defaultOn: false,
     timing: 'whole',
@@ -200,9 +218,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'spoofing',
     title: 'GNSS spoofing, from aircraft',
+    plain: 'False GPS positions',
     domain: 'geo',
     kind: 'points',
-    glyph: 'triangle-down',
+    glyph: 'symbol',
+    symbol: 'spoofing',
     defaultOn: true,
     timing: 'latest',
     mark: 'A position that two or more aircraft at cruise height reported while barely moving, over one UTC day: a position no aircraft could have flown, the clearest sign of GNSS spoofing.',
@@ -218,9 +238,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'military',
     title: 'Military aircraft, by day',
+    plain: 'Military aircraft',
     domain: 'geo',
     kind: 'cells',
     glyph: 'hex',
+    symbol: 'aircraft',
     defaultOn: false,
     timing: 'latest',
     mark: 'A cell of about 120 km where aircraft adsb.lol’s database flags as military were heard over one UTC day, shaded by how many: in grey, as a count of what flies, not a measure of anything wrong.',
@@ -235,9 +257,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'military-live',
     title: 'Military aircraft now',
+    plain: 'Military aircraft now',
     domain: 'geo',
     kind: 'points',
-    glyph: 'ring',
+    glyph: 'symbol',
+    symbol: 'aircraft',
     defaultOn: false,
     timing: 'whole',
     mark: 'An aircraft adsb.lol’s database flags as military, where it was heard in the latest list: a flag, not a verdict.',
@@ -252,9 +276,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'ships',
     title: 'Ships now, Finnish waters',
+    plain: 'Ships',
     domain: 'geo',
     kind: 'points',
-    glyph: 'triangle',
+    glyph: 'symbol',
+    symbol: 'ship',
     defaultOn: false,
     timing: 'whole',
     mark: 'A cargo ship, tanker, passenger ship or state ship Finland’s coastal stations heard in the last hour, known by the IMO number it broadcasts. Larger: named on a sanctions list held.',
@@ -269,9 +295,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'ship-stops',
     title: 'Ships stopped, Danish waters',
+    plain: 'Ships stopped',
     domain: 'geo',
     kind: 'points',
-    glyph: 'diamond',
+    glyph: 'symbol',
+    symbol: 'anchor',
     defaultOn: false,
     timing: 'item',
     mark: 'A merchant or state ship known by IMO number that stayed under 1 knot for 2 hours or more outside a port, over the newest UTC day of the Danish archive held.',
@@ -286,9 +314,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'radiation',
     title: 'Radiation now, Germany',
+    plain: 'Radiation',
     domain: 'geo',
     kind: 'points',
-    glyph: 'ring',
+    glyph: 'symbol',
+    symbol: 'radiation',
     defaultOn: false,
     timing: 'whole',
     mark: 'A station of Germany’s radiation network (BfS) by its newest hourly reading of the gamma dose rate, against its own usual level, with whether rain was near.',
@@ -303,9 +333,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'rfi',
     title: 'Radar interference, from Sentinel-1',
+    plain: 'Radar interference',
     domain: 'geo',
     kind: 'cells',
     glyph: 'hex',
+    symbol: 'radar',
     // Over much of the same land as the GNSS cells: on when asked for.
     defaultOn: false,
     timing: 'whole',
@@ -322,9 +354,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'clouds',
     title: 'Clouds now (infrared)',
+    plain: 'Clouds',
     domain: 'geo',
     kind: 'image',
     glyph: 'fill',
+    symbol: 'cloud',
     // A picture under every mark: on when asked for.
     defaultOn: false,
     timing: 'whole',
@@ -343,9 +377,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'sea-hazards',
     title: 'Firing, operations and attacks at sea',
+    plain: 'Danger at sea',
     domain: 'geo',
     kind: 'areas',
     glyph: 'outline-dashed',
+    symbol: 'hazard',
     defaultOn: false,
     timing: 'whole',
     mark: 'An area or position NGA warns shipping about: missile or gunnery firing, military or other hazardous operations, mines and attacks, navigation prohibited, reported GNSS interference.',
@@ -360,9 +396,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'launches',
     title: 'Upcoming launches',
+    plain: 'Rocket launches',
     domain: 'space',
     kind: 'points',
-    glyph: 'triangle',
+    glyph: 'symbol',
+    symbol: 'launch',
     defaultOn: false,
     timing: 'upcoming',
     mark: 'A launch pad with launches scheduled, from Launch Library 2.',
@@ -375,9 +413,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'launch-hazards',
     title: 'Launch and re-entry hazard areas',
+    plain: 'Launch danger areas',
     domain: 'space',
     kind: 'areas',
     glyph: 'outline-solid',
+    symbol: 'launch',
     // Off at first: the largest shapes on the map, and none is raised in the brief.
     defaultOn: false,
     timing: 'period',
@@ -393,9 +433,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'airspace',
     title: 'US airspace restrictions',
+    plain: 'Restricted airspace',
     domain: 'geo',
     kind: 'areas',
     glyph: 'outline-dotted',
+    symbol: 'no-fly',
     defaultOn: false,
     timing: 'period',
     mark: 'An FAA temporary flight restriction other than for space operations: security, VIP movements, hazards such as fires, special events.',
@@ -409,9 +451,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'outages',
     title: 'Internet outages',
+    plain: 'Internet outage',
     domain: 'geo',
     kind: 'countries',
     glyph: 'fill',
+    symbol: 'outage',
     defaultOn: true,
     timing: 'whole',
     mark: 'A country the brief raises for an internet outage, shaded at the brief’s severity.',
@@ -425,9 +469,11 @@ const LAYERS: Omit<ApiMapLayerInfo, 'sources'>[] = [
   {
     id: 'c2',
     title: 'Command-and-control servers',
+    plain: 'Servers controlling malware',
     domain: 'cyber',
     kind: 'countries',
     glyph: 'fill',
+    symbol: 'server',
     defaultOn: false,
     timing: 'whole',
     mark: 'Countries shaded by how many listed command-and-control addresses an estimate places there: where a server is rented, not who runs it.',
@@ -570,6 +616,7 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
           time: q.time,
           // Magnitude 4 to 8 across the range; anything outside is clamped.
           size: Math.min(1, Math.max(0, ((m ?? 4) - 4) / 4)),
+          ...(m !== null && m >= QUAKE_TAGGED ? { tag: `M${m.toFixed(1)}` } : {}),
           placed: 'point',
           severity: sev.get(q.id) ?? null,
           open: q.id,
@@ -643,6 +690,9 @@ const BUILDERS: Record<ApiMapLayerId, (ctx: MapContext) => Built> = {
             .join(', ')}`,
           time: g.map((e) => e.time).sort().at(-1)!,
           size: Math.sqrt(g.length / max),
+          symbol: leading(byAction),
+          // Machine-coded and unverified: a single report, or words and arrests rather than force, is a dot until the map is zoomed in.
+          minor: g.length < NEWS_SHOWN || !FORCE.has(leading(byAction)),
           placed: p,
           severity: null,
           open: g.length === 1 ? first.id : null,
@@ -886,6 +936,32 @@ export function netText(net: string, precision: string | null): string {
   return `${at}, precision not stated`;
 }
 
+/** Earthquakes of this magnitude or more have it written beside them. */
+const QUAKE_TAGGED = 5.5;
+
+/** GDELT's own actions (CAMEO root codes 15 to 20), as pictures; the first listed wins a tie, the gravest first. */
+const ACTION_SYMBOL: [string, ApiMapSymbol][] = [
+  ['Mass violence', 'mass-violence'],
+  ['Fighting', 'fighting'],
+  ['Assault', 'assault'],
+  ['Coercion', 'arrest'],
+  ['Show of force', 'force'],
+  ['Reduced relations', 'relations'],
+];
+const FORCE = new Set<ApiMapSymbol>(['mass-violence', 'fighting', 'assault']);
+/** A place in the news needs this many coded events to have its picture before the map is zoomed in. */
+const NEWS_SHOWN = 2;
+
+/** The picture of the action coded most often at a place. */
+function leading(byAction: ReadonlyMap<string, number>): ApiMapSymbol {
+  let best: { symbol: ApiMapSymbol; count: number } = { symbol: 'fighting', count: 0 };
+  for (const [action, symbol] of ACTION_SYMBOL) {
+    const count = byAction.get(action) ?? 0;
+    if (count > best.count) best = { symbol, count };
+  }
+  return best.symbol;
+}
+
 const C2_LISTED = 25;
 const C2_STEPS = [
   { step: 1, from: 1, to: 1 },
@@ -905,6 +981,8 @@ const listed = (countries: string) =>
 
 type HazardBody = { eventType: string; hazard: string; alertLevel: string; countries: string | null; severity: string | null; isCurrent: boolean };
 const POINT_HAZARDS = new Set(['EQ', 'VO']);
+/** GDACS's own event types, as pictures. */
+const GDACS_SYMBOL: Record<string, ApiMapSymbol> = { EQ: 'quake', TS: 'flood', FL: 'flood', TC: 'storm', VO: 'volcano', DR: 'drought', WF: 'fire' };
 
 function hazards(ctx: MapContext, older: boolean): Built {
   const id: ApiMapLayerId = older ? 'hazards-year' : 'hazards';
@@ -933,6 +1011,7 @@ function hazards(ctx: MapContext, older: boolean): Built {
       time: e.time,
       until: e.body.isCurrent ? null : (e.endTime ?? e.time),
       size: e.body.alertLevel.toLowerCase() === 'red' ? 1 : 0.5,
+      symbol: GDACS_SYMBOL[e.body.eventType] ?? 'hazard',
       placed: POINT_HAZARDS.has(e.body.eventType) ? 'point' : 'area',
       severity: sev.get(e.id) ?? null,
       open: e.id,

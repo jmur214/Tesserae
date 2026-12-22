@@ -103,7 +103,7 @@ test.describe('geo', () => {
     await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
     await shot(page, 'country-ua', info.project.name);
 
-    // UCDP's layer is off on the map at first; the card's link turns it on.
+    // The card's link opens the map with UCDP's layer on and everything held.
     await ucdp.getByRole('link', { name: 'On the map' }).click();
     await expect(page).toHaveURL(/\/map\?on=violence&window=all/);
     await expect((await layersPanel(page, info.project.name)).getByLabel('Researched conflict events')).toBeChecked();

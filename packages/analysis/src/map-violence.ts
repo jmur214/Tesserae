@@ -9,6 +9,8 @@ import { basisOf, type IntelReader } from './reader';
 import { date, plural } from './text';
 import type { BuiltLayer } from './map-built';
 
+const pointId = (e: UcdpEvent) => `violence:${e.lat},${e.lon},${placedOf(e)}`;
+
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** "26.0.10" to "October 2026". */
@@ -29,9 +31,57 @@ export function whenText(e: Pick<UcdpEvent, 'dateStart' | 'dateEnd'>): string {
   return `${start.join(' ')} to ${end}`;
 }
 
+/** A place with fewer deaths than this in the month is a small dot until the map is zoomed in. */
+export const VIOLENCE_SHOWN = 10;
+
 const n = (v: number) => v.toLocaleString('en-GB');
 
 type Built = BuiltLayer;
+
+/** The deadliest countries of the newest release: UCDP's own country codes, and the deaths in the release's own month only. */
+export interface ViolenceCountry {
+  /** Gleditsch and Ward number. */
+  code: number;
+  /** As UCDP names it. */
+  country: string;
+  deaths: number;
+  events: number;
+  /** "October 2026", and its last day. */
+  month: string;
+  end: string;
+  /** The deadliest place UCDP could place closer than the country, or the country's own mark where there is none. */
+  strongest: { id: string; lat: number; lon: number };
+  /** Every place in it UCDP placed closer than the country. */
+  places: [number, number][];
+}
+
+export function violenceCountries(r: IntelReader): ViolenceCountry[] {
+  const events = r.endpoint<UcdpEvent>('ucdp-candidate', 'candidate')?.records ?? [];
+  const m = /^(\d{2})\.0\.(\d{1,2})$/.exec(events[0]?.release ?? '');
+  const month = m && releaseMonth(events[0]!.release);
+  if (!month) return [];
+  const ym = `20${m[1]}-${m[2]!.padStart(2, '0')}`;
+  const by = new Map<number, UcdpEvent[]>();
+  for (const e of events) if (e.dateStart.startsWith(ym) && e.dateEnd.startsWith(ym)) by.set(e.countryCode, [...(by.get(e.countryCode) ?? []), e]);
+  return [...by.values()]
+    .map((g): ViolenceCountry => {
+      const placed = g.filter((e) => e.wherePrec !== 6);
+      const at = new Map<string, { e: UcdpEvent; deaths: number }>();
+      for (const e of placed.length ? placed : g) at.set(pointId(e), { e, deaths: (at.get(pointId(e))?.deaths ?? 0) + e.best });
+      const [id, top] = [...at].sort((a, b) => b[1].deaths - a[1].deaths || a[0].localeCompare(b[0]))[0]!;
+      return {
+        code: g[0]!.countryCode,
+        country: g[0]!.country,
+        deaths: g.reduce((s, e) => s + e.best, 0),
+        events: g.length,
+        month,
+        end: g.map((e) => e.dateEnd).sort().at(-1)!,
+        strongest: { id, lat: top.e.lat, lon: top.e.lon },
+        places: (placed.length ? placed : g).map((e): [number, number] => [e.lon, e.lat]),
+      };
+    })
+    .sort((a, b) => b.deaths - a.deaths || a.code - b.code);
+}
 
 const empty = (bases: ApiMapLayer['bases'], summary: string, notes: string[] = [], state: ApiMapLayer['state'] = 'empty'): Built => ({
   id: 'violence',
@@ -83,7 +133,7 @@ export function violence(r: IntelReader): Built {
       const checking = g.filter((e) => e.status !== 'Clear').length;
       const label = p === 'country' ? `${first.country} (country only)` : `${first.place}, ${first.country}`;
       return {
-        id: `violence:${first.lat},${first.lon},${p}`,
+        id: pointId(first),
         lat: first.lat,
         lon: first.lon,
         label,
@@ -99,6 +149,9 @@ export function violence(r: IntelReader): Built {
         time: null,
         // Deaths range over four orders of magnitude: a log scale keeps one-death events visible.
         size: Math.log1p(deaths) / Math.log1p(max),
+        // Attacks on civilians have a picture of their own where they took more lives than fighting did, by UCDP's own types.
+        symbol: deathsAt(g.filter((e) => e.type === 3)) * 2 > deaths ? 'assault' : 'fighting',
+        minor: deaths < VIOLENCE_SHOWN,
         placed: p,
         severity: null,
         open: g.length === 1 ? ucdpEventId(first.id) : null,

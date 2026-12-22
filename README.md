@@ -255,11 +255,15 @@ name and says that is not evidence of being the same.
 
 **The Map screen** opens on what the brief raises, on a map that takes the
 width of the page. The headline says what is going on and where, by kind:
-"Ship stopped at sea in the North Sea and GNSS interference near Al
+"Ship stopped at sea in the North Sea and GPS interference near Al
 Fujayrah", or, on a busy day, "Internet outages in 7 countries,
 earthquakes (Turkey, Japan), …". Each raised item with a place is a pin,
 drawn over everything in the brief's level colour, with an icon for what it
 is and a short label beside it: what, where, and how long or which day.
+Everything else is a picture of what it is, in a quiet colour: crossed
+swords for fighting, rings for an earthquake, a pin struck out for GPS
+interference, ships and aircraft pointing the way they are going. Where
+there is no room a mark is a dot, and becomes its picture as you zoom in.
 Under the map, a one-line key, and the same pins listed
 in full, and "Not on this map" says what the map cannot show: brief items
 with no place, layers that are on but hold no data, and layers with nothing
@@ -268,15 +272,17 @@ everything held; with stored samples it ends at the newest data held, and
 the line above the headline says where it ends. Each layer takes it in its
 own terms: a quake by its time, a flood by how long it lasted, a day of
 aircraft by its day, and upcoming launches not at all. The aircraft days,
-fetched only when you ask, stay for up to 30 days, with their date on the
-map. Only the layers that are on are fetched; they are chosen from a panel
+fetched only when you ask, stay for up to 30 days, and UCDP's monthly
+record of deadly fighting, some weeks behind, for up to 75, each with its
+date on the map. Only the layers that are on are fetched; they are chosen from a panel
 behind the "Layers" button. Country, sea and ocean names from Natural Earth
 show where they fit, and towns once you zoom in; each raised place says
-where in words ("near Al Fujayrah, United Arab Emirates"). "Busiest, not
-raised" names and counts the busiest activity the brief did not raise,
-on the map in the data colour and in a list under it: GNSS interference
-grouped by area ("Baltic Sea: 104 cells", "around Damascus, Syria: 17
-cells") and the spoofing places with most aircraft. "Go to place" finds a
+where in words ("near Al Fujayrah, United Arab Emirates"). "Also going
+on" names and counts what the brief did not raise, on the map and in a list
+under it: the countries with most deaths from fighting in UCDP's newest
+month ("Ukraine: 6,194 deaths", by its best estimates), GPS interference
+grouped by area ("Baltic Sea: 104 cells") and the places where most
+aircraft reported false positions. "Go to place" finds a
 country, sea, town or position in the bundled names and frames it. On a
 phone the map comes first, about half the screen, opened on what is going
 on rather than the whole world, with the "Layers" button on the map.
@@ -310,7 +316,7 @@ the page on 2026-12-22 after trying it with a day of live data.
 
 Under the pins, the map draws what Tesserae holds by layer: earthquakes,
 GDACS hazards, conflict reports from GDELT (machine-coded news, so "reported,
-not verified") and, off at first, UCDP's researched conflict events (weeks
+not verified") and UCDP's researched conflict events (weeks
 behind, with its own estimates and flags), launch pads with the launches due from each, launch and
 re-entry hazard areas (off at first), firing and security warnings at sea, US airspace
 restrictions, GNSS interference, and, shaded by country, internet outages or

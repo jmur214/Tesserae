@@ -7,7 +7,7 @@
  * writes, and every one carries the words it was read from, so it can be
  * checked against them.
  */
-import type { ApiBasis, ApiGeometry, ApiMapArea, ApiMapLayer } from '@tesserae/core';
+import type { ApiBasis, ApiGeometry, ApiMapArea, ApiMapLayer, ApiMapSymbol } from '@tesserae/core';
 import {
   LAUNCH_CATEGORIES,
   SEA_HAZARD_CATEGORIES,
@@ -168,6 +168,18 @@ function faa(r: IntelReader): Faa | null {
   };
 }
 
+/** NGA's warnings as Tesserae sorts them, as pictures; the rest take the layer's. */
+const WARNING_SYMBOL: Partial<Record<WarningCategory, ApiMapSymbol>> = {
+  launch: 'launch',
+  debris: 'launch',
+  missile: 'missile',
+  gunnery: 'explosion',
+  gnss: 'gnss',
+  security: 'attack-at-sea',
+  restricted: 'closed',
+};
+const TFR_SYMBOL: Record<string, ApiMapSymbol> = { 'SPACE OPERATIONS': 'launch', HAZARDS: 'hazard' };
+
 function ngaAreas(warnings: NavWarning[]): ApiMapArea[] {
   return warnings.flatMap((w) =>
     w.shapes.map((s, i): ApiMapArea => {
@@ -182,6 +194,7 @@ function ngaAreas(warnings: NavWarning[]): ApiMapArea[] {
         until: null,
         when: s.when,
         shape: s.kind,
+        ...(WARNING_SYMBOL[w.category] ? { symbol: WARNING_SYMBOL[w.category] } : {}),
         geometry: shapeGeometry(s),
         drawn: 'read-from-text',
         words: s.text,
@@ -230,6 +243,7 @@ function faaAreas(f: Faa, keep: (type: string) => boolean): ApiMapArea[] {
       // Without the detail file only the title's local dates are known: shown as written.
       when: t ? (t.effective || t.expires ? null : 'In force on issue, until further notice') : s.title,
       shape: 'area',
+      ...(TFR_SYMBOL[type] ? { symbol: TFR_SYMBOL[type] } : {}),
       geometry,
       drawn: 'published',
       words: t?.text ?? 'The detail file for this restriction was not read: only the map service’s title is known.',

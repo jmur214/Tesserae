@@ -104,6 +104,9 @@ export function militaryLive(r: IntelReader, countryName: (iso2: string) => stri
       detail: [motion || null, state ? `registered in ${state}` : null, old ? `last heard ${age(heard)} before the list` : null].filter(Boolean).join(' · ') || null,
       time: new Date(Date.parse(snap.now) - heard * 1000).toISOString(),
       size: 0,
+      // The track it broadcast, in the air: on the ground a transponder gives none worth drawing.
+      ...(a.track !== null && a.alt !== 'ground' ? { heading: Math.round(a.track) } : {}),
+      minor: a.alt === 'ground',
       placed: 'point',
       severity: null,
       open: null,

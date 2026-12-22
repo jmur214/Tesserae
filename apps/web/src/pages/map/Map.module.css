@@ -444,42 +444,55 @@
   transform: scale(var(--inv, 1));
 }
 
-.mark {
-  fill: var(--map-mark);
-  fill-opacity: 0.78;
-  stroke: var(--map-land);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
+/* One colour for each kind of subject: --fam for the mark, --fam-ink for the picture on it. */
+.fam_conflict { --fam: var(--fam-conflict); }
+.fam_news { --fam: var(--map-mark); }
+.fam_gps { --fam: var(--data); }
+.fam_hazard { --fam: var(--fam-hazard); }
+.fam_fire { --fam: var(--data-heat); }
+.fam_sea { --fam: var(--fam-sea); }
+.fam_air { --fam: var(--fam-air); }
+.fam_space { --fam: var(--fam-space); }
+.fam_radio { --fam: var(--data-radio); }
+.fam_radiation { --fam: var(--fam-radiation); }
+.fam_cyber { --fam: var(--map-country); }
 
-/* Placed at a point standing for a wider area: hollow. */
-.area {
-  fill: var(--map-land);
-  fill-opacity: 0.55;
-  stroke: var(--map-mark);
-  stroke-width: 1.6;
-}
+/* How the picture reads a family's colours. */
+.famProbe { fill: var(--fam); stroke: var(--map-land); color: var(--fam-ink); }
 
-/* Placed only at a country's centre: a dashed ring, not a location. */
-.country {
-  fill: none;
-  stroke: var(--map-mark);
-  stroke-width: 1.4;
-  stroke-dasharray: 2 1.6;
-}
+/* A mark on the page: the same shapes the picture draws. */
+.symbolMark > circle,
+.symbolMark > path { vector-effect: non-scaling-stroke; }
+.symbolDot { fill: var(--fam); }
+.badgeDisc { fill: var(--fam); stroke: var(--map-land); stroke-width: 1.2; }
+.badgePicture { fill: var(--fam-ink); }
+/* Standing for a wider area: hollow. Placed only at a country's middle: dashed too. */
+.at_area .badgeDisc,
+.at_country .badgeDisc { fill: var(--map-land); stroke: var(--fam); stroke-width: 1.6; }
+.at_country .badgeDisc { stroke-dasharray: 2.6 2; }
+.at_area .badgePicture,
+.at_country .badgePicture { fill: var(--fam); }
+.craft { fill: var(--fam); stroke: var(--map-land); stroke-width: 3; paint-order: stroke; stroke-linejoin: round; }
+.rippleOut { fill: var(--fam); fill-opacity: 0.12; stroke: var(--fam); stroke-opacity: 0.6; stroke-width: 1.1; }
+.rippleIn { fill: none; stroke: var(--fam); stroke-opacity: 0.85; stroke-width: 1.4; }
 
-.point:hover .mark,
-.pointHover .mark {
-  fill-opacity: 1;
-  stroke-width: 2;
-}
+/* The brief's own marks, where their pins are turned off: its level's colour. */
+.markSev_routine { --fam: var(--sev-routine); }
+.markSev_elevated { --fam: var(--sev-elevated); --fam-ink: #16130a; }
+.markSev_high { --fam: var(--sev-high); --fam-ink: #16130a; }
+.markSev_severe { --fam: var(--sev-severe); --fam-ink: #fff; }
+
+/* Round a mark under the pointer, and the one chosen. */
+.markRing { fill: none; stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.selectedPoint .markRing { stroke: var(--accent); stroke-width: 2.5; }
 
 .hoverMark {
   pointer-events: none;
 }
 
 /* In focus from the keyboard: ringed as when chosen. */
-.point:focus-visible .mark,
+.point:focus-visible .badgeDisc,
+.point:focus-visible .rippleOut,
 .shape:focus-visible .shapePath {
   stroke: var(--accent);
   stroke-width: 3;
@@ -488,12 +501,6 @@
 .pin:focus-visible .pinDot {
   stroke: var(--accent);
   stroke-width: 4;
-}
-
-.selectedPoint .mark {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-  fill-opacity: 1;
 }
 
 /* ---- Pins: what the brief raises, numbered, over everything ---- */
@@ -520,12 +527,12 @@
 }
 
 .pinIcon {
-  color: #16130a;
+  fill: #16130a;
   pointer-events: none;
 }
 
 .pin_severe .pinIcon {
-  color: #fff;
+  fill: #fff;
 }
 
 .pin:hover .pinDot {
@@ -605,13 +612,6 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-
-.mark.sev_elevated { fill: var(--sev-elevated); fill-opacity: 0.95; }
-.mark.sev_high { fill: var(--sev-high); fill-opacity: 0.95; }
-.mark.sev_severe { fill: var(--sev-severe); fill-opacity: 0.95; }
-.area.sev_elevated, .country.sev_elevated { stroke: var(--sev-elevated); }
-.area.sev_high, .country.sev_high { stroke: var(--sev-high); }
-.area.sev_severe, .country.sev_severe { stroke: var(--sev-severe); }
 
 .land.sev_elevated { fill: color-mix(in oklab, var(--sev-elevated) 45%, var(--map-land)); }
 .land.sev_high { fill: color-mix(in oklab, var(--sev-high) 55%, var(--map-land)); }
@@ -1232,11 +1232,6 @@ rect.shape {
   overflow: visible;
 }
 
-.iconFill {
-  fill: color-mix(in oklab, var(--data) 55%, var(--map-land));
-  stroke: var(--map-border);
-}
-
 .steps {
   display: flex;
   gap: 2px;
@@ -1543,41 +1538,38 @@ rect.shape {
 .nearMark path { fill: color-mix(in oklab, var(--accent) 6%, transparent); stroke: var(--accent); stroke-width: 1.5px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .nearMark circle { fill: var(--accent); stroke: var(--surface, #fff); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
-.goToMark { pointer-events: none; }
+.goToMark, .goToName { pointer-events: none; }
+.goToName { fill: var(--accent); stroke: var(--map-land); stroke-width: 3.5px; vector-effect: non-scaling-stroke; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; font-weight: 700; }
 .goToMark circle, .goToMark path { fill: none; stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
 /* The busiest activity not raised: name and count in the data colour, smaller than a pin's label. */
+/* Where, and what is going on there: words on the map itself, kept readable over it by a halo of the land's colour. */
 .busyLabel {
   position: absolute;
   display: flex;
-  align-items: center;
-  padding: 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0 4px;
   font: inherit;
+  font-size: var(--fs-12);
+  line-height: 15px;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--text);
   background: none;
   border: 0;
+  border-radius: var(--radius-s);
   cursor: pointer;
+  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land), 0 0 3px var(--map-land), 0 0 5px var(--map-land), 0 0 5px var(--map-land);
 }
-.busyPill {
-  display: block;
-  width: 100%;
-  font-size: var(--fs-12);
-  font-weight: 600;
-  line-height: 20px;
-  height: 22px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  color: color-mix(in oklab, var(--data) 75%, var(--text));
-  background: color-mix(in oklab, var(--surface) 92%, transparent);
-  border: 1px solid color-mix(in oklab, var(--data) 55%, var(--surface));
-  border-radius: 11px;
-  padding: 0 7px;
-}
-.busyPill span { font-weight: 400; color: var(--text-muted); }
-.busyLabel:hover .busyPill, .busyLabelSelected .busyPill { border-color: var(--data); }
-.busyLabel:focus-visible { outline: none; }
-.busyLabel:focus-visible .busyPill { outline: 2px solid var(--focus); outline-offset: 2px; }
+.busyLeft { align-items: flex-end; }
+.busyMid { align-items: center; }
+.busyLabel strong { font-size: var(--fs-13); font-weight: 700; color: color-mix(in oklab, var(--fam) 80%, var(--text)); }
+.busyLabel:hover,
+.busyLabelSelected { background: var(--surface); text-shadow: none; box-shadow: 0 0 0 1px var(--border-strong); }
+.busyLabelSelected { box-shadow: 0 0 0 1.5px var(--accent); }
+.busyLabel:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
 .busiest {
   list-style: none;
@@ -1662,7 +1654,7 @@ rect.shape {
   stroke-dasharray: 2 2;
 }
 
-.busyLeader { stroke: color-mix(in oklab, var(--data) 70%, var(--text)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.busyLeader { stroke: color-mix(in oklab, var(--fam) 70%, var(--text)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 
 /* ---- On a phone: the map first, the controls in two rows, the layers behind a button ---- */
 

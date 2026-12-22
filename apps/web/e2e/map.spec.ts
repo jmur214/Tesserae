@@ -22,7 +22,7 @@ test.describe('map', () => {
     await page.goto('/map');
     // The headline says what is raised and where, in the brief's order.
     const lead = page.getByRole('heading', { level: 1 });
-    await expect(lead).toHaveText('Ship stopped at sea in the North Sea and GNSS interference near Al Fujayrah', { timeout: 20_000 });
+    await expect(lead).toHaveText('Ship stopped at sea in the North Sea and GPS interference near Al Fujayrah', { timeout: 20_000 });
     // The two-second check: the headline and the whole map are on the first screen; on a laptop the map takes the width of the page.
     const map = page.getByRole('application', { name: 'World map' });
     await expect(map).toBeVisible();
@@ -37,14 +37,14 @@ test.describe('map', () => {
       expect(opened.height, 'more than half the screen').toBeGreaterThan(page.viewportSize()!.height * 0.55);
     }
     // Each is a pin over everything else, with an icon for what it is, in the brief's level colour, and listed under the map with the same pin.
-    const ship = map.locator('g[data-tip="Ship stopped at sea: ANATOLY KOLODKIN"]:has(svg.lucide)');
-    const gnssPin = map.locator('g[data-tip="GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured"]:has(svg.lucide)');
+    const ship = map.locator('g[class*="pin_"][data-tip="Ship stopped at sea: ANATOLY KOLODKIN"]:has([data-symbol])');
+    const gnssPin = map.locator('g[class*="pin_"][data-tip="GNSS interference, Arabian Sea and Gulf of Oman: warned of and measured"]:has([data-symbol])');
     await expect(ship).toBeVisible();
     await expect(gnssPin).toBeVisible();
     await expect(ship).toHaveAttribute('data-tip-text', 'North Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial');
     expect(await ship.getAttribute('class')).toMatch(/pin_elevated/);
-    await expect(ship.locator('svg.lucide-ship')).toHaveCount(1);
-    await expect(gnssPin.locator('svg.lucide-locate-off')).toHaveCount(1);
+    await expect(ship.locator('[data-symbol="ship"]')).toHaveCount(1);
+    await expect(gnssPin.locator('[data-symbol="gnss"]')).toHaveCount(1);
     const raised = page.getByRole('region', { name: 'Raised by the brief' });
     await expect(raised.getByRole('listitem')).toHaveText([
       'Ship stopped at sea: ANATOLY KOLODKINNorth Sea · 56.14° N, 6.39° E · 15 Dec UTC · signals + financial',
@@ -53,7 +53,7 @@ test.describe('map', () => {
     // Each pin carries its words beside it, what it is and where: on a laptop over the whole world, on a phone over what is going on.
     const shipLabel = page.getByRole('button', { name: /^Ship stopped at sea, North Sea · 15 Dec\. Ship stopped at sea: ANATOLY KOLODKIN/ });
     await expect(shipLabel).toHaveText('Ship stopped at seaNorth Sea · 15 Dec');
-    await expect(page.getByRole('button', { name: /^GNSS interference, near Al Fujayrah · 15 Dec\. / })).toHaveText('GNSS interferencenear Al Fujayrah · 15 Dec');
+    await expect(page.getByRole('button', { name: /^GPS interference, near Al Fujayrah · 15 Dec\. / })).toHaveText('GPS interferencenear Al Fujayrah · 15 Dec');
     const pinBox = (await ship.boundingBox())!;
     const labelBox = (await shipLabel.boundingBox())!;
     const gap = Math.hypot(Math.max(labelBox.x - (pinBox.x + pinBox.width), pinBox.x - (labelBox.x + labelBox.width), 0), Math.max(labelBox.y - (pinBox.y + pinBox.height), pinBox.y - (labelBox.y + labelBox.height), 0));
@@ -77,7 +77,7 @@ test.describe('map', () => {
     await expect(layers).toContainText('No outage data is held on this computer.');
     await expect(layers).toContainText('pnpm capture ioda');
     // The last 7 days to the newest data held (18 Dec 17:25 UTC): 2 pins for the 2 findings, 1 earthquake of 121, 2 disaster alerts of 4,
-    // 90 places of coded conflict, 11 spoofing places, and 1,082 interference cells.
+    // UCDP's newest month of deadly fighting at 1,447 places, 90 places of coded conflict, 11 spoofing places, and 1,082 interference cells.
     await expect(page.getByText('Map · 7 days to the newest data held, 18 Dec 17:25 UTC')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Time window' }).getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true');
     await expect(layers).toContainText('In the last 7 days: 1 of the 121 held; 120 are older and not drawn.');
@@ -87,15 +87,22 @@ test.describe('map', () => {
     await expect(layers.getByLabel('GNSS interference, from aircraft')).toBeChecked();
     // The cells and the marks the brief does not raise are drawn into one picture under the pins, which says what it drew; only the pins stay as shapes.
     const picture = map.locator('canvas[data-drawn]');
-    await expect(picture).toHaveAttribute('data-drawn', 'gnss:1082 quakes:1 hazards:2 conflict:90 spoofing:11');
+    await expect(picture).toHaveAttribute('data-drawn', 'gnss:1082 quakes:1 hazards:2 violence:1447 conflict:90 spoofing:11');
+    // Where there is room each is a picture of what it is, not a shape that needs a key: fighting and interference show at once.
+    await expect(picture).toHaveAttribute('data-pictured', /(^| )fighting:\d{2}/);
+    await expect(picture).toHaveAttribute('data-pictured', /(^| )gnss:\d/);
+    await expect(picture).toHaveAttribute('data-pictured', /(^| )spoofing:\d/);
+    // UCDP publishes some weeks behind: what is drawn of it carries its date, on the map's own page.
+    await expect(page.getByText(/^Newest held · Deadly fighting: to 31 Oct/)).toBeVisible();
     await expect(map.locator('g[data-tip]')).toHaveCount(2);
     // The one-line key names each layer drawn, and says that blank is no data, not nothing there.
-    await expect(page.getByRole('group', { name: 'Key' })).toContainText('GNSS interference (blank: none heard)');
+    await expect(page.getByRole('group', { name: 'Key' })).toContainText('GPS interference (blank: none heard)');
+    await expect(page.getByRole('group', { name: 'Key' })).toContainText('Deadly fighting');
     await openKey(page);
-    await expect(page.getByText('Under them, not raised: 104 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('Under them, not raised: 1,551 marks and 1,082 shaded cells from 7 layers.')).toBeVisible();
     // Only the layers that are on are fetched; the towns not at all at the whole-world view.
-    expect([...new Set(asked)].sort()).toEqual(['conflict', 'findings', 'gnss', 'hazards', 'outages', 'quakes', 'spoofing']);
-    expect(asked.length, 'each asked once').toBe(7);
+    expect([...new Set(asked)].sort()).toEqual(['conflict', 'findings', 'gnss', 'hazards', 'outages', 'quakes', 'spoofing', 'violence']);
+    expect(asked.length, 'each asked once').toBe(8);
     // The first screen, as it opens.
     if (info.project.name !== 'phone') await layers.getByRole('button', { name: 'Close' }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -139,7 +146,7 @@ test.describe('map', () => {
     // The pins can be put away to see the marks under them.
     await page.getByLabel('Show them').uncheck();
     await expect(ship).toHaveCount(0);
-    await expect(page.getByText('Drawn: 106 marks and 1,082 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('Drawn: 1,553 marks and 1,082 shaded cells from 7 layers.')).toBeVisible();
     await page.getByLabel('Show them').check();
 
     // 24 hours: what has nothing that recent says so, with its newest time, and the pins stay, marked as older.
@@ -147,7 +154,7 @@ test.describe('map', () => {
     await expect(page).toHaveURL(/window=24h/);
     await expect(page.getByText('Map · 24 hours to the newest data held, 18 Dec 17:25 UTC')).toBeVisible();
     await expect(off).toContainText(
-      'Nothing from the last 24 hours, so not drawn: Earthquakes (newest 11 Dec UTC), news-coded conflict (newest 11 Dec UTC), GNSS interference, from aircraft (newest 15 Dec UTC), GNSS spoofing, from aircraft (newest 15 Dec UTC).',
+      'Nothing from the last 24 hours, so not drawn: Earthquakes (newest 11 Dec UTC), researched conflict events (newest 31 Oct UTC), news-coded conflict (newest 11 Dec UTC), GNSS interference, from aircraft (newest 15 Dec UTC), GNSS spoofing, from aircraft (newest 15 Dec UTC).',
     );
     await expect(raised.getByRole('listitem').first()).toContainText('before this window, still raised');
     await expect(ship).toBeVisible();
@@ -157,7 +164,7 @@ test.describe('map', () => {
     await expect(page).not.toHaveURL(/window=/);
     await page.getByRole('group', { name: 'Time window' }).getByRole('button', { name: 'All held' }).click();
     await expect(page.getByText('Map · everything held')).toBeVisible();
-    await expect(picture).toHaveAttribute('data-drawn', 'gnss:1082 quakes:121 hazards:4 conflict:90 spoofing:11');
+    await expect(picture).toHaveAttribute('data-drawn', 'gnss:1082 quakes:121 hazards:4 violence:1447 conflict:90 spoofing:11');
     await expect(page).toHaveURL(/window=all/);
 
     // Zoom works, and returns to the whole world.
@@ -200,32 +207,38 @@ test.describe('map', () => {
       await expect(map.locator('text', { hasText: /^(PAKISTAN|AFGHANISTAN|TURKMENISTAN|SUDAN|EGYPT|ESTONIA)$/ }).first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeEnabled();
     }
-    // The busiest activity the brief did not raise: interference grouped and counted, then the spoofing places with most aircraft.
-    const busiest = page.getByRole('region', { name: 'Busiest, not raised' });
+    // What else is going on: the deadliest fighting by country, then interference grouped and counted, then the spoofing places with most aircraft.
+    const busiest = page.getByRole('region', { name: 'Also going on' });
     // A phone lists the first four, the rest a tap away.
     if (phone) {
       await expect(busiest.getByRole('listitem')).toHaveCount(4);
-      await busiest.getByRole('button', { name: 'Show 4 more' }).click();
+      await busiest.getByRole('button', { name: 'Show 7 more' }).click();
     }
-    await expect(busiest.getByRole('listitem')).toHaveCount(8);
+    await expect(busiest.getByRole('listitem')).toHaveCount(11);
     await expect(busiest.getByRole('button')).toHaveText([
+      'Ukraine: 6,194 deaths',
+      'Yemen: 1,573 deaths',
+      'Nigeria: 969 deaths',
+      'Sudan: 730 deaths',
+      'Pakistan: 545 deaths',
+      'Ethiopia: 388 deaths',
       'Baltic Sea: 104 cells',
       'Black Sea: 98 cells',
       'Myanmar: 49 cells',
-      'around Damascus, Syria: 17 cells',
-      'Caspian Sea: 14 cells',
       'near Moscow, Russia: 10 aircraft',
       'Persian Gulf: 9 aircraft',
-      'near Amman, Jordan: 8 aircraft',
     ]);
-    // Each group's name and count is on the map too, in the data colour, where there is room; on a phone, a finger's height to tap.
+    // Each group's name and what is going on there is on the map too, where there is room; on a phone, a finger's height to tap.
     // On a phone the pins' labels come first, and the busiest are labelled where room is left.
-    const balticLabel = page.getByRole('button', { name: 'Baltic Sea · 104 cells' });
+    const balticLabel = page.getByRole('button', { name: 'Baltic Sea: GPS interference, 104 cells' });
+    const ukraineLabel = page.getByRole('button', { name: 'Ukraine: ~6,200 killed, Oct, 6,194 deaths' });
     if (phone) {
-      const onMap = map.locator('..').getByRole('button', { name: / · \d+ (cells|aircraft)$/ });
+      const onMap = map.locator('..').getByRole('button', { name: /, [\d,]+ (cells|aircraft|deaths)$/ });
       await expect.poll(() => onMap.count()).toBeGreaterThanOrEqual(3);
-      for (const l of await onMap.all()) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Measured in one go: labels move as the last of the marks come in.
+      for (const h of await onMap.evaluateAll((all) => all.map((l) => l.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
     } else await expect(balticLabel).toBeVisible();
+    await expect(ukraineLabel).toHaveText('Ukraine~6,200 killed, Oct');
     expect(towns, 'towns are not fetched at the whole-world view').toEqual([]);
     // A layer that is off is not fetched, and does not claim to be loading.
     const panel = await layersPanel(page, info.project.name);
@@ -259,18 +272,20 @@ test.describe('map', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       await page.getByRole('button', { name: 'Show the whole world' }).click();
     }
-    await expect(busiest.getByRole('listitem').first()).toContainText('cells where over 10% of aircraft reported their position accuracy dropping · also: Finland 21, Lithuania 14, Poland 11 and 8 more · 15 Dec UTC');
+    await expect(busiest.getByRole('listitem').first()).toContainText('deaths in 256 events of organised violence in October 2026, by UCDP’s best estimates · 31 Oct UTC');
+    await expect(busiest.getByRole('listitem').filter({ hasText: 'Baltic Sea' })).toContainText('cells where over 10% of aircraft reported their position accuracy dropping · also: Finland 21, Lithuania 14, Poland 11 and 8 more · 15 Dec UTC');
     await busiest.getByText('How these are found').click();
     await expect(busiest).toContainText('grouped where each lies within 300 km of another');
 
-    // Going to a town by name: it is framed and its neighbours are named.
+    // Going to a town by name: it is framed and named, whatever else is drawn there, and on a laptop so are its neighbours.
     const goTo = page.getByRole('searchbox', { name: /Go to place/ });
     await goTo.fill('Moscow');
     await expect(page.getByRole('list', { name: 'Places found' }).getByRole('button').first()).toHaveText('Moscow Town in Russia');
     await goTo.press('Enter');
     await expect(page.getByText('Showing Moscow, Russia.')).toBeVisible();
     expect(towns.length, 'towns fetched once wanted').toBe(1);
-    await expect(map.locator('text', { hasText: /^(Moscow|Tula|Ryazan|Vladimir|Yaroslavl)$/ }).first()).toBeVisible();
+    await expect(map.locator('text', { hasText: /^Moscow, Russia$/ })).toBeVisible();
+    if (!phone) await expect(map.locator('text', { hasText: /^(Tula|Ryazan|Vladimir|Yaroslavl)$/ }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show the whole world' })).toBeEnabled();
     await shot(page, 'map-goto-moscow', info.project.name);
     // A position in degrees.
@@ -297,7 +312,7 @@ test.describe('map', () => {
       // The view a phone opens on does not depend on which answer comes first: with the list of layers held back until the brief's items have come, it is the same.
       const drawn = page.getByRole('application', { name: 'World map' }).locator('g[transform^="translate"]').first();
       const opened = async () => {
-        await expect(page.getByRole('button', { name: 'Black Sea · 98 cells' })).toBeVisible({ timeout: 20_000 });
+        await expect(page.getByRole('button', { name: /^Ukraine: ~6,200 killed/ })).toBeVisible({ timeout: 20_000 });
         await page.waitForTimeout(300);
         return drawn.getAttribute('transform');
       };
@@ -317,8 +332,8 @@ test.describe('map', () => {
     if (info.project.name === 'phone') {
       // Which layers are on, in a line; the 23 rows only when asked for, from the button on the map.
       await expect(panel.getByRole('checkbox')).toHaveCount(0);
-      await expect(panel).toContainText('7 of 23 on: Corroborated findings, Earthquakes, Disaster alerts, News-coded conflict, GNSS interference, from aircraft, GNSS spoofing, from aircraft, Internet outages.');
-      const button = page.getByRole('button', { name: 'Layers · 7 on' });
+      await expect(panel).toContainText('8 of 23 on: Corroborated findings, Earthquakes, Disaster alerts, Researched conflict events, News-coded conflict, GNSS interference, from aircraft, GNSS spoofing, from aircraft, Internet outages.');
+      const button = page.getByRole('button', { name: 'Layers · 8 on' });
       await expect(button).toHaveAttribute('aria-expanded', 'false');
       await button.click();
       await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -344,7 +359,7 @@ test.describe('map', () => {
       // On a laptop they open beside the map, which stays in view, and closing them gives the map its width back.
       await expect(panel).toHaveCount(0);
       const wide = (await map.boundingBox())!.width;
-      const button = page.getByRole('button', { name: 'Layers · 7 on' });
+      const button = page.getByRole('button', { name: 'Layers · 8 on' });
       await expect(button).toHaveAttribute('aria-expanded', 'false');
       await button.click();
       await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -550,7 +565,7 @@ test.describe('map', () => {
 
     // The full list is still there: one layer changed makes the choice one's own.
     const layers = await layersPanel(page, info.project.name);
-    await expect(panel).toContainText('GNSS interference from aircraft and in the sampled areas, GNSS spoofing, and radar interference seen from orbit.');
+    await expect(panel).toContainText('GPS interference from aircraft and in the sampled areas, false GPS positions, and radar interference seen from orbit.');
     await expect(layers.getByRole('heading', { name: 'All layers' })).toBeVisible();
     await expect(layers.getByLabel('Internet outages')).not.toBeChecked();
     await layers.getByLabel('Radar interference, from Sentinel-1').uncheck();
@@ -656,7 +671,10 @@ test.describe('map', () => {
     const p = (await map.boundingBox())!;
     await tapAt(p.x + p.width / 2, p.y + p.height / 2);
     await expect(card).toContainText('Nothing held within 100 km, in any layer or time. That is what this computer holds, not proof that nothing happened there');
-    await tapAt(p.x + p.width / 2 + 30, p.y + p.height / 2 + 30);
+    // On a phone the page glides down to show the card under the map: tapped again once it has stopped, where the map now is.
+    let y = NaN;
+    await expect.poll(async () => { const was = y; y = (await map.boundingBox())!.y; return y === was; }, { intervals: [200] }).toBe(true);
+    await tapAt(p.x + p.width / 2 + 30, y + p.height / 2 + 30);
     await expect(card).toHaveCount(0);
     if (!phone) {
       // Escape closes it too.
@@ -789,7 +807,7 @@ test.describe('map', () => {
     await expect(layers).toContainText('15 Dec 2026, UTC day: 109,320 thermal hotspots in 60,358 places of about 1 km, in 2,906 cells; 450 with 50 or more.');
     await expect(layers).toContainText('1 to 49 hotspots');
     await openKey(page);
-    await expect(page.getByText('226 marks and 3,988 shaded cells from 7 layers.')).toBeVisible();
+    await expect(page.getByText('1,673 marks and 3,988 shaded cells from 8 layers.')).toBeVisible();
     await shot6(page, 'map-hotspots', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -820,7 +838,7 @@ test.describe('map', () => {
     await expect(layers).toContainText('Half or more, of 4+ passes');
     await openKey(page);
     await expect(page.getByText('Tint: measured, heard on fewer than 2 passes. Blank: not measured')).toBeVisible();
-    await expect(page.getByText('226 marks and 6,953 shaded cells from 7 layers.')).toBeVisible();
+    await expect(page.getByText('1,673 marks and 6,953 shaded cells from 8 layers.')).toBeVisible();
     await shot8(page, 'map-rfi', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -852,10 +870,10 @@ test.describe('map', () => {
     await expect(layers).toContainText('20 or more');
     await openKey(page);
     await expect(page.getByText('Tint: aircraft heard, none flagged. Blank: none heard')).toBeVisible();
-    await expect(page.getByText('226 marks and 3,219 shaded cells from 7 layers.')).toBeVisible();
+    await expect(page.getByText('1,673 marks and 3,219 shaded cells from 8 layers.')).toBeVisible();
     // GNSS interference is on at first, with a grey tint of its own: off, so the grey counts read alone.
     await layers.getByLabel('GNSS interference, from aircraft').uncheck();
-    await expect(page.getByText('226 marks and 2,137 shaded cells from 6 layers.')).toBeVisible();
+    await expect(page.getByText('1,673 marks and 2,137 shaded cells from 7 layers.')).toBeVisible();
     await shot8(page, 'map-military', info.project.name);
 
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -981,13 +999,12 @@ test.describe('map', () => {
     expect(w.problems, 'console errors').toEqual([]);
   });
 
-  test('researched conflict events are off at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
+  test('researched conflict events are on at first, dated in days and estimated as UCDP published them', async ({ page, baseURL }, info) => {
     const w = await watch(page, baseURL!);
     await page.goto('/map?window=all');
     const layers = await layersPanel(page, info.project.name);
     const toggle = layers.getByLabel('Researched conflict events');
-    await expect(toggle).not.toBeChecked();
-    await toggle.check();
+    await expect(toggle).toBeChecked();
     await expect(layers).toContainText('2,418 events at 1,447 places in 48 countries, from UCDP’s October 2026 release');
     await openKey(page);
     await expect(page.getByText('1,673 marks and 1,082 shaded cells from 7 layers.')).toBeVisible();

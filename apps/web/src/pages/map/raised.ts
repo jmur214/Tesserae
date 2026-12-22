@@ -30,15 +30,18 @@ export const beforeWindow = (r: ApiMapRaised, w: ApiMapWindow | undefined) => !!
 /** Where, when and on what evidence, in a line. */
 export const moreOf = (r: ApiMapRaised, now = new Date()) => [r.near?.words, r.where, r.time ? formatUtcDay(r.time, now) : null, r.basis].filter(Boolean).join(' · ');
 
-/** On the map at once, at most: the spoofing places first, then the interference groups. */
-export const BUSIEST_MAX = 8;
-const SPOOF_MAX = 3;
+/** On the map at once, at most. */
+export const BUSIEST_MAX = 11;
+const FIGHTING_MAX = 6;
+const SPOOF_MAX = 2;
 
-/** The busiest groups of the layers that are on: a few spoofing places, and the largest interference groups to fill the rest. */
+/** The busiest groups of the layers that are on, in the order they get their labels: the deadliest fighting, the largest interference groups, a few spoofing places. */
 export function busiestShown(all: ApiMapBusy[], on: (layer: ApiMapLayerId) => boolean): ApiMapBusy[] {
-  const spoof = all.filter((b) => b.layer === 'spoofing' && on(b.layer)).slice(0, SPOOF_MAX);
-  const rest = all.filter((b) => b.layer !== 'spoofing' && on(b.layer)).slice(0, BUSIEST_MAX - spoof.length);
-  return [...rest, ...spoof];
+  const of = (layer: ApiMapLayerId) => (on(layer) ? all.filter((b) => b.layer === layer) : []);
+  const spoof = of('spoofing').slice(0, SPOOF_MAX);
+  const gnss = of('gnss');
+  const fighting = of('violence').slice(0, FIGHTING_MAX + Math.max(0, 3 - gnss.length));
+  return [...fighting, ...gnss.slice(0, BUSIEST_MAX - spoof.length - fighting.length), ...spoof];
 }
 
 /** "ship stopped at sea", but "GNSS warning measured": a capital starting an acronym stays. */
@@ -54,7 +57,7 @@ const MANY: Partial<Record<ApiMapRaisedKind, string>> = {
   drought: 'drought alerts',
   fire: 'fires',
   ship: 'ships stopped at sea',
-  gnss: 'GNSS interference',
+  gnss: 'GPS interference',
   radar: 'radar interference',
   aircraft: 'military aircraft gathering',
   radiation: 'raised radiation',

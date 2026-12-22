@@ -195,7 +195,8 @@ describe('map layers', () => {
 
   it('draws UCDP’s researched events per place, with its own estimates and flags', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
-    expect(info.layers.find((l) => l.id === 'violence')!.defaultOn).toBe(false);
+    // On at first: the deadliest fighting is the first thing a map of what is going on should show.
+    expect(info.layers.find((l) => l.id === 'violence')).toMatchObject({ plain: 'Deadly fighting', glyph: 'symbol', symbol: 'fighting', defaultOn: true, timing: 'latest' });
     const v = await layer('violence');
     expect(v.state).toBe('shown');
     expect(v.points).toHaveLength(1447);
@@ -217,6 +218,9 @@ describe('map layers', () => {
     expect(v.points.every((p) => p.time === null && p.members.every((m) => m.time === null))).toBe(true);
     expect(v.bases.map((b) => [b.sourceId, b.dataTime, b.day])).toEqual([['ucdp-candidate', '2026-10-31T00:00:00.000Z', true]]);
     expect(v.points.every((p) => p.severity === null)).toBe(true);
+    // Each place says what it is, by UCDP's own types; one with fewer than 10 deaths waits as a dot until the map is zoomed in.
+    expect([...new Set(v.points.map((p) => p.symbol))].sort()).toEqual(['assault', 'fighting']);
+    expect(v.points.filter((p) => !p.minor)).toHaveLength(153);
   });
 
   it('shades GNSS interference cells from one day of aircraft reports, with GPSJam’s share and where aircraft were seen at all', async () => {
@@ -343,7 +347,7 @@ describe('map layers', () => {
 
   it('draws each German radiation station by its newest reading against its own usual level, with the rain round it', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
-    expect(info.layers.find((l) => l.id === 'radiation')).toMatchObject({ kind: 'points', glyph: 'ring', defaultOn: false, sources: [{ id: 'bfs-odl' }, { id: 'dwd-rain' }] });
+    expect(info.layers.find((l) => l.id === 'radiation')).toMatchObject({ kind: 'points', glyph: 'symbol', symbol: 'radiation', defaultOn: false, sources: [{ id: 'bfs-odl' }, { id: 'dwd-rain' }] });
     const m = await layer('radiation');
     expect(m.state).toBe('shown');
     expect(m.summary).toBe('Hour ending 15:00 UTC, 18 Dec 2026: 1,556 stations; none at 1.3 times their usual level or more; none raised as the rule judges it.');
@@ -370,7 +374,7 @@ describe('map layers', () => {
 
   it('draws military-flagged aircraft from the live list, each by its address, with the state its address block gives', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
-    expect(info.layers.find((l) => l.id === 'military-live')).toMatchObject({ kind: 'points', glyph: 'ring', defaultOn: false, sources: [{ id: 'adsb-mil', name: 'Military aircraft now' }] });
+    expect(info.layers.find((l) => l.id === 'military-live')).toMatchObject({ kind: 'points', glyph: 'symbol', symbol: 'aircraft', defaultOn: false, sources: [{ id: 'adsb-mil', name: 'Military aircraft now' }] });
     const m = await layer('military-live');
     expect(m.state).toBe('shown');
     // 317 rows with a position heard in the last minute, 13 more from lastPosition under half an hour old; 87 with none.
@@ -391,7 +395,7 @@ describe('map layers', () => {
 
   it('marks places where two or more aircraft at cruise height reported barely moving, with how many jumped there', async () => {
     const info = (await app.inject('/api/map/layers')).json<ApiMapLayers>();
-    expect(info.layers.find((l) => l.id === 'spoofing')).toMatchObject({ kind: 'points', glyph: 'triangle-down', defaultOn: true, sources: [{ id: 'adsb-history', name: 'Aircraft archive, by day' }] });
+    expect(info.layers.find((l) => l.id === 'spoofing')).toMatchObject({ kind: 'points', glyph: 'symbol', symbol: 'spoofing', defaultOn: true, sources: [{ id: 'adsb-history', name: 'Aircraft archive, by day' }] });
     const sp = await layer('spoofing');
     expect(sp.state).toBe('shown');
     expect(sp.summary).toBe('15 Dec 2026, UTC day: 11 places where two or more aircraft at cruise height reported barely moving, a sign of GNSS spoofing. The largest: 10 aircraft, in Russia.');
@@ -660,7 +664,7 @@ describe('map layers', () => {
     // What each pin's icon and label say: what it is, and where in a few words.
     expect(o.raised.map((r) => [r.kind, r.tag, r.at, r.region, r.lasted])).toEqual([
       ['ship', 'Ship stopped at sea', 'North Sea', 'North Sea', null],
-      ['gnss', 'GNSS interference', 'near Al Fujayrah', 'United Arab Emirates', null],
+      ['gnss', 'GPS interference', 'near Al Fujayrah', 'United Arab Emirates', null],
     ]);
     // Each pin stands for a mark the layer itself draws, at the same place.
     const findings = await layer('findings');
@@ -726,11 +730,22 @@ describe('map layers', () => {
     const h = await at('hazards', '24h');
     expect(h.points.length).toBeGreaterThan(0);
     expect(h.points.every((p) => p.until === null || p.severity)).toBe(true);
-    // As a whole: UCDP's October release, and a day of aircraft, each by its data time.
-    const v = await at('violence', '30d');
-    expect(v.state).toBe('empty');
-    expect(v.window).toMatchObject({ by: 'whole', held: 1447, older: 1447, newest: '2026-10-31T00:00:00.000Z' });
-    expect(v.window!.note).toBe('Its data, from 31 Oct 2026, is older than the last 30 days, so nothing is drawn. Choose a longer window to see it.');
+    // UCDP publishes a month at a time, some weeks behind: its newest month is drawn, dated, but never as the last 24 hours.
+    const v = await at('violence', '7d');
+    expect(v.points).toHaveLength(1447);
+    expect(v.window).toEqual({
+      by: 'latest',
+      held: 1447,
+      older: 0,
+      newest: '2026-10-31T00:00:00.000Z',
+      dated: true,
+      note: 'Its newest month held, to 31 Oct 2026, is older than the last 7 days. UCDP’s researchers publish a month at a time, some weeks behind, so it is drawn all the same, with its date.',
+    });
+    const v24 = await at('violence', '24h');
+    expect(v24.state).toBe('empty');
+    expect(v24.window).toMatchObject({ by: 'latest', held: 1447, older: 1447 });
+    expect(v24.window!.note).toBe('Its data, from 31 Oct 2026, is older than the last 24 hours, so nothing is drawn. Choose a longer window to see it.');
+    // As a whole: a day of aircraft, by its data time.
     expect((await at('gnss', '7d')).cells).toHaveLength(1082);
     // Upcoming launches are not limited by the window.
     expect((await at('launches', '24h')).points).toHaveLength((await layer('launches')).points.length);
@@ -770,8 +785,16 @@ describe('map layers', () => {
 
   it('groups the busiest activity not raised, names each group and counts it, for the window', async () => {
     const o = (await app.inject('/api/map/overview?window=7d')).json<ApiMapOverview>();
-    // GNSS cells over 10% within 300 km of one another: the largest groups, by how many cells each holds; then the spoofing places with most aircraft.
+    // The deadliest countries by UCDP's best estimates for the month; then GNSS cells over 10% within 300 km of one another: the largest groups, by how many cells each holds; then the spoofing places with most aircraft.
     expect(o.busiest.map((b) => [b.layer, b.rank, b.name, b.amount])).toEqual([
+      ['violence', 1, 'Ukraine', '6,194 deaths'],
+      ['violence', 2, 'Yemen', '1,573 deaths'],
+      ['violence', 3, 'Nigeria', '969 deaths'],
+      ['violence', 4, 'Sudan', '730 deaths'],
+      ['violence', 5, 'Pakistan', '545 deaths'],
+      ['violence', 6, 'Ethiopia', '388 deaths'],
+      ['violence', 7, 'Dem. Rep. Congo', '345 deaths'],
+      ['violence', 8, 'Colombia', '309 deaths'],
       ['gnss', 1, 'Baltic Sea', '104 cells'],
       ['gnss', 2, 'Black Sea', '98 cells'],
       ['gnss', 3, 'Myanmar', '49 cells'],
@@ -784,20 +807,29 @@ describe('map layers', () => {
       ['spoofing', 2, 'Persian Gulf', '9 aircraft'],
       ['spoofing', 3, 'near Amman', '8 aircraft'],
     ]);
-    const baltic = o.busiest[0]!;
+    // What the map writes beside each: a rounded count with its month, or what is going on there. The count is never called today's.
+    expect(o.busiest.filter((b) => b.layer === 'violence').map((b) => b.says).slice(0, 2)).toEqual(['~6,200 killed, Oct', '~1,600 killed, Oct']);
+    expect([...new Set(o.busiest.filter((b) => b.layer !== 'violence').map((b) => b.says))]).toEqual(['GPS interference', 'False GPS positions']);
+    const ukraine = o.busiest[0]!;
+    expect(ukraine.what).toBe('deaths in 256 events of organised violence in October 2026, by UCDP’s best estimates');
+    // Its count is the sum of UCDP's best estimates for events within the month, and it stands on a mark its layer draws, never the country-wide ring.
+    const fought = await layer('violence');
+    expect(fought.points.find((p) => p.id === ukraine.mark.id)).toMatchObject({ symbol: 'fighting', placed: expect.stringMatching(/point|area/) });
+    const baltic = o.busiest.find((b) => b.layer === 'gnss')!;
     expect(baltic.also).toBe('Finland 21, Lithuania 14, Poland 11 and 8 more');
     expect(baltic.what).toBe('cells where over 10% of aircraft reported their position accuracy dropping');
     expect(baltic.time).toBe('2026-12-15T00:00:00.000Z');
     // A group named by a town still says where its cells are, by country and sea.
-    expect(o.busiest[3]).toMatchObject({ place: 'around Damascus, Syria', also: 'Syria 8, Mediterranean Sea 7, Jordan 1 and 1 more' });
+    expect(o.busiest.find((b) => b.name === 'around Damascus')).toMatchObject({ place: 'around Damascus, Syria', also: 'Syria 8, Mediterranean Sea 7, Jordan 1 and 1 more' });
     // Each group's mark is the strongest of its cells, drawn by its layer; its box holds the whole group.
     const gnss = await layer('gnss');
     const strongest = gnss.cells.find((c) => c.id === baltic.mark.id)!;
     expect(strongest.step).toBe(2);
     const [w, s, e, n] = baltic.bounds;
     expect(strongest.lon >= w && strongest.lon <= e && strongest.lat >= s && strongest.lat <= n).toBe(true);
-    expect(o.busiestMethod[0]).toContain('within 300 km of another');
-    // The day of aircraft is older than the last 24 hours: nothing is grouped then.
+    expect(o.busiestMethod[0]).toContain('by its best estimates');
+    expect(o.busiestMethod[1]).toContain('within 300 km of another');
+    // The day of aircraft and UCDP's month are older than the last 24 hours: nothing is grouped then.
     expect((await app.inject('/api/map/overview?window=24h')).json<ApiMapOverview>().busiest).toEqual([]);
     expect(contacted).toEqual([]);
   });

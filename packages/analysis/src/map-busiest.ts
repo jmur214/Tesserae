@@ -1,14 +1,16 @@
 /**
  * The busiest activity the brief did not raise: where the map's strongest
- * marks gather, named and counted. GNSS interference cells over 10% are
- * grouped where they lie within 300 km of one another; spoofing places are
- * taken by how many aircraft stood there. Each is shown in the data colour,
- * never as a warning: it says where activity is, not that anything is wrong.
+ * marks gather, named and counted. Deadly fighting is counted by country;
+ * GNSS interference cells over 10% are grouped where they lie within 300 km
+ * of one another; spoofing places are taken by how many aircraft stood
+ * there. Each is shown in its layer's colour, never as a warning.
  * Stored data only.
  */
 import type { ApiMapBusy, ApiMapCell, ApiMapWindow, ApiPlaceWords } from '@tesserae/core';
 import type { InterferenceDay } from '@tesserae/sources';
 import { mapLayer, mapLayers, type MapContext } from './map';
+import { GW_TO_ISO2 } from './gazetteer/gleditsch-ward';
+import { violenceCountries } from './map-violence';
 import { windowLayer } from './map-window';
 import { plural } from './text';
 
@@ -24,14 +26,18 @@ const AROUND_TOWN_RANK = 4;
 /** At most this many groups and places per layer. */
 export const BUSIEST_GNSS = 8;
 export const BUSIEST_SPOOF = 3;
+export const BUSIEST_FIGHTING = 8;
+/** A country needs this many deaths in the month to be named. */
+export const FIGHTING_MIN_DEATHS = 100;
 /** A spoofing place needs this many aircraft to be named. */
 export const SPOOF_MIN_AIRCRAFT = 3;
 
 export const BUSIEST_METHOD = [
+  `Deadly fighting: the ${BUSIEST_FIGHTING} countries with most deaths, of ${FIGHTING_MIN_DEATHS} or more, in the month of UCDP’s newest release, by its best estimates and its own country codes. It codes Gaza and the West Bank to Israel. The label is rounded to two figures and stands at the deadliest place UCDP could place; the card gives the count.`,
   `GNSS interference: cells where over 10% of aircraft reported their position accuracy dropping, grouped where each lies within ${GROUP_KM} km of another. A group needs ${GROUP_MIN_CELLS} such cells; the ${BUSIEST_GNSS} largest are named, with how many cells each holds.`,
   `GNSS spoofing: the ${BUSIEST_SPOOF} places with most aircraft at cruise height reporting barely moving, of ${SPOOF_MIN_AIRCRAFT} aircraft or more.`,
   `Names are Natural Earth’s. A group is named by the country or sea holding most of its cells; a group mostly on land and no wider than ${AROUND_KM} km from its middle, by the most important town within ${AROUND_TOWN_KM} km of that middle (by Natural Earth’s own rank), where there is one. A place is named by the most important town within 50 km, else its country or sea. Sea outlines are drawn for labels and are approximate.`,
-  'Only layers with data in the time window are grouped. This shows where activity is, not that anything is wrong: the brief raises what is.',
+  'Only layers with data in the time window are grouped. This shows where most is recorded: what is out of the ordinary, the brief raises.',
 ];
 
 const R = Math.PI / 180;
@@ -120,6 +126,8 @@ function gnssGroups(ctx: MapContext, window: ApiMapWindow, placeAt: (lat: number
       place: town ? `around ${town.name}, ${town.country}` : areaName,
       count: cells.length,
       amount: plural(cells.length, 'cell'),
+      symbol: 'gnss',
+      says: 'GPS interference',
       what: 'cells where over 10% of aircraft reported their position accuracy dropping',
       also: alsoWords(area.counts, town ? undefined : area.value),
       lat: round(mid.lat),
@@ -155,6 +163,8 @@ function spoofPlaces(ctx: MapContext, window: ApiMapWindow, placeAt: (lat: numbe
         place: at.words,
         count: p.aircraft,
         amount: plural(p.aircraft, 'aircraft', 'aircraft'),
+        symbol: 'spoofing',
+        says: 'False GPS positions',
         what: 'aircraft at cruise height reporting barely moving, a sign of GNSS spoofing',
         also: null,
         lat: p.lat,
@@ -166,11 +176,49 @@ function spoofPlaces(ctx: MapContext, window: ApiMapWindow, placeAt: (lat: numbe
     });
 }
 
-/** The busiest activity in the window, for the layers that have any: GNSS interference groups, then spoofing places. Empty where no place names are loaded. */
+/** "6,195" as "6,200", "736" as "740": UCDP's own low and high lie further apart than this rounds. */
+const twoFigures = (v: number) => {
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1);
+  return (Math.round(v / unit) * unit).toLocaleString('en-GB');
+};
+
+function fightingCountries(ctx: MapContext, window: ApiMapWindow): ApiMapBusy[] {
+  const timing = mapLayers(ctx.r).find((l) => l.id === 'violence')!.timing;
+  const layer = windowLayer(mapLayer(ctx, 'violence'), timing, window);
+  if (layer.state !== 'shown') return [];
+  return violenceCountries(ctx.r)
+    .filter((c) => c.deaths >= FIGHTING_MIN_DEATHS)
+    .slice(0, BUSIEST_FIGHTING)
+    .map((c, i): ApiMapBusy => {
+      const iso = GW_TO_ISO2[c.code];
+      // UCDP codes events in Gaza and the West Bank to Israel: the name says both.
+      const name = iso === 'IL' ? 'Israel and Palestine' : ((iso && ctx.countryName(iso)) ?? c.country);
+      return {
+        id: `fighting:${c.code}`,
+        layer: 'violence',
+        rank: i + 1,
+        name,
+        place: name,
+        count: c.deaths,
+        amount: plural(c.deaths, 'death'),
+        symbol: 'fighting',
+        says: `~${twoFigures(c.deaths)} killed, ${c.month.slice(0, 3)}`,
+        what: `deaths in ${plural(c.events, 'event')} of organised violence in ${c.month}, by UCDP’s best estimates`,
+        also: null,
+        lat: round(c.strongest.lat),
+        lon: round(c.strongest.lon),
+        bounds: boundsOf(c.places),
+        time: `${c.end}T00:00:00.000Z`,
+        mark: { kind: 'point', id: c.strongest.id },
+      };
+    });
+}
+
+/** The busiest activity in the window, for the layers that have any: deadly fighting by country, GNSS interference groups, then spoofing places. Empty where no place names are loaded. */
 export function busiest(ctx: MapContext, window: ApiMapWindow): ApiMapBusy[] {
   const placeAt = ctx.placeAt;
   if (!placeAt) return [];
   const at = (lat: number, lon: number) => placeAt.call(ctx, lat, lon);
   const near: MapContext['townNear'] = ctx.townNear && ((lat, lon, within, rank) => ctx.townNear!(lat, lon, within, rank));
-  return [...gnssGroups(ctx, window, at, near), ...spoofPlaces(ctx, window, at)];
+  return [...fightingCountries(ctx, window), ...gnssGroups(ctx, window, at, near), ...spoofPlaces(ctx, window, at)];
 }

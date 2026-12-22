@@ -104,6 +104,8 @@ export function radiationNow(r: IntelReader): Built {
       time: hourIso(H + 1),
       // Larger the further above its usual level: from 1 to 2 times. At or below usual, the smallest.
       size: ratio === null ? 0 : Math.max(0, Math.min(1, ratio - 1)),
+      // The trefoil only where a reading is raised: over 1,500 stations at their usual level, it would alarm for nothing.
+      symbol: raised ? 'radiation' : null,
       placed: 'point',
       severity: null,
       open: null,

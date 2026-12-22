@@ -25,6 +25,14 @@ export const DEFAULT_MAP_WINDOW: ApiMapWindowId = '7d';
 
 /** How old the newest day of a layer fetched on request may be and still be drawn, dated, in a 7-day window. */
 export const LATEST_KEEP_DAYS = 30;
+/** The same for UCDP's monthly release: it comes some three weeks after its month ends, and the next a month later. */
+export const VIOLENCE_KEEP_DAYS = 75;
+
+/** How long a layer's newest data is still drawn, dated, and why it is behind. */
+const latestOf = (id: ApiMapLayer['id']) =>
+  id === 'violence'
+    ? { days: VIOLENCE_KEEP_DAYS, what: 'newest month held, to', why: 'UCDP’s researchers publish a month at a time, some weeks behind' }
+    : { days: LATEST_KEEP_DAYS, what: 'newest day held,', why: 'It is fetched only on request' };
 
 export function isMapWindow(x: unknown): x is ApiMapWindowId {
   return MAP_WINDOWS.some((w) => w.id === x);
@@ -91,8 +99,9 @@ export function windowLayer(l: ApiMapLayer, by: ApiMapLayerWindow['by'], w: ApiM
     const asOf = newest;
     if (!asOf || after(asOf, from)) return same();
     // Asked for the last 24 hours, only the last 24 hours will do.
-    if (by === 'latest' && w.id !== '24h' && Date.parse(w.to) - Date.parse(asOf) <= LATEST_KEEP_DAYS * 86_400_000) {
-      const kept = same(`Its newest day held, ${day(asOf)}, is older than ${within}. It is fetched only on request, so it is drawn all the same, with its date.`);
+    const keep = latestOf(l.id);
+    if (by === 'latest' && w.id !== '24h' && Date.parse(w.to) - Date.parse(asOf) <= keep.days * 86_400_000) {
+      const kept = same(`Its ${keep.what} ${day(asOf)}, is older than ${within}. ${keep.why}, so it is drawn all the same, with its date.`);
       return { ...kept, window: { ...kept.window!, dated: true } };
     }
     return {

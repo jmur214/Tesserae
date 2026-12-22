@@ -38,7 +38,8 @@ licence.
   step 1 (pins, headline, key by level, only the layers that are on
   fetched, launch hazards off), step 2 (the time window, 7 days at first,
   each layer by item, period, whole or upcoming), step 3 (Natural Earth
-  names, place words, "Busiest, not raised", "Go to place"), step 4
+  names, place words, "Also going on" (first called "Busiest, not
+  raised"), "Go to place"), step 4
   (the phone: map first, opened on what is going on, 44 px taps, layers
   behind a button, two fingers move the map), step 5 (selecting: the
   card beside the map with the item's own sources, a finding's pieces
@@ -57,6 +58,15 @@ licence.
   a fold; pins carry an icon and a two-line label, not a number; the
   headline names kinds and places; the card lies over the map; the
   aircraft days stay up to 30 days, dated (window timing `latest`).
+  Then every mark became a picture of what it is (2026-12-22, the account
+  holder's words: readable "even if the map didn't have a key"). The rules:
+  one picture per kind (`ApiMapSymbol`, drawn from `symbol-paths.ts`),
+  chosen from the source's own code (a sea warning's from the kind already
+  read from it), never from a name; a dot where there is no room; hollow when not at a point; a quiet colour per
+  family, with amber, orange and red for what the brief raises only. UCDP's
+  deadly fighting is on at first, dated, for up to 75 days. The map says
+  "GPS"; the full key says it stands for GNSS. The tests read which
+  pictures were drawn from the canvas's `data-pictured`.
   Judge the map on a day of live data as well as the samples: run a
   scratch data directory outside the repository, with the EUMETSAT
   variables unset, and never keep a picture of it (it holds IODA data).

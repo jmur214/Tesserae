@@ -21,7 +21,7 @@ export const RAISING_LAYERS: { id: ApiMapLayerId; short: string }[] = [
 
 /** What each fusion rule's finding is called on the map, and its icon. A rule not listed keeps its title. */
 const RULE_TAGS: Record<string, { kind: ApiMapRaisedKind; tag: string }> = {
-  'gnss-warning': { kind: 'gnss', tag: 'GNSS interference' },
+  'gnss-warning': { kind: 'gnss', tag: 'GPS interference' },
   explosion: { kind: 'explosion', tag: 'Explosion' },
   fire: { kind: 'fire', tag: 'New fire' },
   'strong-earthquake': { kind: 'quake', tag: 'Strong earthquake' },

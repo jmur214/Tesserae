@@ -147,7 +147,7 @@ test.describe('fusion', () => {
     await shot(page, 'fusion-finding', info.project.name);
 
     await page.goto('/map');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ship stopped at sea in the North Sea and GNSS interference near Al Fujayrah');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ship stopped at sea in the North Sea and GPS interference near Al Fujayrah');
 
     expect(w.external).toEqual([]);
     expect(w.problems).toEqual([]);

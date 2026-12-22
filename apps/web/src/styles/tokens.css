@@ -75,8 +75,8 @@
   /* One data hue for charts (validated against both surfaces); a lighter step for unfinished periods. */
   --data: #0f7c9c;
   --data-soft: color-mix(in oklab, var(--data) 38%, var(--surface));
-  /* A second map hue, for heat seen from orbit, so hotspots never read as GNSS cells (validated against --data, the severities and the mark grey). */
-  --data-heat: #7b4fc4;
+  /* A second map hue, for fires and heat seen from orbit: a dark rust, well away from the severities' orange and red. */
+  --data-heat: #8c4a2c;
   /* A third, for radio interference heard from orbit, so it never reads as GNSS cells or heat (validated against both, and the mark grey; beside the severe and high marks it relies on shape, hexes against glyphs). */
   --data-radio: #2a6b1a;
 
@@ -89,6 +89,14 @@
   --map-disputed: #8a8f97;
   /* Countries shaded by a count: a quiet slate of their own, so a shaded country never reads as GNSS cells (map audit, item 20). */
   --map-country: #4d5f86;
+  /* What a mark is about, in one quiet colour for each kind of subject; --fam-ink is the picture on it. The severities stay the brief's alone. */
+  --fam-ink: #ffffff;
+  --fam-conflict: #2b333e;
+  --fam-hazard: #75563a;
+  --fam-sea: #27507f;
+  --fam-air: #56646f;
+  --fam-space: #7d3c6e;
+  --fam-radiation: #5f6410;
 
   --sidebar-w: 232px;
   --topbar-h: 56px;
@@ -138,7 +146,7 @@
 
   --data: #3fa3c6;
   --data-soft: color-mix(in oklab, var(--data) 40%, var(--surface));
-  --data-heat: #8f74e0;
+  --data-heat: #cf8160;
   --data-radio: #4fa83a;
 
   --map-water: #0e1215;
@@ -148,4 +156,11 @@
   --map-mark: #939ea9;
   --map-disputed: #79808a;
   --map-country: #9cb0d6;
+  --fam-ink: #12161a;
+  --fam-conflict: #dfe4ea;
+  --fam-hazard: #cba27c;
+  --fam-sea: #83abdc;
+  --fam-air: #a7b4bf;
+  --fam-space: #d193c2;
+  --fam-radiation: #b9bf52;
 }

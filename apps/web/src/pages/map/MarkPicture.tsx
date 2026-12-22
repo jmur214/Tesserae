@@ -1,6 +1,8 @@
 /**
  * The dense marks, drawn into one picture under the map's clickable marks:
  * every cell, and every point the brief does not raise (the third level).
+ * Each point is a picture of what it is where there is room, else a dot at
+ * its true place; cells, areas and countries carry a few pictures too.
  * Tens of thousands of shapes as page elements make each zoom step slow;
  * as one picture, a step only moves it. It is drawn again, sharp, once the
  * view has been still a moment, and only the part in view with a margin
@@ -11,6 +13,8 @@ import type { ApiMapCell, ApiMapLayerInfo, ApiMapPoint } from '@tesserae/core';
 import type { GeoProjection } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View } from './names';
+import { SYMBOL_BOX, SYMBOL_PATHS } from './symbol-paths';
+import { FAMILIES, FAMILY, lookOf, type Family, type Look, type Wants } from './symbols';
 import s from './Map.module.css';
 
 /** How much is drawn beyond each edge of the view, as a share of the map's size: room to pan before it is drawn again. */
@@ -18,16 +22,23 @@ const MARGIN = 0.25;
 /** How long the view must be still before the picture is drawn again. */
 const SETTLE_MS = 140;
 
-export interface PicturePoint {
+export interface PicturePoint extends Wants {
   kind: 'point';
   layer: ApiMapLayerInfo;
   p: ApiMapPoint;
-  /** Where it sits before zoom, in the map's units. */
-  x: number;
-  y: number;
-  /** Its radius on screen, in the map's units before zoom. */
-  r: number;
-  style: string;
+  look: Look;
+}
+
+/** A picture standing on something larger: a cell, an area or a country. Choosing it chooses that. */
+export interface PictureBadge extends Wants {
+  kind: 'badge';
+  layer: ApiMapLayerInfo;
+  of: 'cell' | 'area' | 'country';
+  id: string;
+  title: string;
+  text: string | null;
+  look: Look;
+  tag?: string;
 }
 
 export interface PictureCell {
@@ -46,59 +57,36 @@ interface CellGroup {
   path: Path2D;
 }
 
-export type PictureItem = PicturePoint | PictureCell;
+export type PictureItem = PicturePoint | PictureBadge | PictureCell;
 
 export interface PictureItems {
   cells: PictureCell[];
   groups: CellGroup[];
   points: PicturePoint[];
+  badges: PictureBadge[];
   /** For the tests: how many marks each layer put in the picture. */
   drawn: string;
 }
 
-/** A glyph's outline as path data, centred on x, y: for the page's marks and the picture alike. */
-export function glyphPath(glyph: ApiMapLayerInfo['glyph'], x: number, y: number, r: number): { d: string; evenodd: boolean } {
-  const circle = (q: number) => `M${x - q},${y}a${q},${q} 0 1,0 ${q * 2},0a${q},${q} 0 1,0 ${-q * 2},0Z`;
-  switch (glyph) {
-    case 'diamond':
-      return { d: `M${x},${y - r * 1.2}L${x + r * 1.2},${y}L${x},${y + r * 1.2}L${x - r * 1.2},${y}Z`, evenodd: false };
-    case 'square':
-      return { d: `M${x - r * 0.9},${y - r * 0.9}h${r * 1.8}v${r * 1.8}h${-r * 1.8}Z`, evenodd: false };
-    case 'cross': {
-      // A saltire: a plus sign turned 45 degrees, filled like the other marks.
-      const w = r * 0.42;
-      const R = r * 1.15;
-      const plus: [number, number][] = [[-w, -R], [w, -R], [w, -w], [R, -w], [R, w], [w, w], [w, R], [-w, R], [-w, w], [-R, w], [-R, -w], [-w, -w]];
-      return { d: `${plus.map(([px, py], i) => `${i ? 'L' : 'M'}${(x + (px - py) * Math.SQRT1_2).toFixed(2)},${(y + (px + py) * Math.SQRT1_2).toFixed(2)}`).join('')}Z`, evenodd: false };
-    }
-    case 'triangle':
-      return { d: `M${x},${y - r * 1.25}L${x + r * 1.1},${y + r * 0.75}L${x - r * 1.1},${y + r * 0.75}Z`, evenodd: false };
-    case 'triangle-down':
-      // Pointing at the place, as a position marker does.
-      return { d: `M${x},${y + r * 1.25}L${x + r * 1.1},${y - r * 0.75}L${x - r * 1.1},${y - r * 0.75}Z`, evenodd: false };
-    case 'hex': {
-      const R = r * 1.2;
-      return { d: `${[0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('')}Z`, evenodd: false };
-    }
-    case 'ring':
-      // An open circle: one aircraft, where it was heard.
-      return { d: `${circle(r * 1.05)}${circle(r * 1.05 * 0.55)}`, evenodd: true };
-    case 'target':
-      // A ring around a dot: a finding linking more than one kind of evidence.
-      return { d: `${circle(r * 1.3)}${circle(r * 0.82)}${circle(r * 0.45)}`, evenodd: true };
-    default:
-      return { d: circle(r), evenodd: false };
-  }
+/** A cell's outline for the key: a hexagon round x, y. */
+export function hexPath(x: number, y: number, R: number): string {
+  return `${[0, 1, 2, 3, 4, 5].map((i) => `${i ? 'L' : 'M'}${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(2)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(2)}`).join('')}Z`;
 }
+
+/** How much a layer's marks matter when they contend for room: the gravest and least noisy first, by size within a layer. */
+const WEIGHT: Partial<Record<ApiMapLayerInfo['id'], number>> = { findings: 6, hazards: 5, quakes: 3, violence: 3.5, radiation: 3, launches: 3, spoofing: 2.5, 'hazards-year': 2, conflict: 1 };
+/** Pictures on a layer's cells stand this far apart on screen, and there are at most this many. */
+const CELL_APART = 120;
+const CELL_PICTURES = 60;
 
 /** The picture's marks, projected once for each change of data. */
 export function pictureItems(
   layers: { info: ApiMapLayerInfo; points: ApiMapPoint[]; cells: ApiMapCell[] }[],
   projection: GeoProjection,
   cellD: (c: ApiMapCell) => string,
-  radius: (p: ApiMapPoint) => number,
-  styles: { cell: (layer: string, step: number) => string; point: (p: ApiMapPoint) => string },
+  cellStyle: (layer: string, step: number) => string,
   hidden: Set<string> | undefined,
+  more: PictureBadge[] = [],
 ): PictureItems {
   const counts = new Map<string, number>();
   const cells: PictureCell[] = [];
@@ -114,7 +102,7 @@ export function pictureItems(
     for (const c of [...l.cells].sort((a, b) => a.step - b.step)) {
       const d = cellD(c);
       if (!d) continue;
-      const cs = styles.cell(l.info.id, c.step);
+      const cs = cellStyle(l.info.id, c.step);
       if (cs !== style) {
         close();
         style = cs;
@@ -136,6 +124,20 @@ export function pictureItems(
     }
     close();
   }
+  const badges: PictureBadge[] = [...more];
+  for (const l of layers) {
+    // On the strongest cells, which the layer lists first: a few pictures say what the shading is.
+    const top = Math.max(0, ...l.cells.map((c) => c.step));
+    l.cells
+      .filter((c) => c.step === top)
+      .slice(0, CELL_PICTURES)
+      .forEach((c, i) => {
+        const xy = projection([c.lon, c.lat]);
+        if (!xy) return;
+        const look: Look = { form: 'badge', symbol: l.info.symbol, family: FAMILY[l.info.symbol], r: 8.5, dot: 0, heading: 0 };
+        badges.push({ kind: 'badge', layer: l.info, of: 'cell', id: c.id, title: c.label, text: c.detail, x: xy[0], y: xy[1], r: look.r, look, weight: 2.4 - i * 0.01, group: l.info.id, apart: CELL_APART });
+      });
+  }
   const points: PicturePoint[] = [];
   for (const l of layers)
     for (const p of l.points) {
@@ -143,10 +145,20 @@ export function pictureItems(
       if (p.severity || hidden?.has(`${l.info.id}:${p.id}`)) continue;
       const xy = projection([p.lon, p.lat]);
       if (!xy) continue;
-      points.push({ kind: 'point', layer: l.info, p, x: xy[0], y: xy[1], r: radius(p), style: styles.point(p) });
+      const look = lookOf(l.info, p);
+      points.push({ kind: 'point', layer: l.info, p, x: xy[0], y: xy[1], r: look.r, look, weight: (WEIGHT[l.info.id] ?? 0) + p.size });
       counts.set(l.info.id, (counts.get(l.info.id) ?? 0) + 1);
     }
-  return { cells, groups, points, drawn: [...counts].map(([id, n]) => `${id}:${n}`).join(' ') };
+  // Smaller first, so the larger sit on top.
+  points.sort((a, b) => a.weight - b.weight);
+  return { cells, groups, points, badges, drawn: [...counts].map(([id, n]) => `${id}:${n}`).join(' ') };
+}
+
+/** What the marks drawn whole say, for the tests and the key: how many of each picture. */
+export function picturedWords(whole: ReadonlySet<PicturePoint | PictureBadge>): string {
+  const n = new Map<string, number>();
+  for (const m of whole) if (m.look.form !== 'dot') n.set(m.look.symbol, (n.get(m.look.symbol) ?? 0) + 1);
+  return [...n].map(([k, v]) => `${k}:${v}`).join(' ');
 }
 
 interface Paint {
@@ -156,7 +168,11 @@ interface Paint {
   /** In CSS pixels on screen. */
   strokeWidth: number;
   dash: number[];
+  /** The element's own colour: a family's for what is drawn on its disc. */
+  colour: string;
 }
+
+const familyClass = (f: Family) => `${s.famProbe} ${s[`fam_${f}`]}`;
 
 /** How a class draws, read from the page's own styles, so the picture follows the theme and the style sheet. */
 function readPaints(host: Element, classes: string[]): Map<string, Paint> {
@@ -187,6 +203,7 @@ function readPaints(host: Element, classes: string[]): Map<string, Paint> {
       stroke: colour(cs.stroke),
       strokeWidth: parseFloat(cs.strokeWidth || '1') || 1,
       dash,
+      colour: cs.color,
     });
   }
   svg.remove();
@@ -194,7 +211,7 @@ function readPaints(host: Element, classes: string[]): Map<string, Paint> {
 }
 
 /** Draw the picture for a view: the part in view and a margin round it, at the screen's resolution. */
-function draw(canvas: HTMLCanvasElement, items: PictureItems, paints: Map<string, Paint>, view: View, css: { w: number; h: number }, px: number, scale: number, glyphs: Map<string, { path: Path2D; evenodd: boolean }>) {
+function draw(canvas: HTMLCanvasElement, items: PictureItems, whole: ReadonlySet<PicturePoint | PictureBadge>, paints: Map<string, Paint>, view: View, css: { w: number; h: number }, px: number, unit: number, pictures: Map<string, Path2D>, font: string) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const mx = css.w * MARGIN;
   const my = css.h * MARGIN;
@@ -212,11 +229,6 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, paints: Map<string
   const a = dpr * px * view.k;
   const ex = dpr * (px * view.x + mx);
   const ey = dpr * (px * view.y + my);
-  // What is drawn, in the map's units: nothing outside it is.
-  const x0 = -ex / a;
-  const y0 = -ey / a;
-  const x1 = (w - ex) / a;
-  const y1 = (h - ey) / a;
   // One CSS pixel, in the map's units at this zoom.
   const one = 1 / (px * view.k);
   ctx.lineJoin = 'round';
@@ -236,33 +248,111 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, paints: Map<string
       ctx.stroke(g.path);
     }
   }
-  let last = '';
-  let dashed = false;
+  // The marks, in the picture's pixels, at their size on screen: `z` is how much the view has grown since they were sized.
+  const z = (dpr * px * view.k) / unit;
+  ctx.setLineDash([]);
+  const at = (m: { x: number; y: number; r: number }) => {
+    const x = ex + a * m.x;
+    const y = ey + a * m.y;
+    const r = m.r * z * 1.3 + 4 * dpr;
+    return x + r < 0 || x - r > w || y + r < 0 || y - r > h ? null : { x, y };
+  };
+  const rings = (r: number, x: number, y: number) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+  };
+  const place = (x: number, y: number, size: number, turn: number) => {
+    const c = Math.cos((turn * Math.PI) / 180) * (size / SYMBOL_BOX);
+    const n = Math.sin((turn * Math.PI) / 180) * (size / SYMBOL_BOX);
+    ctx.setTransform(c, n, -n, c, x - (c * SYMBOL_BOX) / 2 - (n * SYMBOL_BOX) / 2, y - (n * SYMBOL_BOX) / 2 + (c * SYMBOL_BOX) / 2);
+  };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // Dots first, under every picture.
   for (const m of items.points) {
-    const rr = m.r / scale;
-    if (m.x + rr * 2 < x0 || m.x - rr * 2 > x1 || m.y + rr * 2 < y0 || m.y - rr * 2 > y1) continue;
-    const p = paints.get(m.style);
-    const g = glyphs.get(m.layer.glyph);
-    if (!p || !g) continue;
-    // Each glyph is drawn at radius 1, scaled to the mark's.
-    ctx.setTransform(a * rr, 0, 0, a * rr, ex + a * m.x, ey + a * m.y);
-    const unit = 1 / (px * view.k * rr);
-    if (m.style !== last) {
-      last = m.style;
+    if (whole.has(m) && m.look.form !== 'dot') continue;
+    const o = at(m);
+    const p = paints.get(familyClass(m.look.family));
+    if (!o || !p) continue;
+    const quiet = m.look.form === 'dot';
+    rings(m.look.dot * z, o.x, o.y);
+    ctx.globalAlpha = quiet ? 0.45 : 0.8;
+    if (m.p.placed === 'point') {
       ctx.fillStyle = p.fill;
-      if (p.stroke) ctx.strokeStyle = p.stroke;
+      ctx.fill();
+    } else {
+      // Not at a point: hollow.
+      ctx.strokeStyle = p.fill;
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.stroke();
     }
-    ctx.lineWidth = p.strokeWidth * unit;
-    if (p.dash.length || dashed) {
-      ctx.setLineDash(p.dash.map((d) => d * unit));
-      dashed = p.dash.length > 0;
-    }
-    ctx.globalAlpha = p.fillOpacity;
-    if (p.fill !== 'transparent') ctx.fill(g.path, g.evenodd ? 'evenodd' : 'nonzero');
-    if (p.stroke) {
+  }
+  const marks: (PicturePoint | PictureBadge)[] = [...items.badges.filter((m) => whole.has(m)), ...items.points.filter((m) => m.look.form !== 'dot' && whole.has(m))];
+  for (const m of marks) {
+    const o = at(m);
+    const p = paints.get(familyClass(m.look.family));
+    if (!o || !p) continue;
+    const r = m.look.r * z;
+    const placed = m.kind === 'point' ? m.p.placed : 'point';
+    ctx.globalAlpha = 1;
+    if (m.look.form === 'ripple') {
+      rings(r, o.x, o.y);
+      ctx.fillStyle = p.fill;
+      ctx.globalAlpha = 0.12;
+      ctx.fill();
+      ctx.strokeStyle = p.fill;
+      ctx.globalAlpha = 0.6;
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.stroke();
+      rings(r * 0.62, o.x, o.y);
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.stroke();
+      rings(Math.max(2 * z, r * 0.22), o.x, o.y);
       ctx.globalAlpha = 1;
-      ctx.stroke(g.path);
+      ctx.fill();
+    } else if (m.look.form === 'craft') {
+      const path = pictures.get(m.look.symbol === 'ship' ? 'hull' : m.look.symbol)!;
+      place(o.x, o.y, 2 * r, m.look.heading);
+      ctx.strokeStyle = p.stroke ?? 'transparent';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = (3 * dpr * SYMBOL_BOX) / (2 * r);
+      ctx.stroke(path);
+      ctx.fillStyle = p.fill;
+      ctx.fill(path);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    } else {
+      rings(r, o.x, o.y);
+      const solid = placed === 'point';
+      ctx.fillStyle = solid ? p.fill : (p.stroke ?? '#fff');
+      ctx.fill();
+      ctx.strokeStyle = solid ? (p.stroke ?? '#fff') : p.fill;
+      ctx.lineWidth = (solid ? 1.2 : 1.6) * dpr;
+      if (placed === 'country') ctx.setLineDash([2.6 * dpr, 2 * dpr]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      place(o.x, o.y, r * 1.4, 0);
+      ctx.fillStyle = solid ? p.colour : p.fill;
+      ctx.fill(pictures.get(m.look.symbol)!);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
+  }
+  // What a mark says beside it: an earthquake's magnitude.
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.font = `600 ${11.5 * dpr}px ${font}`;
+  for (const m of marks) {
+    const tag = m.kind === 'point' ? m.p.tag : m.tag;
+    const o = tag ? at(m) : null;
+    const p = paints.get(familyClass(m.look.family));
+    if (!tag || !o || !p) continue;
+    const x = o.x + m.look.r * z + 3 * dpr;
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = p.stroke ?? '#fff';
+    ctx.lineWidth = 3 * dpr;
+    ctx.strokeText(tag, x, o.y);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = p.fill;
+    ctx.fillText(tag, x, o.y);
   }
   ctx.globalAlpha = 1;
 }
@@ -272,12 +362,12 @@ function draw(canvas: HTMLCanvasElement, items: PictureItems, paints: Map<string
  * scaled as it stands, so a pan or zoom step costs almost nothing; once the
  * view has been still a moment it is drawn again, sharp, at the marks' size.
  */
-export function MarkPicture({ items, view, css, px, scale, theme, faded }: { items: PictureItems; view: View; css: { w: number; h: number }; px: number; scale: number; theme: string; faded: boolean }) {
+export function MarkPicture({ items, whole, view, css, px, unit, theme, faded }: { items: PictureItems; whole: ReadonlySet<PicturePoint | PictureBadge>; view: View; css: { w: number; h: number }; px: number; unit: number; theme: string; faded: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // How the classes in use draw: read again when the theme changes.
   const [paints, setPaints] = useState<{ theme: string; key: string; map: Map<string, Paint> } | null>(null);
   // The classes drawn, worked out once per set of marks, not at each step of a move.
-  const classes = useMemo(() => [...new Set([...items.cells.map((c) => c.style), ...items.points.map((p) => p.style)])].sort(), [items]);
+  const classes = useMemo(() => [...new Set([...items.cells.map((c) => c.style), ...FAMILIES.map(familyClass)])].sort(), [items]);
   const key = classes.join('|');
   useEffect(() => {
     const host = canvas.current?.parentElement;
@@ -287,19 +377,14 @@ export function MarkPicture({ items, view, css, px, scale, theme, faded }: { ite
     return () => cancelAnimationFrame(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, key]);
-  const [glyphs] = useState(() => new Map<string, { path: Path2D; evenodd: boolean }>());
+  const [pictures] = useState(() => (typeof Path2D === 'undefined' ? new Map<string, Path2D>() : new Map(Object.entries(SYMBOL_PATHS).map(([k, d]) => [k, new Path2D(d)]))));
   // The view the picture was last drawn for.
   const [drawnAt, setDrawnAt] = useState<View | null>(null);
   useEffect(() => {
     const el = canvas.current;
     if (!el || !paints || css.w <= 0 || css.h <= 0) return;
     const go = () => {
-      for (const m of items.points)
-        if (!glyphs.has(m.layer.glyph)) {
-          const g = glyphPath(m.layer.glyph, 0, 0, 1);
-          glyphs.set(m.layer.glyph, { path: new Path2D(g.d), evenodd: g.evenodd });
-        }
-      draw(el, items, paints.map, view, css, px, scale, glyphs);
+      draw(el, items, whole, paints.map, view, css, px, unit, pictures, getComputedStyle(el).fontFamily);
       setDrawnAt(view);
     };
     // The first drawing at once; later ones once the view is still.
@@ -310,7 +395,7 @@ export function MarkPicture({ items, view, css, px, scale, theme, faded }: { ite
     const t = setTimeout(go, SETTLE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, paints, view.k, view.x, view.y, css.w, css.h, px, scale]);
+  }, [items, whole, paints, view.k, view.x, view.y, css.w, css.h, px, unit]);
   // Placed for the view it was drawn for, then moved and scaled to the view shown.
   const mx = css.w * MARGIN;
   const my = css.h * MARGIN;
@@ -324,6 +409,7 @@ export function MarkPicture({ items, view, css, px, scale, theme, faded }: { ite
       className={`${s.markPicture} ${faded ? s.faded : ''}`}
       aria-hidden
       data-drawn={drawnAt ? items.drawn : undefined}
+      data-pictured={drawnAt ? picturedWords(whole) : undefined}
       style={{ left: -mx, top: -my, width: css.w + 2 * mx, height: css.h + 2 * my, transform: `translate(${tx}px, ${ty}px) scale(${f})` }}
     />
   );
@@ -331,17 +417,22 @@ export function MarkPicture({ items, view, css, px, scale, theme, faded }: { ite
 
 /**
  * The picture's marks under a point in the map's units, the top one first.
- * perPx is the map's units in one CSS pixel at this zoom; a finger is given
+ * unit is the CSS pixels in one of the map's units as the marks were sized;
+ * perPx the map's units in one CSS pixel at this zoom. A finger is given
  * more room than a mouse pointer.
  */
-export function pictureHits(items: PictureItems, x: number, y: number, scale: number, perPx: number, touch = false): PictureItem[] {
+export function pictureHits(items: PictureItems, whole: ReadonlySet<PicturePoint | PictureBadge>, x: number, y: number, unit: number, perPx: number, touch = false): PictureItem[] {
   const out: PictureItem[] = [];
-  const slack = (touch ? 14 : 4) * perPx;
-  for (let i = items.points.length - 1; i >= 0; i--) {
-    const m = items.points[i]!;
-    const r = m.r / scale + slack;
-    if (Math.abs(m.x - x) <= r && Math.abs(m.y - y) <= r && Math.hypot(m.x - x, m.y - y) <= r) out.push(m);
-  }
+  const slack = (touch ? 14 : 3) * perPx;
+  const under = (m: PicturePoint | PictureBadge, r: number) => Math.abs(m.x - x) <= r && Math.abs(m.y - y) <= r && Math.hypot(m.x - x, m.y - y) <= r;
+  // The pictures lie over the dots.
+  for (const full of [true, false])
+    for (let i = items.points.length - 1; i >= 0; i--) {
+      const m = items.points[i]!;
+      if (whole.has(m) !== full) continue;
+      if (under(m, (full ? m.look.r : m.look.dot + 1) / unit + slack)) out.push(m);
+    }
+  for (const m of items.badges) if (whole.has(m) && under(m, m.look.r / unit + slack)) out.push(m);
   // A cell a pixel wide at the whole-world view is still found: its box widened to a few pixels.
   const near = (touch ? 8 : 3) * perPx;
   for (let i = items.cells.length - 1; i >= 0; i--) {

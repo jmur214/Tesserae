@@ -19,6 +19,8 @@ import { GnssAreas } from './GnssAreas';
 import { CLOUD_CLEAR_K, CLOUD_FULL_K } from '../../imagery/raster';
 import { usePrefs } from '../../prefs';
 import { cloudSwatch, useCloudGrid } from './CloudPicture';
+import { LayerIcon, SymbolIcon } from './SymbolMark';
+import { SYMBOL_WORDS } from './symbols';
 import { GlyphIcon, K_MAX, PinBadge, WorldMap, cellShade, type BasemapGeo, type BusyLabel, type DrawnLayer, type GoTo, type Here, type Pin, type Selection } from './WorldMap';
 import { GoToPlace, boundsOfCountry } from './GoToPlace';
 import { TOWN_ZOOM, homeOf, type PlaceHit } from './names';
@@ -40,7 +42,7 @@ const TIMING_WORDS: Record<ApiMapLayerInfo['timing'], string> = {
   item: 'The time window keeps each mark by its own time.',
   period: 'The time window keeps each mark by the time it lasted: one still going on is kept, however long ago it began.',
   whole: 'The layer is one day, hour, scan or list: the time window keeps it or leaves it out whole, by its data time.',
-  latest: 'The layer is one day, fetched only on request: when its newest day is older than the time window, up to 30 days, it is drawn with its date. In 24 hours it is left out.',
+  latest: 'The layer is one day or month that comes some time after it happened: when the newest held is older than the time window, it is drawn all the same, with its date, up to a limit. In 24 hours it is left out.',
   upcoming: 'What is due: the time window does not limit it.',
 };
 
@@ -50,9 +52,6 @@ const SHAPE_LABEL: Record<ApiMapArea['shape'], string> = {
   circle: 'Circle',
   points: 'Positions only',
 };
-
-/** A layer's title without how it was measured, for the key: "GNSS interference". */
-const shortTitle = (title: string) => title.replace(/, from aircraft$/, '');
 
 /** What a blank part of a layer means, for the key: no data there is never "nothing there". */
 const blankWords = (label: string | null) => {
@@ -157,8 +156,8 @@ function RaisedList({
         )}
       </section>
       {busiest.length > 0 && (
-        <section aria-label="Busiest, not raised" className={s.raisedCol}>
-          <h2 className={s.colTitle}>Busiest, not raised</h2>
+        <section aria-label="Also going on" className={s.raisedCol}>
+          <h2 className={s.colTitle}>Also going on, not raised by the brief</h2>
           <ul className={s.busiest}>
             {busyShown.map((b) => (
               <li key={b.id}>
@@ -651,7 +650,7 @@ function LayerRow({
       <div className={s.layerRow}>
         <label htmlFor={id}>
           <input id={id} type={info.kind === 'countries' ? 'radio' : 'checkbox'} name={info.kind === 'countries' ? 'country-layer' : undefined} checked={on} onChange={(e) => onToggle(e.target.checked)} onClick={() => info.kind === 'countries' && on && onToggle(false)} />
-          <GlyphIcon glyph={info.glyph} layer={info.id} />
+          <LayerIcon info={info} />
           <span>{info.title}</span>
         </label>
         {count && <span className={s.count}>{count}</span>}
@@ -993,7 +992,7 @@ export default function MapPage() {
   // The busiest activity of the layers that are on: labelled on the map where there is room, and listed under it.
   const busiest = useMemo(() => busiestShown(overview.data?.busiest ?? [], (id) => pointsOn.has(id)), [overview.data, pointsOn]);
   const busyLabels = useMemo<BusyLabel[]>(
-    () => busiest.map((b) => ({ id: b.id, name: b.name, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) })),
+    () => busiest.map((b) => ({ id: b.id, name: b.name, says: b.says, symbol: b.symbol, amount: b.amount, lat: b.lat, lon: b.lon, bounds: b.bounds, selection: busySelection(b) })),
     [busiest],
   );
   const goToPlace = (h: PlaceHit) => {
@@ -1144,6 +1143,8 @@ export default function MapPage() {
   const markCount = drawn.reduce((n, l) => n + l.points.filter((x) => !hidden.has(`${l.info.id}:${x.id}`)).length, 0);
   const areaCount = drawn.reduce((n, l) => n + l.areas.filter((x) => !hidden.has(`${l.info.id}:${x.id}`)).length, 0);
   const cellCount = drawn.reduce((n, l) => n + l.cells.length, 0);
+  // Every picture among the marks drawn, for the full key.
+  const symbols = [...new Set(drawn.flatMap((l) => [...l.points.flatMap((x) => (x.symbol === null ? [] : [x.symbol ?? l.info.symbol])), ...l.areas.map((a) => a.symbol ?? l.info.symbol), ...(l.cells.length ? [l.info.symbol] : [])]))];
   const cellLayers = drawn.filter((l) => l.cells.length || l.coverage);
   const counted = [
     `${markCount.toLocaleString('en-GB')} ${markCount === 1 ? 'mark' : 'marks'}`,
@@ -1154,9 +1155,10 @@ export default function MapPage() {
   // Layers drawn from a day older than the window: their date is said on the map itself.
   const dated = drawn.flatMap((l) => {
     const w = byId.get(l.info.id)?.q.data?.window;
-    return w?.dated && w.newest ? [{ title: l.info.title, day: formatUtcDay(w.newest) }] : [];
+    return w?.dated && w.newest ? [{ title: l.info.plain, day: `${l.info.id === 'violence' ? 'to ' : ''}${formatUtcDay(w.newest).replace(/ UTC$/, '')}` }] : [];
   });
-  const datedNote = dated.length ? `${dated.map((x, n) => (n ? lowerFirst(shortTitle(x.title)) : shortTitle(x.title))).join(dated.length > 2 ? ', ' : ' and ')}: from ${[...new Set(dated.map((x) => x.day))].join(' and ')}, the newest day held` : null;
+  const datedDays = [...new Set(dated.map((x) => x.day))].map((day) => `${dated.filter((x) => x.day === day).map((x, n) => (n ? lowerFirst(x.title) : x.title)).join(', ')}: ${day}`);
+  const datedNote = dated.length ? `Newest held · ${datedDays.join(' · ')}` : null;
   // Said aloud when something is chosen, by click, tap, keyboard or link: where its card is.
   const chosenTitle = !selected || !selData ? null : selected.kind === 'point' ? selData.points.find((x) => x.id === selected.id)?.label : selected.kind === 'area' ? selData.areas.find((x) => x.id === selected.id)?.label : selected.kind === 'cell' ? selData.cells.find((x) => x.id === selected.id)?.label : selData.countries.find((x) => x.iso2 === selected.id)?.name;
   const card = (where: 'side' | 'under' | 'list') =>
@@ -1328,7 +1330,7 @@ export default function MapPage() {
                 .filter((l) => l.cells.length)
                 .map((l) => (
                   <span key={l.info.id} className={s.legendItem}>
-                    <GlyphIcon glyph="hex" step={byId.get(l.info.id)?.q.data?.steps?.at(-1)?.step ?? 2} layer={l.info.id} /> {shortTitle(l.info.title)}
+                    <LayerIcon info={l.info} /> {l.info.plain}
                     {blankWords(l.coverageLabel)}
                   </span>
                 ))}
@@ -1336,16 +1338,13 @@ export default function MapPage() {
                 .filter((l) => (l.points.length || l.areas.length) && l.info.id !== 'findings')
                 .map((l) => (
                   <span key={l.info.id} className={s.legendItem}>
-                    <GlyphIcon glyph={l.info.glyph} layer={l.info.id} /> {shortTitle(l.info.title)}
+                    <LayerIcon info={l.info} /> {l.info.plain}
                     {!l.cells.length && blankWords(l.coverageLabel)}
                   </span>
                 ))}
               {countryInfo && countries.some((c) => !c.severity) && (
                 <span className={s.legendItem}>
-                  <svg width="14" height="12" aria-hidden>
-                    <rect x="0.5" y="0.5" width="13" height="11" rx="2" className={`${s.stepSwatch} ${s.step4}`} />
-                  </svg>{' '}
-                  {countryInfo.title}, by country
+                  <LayerIcon info={countryInfo} /> {countryInfo.plain}, by country
                 </span>
               )}
               <button type="button" className={`${s.linkButton} ${s.keyEnd}`} onClick={() => turn(!centre)}>
@@ -1399,9 +1398,20 @@ export default function MapPage() {
                   .filter((l) => l.points.length || l.areas.length)
                   .map((l) => (
                     <span key={l.info.id} className={s.legendItem}>
-                      <GlyphIcon glyph={l.info.glyph} layer={l.info.id} /> {l.info.title} ({(l.points.length || l.areas.length).toLocaleString('en-GB')})
+                      <LayerIcon info={l.info} /> {l.info.title} ({(l.points.length || l.areas.length).toLocaleString('en-GB')})
                     </span>
                   ))}
+              </div>
+            )}
+            {symbols.length > 0 && (
+              <div className={s.legendRow}>
+                <span>Each picture is what the source says it is:</span>
+                {symbols.map((x) => (
+                  <span key={x} className={s.legendItem}>
+                    <SymbolIcon symbol={x} /> {SYMBOL_WORDS[x]}
+                  </span>
+                ))}
+                <span>A dot is one too, with no room for its picture: zoom in. Ships and aircraft on the move point the way they are going; an earthquake’s rings are wider the stronger it is. “GPS” stands for every satellite navigation system (GNSS).</span>
               </div>
             )}
             {pictured?.image && (
@@ -1435,13 +1445,13 @@ export default function MapPage() {
             })}
             <div className={s.legendRow}>
               <span className={s.legendItem}>
-                <GlyphIcon glyph="circle" /> Placed at a point
+                <SymbolIcon symbol="fighting" /> Filled: placed at a point
               </span>
               <span className={s.legendItem}>
-                <GlyphIcon glyph="circle" placed="area" /> Stands for a wider area
+                <SymbolIcon symbol="fighting" placed="area" /> Hollow: stands for a wider area
               </span>
               <span className={s.legendItem}>
-                <GlyphIcon glyph="circle" placed="country" /> Country only
+                <SymbolIcon symbol="fighting" placed="country" /> Dashed: country only, at its middle
               </span>
               <span className={s.legendItem}>
                 <i className={s.swatchHatch} aria-hidden /> Disputed or breakaway area

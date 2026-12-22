@@ -1,6 +1,6 @@
 # Tesserae — project plan
 
-*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit, and the page redesigned round the map*
+*Plan v1 · 2026-12-11 · Status (2026-12-22): M0 to M6 complete; every M8 module built (cloud at a live finding waits for 30 days of collected hotspots); M7 built except webhook and email delivery, which wait for the account holder; M9 parts 1 and 2 (software you run; places, countries and satellites) built; the analyst summary and the public demo wait for the account holder; M10 (the map, at a glance) built: all seven steps of the audit, the page redesigned round the map, and every mark a picture of what it is*
 
 **Tesserae** is an open-source intelligence platform for cyber, geopolitics and
 space, built for one analyst. A tessera is a single tile of a mosaic. The
@@ -1144,7 +1144,8 @@ a day keyless) come next.
 
 **Progress (2026-12-16): part 6, GNSS spoofing from movement**
 
-- **A new map layer, on at first.** A downward triangle marks each place
+- **A new map layer, on at first.** A downward triangle (since 2026-12-22, a
+  pin with a cross beside it) marks each place
   where two or more aircraft at cruise height reported barely moving at the
   same point; larger means more aircraft. Each opens with its facts: how many
   aircraft, their height (barometric, so not from GNSS), how fast they
@@ -3978,6 +3979,61 @@ box beside a column of layers. The page is now built round the map:
   shared, so no picture of it is kept here.
 - **The lesson:** judge a screen on a day of live data, not only on the
   samples.
+
+**Built, marks that are pictures (2026-12-22): readable without the key**
+
+You said the redesign was better, but the squares and triangles still
+needed the key: "even if the map didn't have a key we should generally be
+able to pick up what's going on". Each layer had been given an abstract
+shape. Now every mark is a picture of the thing itself:
+
+- **One picture for each kind of thing.** Crossed swords for fighting, a
+  person for an attack on civilians, a wave for a flood, a flame for a
+  fire, a pin struck out for GPS interference, an anchor for a ship
+  stopped, a rocket for a launch, and so on: 32 in all, in
+  `apps/web/src/pages/map/symbol-paths.ts`. All but the radiation sign are
+  Google's Material Symbols (Apache 2.0); that sign, and the hull a moving
+  ship is drawn as, are our own.
+- **The source chooses the picture, never a word in the text.** GDELT's own
+  action code, UCDP's own type of violence, GDACS's own hazard type, and
+  the kind Tesserae already reads from a sea warning.
+- **Ships and aircraft on the move point the way they are going,** seen
+  from above, where the source gives a direction. An earthquake is rings,
+  wider the stronger it is, with its magnitude beside it from 5.5.
+- **A picture where there is room, a dot where there is not.** The
+  weightiest come first and no two lie over one another. Zoom in, and
+  more dots become pictures. A shaded field of cells carries a few
+  pictures that say what the shading is.
+- **A hollow picture is not at a point:** it stands for a wider area, and
+  a broken ring stands for a whole country.
+- **Quiet colours by family,** one for conflict, one for GPS, one for the
+  sea and so on. Amber, orange and red still belong only to what the brief
+  raises.
+- **Deadly fighting is on at first.** UCDP's researched events were off,
+  so the map of what is going on left out the wars. They come a month at a
+  time, some weeks behind, so the newest month is drawn for up to 75 days
+  after it ends, and the map says so: "Newest held · Deadly fighting: to
+  31 Oct". With 24 hours chosen it is left out. A place with fewer than 10
+  deaths is a dot until you zoom in. Conflict coded by machine from the
+  news is grey beside it, so the two are not taken for one another.
+- **Labels say what, not only how many.** "Ukraine / ~6,200 killed, Oct",
+  "Baltic Sea / GPS interference". The count is the sum of UCDP's best
+  estimates for the month, rounded to two figures because they are
+  estimates; the list under the map gives it in full. That list is now
+  called "Also going on". UCDP codes Gaza and the West Bank to Israel, so
+  that label reads "Israel and Palestine".
+- **Plain words.** The map says "GPS interference" and "False GPS
+  positions". The full key says that GPS stands for every satellite
+  navigation system (GNSS). The layers keep their exact titles in the
+  layers panel, and findings keep their full names on their cards.
+- **A place you go to is always named on the map,** even where a mark
+  would have taken the room.
+- **Tested.** Unit tests: every kind of mark has a picture, a word and a
+  colour; the weightiest gets its picture first and none overlap; a dot is
+  found under the pointer only where the dot is; cells' pictures keep
+  their distance. The server's tests check each layer's picture, UCDP's
+  month under each window, and the deaths by country. The browser tests
+  read which pictures the map drew (`data-pictured`).
 
 ---
 
